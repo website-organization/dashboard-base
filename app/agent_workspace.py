@@ -1,0 +1,105 @@
+import hashlib
+import json
+import os
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from app.agent_files import AgentFileError, change_set, media_extensions, website_path, website_slug, website_text
+
+
+class AgentWorkspace:
+    def __init__(self, root, slug):
+        self.root = Path(root)
+        self.slug = website_slug(slug)
+        self.site = self.root / "all_websites" / self.slug
+        self.site.mkdir(parents=True, mode=0o700)
+
+    def files(self):
+        result = {}
+        total = 0
+        for path in sorted(self.site.rglob("*")):
+            if path.is_symlink() or not path.is_dir() and not path.is_file():
+                raise AgentFileError("Nur reguläre Website-Dateien erlaubt")
+            if path.is_dir():
+                continue
+            name = website_path(path.relative_to(self.site).as_posix(), media=True)
+            size = path.stat().st_size
+            total += size
+            if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or len(result) >= 200:
+                raise AgentFileError("Website-Workspace ist zu groß")
+            result[name] = path.read_bytes()
+        return result
+
+    def snapshot(self):
+        result = []
+        for name, content in self.files().items():
+            entry = {"path": name, "sha256": hashlib.sha256(content).hexdigest()}
+            if Path(name).suffix in media_extensions:
+                entry["bytes"] = len(content)
+            else:
+                try:
+                    text = content.decode("utf-8")
+                except UnicodeError:
+                    raise AgentFileError("Website-Text ist nicht UTF-8") from None
+                website_text(text)
+                entry["content"] = text
+            result.append(entry)
+        return result
+
+    def apply(self, response):
+        replacements, deleted = change_set(response)
+        previous = self.files()
+        prospective = {name: content for name, content in previous.items() if name not in deleted}
+        prospective.update(replacements)
+        if not prospective.get("index.html"):
+            raise AgentFileError("Website-Einstiegsseite fehlt")
+        if any(name not in previous for name in deleted):
+            raise AgentFileError("Explizit gelöschte Website-Datei fehlt")
+        if len(prospective) > 200 or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
+            raise AgentFileError("Website-Workspace ist zu groß")
+        names = set(prospective)
+        if any(parent.as_posix() in names for name in names for parent in Path(name).parents if parent != Path(".")):
+            raise AgentFileError("Datei- und Verzeichnispfade widersprechen sich")
+        if any((self.site / name).is_dir() for name in replacements):
+            raise AgentFileError("Vorhandenes Verzeichnis darf nicht als Datei überschrieben werden")
+        for name in deleted:
+            (self.site / name).unlink()
+        for name, content in replacements.items():
+            target = self.site / name
+            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with target.open("wb") as output:
+                os.chmod(target, 0o600)
+                output.write(content)
+        return self.snapshot()
+
+    def fingerprint(self):
+        return hashlib.sha256(json.dumps(self.snapshot(), sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+
+
+@contextmanager
+def agent_workspace(slug, source=None, directory=None):
+    website_slug(slug)
+    with TemporaryDirectory(prefix="website-agent-", dir=directory) as temporary:
+        workspace = AgentWorkspace(temporary, slug)
+        if source is not None:
+            origin = Path(source)
+            if origin.name != slug or origin.is_symlink() or not origin.is_dir():
+                raise AgentFileError("Nur das zugeordnete Website-Verzeichnis darf eingelesen werden")
+            total, count = 0, 0
+            for path in sorted(origin.rglob("*")):
+                if path.is_symlink() or not path.is_file() and not path.is_dir():
+                    raise AgentFileError("Verknüpfungen und besondere Dateien sind nicht erlaubt")
+                if path.is_dir():
+                    continue
+                name = website_path(path.relative_to(origin).as_posix(), media=True)
+                size = path.stat().st_size
+                total, count = total + size, count + 1
+                if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or count > 200:
+                    raise AgentFileError("Website-Workspace ist zu groß")
+                target = workspace.site / name
+                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                target.write_bytes(path.read_bytes())
+                target.chmod(0o600)
+            workspace.snapshot()
+        yield workspace

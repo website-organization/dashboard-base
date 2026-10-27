@@ -1,6 +1,8 @@
 import logging
 import threading
 
+from flask import g
+
 from app.database import database
 from app.queue import claim, finish, heartbeat
 
@@ -39,6 +41,7 @@ def process_once(application):
         renewal = threading.Thread(target=renew, daemon=True)
         renewal.start()
         try:
+            g.job_envelope = envelope
             dispatch(envelope)
             finish(envelope)
         except Exception as error:

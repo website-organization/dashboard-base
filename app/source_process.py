@@ -1,0 +1,54 @@
+import json
+import os
+import signal
+import subprocess
+import sys
+from contextlib import suppress
+from pathlib import Path
+
+from app.source_crawl import collect_source
+from app.source_http import SourceUnavailable
+
+
+def collect_public_source(url, timeout=95):
+    if not isinstance(url, str) or len(url) > 4096 or type(timeout) not in {int, float} or not 0 < timeout <= 120:
+        raise SourceUnavailable("Begrenzte Website-Quelle und Einlesezeit erforderlich")
+    environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
+    for name in ["SSL_CERT_FILE", "SSL_CERT_DIR"]:
+        if os.environ.get(name):
+            environment[name] = os.environ[name]
+    process = subprocess.Popen(
+        [sys.executable, "-m", "app.source_process"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        output, _ = process.communicate(json.dumps({"url": url}, ensure_ascii=True).encode(), timeout=timeout)
+    except BaseException as error:
+        with suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=5)
+        if isinstance(error, subprocess.TimeoutExpired):
+            raise SourceUnavailable("Gesamtes Einlesen der Website überschreitet das Zeitlimit") from None
+        raise
+    if process.returncode or len(output) > 2 * 1024 * 1024:
+        raise SourceUnavailable("Website-Quelle konnte nicht vollständig eingelesen werden")
+    try:
+        result = json.loads(output)
+    except (ValueError, UnicodeError):
+        raise SourceUnavailable("Website-Einlesen lieferte kein gültiges Ergebnis") from None
+    if not isinstance(result, dict) or set(result) != {"source_url", "pages"} or not isinstance(result["pages"], list) or not result["pages"]:
+        raise SourceUnavailable("Website-Einlesen lieferte keine vollständigen Seiten")
+    return result
+
+
+if __name__ == "__main__":
+    try:
+        request = json.loads(sys.stdin.buffer.read(32768))
+        sys.stdout.write(json.dumps(collect_source(request["url"]), ensure_ascii=True))
+    except (SourceUnavailable, ValueError, KeyError, TypeError):
+        raise SystemExit(2) from None

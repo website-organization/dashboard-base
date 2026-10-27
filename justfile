@@ -79,6 +79,9 @@ verify-python:
     .venv/bin/python -c "import sys, flask, sqlalchemy, psycopg, argon2, cryptography; assert sys.prefix != sys.base_prefix; print(sys.prefix)"
     git check-ignore .venv/bin/python
 
+prepare-agent-tools:
+    .venv/bin/python scripts/prepare_agent_tools.py
+
 manual-typescript file:
     node --import tsx "$1"
 

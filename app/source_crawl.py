@@ -1,0 +1,67 @@
+import json
+import re
+import time
+from email.message import Message
+from urllib.parse import urldefrag, urlsplit
+
+from app.source_document import SourceDocument
+from app.source_http import SourceUnavailable, fetch_public
+
+
+def source_document(url, timeout=20):
+    final, content_type, content = fetch_public(url, timeout=timeout)
+    message = Message()
+    message["Content-Type"] = content_type
+    if message.get_content_type() != "text/html":
+        raise SourceUnavailable("HTML-Website erforderlich")
+    declared = re.search(rb"<meta[^>]+charset\s*=\s*[\x22\x27]?([A-Za-z0-9_-]+)", content[:8192], re.IGNORECASE)
+    encoding = message.get_content_charset() or (declared.group(1).decode("ascii") if declared else "utf-8")
+    try:
+        text = content.decode(encoding)
+        parser = SourceDocument(final)
+        parser.feed(text)
+        parser.close()
+        result = parser.document()
+        json.dumps(result, ensure_ascii=False).encode("utf-8")
+    except (UnicodeError, LookupError, ValueError):
+        raise SourceUnavailable("Website-Inhalt ist nicht als Text lesbar") from None
+    if not result["text"]:
+        raise SourceUnavailable("Website enthält keine direkt lesbaren Inhalte")
+    return result
+
+
+def collect_source(url):
+    deadline = time.monotonic() + 90
+    pages, pending, requested, collected = [], [url], {url}, set()
+    origin = None
+    while pending:
+        if len(pages) >= 20 or time.monotonic() > deadline:
+            raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
+        page = source_document(pending.pop(0), timeout=min(20, deadline - time.monotonic()))
+        target = urlsplit(page["url"])
+        if origin is None:
+            origin = target
+        if (target.scheme, target.hostname, target.port) != (origin.scheme, origin.hostname, origin.port):
+            raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
+        canonical = urldefrag(page["url"])[0]
+        if canonical in collected:
+            continue
+        collected.add(canonical)
+        pages.append(page)
+        for link in page["links"]:
+            address = urldefrag(link["url"])[0]
+            parsed = urlsplit(address)
+            extension = parsed.path.rsplit("/", 1)[-1].rsplit(".", 1)
+            if parsed.scheme not in {"http", "https"} or (parsed.hostname, parsed.port) != (origin.hostname, origin.port):
+                continue
+            if len(extension) == 2 and extension[1].lower() not in {"html", "htm", "php", "asp", "aspx"}:
+                continue
+            if address in requested or address in collected:
+                continue
+            requested.add(address)
+            if len(requested) > 20:
+                raise SourceUnavailable("Website enthält zu viele verknüpfte Seiten")
+            pending.append(address)
+        if len(json.dumps(pages, ensure_ascii=True).encode()) > 1024 * 1024:
+            raise SourceUnavailable("Website-Inhalte sind zu umfangreich")
+    return {"source_url": pages[0]["url"], "pages": pages}
