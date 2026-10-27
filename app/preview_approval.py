@@ -45,7 +45,7 @@ def approve_preview(slug, body, actor_id):
                 "health_checked_at": health["checked_at"],
                 "checks": checks,
             }
-            database.session.add(AuditLog(actor_id=actor_id, action="APPROVE_PREVIEW", entity=f"{slug}:{publication['commit']}"))
+            database.session.add(AuditLog(actor_id=actor_id, action="APPROVE_PREVIEW", entity=f"preview:{build.id}:{publication['commit']}"))
         review["preview"] = {**review.get("preview", {}), "status": "APPROVED", "manual_review": "PASSED"}
         build.review = review
         customer.preview_status = "READY"
