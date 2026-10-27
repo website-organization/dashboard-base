@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.agent_files import AgentFileError, website_slug
-from app.runner_commands import command_environment, run_command
+from app.runner_commands import RunnerCommandError, RunnerCommandTimeout, command_environment, run_command
+from app.website_validation import SiteValidationError, validation_feedback
 
 
 class WebsiteRepository:
@@ -26,8 +27,16 @@ class WebsiteRepository:
 
     def check_build(self, base=None):
         environment = dict(self.environment, LINT_BASE_SHA=base) if base else self.environment
-        run_command(["just", "lint-changed"], self.root, environment)
-        run_command(["just", "build-site", self.slug], self.root, self.environment)
+        for step, arguments in [("lint", ["just", "lint-changed"]), ("build", ["just", "build-site", self.slug])]:
+            try:
+                run_command(arguments, self.root, environment)
+            except RunnerCommandTimeout:
+                raise
+            except RunnerCommandError as error:
+                feedback = validation_feedback(error.diagnostics, self.root, self.slug, step)
+                if feedback["issues"]:
+                    raise SiteValidationError(feedback) from None
+                raise
         self.check_scope()
         entry = self.root / "dist" / self.slug / "index.html"
         if not entry.is_file() or entry.is_symlink() or not entry.stat().st_size:

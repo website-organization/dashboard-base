@@ -6,7 +6,9 @@ from tempfile import TemporaryFile
 
 
 class RunnerCommandError(RuntimeError):
-    pass
+    def __init__(self, message, diagnostics=""):
+        super().__init__(message)
+        self.diagnostics = diagnostics
 
 
 class RunnerCommandTimeout(RunnerCommandError):
@@ -56,7 +58,10 @@ def run_command(arguments, directory, environment, timeout=120):
                 raise RunnerCommandTimeout("Runner-Schritt überschreitet das Zeitlimit") from None
             raise
         if process.returncode:
-            raise RunnerCommandError("Runner-Schritt fehlgeschlagen; sensible Werkzeugausgabe unterdrückt")
+            output.seek(0)
+            diagnostics.seek(0)
+            details = output.read(32768).decode("utf-8", errors="replace") + "\n" + diagnostics.read(32768).decode("utf-8", errors="replace")
+            raise RunnerCommandError("Runner-Schritt fehlgeschlagen; sensible Werkzeugausgabe unterdrückt", details)
         if output.tell() > 65536:
             raise RunnerCommandError("Runner-Werkzeugausgabe zu groß")
         output.seek(0)

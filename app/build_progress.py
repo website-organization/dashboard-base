@@ -9,7 +9,7 @@ from sqlalchemy import select, text
 
 from app.agent_context import AgentRequestError, build_context
 from app.database import database
-from app.models import Job, WebsiteBuild
+from app.models import Job, JobLog, WebsiteBuild
 from app.queue import enqueue
 
 
@@ -80,6 +80,9 @@ class BuildProgress:
         record.status, record.review = stage, self.state
         if values.get("commit_sha"):
             record.commit_sha = values["commit_sha"]
+        envelope = g.get("job_envelope")
+        if envelope:
+            database.session.add(JobLog(job_id=envelope["id"], event=f"BUILD:{stage}"))
         database.session.commit()
 
     def complete(self, commit):
@@ -88,4 +91,7 @@ class BuildProgress:
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
         enqueue("PREVIEW", f"preview-build:{self.build_id}", {"build_id": self.build_id})
+        envelope = g.get("job_envelope")
+        if envelope:
+            database.session.add(JobLog(job_id=envelope["id"], event="BUILD:PUSHED"))
         database.session.commit()
