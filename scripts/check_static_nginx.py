@@ -1,5 +1,8 @@
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -25,3 +28,46 @@ subprocess.run(
     ["docker", "build", "--add-host", "flask.website-dashboard.svc.cluster.local:127.0.0.1", "-t", "website-nginx-check:local", str(context)],
     check=True,
 )
+container = subprocess.check_output(
+    [
+        "docker",
+        "run",
+        "--detach",
+        "--rm",
+        "--read-only",
+        "--user",
+        "101:101",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--tmpfs",
+        "/tmp:rw,nosuid,size=16m",
+        "--add-host",
+        "flask.website-dashboard.svc.cluster.local:127.0.0.1",
+        "--publish",
+        "127.0.0.1::8080",
+        "--entrypoint",
+        "nginx",
+        "website-nginx-check:local",
+        "-c",
+        "/etc/nginx/project/nginx.conf",
+        "-g",
+        "daemon off;",
+    ],
+    text=True,
+).strip()
+try:
+    address = subprocess.check_output(["docker", "port", container, "8080/tcp"], text=True).strip()
+    for attempt in range(20):
+        try:
+            with urllib.request.urlopen(f"http://{address}/__health", timeout=2) as response:
+                assert response.status == 204
+            break
+        except (urllib.error.URLError, ConnectionError):
+            if attempt == 19:
+                raise SystemExit("Nginx startet mit schreibgeschütztem Root-Dateisystem nicht") from None
+            time.sleep(0.5)
+    print("Nginx läuft ohne Root-Rechte mit schreibgeschütztem Root-Dateisystem; Healthcheck 204.")
+finally:
+    subprocess.run(["docker", "rm", "--force", container], check=False, capture_output=True)
