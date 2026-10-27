@@ -1,8 +1,11 @@
+from datetime import UTC, datetime
+
 from flask import Blueprint, abort, g, jsonify
 from sqlalchemy import select
 
 from app.access import require_role
 from app.database import database
+from app.job_retry import prepare_build_retry
 from app.models import AuditLog, Job, JobLog
 
 jobs = Blueprint("jobs", __name__, url_prefix="/api")
@@ -36,7 +39,11 @@ def retry_job(job_id):
         abort(404, "Auftrag fehlt")
     if job.status != "FAILED":
         abort(409, "Nur fehlgeschlagene Aufträge erneut starten")
+    prepare_build_retry(job)
     job.status, job.attempts, job.last_error = "PENDING", 0, None
+    job.available_at = datetime.now(UTC)
+    job.lease_until, job.lease_token = None, None
+    database.session.add(JobLog(job_id=job.id, event="RETRY_REQUESTED"))
     database.session.add(AuditLog(actor_id=g.user.id, action="RETRY_JOB", entity=str(job_id)))
     database.session.commit()
     return jsonify(job_record(job))
