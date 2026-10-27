@@ -3,20 +3,22 @@ import type { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { element, onAction } from "../shared/elements";
 import { describeHealth } from "./website-health";
 
-export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi): void {
+export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi): (slug: string) => Promise<void> {
   const details = element("#review-details");
   const password = element<HTMLInputElement>("#review-password");
   const reveal = element<HTMLButtonElement>("#review-reveal");
   let selectedSlug = "";
-  onAction("#review-request", async () => {
+  let revision = 0;
+  async function open(slug: string): Promise<void> {
+    const requested = ++revision;
     details.hidden = true;
     selectedSlug = "";
     element("#review-health-result").textContent = "";
     password.value = "";
     password.type = "password";
     reveal.textContent = "Passwort anzeigen";
-    const slug = element<HTMLInputElement>("#review-slug").value.trim();
     const credentials = await client.grantWebsiteReview({ slug });
+    if (requested !== revision) return;
     const link = element<HTMLAnchorElement>("#review-url");
     link.href = credentials.url;
     link.textContent = credentials.url;
@@ -26,7 +28,10 @@ export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi
     details.hidden = false;
     selectedSlug = credentials.slug;
     const record = await health.getWebsiteHealth({ slug: selectedSlug });
-    if (selectedSlug === credentials.slug) element("#review-health-result").textContent = describeHealth(record);
+    if (requested === revision) element("#review-health-result").textContent = describeHealth(record);
+  }
+  onAction("#review-request", async () => {
+    await open(element<HTMLInputElement>("#review-slug").value.trim());
   });
   onAction("#review-reveal", () => {
     const visible = password.type === "password";
@@ -50,4 +55,9 @@ export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi
       throw error;
     }
   });
+  return async (slug) => {
+    element<HTMLInputElement>("#review-slug").value = slug;
+    await open(slug);
+    element("#review-request").scrollIntoView({ block: "start" });
+  };
 }

@@ -1,6 +1,9 @@
+import { websiteLayout } from "./website-layout";
+
 export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
 <button id="logout" class="secondary" type="button">Abmelden</button></header><p id="notice" aria-live="polite"></p>
+${websiteLayout}
 <section><h2>Website intern prüfen</h2><p>Prüfzugang für veröffentlichte Websites, auch Demos ohne Kundenzuordnung.</p>
 <form id="review-request"><label>Website-Slug<input id="review-slug" type="text" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
 </label>

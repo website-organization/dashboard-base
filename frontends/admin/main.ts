@@ -6,12 +6,14 @@ import { TargetsApi } from "./generated/apis/TargetsApi";
 import { JobsApi } from "./generated/apis/JobsApi";
 import { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
 import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
+import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { cell, element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
 import { targetTable } from "./targets";
 import { jobTable } from "./jobs";
 import { previewReview } from "./review";
+import { websiteTable } from "./websites";
 import "../shared/style.css";
 
 let token = "";
@@ -26,7 +28,8 @@ startLogin(
   "ADMIN",
   async () => {
     element("#application").innerHTML = layout;
-    previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options));
+    const review = previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options));
+    const refreshWebsites = websiteTable(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), review);
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshJobs = jobTable(new JobsApi(options));
     async function refreshFreelancers(): Promise<void> {
@@ -69,7 +72,7 @@ startLogin(
       await authentication.logout();
       location.reload();
     });
-    await Promise.all([refreshTargets(), refreshFreelancers()]);
+    await Promise.all([refreshTargets(), refreshFreelancers(), refreshJobs(), refreshWebsites()]);
   },
   (value) => {
     token = value;

@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [items, total]
+properties:
+  items:
+    type: array
+    items: {$ref: ./WebsiteRecord.yml}
+  total: {type: integer, minimum: 0}
