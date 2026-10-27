@@ -59,7 +59,7 @@ def customer_details(customer_id):
     configured = terms()
     return {
         "customer_id": customer.id,
-        "preview_url": f"https://{customer.slug}.secret-webdesign.de",
+        "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
         "setup_amount": "50.00",
         "annual_amount": "100.00",
         "invoice_amount": "150.00",
