@@ -1,4 +1,5 @@
 import shlex
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,8 +24,9 @@ class WebsiteRepository:
         if any(name and not name.startswith(f"all_websites/{self.slug}/") for name in changed):
             raise AgentFileError("Runner hat Dateien außerhalb der zugeordneten Website verändert")
 
-    def check_build(self):
-        run_command(["just", "lint-changed"], self.root, self.environment)
+    def check_build(self, base=None):
+        environment = dict(self.environment, LINT_BASE_SHA=base) if base else self.environment
+        run_command(["just", "lint-changed"], self.root, environment)
         run_command(["just", "build-site", self.slug], self.root, self.environment)
         self.check_scope()
         entry = self.root / "dist" / self.slug / "index.html"
@@ -34,6 +36,15 @@ class WebsiteRepository:
 
     def prepare(self):
         run_command(["just", "setup"], self.root, self.environment, timeout=300)
+        self.check_scope()
+
+    def receive(self, workspace):
+        if workspace.slug != self.slug or self.site.is_symlink() or (self.root / "all_websites").is_symlink():
+            raise AgentFileError("Nur die zugeordnete Website darf übernommen werden")
+        workspace.files()
+        if self.site.exists():
+            shutil.rmtree(self.site)
+        shutil.copytree(workspace.site, self.site)
         self.check_scope()
 
 

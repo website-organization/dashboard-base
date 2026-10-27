@@ -1,0 +1,91 @@
+import hashlib
+import json
+import secrets
+from contextlib import contextmanager
+from datetime import UTC, datetime
+
+from flask import g
+from sqlalchemy import select, text
+
+from app.agent_context import AgentRequestError, build_context
+from app.database import database
+from app.models import Job, WebsiteBuild
+from app.queue import enqueue
+
+
+class BuildAlreadyRunning(RuntimeError):
+    pass
+
+
+class JobLeaseLost(RuntimeError):
+    pass
+
+
+def check_job_lease(lock=False):
+    envelope = g.get("job_envelope")
+    if envelope is None:
+        return
+    query = select(Job).where(Job.id == envelope["id"])
+    job = database.session.scalar(query.with_for_update() if lock else query)
+    if not job or job.status != "RUNNING" or job.lease_token != envelope["token"] or not job.lease_until or job.lease_until <= datetime.now(UTC):
+        raise JobLeaseLost("Auftrag besitzt keine gültige Worker-Lease")
+
+
+@contextmanager
+def build_lock(build_id):
+    with database.engine.connect() as connection:
+        acquired = connection.scalar(text("SELECT pg_try_advisory_lock(805120, :build_id)"), {"build_id": build_id})
+        connection.commit()
+        if not acquired:
+            raise BuildAlreadyRunning("Website-Build wird bereits bearbeitet")
+        try:
+            yield
+        finally:
+            try:
+                connection.execute(text("SELECT pg_advisory_unlock(805120, :build_id)"), {"build_id": build_id})
+                connection.commit()
+            except Exception:
+                connection.invalidate()
+                raise
+
+
+class BuildProgress:
+    def __init__(self, payload):
+        self.payload = payload
+        self.build_id, self.brief = build_context(payload)
+        self.request = hashlib.sha256(json.dumps(self.brief, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+        record = database.session.get(WebsiteBuild, self.build_id)
+        self.state = dict(record.review or {})
+        if self.state and self.state.get("request") != self.request:
+            raise AgentRequestError("Gespeicherter Build gehört zu einer anderen Freigabe")
+        if not self.state:
+            self.state = {"version": 1, "request": self.request, "token": secrets.token_hex(16)}
+            self.save("PENDING")
+
+    @property
+    def marker(self):
+        return f"Website-Build: {self.build_id}/{self.state['token']}"
+
+    def verify(self, lock=False):
+        database.session.expire_all()
+        check_job_lease(lock)
+        identifier, current = build_context(self.payload)
+        if identifier != self.build_id or current != self.brief:
+            raise AgentRequestError("Website-Freigabe wurde während des Builds geändert")
+
+    def save(self, stage, **values):
+        self.verify(lock=True)
+        self.state = {**self.state, **values, "stage": stage}
+        record = database.session.get(WebsiteBuild, self.build_id)
+        record.status, record.review = stage, self.state
+        if values.get("commit_sha"):
+            record.commit_sha = values["commit_sha"]
+        database.session.commit()
+
+    def complete(self, commit):
+        self.verify(lock=True)
+        self.state = {**self.state, "stage": "PUSHED", "commit_sha": commit}
+        record = database.session.get(WebsiteBuild, self.build_id)
+        record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
+        enqueue("PREVIEW", f"preview-build:{self.build_id}", {"build_id": self.build_id})
+        database.session.commit()

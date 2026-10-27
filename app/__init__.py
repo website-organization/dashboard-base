@@ -37,6 +37,13 @@ def create_app(overrides=None):
         CUSTOMER_TERMS_VERSION=os.environ.get("CUSTOMER_TERMS_VERSION", ""),
         CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
         BILLING_PROFILE_FILE=os.environ.get("BILLING_PROFILE_FILE"),
+        WEBSITE_RUNNER_DIRECTORY=os.environ.get("WEBSITE_RUNNER_DIRECTORY"),
+        WEBSITE_REPOSITORY_URL=os.environ.get("WEBSITE_REPOSITORY_URL", "git@github.com:website-organization/bievjucs-websites.git"),
+        WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
+        WEBSITE_GIT_HOSTS_FILE=os.environ.get("WEBSITE_GIT_HOSTS_FILE"),
+        CODEX_BINARY=os.environ.get("CODEX_BINARY", "codex"),
+        CODEX_HOME=os.environ.get("CODEX_HOME"),
+        CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "240")),
     )
     application.config.update(overrides or {})
     master_key = load_master_key(application.config)
