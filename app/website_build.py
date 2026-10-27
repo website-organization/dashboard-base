@@ -44,4 +44,4 @@ def create_website(payload):
                     progress.verify,
                     lambda value: progress.save("COMMITTED", commit_sha=value),
                 )
-            progress.complete(commit)
+            progress.complete(commit, repository.git("rev-parse", f"{commit}:all_websites/{progress.brief['slug']}"))

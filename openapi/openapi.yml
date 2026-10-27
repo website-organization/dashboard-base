@@ -7,6 +7,8 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/websites/{slug}/health:
+    $ref: ./paths/website-health.yml
   /api/websites/{slug}/review-access:
     $ref: ./paths/website-review-access.yml
   /api/customers/{customer_id}:
@@ -57,6 +59,8 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    WebsiteHealthRecord:
+      $ref: ./schemas/WebsiteHealthRecord.yml
     WebsiteReviewAccess:
       $ref: ./schemas/WebsiteReviewAccess.yml
     BillingDetails:

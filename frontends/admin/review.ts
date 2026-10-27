@@ -1,12 +1,17 @@
 import type { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
+import type { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { element, onAction } from "../shared/elements";
+import { describeHealth } from "./website-health";
 
-export function previewReview(client: WebsiteReviewApi): void {
+export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi): void {
   const details = element("#review-details");
   const password = element<HTMLInputElement>("#review-password");
   const reveal = element<HTMLButtonElement>("#review-reveal");
+  let selectedSlug = "";
   onAction("#review-request", async () => {
     details.hidden = true;
+    selectedSlug = "";
+    element("#review-health-result").textContent = "";
     password.value = "";
     password.type = "password";
     reveal.textContent = "Passwort anzeigen";
@@ -19,6 +24,9 @@ export function previewReview(client: WebsiteReviewApi): void {
     password.value = credentials.password;
     element("#review-expiry").textContent = `Gültig bis ${new Date(credentials.expires_at).toLocaleString("de-DE", { timeZoneName: "short" })}`;
     details.hidden = false;
+    selectedSlug = credentials.slug;
+    const record = await health.getWebsiteHealth({ slug: selectedSlug });
+    if (selectedSlug === credentials.slug) element("#review-health-result").textContent = describeHealth(record);
   });
   onAction("#review-reveal", () => {
     const visible = password.type === "password";
@@ -29,5 +37,17 @@ export function previewReview(client: WebsiteReviewApi): void {
   onAction("#review-copy", async () => {
     await navigator.clipboard.writeText(password.value);
     element("#notice").textContent = "Prüfpasswort kopiert.";
+  });
+  onAction("#review-health", async () => {
+    const slug = selectedSlug;
+    if (!slug) return;
+    element("#review-health-result").textContent = "Prüfung läuft …";
+    try {
+      const record = await health.checkWebsiteHealth({ slug });
+      if (selectedSlug === slug) element("#review-health-result").textContent = describeHealth(record);
+    } catch (error) {
+      if (selectedSlug === slug) element("#review-health-result").textContent = "Prüfung nicht abgeschlossen.";
+      throw error;
+    }
   });
 }

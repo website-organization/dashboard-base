@@ -1,0 +1,24 @@
+parameters:
+  - {name: slug, in: path, required: true, schema: {type: string, maxLength: 80}}
+  - {name: mode, in: query, schema: {type: string, enum: [preview, production], default: preview}}
+get:
+  tags: [WebsiteHealth]
+  operationId: getWebsiteHealth
+  responses:
+    "200":
+      description: Letzter gespeicherter Website-Healthcheck einschließlich Zeitpunkt und Versionsbezug
+      content:
+        application/json:
+          schema: {$ref: ../schemas/WebsiteHealthRecord.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [WebsiteHealth]
+  operationId: checkWebsiteHealth
+  security: [{cookieAuth: [], csrfToken: []}]
+  responses:
+    "200":
+      description: Durchgeführter und dauerhaft gespeicherter Website-Healthcheck
+      content:
+        application/json:
+          schema: {$ref: ../schemas/WebsiteHealthRecord.yml}
+    default: {$ref: ../responses/error.yml}

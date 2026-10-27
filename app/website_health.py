@@ -1,0 +1,115 @@
+import base64
+import hashlib
+from contextlib import contextmanager
+from datetime import UTC, datetime
+
+from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import insert
+
+from app.build_progress import check_job_lease
+from app.database import database
+from app.models import AuditLog, Customer, Domain, Invoice, WebsiteHealth
+from app.preview_review import review_credentials
+from app.site_health_process import collect_site_health
+from app.website_publication import PublicationUnavailable, published_website
+
+failure_messages = {
+    "HTTP_REDIRECT_FAILED": "HTTP leitet nicht auf die HTTPS-Startseite derselben Domain weiter.",
+    "HTTPS_CONTENT_FAILED": "HTTPS liefert keine erreichbare HTML-Startseite mit gültigem TLS.",
+    "PREVIEW_AUTH_FAILED": "Die Vorschau fordert ohne Zugangsdaten keine Anmeldung an.",
+    "TIMEOUT": "Die Website-Prüfung hat das Zeitlimit überschritten.",
+    "CHECK_UNAVAILABLE": "Die Website-Prüfung konnte nicht ausgeführt werden.",
+    "PUBLICATION_CHANGED": "Während der Prüfung wurde eine andere Website-Version veröffentlicht.",
+}
+
+
+class HealthAlreadyRunning(RuntimeError):
+    pass
+
+
+def production_address(slug):
+    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+    domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id)) if customer else None
+    invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id)) if customer else None
+    if not (customer and customer.live and domain and domain.dns_ready and domain.tls_ready and invoice and invoice.status == "PAID"):
+        return None
+    return "https://" + domain.hostname
+
+
+@contextmanager
+def health_lock(slug):
+    identifier = int.from_bytes(hashlib.sha256(slug.encode()).digest()[:4], "big") & 0x7FFFFFFF
+    with database.engine.connect() as connection:
+        acquired = connection.scalar(text("SELECT pg_try_advisory_lock(805121, :identifier)"), {"identifier": identifier})
+        connection.commit()
+        if not acquired:
+            raise HealthAlreadyRunning("Website-Prüfung läuft bereits")
+        try:
+            yield
+        finally:
+            try:
+                connection.execute(text("SELECT pg_advisory_unlock(805121, :identifier)"), {"identifier": identifier})
+                connection.commit()
+            except Exception:
+                connection.invalidate()
+                raise
+
+
+def health_record(record, publication, expected_url=None):
+    if record is None:
+        return {"status": "NEVER", "checked_at": None, "url": None, "commit": None, "sequence": None, "stale": False, "failures": []}
+    stale = not publication or record.commit_sha != publication["commit"] or record.release_sequence != publication["sequence"]
+    stale = stale or expected_url is not None and record.url != expected_url
+    return {
+        "status": record.status,
+        "checked_at": record.checked_at.astimezone(UTC).isoformat(),
+        "url": record.url,
+        "commit": record.commit_sha,
+        "sequence": record.release_sequence,
+        "stale": bool(stale),
+        "failures": [failure_messages.get(code, "Website-Prüfung fehlgeschlagen.") for code in record.result.get("failures", [])],
+    }
+
+
+def perform_health(slug, mode="preview", actor_id=None):
+    with health_lock(slug):
+        publication = published_website(slug)
+        if not publication:
+            raise PublicationUnavailable("Website ist noch nicht veröffentlicht")
+        if mode not in {"preview", "production"}:
+            raise ValueError("Unbekannte Website-Prüfung")
+        authorization = None
+        url = "https://" + slug + ".bievjucs-websites.de"
+        if mode == "production":
+            url = production_address(slug)
+            if not url:
+                raise PublicationUnavailable("Produktivdomain ist noch nicht freigeschaltet")
+        else:
+            credential = review_credentials(publication)
+            encoded = base64.b64encode((credential["username"] + ":" + credential["password"]).encode()).decode()
+            authorization = "Basic " + encoded
+        database.session.rollback()
+        result = collect_site_health(url, authorization)
+        check_job_lease(lock=True)
+        try:
+            current = published_website(slug)
+        except PublicationUnavailable:
+            current = None
+        if not current or (current["commit"], current["sequence"]) != (publication["commit"], publication["sequence"]):
+            result = {**result, "status": "FAILED", "failures": [*result["failures"], "PUBLICATION_CHANGED"]}
+        values = {
+            "slug": slug,
+            "mode": mode,
+            "commit_sha": publication["commit"],
+            "release_sequence": publication["sequence"],
+            "url": url,
+            "status": result["status"],
+            "checked_at": datetime.now(UTC),
+            "result": result,
+        }
+        statement = insert(WebsiteHealth).values(**values)
+        database.session.execute(statement.on_conflict_do_update(index_elements=["slug", "mode"], set_=values))
+        if actor_id is not None:
+            database.session.add(AuditLog(actor_id=actor_id, action="CHECK_WEBSITE", entity=slug))
+        database.session.commit()
+        return database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == mode))

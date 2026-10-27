@@ -6,6 +6,14 @@ from app.models import JobLog, WebsiteBuild
 
 
 def prepare_build_retry(job):
+    if job.kind == "PREVIEW" and isinstance(job.payload, dict) and type(job.payload.get("build_id")) is int:
+        build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.id == job.payload["build_id"]).with_for_update())
+        if build:
+            review = dict(build.review or {})
+            review["preview"] = {key: value for key, value in review.get("preview", {}).items() if key != "started_at"}
+            build.review = review
+            database.session.add(JobLog(job_id=job.id, event="PREVIEW:RETRY_REQUESTED"))
+        return
     if job.kind != "BUILD" or not isinstance(job.payload, dict) or type(job.payload.get("build_id")) is not int:
         return
     build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.id == job.payload["build_id"]).with_for_update())

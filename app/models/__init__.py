@@ -4,6 +4,7 @@ from app.models.business import Domain, Invoice, Payment, UpdateRequest, Website
 from app.models.jobs import Job, JobLog
 from app.models.orders import CustomerOrder
 from app.models.targets import Customer, LeadAssignment, Target
+from app.models.website_health import WebsiteHealth
 
 __all__ = [
     "AuditLog",
@@ -20,4 +21,5 @@ __all__ = [
     "Customer",
     "LeadAssignment",
     "Target",
+    "WebsiteHealth",
 ]

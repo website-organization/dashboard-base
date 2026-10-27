@@ -5,6 +5,7 @@ import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
 import { JobsApi } from "./generated/apis/JobsApi";
 import { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
+import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { cell, element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -25,7 +26,7 @@ startLogin(
   "ADMIN",
   async () => {
     element("#application").innerHTML = layout;
-    previewReview(new WebsiteReviewApi(options));
+    previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options));
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshJobs = jobTable(new JobsApi(options));
     async function refreshFreelancers(): Promise<void> {

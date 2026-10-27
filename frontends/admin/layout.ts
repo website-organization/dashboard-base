@@ -10,6 +10,8 @@ export const layout = `
 <label>Prüfpasswort<input id="review-password" type="password" readonly autocomplete="off" /></label>
 <div class="actions"><button id="review-reveal" class="secondary" type="button">Passwort anzeigen</button>
 <button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div><p id="review-expiry"></p>
+<button id="review-health" class="secondary" type="button">Healthcheck durchführen</button>
+<p id="review-health-result" aria-live="polite"></p>
 <p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p></div></section>
 <section><h2>Targets</h2><form id="filters">
 <label>Suchen<input id="search" type="search" placeholder="ID, URL oder Kontakt" /></label>

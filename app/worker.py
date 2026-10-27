@@ -4,7 +4,8 @@ import threading
 from flask import g
 
 from app.database import database
-from app.queue import claim, finish, heartbeat
+from app.job_deferred import JobDeferred
+from app.queue import claim, defer_job, finish, heartbeat
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,8 @@ def process_once(application):
             g.job_envelope = envelope
             dispatch(envelope)
             finish(envelope)
+        except JobDeferred as error:
+            defer_job(envelope, error)
         except Exception as error:
             finish(envelope, error)
         finally:

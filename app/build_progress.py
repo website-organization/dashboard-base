@@ -85,9 +85,15 @@ class BuildProgress:
             database.session.add(JobLog(job_id=envelope["id"], event=f"BUILD:{stage}"))
         database.session.commit()
 
-    def complete(self, commit):
+    def complete(self, commit, source_tree=None):
         self.verify(lock=True)
-        self.state = {**self.state, "stage": "PUSHED", "commit_sha": commit}
+        self.state = {
+            **self.state,
+            "stage": "PUSHED",
+            "commit_sha": commit,
+            "source_tree": source_tree or self.state.get("source_tree"),
+            "pushed_at": self.state.get("pushed_at") or datetime.now(UTC).isoformat(),
+        }
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
         database.session.execute(update(WebsiteAsset).where(WebsiteAsset.build_id == self.build_id).values(content=None))
