@@ -1,0 +1,8 @@
+type: object
+required: [id, kind, status, attempts, last_error]
+properties:
+  id: {type: integer}
+  kind: {type: string}
+  status: {type: string}
+  attempts: {type: integer}
+  last_error: {type: string, nullable: true}

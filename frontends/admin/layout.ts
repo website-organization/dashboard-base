@@ -27,4 +27,8 @@ export const layout = `
 <div class="table-scroll"><table><caption class="eyebrow">Zugänge und Fortschritt</caption><thead><tr><th scope="col">Nutzername</th>
 <th scope="col">Festes Passwort</th><th scope="col">Zugewiesen</th><th scope="col">Bearbeitet</th><th scope="col">Kontaktiert</th>
 <th scope="col">Bestätigt</th><th scope="col">Zahlend</th><th scope="col">Provision</th></tr></thead><tbody id="freelancers"></tbody>
-</table></div></section>`;
+</table></div></section>
+<section><header><h2>Aufträge</h2><button id="refresh-jobs" class="secondary" type="button">Aktualisieren</button></header>
+<div class="table-scroll"><table><caption class="eyebrow">Verarbeitung und Fehler</caption><thead><tr><th scope="col">ID</th>
+<th scope="col">Art</th><th scope="col">Status</th><th scope="col">Versuche</th><th scope="col">Fehler</th><th scope="col">Aktionen</th>
+</tr></thead><tbody id="jobs"></tbody></table></div><pre id="job-log" aria-live="polite"></pre></section>`;

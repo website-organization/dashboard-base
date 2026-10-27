@@ -1,3 +1,5 @@
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -28,6 +30,17 @@ def main():
         changed |= git_files("diff", "HEAD", "--name-only", "-z", "--diff-filter=ACMR")
     else:
         changed |= files
+    base = os.environ.get("LINT_BASE_SHA")
+    if base:
+        if not re.fullmatch("[0-9a-f]{40}", base):
+            raise SystemExit("LINT_BASE_SHA muss eine Commit-SHA sein")
+        changed |= files if set(base) == {"0"} else git_files("diff", base, "HEAD", "--name-only", "-z", "--diff-filter=ACMR")
+    if changed & {"pyproject.toml", "requirements.txt"}:
+        changed |= {name for name in files if name.endswith(".py")}
+    if changed & {"tsconfig.json", "eslint.config.ts", "package.json", ".prettierrc.json"}:
+        changed |= {name for name in files if name.endswith((".ts", ".tsx"))}
+    if changed & {".htmlvalidate.json", ".prettierrc.json"}:
+        changed |= {name for name in files if name.endswith(".html")}
     changed_paths = [name for name in sorted(changed) if Path(name).is_file()]
     python_files = [name for name in changed_paths if name.endswith(".py")]
     typescript_files = [name for name in changed_paths if name.endswith((".ts", ".tsx"))]

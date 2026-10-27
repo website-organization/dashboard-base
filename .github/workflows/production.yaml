@@ -1,0 +1,54 @@
+name: Dashboard production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: dashboard-production
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13.8"
+      - uses: extractions/setup-just@f8a3cce218d9f83db3a2ecd90e41ac3de6cdfd9b
+        with:
+          just-version: "1.36.0"
+      - name: Require deployment access
+        env:
+          DEVOPS_SSH_KEY: ${{ secrets.DEVOPS_SSH_KEY }}
+          DEVOPS_TOKEN: ${{ secrets.DEVOPS_TOKEN }}
+        run: |
+          python -c "import os; assert os.getenv('DEVOPS_SSH_KEY') or os.getenv('DEVOPS_TOKEN'), 'DevOps-Zugang fehlt'"
+      - run: just setup
+      - run: just lint-changed
+        env:
+          LINT_BASE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
+      - run: just check-generated
+      - run: just build-frontends
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: just publish-images "sha-${GITHUB_SHA}"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: website-organization/dashboard-devops
+          ssh-key: ${{ secrets.DEVOPS_SSH_KEY }}
+          token: ${{ secrets.DEVOPS_TOKEN || github.token }}
+          path: devops
+          fetch-depth: 0
+      - run: just update-deployment devops "${GITHUB_SHA}"

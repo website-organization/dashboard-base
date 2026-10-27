@@ -1,0 +1,12 @@
+get:
+  tags: [WebsiteAccess]
+  operationId: authorizeWebsite
+  security: [{}, {previewBasic: []}]
+  parameters:
+    - {name: X-Website-Slug, in: header, required: true, schema: {type: string}}
+    - {name: X-Website-Mode, in: header, schema: {type: string, enum: [preview, production]}}
+    - {name: X-Website-Host, in: header, schema: {type: string}}
+  responses:
+    "204": {description: Zugriff erlaubt}
+    "401": {description: Preview-Passwort erforderlich}
+    "403": {description: Website nicht freigegeben oder Passwort ungültig}

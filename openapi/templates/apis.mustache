@@ -19,6 +19,10 @@ export class {{classname}} {
 {{/pathParams}}
     ;
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+{{#headerParams}}
+    if (parameters.{{paramName}} !== undefined) headers["{{baseName}}"] = String(parameters.{{paramName}});
+{{/headerParams}}
 {{#queryParams}}
     if (parameters.{{paramName}} !== undefined) query.set("{{baseName}}", String(parameters.{{paramName}}));
 {{/queryParams}}
@@ -39,7 +43,7 @@ export class {{classname}} {
     const body = undefined;
 {{/hasFormParams}}
 {{/bodyParam}}
-    return request(this.options, path, "{{httpMethod}}", query, body);
+    return request(this.options, path, "{{httpMethod}}", query, body, headers);
   }
 {{/operation}}
 }

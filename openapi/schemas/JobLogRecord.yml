@@ -1,0 +1,5 @@
+type: object
+required: [event, created_at]
+properties:
+  event: {type: string}
+  created_at: {type: string}

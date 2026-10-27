@@ -1,0 +1,17 @@
+get:
+  tags: [Jobs]
+  operationId: getJobLogs
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: {type: integer}
+  responses:
+    "200":
+      description: Auftragsprotokoll
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../schemas/JobLogRecord.yml}
+    default: {$ref: ../responses/error.yml}

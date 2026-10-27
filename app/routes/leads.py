@@ -4,6 +4,7 @@ from flask import Blueprint, abort, g, jsonify
 from sqlalchemy import func, select
 
 from app.access import require_role
+from app.build_creation import request_build
 from app.database import database
 from app.models import AuditLog, Customer, Invoice, LeadAssignment, Target, User
 from app.requests import json_body
@@ -59,6 +60,8 @@ def change_status(target_id):
     else:
         target.email_approved = False
     target.telephone_status = status
+    if status == "EMAIL_APPROVED":
+        request_build(target)
     database.session.add(AuditLog(actor_id=g.user.id, action="LEAD_STATUS", entity=f"{target.id}:{status}"))
     database.session.commit()
     return jsonify(status=status)

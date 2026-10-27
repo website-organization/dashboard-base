@@ -1,0 +1,16 @@
+post:
+  tags: [Jobs]
+  operationId: retryJob
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: {type: integer}
+  responses:
+    "200":
+      description: Auftrag erneut eingeplant
+      content:
+        application/json:
+          schema: {$ref: ../schemas/JobRecord.yml}
+    default: {$ref: ../responses/error.yml}

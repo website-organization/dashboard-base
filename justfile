@@ -72,3 +72,23 @@ check-frontends:
     curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5174/
     curl --fail --silent --show-error http://127.0.0.1:5173/api/health
     curl --fail --silent --show-error http://127.0.0.1:5174/api/health
+
+build-images:
+    docker build -t dashboard-backend:local .
+    docker build --build-arg FRONTEND=admin -f Dockerfile.frontend -t dashboard-admin:local .
+    docker build --build-arg FRONTEND=freelancer -f Dockerfile.frontend -t dashboard-freelancer:local .
+
+publish-images tag:
+    .venv/bin/python scripts/publish_images.py "$1"
+
+update-deployment repository commit:
+    .venv/bin/python scripts/update_images.py "$1" "$2"
+
+check-workflows:
+    .venv/bin/python scripts/check_workflows.py
+
+check-devops repository:
+    .venv/bin/python scripts/check_devops.py "$1"
+
+check-static-nginx repository:
+    .venv/bin/python scripts/check_static_nginx.py "$1"
