@@ -2,7 +2,10 @@ from flask import current_app
 
 from app.agent_cli import generate_changes
 from app.agent_files import change_set
+from app.agent_media import source_media_plan
 from app.agent_workspace import agent_workspace
+from app.media_cache import media_assets, restore_cached_media
+from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
@@ -23,7 +26,12 @@ def saved_response(workspace, original_names):
 
 def request_generation(progress, workspace, feedback=None):
     progress.verify()
-    brief = {**progress.brief, "original_website": progress.state["source"], "page_routes": page_routes(progress.state["source"])}
+    brief = {
+        **progress.brief,
+        "original_website": progress.state["source"],
+        "page_routes": page_routes(progress.state["source"]),
+        "media_plan": progress.state.get("media_plan", []),
+    }
     if feedback:
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
@@ -34,10 +42,13 @@ def request_generation(progress, workspace, feedback=None):
         authentication_directory=current_app.config.get("CODEX_HOME"),
         timeout=current_app.config["CODEX_TIMEOUT"],
     )
+    plan = response.pop("media", [])
+    plan = source_media_plan(plan, progress.state["source"], progress.brief["media_consent"], response)
     workspace.apply(response)
     progress.save(
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
+        media_plan=plan,
         repair_round=progress.state.get("repair_round", 0) + bool(feedback),
         feedback=None,
         validation_error=None,
@@ -69,15 +80,18 @@ def generate_website(progress, repository, directory):
             raise
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
+            restore_cached_media(progress, workspace)
         if "response" not in progress.state or progress.state.get("feedback"):
             request_generation(progress, workspace, progress.state.get("feedback"))
         prepared = False
         while True:
-            repository.receive(workspace)
-            if not prepared:
-                repository.prepare()
-                prepared = True
             try:
+                media_checks = media_assets(progress, workspace)
+                media_checks.update(check_media_references(workspace))
+                repository.receive(workspace)
+                if not prepared:
+                    repository.prepare()
+                    prepared = True
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
                 content_checks = check_source_preservation(workspace, progress.state["source"])
@@ -91,5 +105,6 @@ def generate_website(progress, repository, directory):
                 continue
             checks["formatting"] = "PASSED"
             checks.update(content_checks)
+            checks.update(media_checks)
             progress.save("VALIDATED", checks=checks)
             return

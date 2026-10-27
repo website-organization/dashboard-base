@@ -2,6 +2,7 @@ import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from app.media_document import MediaDocument
 from app.source_forms import SourceForms
 from app.source_visibility import SourceVisibility
 
@@ -17,11 +18,19 @@ class SourceDocument(HTMLParser):
         self.in_title = False
         self.text = []
         self.links = []
-        self.media = []
+        self.resources = MediaDocument(url)
         self.controls = SourceForms(url)
         self.anchor = None
         self.anchors = set()
         self.viewport = False
+
+    def feed(self, content):
+        self.resources.feed(content)
+        super().feed(content)
+
+    def close(self):
+        self.resources.close()
+        super().close()
 
     def address(self, value):
         try:
@@ -62,10 +71,6 @@ class SourceDocument(HTMLParser):
             address = self.address(values.get("href")) if "href" in values else None
             absolute = bool(address and (urlsplit(values.get("href", "")).scheme or urlsplit(values.get("href", "")).netloc))
             self.anchor = {"url": address, "text": values.get("aria-label", ""), "absolute": absolute} if address else None
-        if tag in {"img", "video", "audio", "source"} and values.get("src"):
-            address = self.address(values["src"])
-            if address and urlsplit(address).scheme in {"http", "https"}:
-                self.media.append({"url": address, "kind": tag, "alt": values.get("alt", "")})
 
     def handle_endtag(self, tag):
         if not self.visibility.end(tag):
@@ -98,7 +103,7 @@ class SourceDocument(HTMLParser):
             "title": " ".join(self.title),
             "text": self.text,
             "links": links,
-            "media": self.media,
+            "media": self.resources.media(),
             "forms": self.controls.forms,
             "anchors": sorted(self.anchors),
             "viewport": self.viewport,

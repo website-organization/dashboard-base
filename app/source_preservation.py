@@ -85,4 +85,10 @@ def check_source_preservation(workspace, source):
             issues.append({"path": path, "code": "unexpected-form"})
     if issues:
         raise SiteValidationError({"step": "content", "issues": issues[:30]})
-    return {"original_text": "PASSED", "original_links": "PASSED", "original_forms": "PASSED", "viewport": "PASSED"}
+    return {
+        "original_text": "PASSED",
+        "original_links": "PASSED",
+        "original_forms": "PASSED",
+        "viewport": "PASSED",
+        "form_submission": "PENDING" if original_forms else "NOT_REQUIRED",
+    }

@@ -72,6 +72,10 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
         "Wenn page_routes vorliegt, erstelle jede dort angegebene HTML-Seite und leite interne Links auf diese lokalen Pfade um. "
         "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
         "Jede HTML-Seite benötigt ein Viewport-Metaelement mit width=device-width. "
+        "Wähle nur gemäß media_consent freigegebene Originalmedien aus original_website und plane sie unter media mit url und path. "
+        "Der Runner lädt diese Dateien; verwende ihre lokalen Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
+        "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
+        "Bei ausgeschlossener Mediennutzung media leer lassen. Erhalte bei Korrekturen den Medienplan, sofern kein Medienfehler vorliegt. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
     )
     prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": workspace.snapshot()}, ensure_ascii=True)

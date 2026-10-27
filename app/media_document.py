@@ -1,0 +1,82 @@
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
+
+from app.media_css import css_resources
+from app.media_srcset import srcset_addresses
+
+
+class MediaDocument(HTMLParser):
+    def __init__(self, url):
+        super().__init__(convert_charrefs=True)
+        self.base = url
+        self.has_base = False
+        self.references = []
+        self.style = None
+
+    def add(self, value, kind, alt=""):
+        if value:
+            self.references.append({"url": value, "base": self.base, "kind": kind, "alt": alt})
+
+    def css(self, content):
+        for value, kind in css_resources(content):
+            self.add(value, kind)
+
+    def handle_starttag(self, tag, attributes):
+        values = dict(attributes)
+        if tag == "base" and values.get("href") and not self.has_base:
+            self.base, self.has_base = urljoin(self.base, values["href"]), True
+        if values.get("style"):
+            self.css(values["style"])
+        if tag == "style":
+            self.style = []
+        if tag in {"img", "source", "video", "audio", "embed"} or tag == "input" and values.get("type", "").lower() == "image":
+            for name in ["src", "data-src", "data-original", "data-lazy-src"]:
+                self.add(values.get(name), tag, values.get("alt") or "")
+        if tag in {"img", "source", "link"}:
+            for name in ["srcset", "data-srcset", "imagesrcset"]:
+                for address in srcset_addresses(values.get(name) or ""):
+                    self.add(address, tag, values.get("alt") or "")
+        if tag == "video":
+            self.add(values.get("poster"), "poster")
+        if tag == "object":
+            self.add(values.get("data"), "object")
+        if tag in {"image", "use"}:
+            self.add(values.get("href") or values.get("xlink:href"), tag)
+        if tag == "link":
+            relations = set((values.get("rel") or "").lower().split())
+            if "stylesheet" in relations:
+                self.add(values.get("href"), "stylesheet")
+            elif (
+                relations & {"icon", "apple-touch-icon", "mask-icon"}
+                or "preload" in relations
+                and values.get("as") in {"image", "font", "video", "audio"}
+            ):
+                self.add(values.get("href"), "link")
+
+    def handle_data(self, content):
+        if self.style is not None:
+            self.style.append(content)
+
+    def handle_endtag(self, tag):
+        if tag == "style" and self.style is not None:
+            self.css("".join(self.style))
+            self.style = None
+
+    def media(self):
+        result, seen = [], set()
+        for entry in self.references:
+            address = urljoin(entry["base"], entry["url"])
+            try:
+                parsed = urlsplit(address)
+                accepted = parsed.scheme in {"http", "https"} and parsed.hostname and parsed.port in {None, 80, 443}
+            except ValueError:
+                accepted = False
+            if not accepted or parsed.username is not None or parsed.password is not None:
+                continue
+            if len(address) > 4096 or any(ord(character) < 33 or ord(character) == 127 for character in address):
+                continue
+            key = address, entry["kind"]
+            if key not in seen:
+                result.append({"url": address, "kind": entry["kind"], "alt": entry["alt"]})
+                seen.add(key)
+        return result

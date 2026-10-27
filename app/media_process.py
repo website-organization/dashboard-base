@@ -1,0 +1,81 @@
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+from contextlib import suppress
+from pathlib import Path
+
+from app.agent_files import media_extensions
+from app.media_formats import verified_media
+from app.source_http import fetch_public
+
+
+class MediaUnavailable(RuntimeError):
+    pass
+
+
+def collect_public_media(url, timeout=35):
+    if not isinstance(url, str) or len(url) > 4096 or type(timeout) not in {int, float} or not 0 < timeout <= 60:
+        raise MediaUnavailable("Begrenzte Medienquelle und Übernahmezeit erforderlich")
+    environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
+    for name in ["SSL_CERT_FILE", "SSL_CERT_DIR"]:
+        if os.environ.get(name):
+            environment[name] = os.environ[name]
+    process = subprocess.Popen(
+        [sys.executable, "-m", "app.media_process"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        output, _ = process.communicate(json.dumps({"url": url}, ensure_ascii=True).encode(), timeout=timeout)
+    except BaseException as error:
+        with suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=5)
+        if isinstance(error, subprocess.TimeoutExpired):
+            raise MediaUnavailable("Medienübernahme überschreitet das Zeitlimit") from None
+        raise
+    if process.returncode or len(output) > 20 * 1024 * 1024 + 16384:
+        raise MediaUnavailable("Medienquelle konnte nicht geprüft übernommen werden")
+    header, separator, content = output.partition(b"\n")
+    if not separator or len(header) > 16384 or not 0 < len(content) <= 20 * 1024 * 1024:
+        raise MediaUnavailable("Medienprüfung lieferte kein begrenztes Ergebnis")
+    try:
+        metadata = json.loads(header)
+    except (ValueError, UnicodeError):
+        raise MediaUnavailable("Medienprüfung lieferte keine gültigen Metadaten") from None
+    expected = {"extension", "content_type", "source_sha256", "sha256", "final_url"}
+    if not isinstance(metadata, dict) or set(metadata) != expected or metadata["sha256"] != hashlib.sha256(content).hexdigest():
+        raise MediaUnavailable("Medienprüfung lieferte widersprüchliche Dateidaten")
+    if metadata["extension"] not in media_extensions or not isinstance(metadata["content_type"], str) or len(metadata["content_type"]) > 80:
+        raise MediaUnavailable("Medienprüfung lieferte ein unerlaubtes Dateiformat")
+    if not isinstance(metadata["source_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", metadata["source_sha256"]):
+        raise MediaUnavailable("Medienprüfung lieferte keinen gültigen Original-Hash")
+    if not isinstance(metadata["final_url"], str) or len(metadata["final_url"]) > 4096:
+        raise MediaUnavailable("Medienprüfung lieferte keine begrenzte Original-Adresse")
+    return metadata, content
+
+
+if __name__ == "__main__":
+    try:
+        request = json.loads(sys.stdin.buffer.read(32768))
+        final, content_type, content = fetch_public(request["url"], maximum_bytes=20 * 1024 * 1024, timeout=30, allow_gzip=True)
+        original = hashlib.sha256(content).hexdigest()
+        extension, content_type, content = verified_media(content_type, content)
+        metadata = {
+            "extension": extension,
+            "content_type": content_type,
+            "source_sha256": original,
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "final_url": final,
+        }
+        sys.stdout.buffer.write(json.dumps(metadata, ensure_ascii=True).encode() + b"\n" + content)
+    except Exception:
+        raise SystemExit(2) from None

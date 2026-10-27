@@ -5,11 +5,11 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from flask import g
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.agent_context import AgentRequestError, build_context
 from app.database import database
-from app.models import Job, JobLog, WebsiteBuild
+from app.models import Job, JobLog, WebsiteAsset, WebsiteBuild
 from app.queue import enqueue
 
 
@@ -90,6 +90,7 @@ class BuildProgress:
         self.state = {**self.state, "stage": "PUSHED", "commit_sha": commit}
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
+        database.session.execute(update(WebsiteAsset).where(WebsiteAsset.build_id == self.build_id).values(content=None))
         enqueue("PREVIEW", f"preview-build:{self.build_id}", {"build_id": self.build_id})
         envelope = g.get("job_envelope")
         if envelope:

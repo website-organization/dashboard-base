@@ -12,12 +12,13 @@ class SiteValidationError(RunnerCommandError):
 
 def validation_feedback(diagnostics, root, slug, step):
     content = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", diagnostics).replace(str(root) + "/", "")
-    pattern = re.compile(r"all_websites/" + re.escape(slug) + r"/([A-Za-z0-9_.\-/]+\.(?:html|css|tsx?|svg|json|txt))")
+    extensions = r"html|css|tsx?|svgz?|json|txt|png|jpe?g|webp|avif|gif|ico|mp4|webm|mp3|ogg|wav|woff2"
+    pattern = re.compile(r"all_websites/" + re.escape(slug) + r"/([A-Za-z0-9_.\-/]+\.(?:" + extensions + r"))(?=[\s\"':?()]|$)")
     issues, current = [], None
     for line in content.splitlines():
         match = pattern.search(line)
         if match:
-            current = website_path(match[1])
+            current = website_path(match[1], media=True)
             if "[warn]" in line:
                 issues.append({"path": current, "code": "prettier-format", "line": 0, "column": 0})
             typed = re.search(r"\((\d+),(\d+)\): error (TS\d+)", line)

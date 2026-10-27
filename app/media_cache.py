@@ -1,0 +1,87 @@
+import hashlib
+from pathlib import Path
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import defer
+
+from app.agent_media import media_changes, source_media_plan
+from app.database import database
+from app.media_process import MediaUnavailable, collect_public_media
+from app.models import WebsiteAsset
+from app.website_validation import SiteValidationError
+
+
+def media_assets(progress, workspace):
+    response = progress.state["response"]
+    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], progress.brief["media_consent"], response)
+    selected = {entry["path"]: entry["url"] for entry in plan}
+    progress.verify(lock=True)
+    query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)
+    cached = database.session.scalars(query.options(defer(WebsiteAsset.content))).all()
+    for asset in cached:
+        media_changes([{"path": asset.path, "url": asset.source_url}])
+        if selected.get(asset.path) != asset.source_url:
+            if asset.path not in progress.state["base_names"]:
+                (workspace.site / asset.path).unlink(missing_ok=True)
+            database.session.delete(asset)
+    database.session.commit()
+    incoming = {}
+    for entry in plan:
+        progress.verify()
+        asset = database.session.scalar(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == entry["path"]))
+        if asset is None:
+            metadata, content = collect_public_media(entry["url"])
+            suffix = Path(entry["path"]).suffix.lower()
+            if suffix != metadata["extension"] and not (suffix == ".jpeg" and metadata["extension"] == ".jpg"):
+                raise SiteValidationError(
+                    {
+                        "step": "media",
+                        "issues": [{"path": entry["path"], "code": "media-extension-mismatch", "expected_extension": metadata["extension"]}],
+                    }
+                )
+            progress.verify(lock=True)
+            total = database.session.scalar(
+                select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
+            )
+            if total + len(content) > 50 * 1024 * 1024:
+                raise MediaUnavailable("Medien-Zwischenspeicher überschreitet die Website-Grenze")
+            asset = WebsiteAsset(
+                build_id=progress.build_id,
+                path=entry["path"],
+                source_url=entry["url"],
+                content_type=metadata["content_type"],
+                source_sha256=metadata["source_sha256"],
+                sha256=metadata["sha256"],
+                content=content,
+            )
+            database.session.add(asset)
+            database.session.commit()
+        if asset.content is None:
+            raise MediaUnavailable("Gespeicherte Mediendatei fehlt oder wurde verändert")
+        if hashlib.sha256(asset.content).hexdigest() != asset.sha256:
+            metadata, content = collect_public_media(asset.source_url)
+            if metadata["sha256"] != asset.sha256 or metadata["source_sha256"] != asset.source_sha256:
+                raise MediaUnavailable("Originalmedien haben sich seit der gespeicherten Übernahme geändert")
+            progress.verify(lock=True)
+            asset.content = content
+            database.session.commit()
+        incoming[asset.path] = asset.content
+    workspace.receive_media(incoming)
+    if plan:
+        progress.save("MEDIA_READY", media_plan=plan)
+    return {"media": "PASSED", "media_files": len(plan)}
+
+
+def restore_cached_media(progress, workspace):
+    plan = source_media_plan(
+        progress.state.get("media_plan", []), progress.state["source"], progress.brief["media_consent"], progress.state["response"]
+    )
+    selected = {entry["path"]: entry["url"] for entry in plan}
+    progress.verify()
+    cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
+    incoming = {
+        asset.path: asset.content
+        for asset in cached
+        if selected.get(asset.path) == asset.source_url and asset.content is not None and hashlib.sha256(asset.content).hexdigest() == asset.sha256
+    }
+    workspace.receive_media(incoming)
