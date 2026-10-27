@@ -1,0 +1,10 @@
+type: object
+additionalProperties: false
+required: [company_name, street, postal_code, city, country_code, email]
+properties:
+  company_name: {type: string, minLength: 1, maxLength: 200}
+  street: {type: string, minLength: 1, maxLength: 200}
+  postal_code: {type: string, minLength: 1, maxLength: 20}
+  city: {type: string, minLength: 1, maxLength: 120}
+  country_code: {type: string, pattern: "^[A-Z]{2}$"}
+  email: {type: string, format: email, maxLength: 254}

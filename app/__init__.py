@@ -9,6 +9,8 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.access import protect_request
 from app.database import database
 from app.routes.authentication import authentication
+from app.routes.customer_pages import customer_pages
+from app.routes.customers import customers
 from app.routes.imports import imports
 from app.routes.jobs import jobs
 from app.routes.leads import leads
@@ -19,6 +21,8 @@ from app.security import derive_key, load_master_key
 
 def create_app(overrides=None):
     application = Flask(__name__)
+    application.jinja_env.trim_blocks = True
+    application.jinja_env.lstrip_blocks = True
     application.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
@@ -30,6 +34,8 @@ def create_app(overrides=None):
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true") == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+        CUSTOMER_TERMS_VERSION=os.environ.get("CUSTOMER_TERMS_VERSION", ""),
+        CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
     )
     application.config.update(overrides or {})
     master_key = load_master_key(application.config)
@@ -44,6 +50,8 @@ def create_app(overrides=None):
     database.init_app(application)
     application.before_request(protect_request)
     application.register_blueprint(authentication)
+    application.register_blueprint(customer_pages)
+    application.register_blueprint(customers)
     application.register_blueprint(imports)
     application.register_blueprint(jobs)
     application.register_blueprint(leads)

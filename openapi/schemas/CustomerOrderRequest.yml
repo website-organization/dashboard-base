@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [confirmation_token, confirmed, billing]
+properties:
+  confirmation_token: {type: string, minLength: 1, maxLength: 2000}
+  confirmed: {type: boolean, enum: [true]}
+  billing:
+    $ref: ./BillingDetails.yml

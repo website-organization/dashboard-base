@@ -1,0 +1,19 @@
+import type { BillingDetails } from "./BillingDetails";
+export interface CustomerOffer {
+  customer_id: string;
+  preview_url: string;
+  setup_amount: "50.00";
+  annual_amount: "100.00";
+  invoice_amount: "150.00";
+  status: string;
+  reference: string | null;
+  terms_version: string | null;
+  terms_text: string;
+  confirmation_token: string | null;
+  ordering_available: boolean;
+  billing: BillingDetails | null;
+  domain: string | null;
+  dns_ready: boolean;
+  tls_ready: boolean;
+  live: boolean;
+}

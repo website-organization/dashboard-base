@@ -30,5 +30,9 @@ def protect_request():
     origin = request.headers.get("Origin")
     if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
         abort(403, "Fremde Herkunft")
-    if session.get("user_id") and not hmac.compare_digest(request.headers.get("X-CSRF-Token", ""), session.get("csrf_token", "")):
+    if (
+        session.get("user_id")
+        and request.blueprint != "customer_pages"
+        and not hmac.compare_digest(request.headers.get("X-CSRF-Token", ""), session.get("csrf_token", ""))
+    ):
         abort(403, "Ungültiger CSRF-Token")

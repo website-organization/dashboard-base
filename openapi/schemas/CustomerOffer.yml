@@ -1,0 +1,38 @@
+type: object
+required:
+  - customer_id
+  - preview_url
+  - setup_amount
+  - annual_amount
+  - invoice_amount
+  - status
+  - reference
+  - terms_version
+  - terms_text
+  - confirmation_token
+  - ordering_available
+  - billing
+  - domain
+  - dns_ready
+  - tls_ready
+  - live
+properties:
+  customer_id: {type: string, pattern: "^[A-Za-z0-9_-]{8}$"}
+  preview_url: {type: string, format: uri}
+  setup_amount: {type: string, enum: ["50.00"]}
+  annual_amount: {type: string, enum: ["100.00"]}
+  invoice_amount: {type: string, enum: ["150.00"]}
+  status: {type: string}
+  reference: {type: string, nullable: true}
+  terms_version: {type: string, nullable: true}
+  terms_text: {type: string}
+  confirmation_token: {type: string, nullable: true}
+  ordering_available: {type: boolean}
+  billing:
+    allOf:
+      - $ref: ./BillingDetails.yml
+    nullable: true
+  domain: {type: string, nullable: true}
+  dns_ready: {type: boolean}
+  tls_ready: {type: boolean}
+  live: {type: boolean}
