@@ -1,0 +1,46 @@
+{{#imports}}
+import type { {{className}} } from "../models/{{className}}";
+export type { {{className}} };
+{{/imports}}
+import { request, type ClientOptions } from "../runtime";
+
+{{#operations}}
+export class {{classname}} {
+  constructor(private readonly options: ClientOptions = {}) {}
+{{#operation}}
+  async {{nickname}}({{#allParams.0}}parameters: {
+{{#allParams}}
+    {{paramName}}{{^required}}?{{/required}}: {{{dataType}}};
+{{/allParams}}
+  }{{^hasRequiredParams}} = {}{{/hasRequiredParams}}{{/allParams.0}}): Promise<{{{returnType}}}{{^returnType}}void{{/returnType}}> {
+    const path = "{{{path}}}"
+{{#pathParams}}
+      .replace("{" + "{{baseName}}" + "}", encodeURIComponent(String(parameters.{{paramName}})))
+{{/pathParams}}
+    ;
+    const query = new URLSearchParams();
+{{#queryParams}}
+    if (parameters.{{paramName}} !== undefined) query.set("{{baseName}}", String(parameters.{{paramName}}));
+{{/queryParams}}
+{{#hasFormParams}}
+    const form = new FormData();
+{{#formParams}}
+    form.set("{{baseName}}", parameters.{{paramName}});
+{{/formParams}}
+{{/hasFormParams}}
+{{#bodyParam}}
+    const body = parameters.{{paramName}};
+{{/bodyParam}}
+{{^bodyParam}}
+{{#hasFormParams}}
+    const body = form;
+{{/hasFormParams}}
+{{^hasFormParams}}
+    const body = undefined;
+{{/hasFormParams}}
+{{/bodyParam}}
+    return request(this.options, path, "{{httpMethod}}", query, body);
+  }
+{{/operation}}
+}
+{{/operations}}

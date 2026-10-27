@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Leads
+  operationId: changeLeadStatus
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/LeadStatusResult.yml
+    default:
+      $ref: ../responses/error.yml
+  security:
+  - cookieAuth: []
+    csrfToken: []
+  parameters:
+  - name: target_id
+    in: path
+    required: true
+    schema:
+      type: integer
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/LeadStatusRequest.yml

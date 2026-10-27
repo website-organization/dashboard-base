@@ -1,0 +1,28 @@
+{
+  "name": "dashboard-base",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5173 --strictPort",
+    "dev:freelancer": "vite --mode freelancer --host 127.0.0.1 --port 5174 --strictPort",
+    "build:admin": "vite build --mode admin",
+    "build:freelancer": "vite build --mode freelancer"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/node": "22.19.1",
+    "@types/eslint-plugin-jsx-a11y": "6.10.1",
+    "eslint": "9.39.1",
+    "eslint-import-resolver-typescript": "4.4.4",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-unused-imports": "4.3.0",
+    "html-validate": "9.7.1",
+    "jiti": "2.6.1",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.3",
+    "vite": "6.4.1"
+  }
+}

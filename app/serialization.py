@@ -1,0 +1,24 @@
+from app.models import Customer, Invoice, LeadAssignment
+
+
+def target_record(target, assignment=None, customer=None, invoice=None):
+    return {
+        "id": target.id,
+        "url": target.url,
+        "contact_person": target.contact_person,
+        "email": target.email,
+        "phone_number": target.phone_number,
+        "telephone_status": target.telephone_status,
+        "email_approved": target.email_approved,
+        "freelancer_id": assignment.freelancer_id if assignment else None,
+        "customer_id": customer.id if customer else None,
+        "preview_status": customer.preview_status if customer else None,
+        "invoice_status": invoice.status if invoice else None,
+        "paid": bool(invoice and invoice.status == "PAID"),
+        "live": bool(customer and customer.live),
+        "consent_at": target.consent_at.isoformat() if target.consent_at else None,
+    }
+
+
+def target_joins(query):
+    return query.outerjoin(LeadAssignment).outerjoin(Customer).outerjoin(Invoice, Invoice.customer_id == Customer.id)

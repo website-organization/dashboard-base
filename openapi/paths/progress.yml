@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Progress
+  operationId: getProgress
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../schemas/FreelancerProgress.yml
+    default:
+      $ref: ../responses/error.yml

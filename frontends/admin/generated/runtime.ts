@@ -1,0 +1,36 @@
+export interface ClientOptions {
+  baseUrl?: string;
+  csrfToken?: () => string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function request<T>(options: ClientOptions, path: string, method: string, query: URLSearchParams, body?: unknown): Promise<T> {
+  const suffix = query.size ? `?${query.toString()}` : "";
+  const headers: Record<string, string> = {};
+  const csrfToken = options.csrfToken?.();
+  if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${options.baseUrl ?? ""}${path}${suffix}`, {
+    method,
+    credentials: "same-origin",
+    headers,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let message = `Anfrage fehlgeschlagen (${response.status}).`;
+    const problem: unknown = await response.json().catch(() => undefined);
+    if (problem && typeof problem === "object" && "message" in problem && typeof problem.message === "string") message = problem.message;
+    throw new ApiError(response.status, message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}

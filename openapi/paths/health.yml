@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Health
+  operationId: getHealth
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Health.yml
+    default:
+      $ref: ../responses/error.yml
+  security: []

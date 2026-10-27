@@ -1,0 +1,70 @@
+import { AuthenticationApi } from "./generated/apis/AuthenticationApi";
+import { FreelancersApi } from "./generated/apis/FreelancersApi";
+import { ImportsApi } from "./generated/apis/ImportsApi";
+import { ProgressApi } from "./generated/apis/ProgressApi";
+import { TargetsApi } from "./generated/apis/TargetsApi";
+import { cell, element, onAction } from "../shared/elements";
+import { startLogin } from "../shared/login";
+import { layout } from "./layout";
+import { targetTable } from "./targets";
+import "../shared/style.css";
+
+let token = "";
+const options = { csrfToken: () => token };
+const authentication = new AuthenticationApi(options);
+const freelancers = new FreelancersApi(options);
+const progress = new ProgressApi(options);
+const imports = new ImportsApi(options);
+
+startLogin(
+  authentication,
+  "ADMIN",
+  async () => {
+    element("#application").innerHTML = layout;
+    const refreshTargets = targetTable(new TargetsApi(options));
+    async function refreshFreelancers(): Promise<void> {
+      const [credentials, statistics] = await Promise.all([freelancers.listFreelancers(), progress.getProgress()]);
+      const body = element<HTMLTableSectionElement>("#freelancers");
+      body.replaceChildren();
+      const selector = element<HTMLSelectElement>("#freelancer-filter");
+      const current = selector.value;
+      selector.replaceChildren(new Option("Alle", ""));
+      for (const freelancer of credentials) {
+        selector.add(new Option(freelancer.username, String(freelancer.id)));
+        const counts = statistics.find((entry) => entry.id === freelancer.id);
+        const row = body.insertRow();
+        for (const value of [
+          freelancer.username,
+          freelancer.password,
+          counts?.assigned,
+          counts?.processed,
+          counts?.contacted,
+          counts?.approved,
+          counts?.paid,
+          `${counts?.commission_eur ?? 0} €`,
+        ])
+          cell(row, value);
+      }
+      selector.value = current;
+    }
+    onAction("#create-freelancer", async () => {
+      await freelancers.createFreelancer();
+      await refreshFreelancers();
+    });
+    onAction("#upload", async () => {
+      const file = element<HTMLInputElement>("#csv").files?.[0];
+      if (!file) throw new Error("Bitte eine CSV-Datei auswählen.");
+      const result = await imports.importTargets({ file });
+      element("#import-result").textContent = `${result.imported} Kontakte importiert.`;
+      await Promise.all([refreshTargets(), refreshFreelancers()]);
+    });
+    onAction("#logout", async () => {
+      await authentication.logout();
+      location.reload();
+    });
+    await Promise.all([refreshTargets(), refreshFreelancers()]);
+  },
+  (value) => {
+    token = value;
+  },
+);

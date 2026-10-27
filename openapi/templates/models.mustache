@@ -1,0 +1,24 @@
+{{#models}}
+{{#model}}
+{{#tsImports}}
+import type { {{classname}} } from "./{{filename}}";
+{{/tsImports}}
+{{#isEnum}}
+export type {{classname}} = {{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}} | {{/-last}}{{/enumVars}}{{/allowableValues}};
+{{/isEnum}}
+{{^isEnum}}
+export interface {{classname}} {
+{{#vars}}
+  "{{baseName}}"{{^required}}?{{/required}}:
+{{#isEnum}}
+    {{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}} | {{/-last}}{{/enumVars}}{{/allowableValues}}
+{{/isEnum}}
+{{^isEnum}}
+    {{{datatype}}}
+{{/isEnum}}
+    {{#isNullable}}| null{{/isNullable}};
+{{/vars}}
+}
+{{/isEnum}}
+{{/model}}
+{{/models}}

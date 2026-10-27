@@ -1,0 +1,17 @@
+type: object
+required:
+- status
+additionalProperties: false
+properties:
+  status:
+    type: string
+    enum:
+    - NOT_CALLED
+    - EMAIL_APPROVED
+    - REJECTED
+    - UNREACHABLE
+    - NOT_SUITABLE
+  consent:
+    type: boolean
+  media_consent:
+    type: string

@@ -1,0 +1,30 @@
+:root { color: #203044; background: #f5f4f0; font-family: Inter, system-ui, sans-serif; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: clamp(1.2rem, 4vw, 4rem); max-width: 1600px; margin: auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.1; margin: .5rem 0 1.5rem; letter-spacing: -.04em; }
+h2 { font-size: 1.3rem; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; color: #66736e; font-size: .75rem; }
+section { background: white; padding: clamp(1rem, 2vw, 2rem); border: 1px solid #e0e3dc; border-radius: 1rem; margin: 1.5rem 0; }
+.login { max-width: 30rem; margin: 8vh auto; }
+form, .filters { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+.login form { display: grid; }
+label { display: grid; gap: .4rem; font-size: .85rem; }
+input, select, textarea { padding: .7rem; border: 1px solid #b7c3bd; border-radius: .4rem; font: inherit; max-width: 100%; }
+input[type="checkbox"] { width: 1.1rem; height: 1.1rem; }
+button { background: #255c46; color: white; border: none; padding: .8rem 1.2rem; border-radius: .4rem; font: inherit; cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+button.secondary { color: #255c46; background: #e9efeb; }
+a { color: #255c46; }
+:focus-visible { outline: 3px solid #cf9b38; outline-offset: 3px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th, td { text-align: left; padding: .8rem; border-bottom: 1px solid #e3e6df; max-width: 20rem; overflow-wrap: anywhere; }
+th { white-space: nowrap; font-weight: 600; background: #f5f7f3; }
+#notice { color: #a02b26; min-height: 1.5rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.cards section { margin: 0; }
+.metrics { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1.5rem 0; }
+.metric strong { display: block; font-size: 2rem; }
+.actions { display: flex; gap: .75rem; flex-wrap: wrap; margin: 1rem 0; align-items: center; }

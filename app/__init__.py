@@ -1,0 +1,72 @@
+import os
+from datetime import timedelta
+
+from flask import Flask, jsonify
+from sqlalchemy import text
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from app.access import protect_request
+from app.database import database
+from app.routes.authentication import authentication
+from app.routes.imports import imports
+from app.routes.leads import leads
+from app.routes.targets import targets
+from app.security import derive_key, load_master_key
+
+
+def create_app(overrides=None):
+    application = Flask(__name__)
+    application.config.from_mapping(
+        SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL"),
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        MASTER_KEY=os.environ.get("MASTER_KEY"),
+        MASTER_KEY_FILE=os.environ.get("MASTER_KEY_FILE"),
+        INITIAL_ADMIN_BOOTSTRAP=os.environ.get("INITIAL_ADMIN_BOOTSTRAP") == "true",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Strict",
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true") == "true",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+    )
+    application.config.update(overrides or {})
+    master_key = load_master_key(application.config)
+    application.config.update(
+        SECRET_KEY=derive_key(master_key, "session-signing-v1"),
+        PASSWORD_PEPPER=derive_key(master_key, "admin-password-pepper-v1"),
+        FREELANCER_KEY=derive_key(master_key, "freelancer-aes-gcm-v1"),
+    )
+    if not application.config["SQLALCHEMY_DATABASE_URI"]:
+        raise RuntimeError("DATABASE_URL fehlt")
+    application.wsgi_app = ProxyFix(application.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    database.init_app(application)
+    application.before_request(protect_request)
+    application.register_blueprint(authentication)
+    application.register_blueprint(imports)
+    application.register_blueprint(leads)
+    application.register_blueprint(targets)
+
+    @application.errorhandler(HTTPException)
+    def request_error(error):
+        database.session.rollback()
+        return jsonify(code=error.code, message=error.description), error.code
+
+    @application.errorhandler(Exception)
+    def internal_error(error):
+        database.session.rollback()
+        application.logger.error("Interner Fehler: %s", type(error).__name__)
+        return jsonify(code=500, message="Interner Fehler"), 500
+
+    @application.get("/api/health")
+    def health():
+        database.session.execute(text("SELECT 1"))
+        return jsonify(status="ok")
+
+    @application.after_request
+    def response_headers(response):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    return application

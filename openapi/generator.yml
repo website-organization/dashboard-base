@@ -1,0 +1,8 @@
+generatorName: typescript-fetch
+templateDir: openapi/templates
+additionalProperties:
+  hideGenerationTimestamp: true
+  modelPropertyNaming: original
+  useSingleRequestParameter: true
+  supportsES6: true
+  withoutRuntimeChecks: false

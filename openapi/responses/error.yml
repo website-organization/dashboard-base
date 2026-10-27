@@ -1,0 +1,5 @@
+description: Fehler; 400 Validierung, 401 Anmeldung, 403 Berechtigung/CSRF, 404 nicht gefunden, 413 Uploadgrenze, 500 interner Fehler
+content:
+  application/json:
+    schema:
+        $ref: ../schemas/ApiProblem.yml

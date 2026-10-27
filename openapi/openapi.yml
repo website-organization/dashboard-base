@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Website-Projekt Dashboard API
+  version: 0.1.0
+servers:
+- url: /
+security:
+- cookieAuth: []
+paths:
+  /api/health:
+    $ref: ./paths/health.yml
+  /api/login:
+    $ref: ./paths/login.yml
+  /api/session:
+    $ref: ./paths/session.yml
+  /api/logout:
+    $ref: ./paths/logout.yml
+  /api/freelancers:
+    $ref: ./paths/freelancers.yml
+  /api/freelancers/progress:
+    $ref: ./paths/progress.yml
+  /api/targets:
+    $ref: ./paths/targets.yml
+  /api/targets/import:
+    $ref: ./paths/import.yml
+  /api/leads:
+    $ref: ./paths/leads.yml
+  /api/leads/reserve:
+    $ref: ./paths/reserve.yml
+  /api/leads/{target_id}/status:
+    $ref: ./paths/lead-status.yml
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ApiProblem:
+      $ref: ./schemas/ApiProblem.yml
+    Health:
+      $ref: ./schemas/Health.yml
+    LoginRequest:
+      $ref: ./schemas/LoginRequest.yml
+    UserSession:
+      $ref: ./schemas/UserSession.yml
+    FreelancerCredentials:
+      $ref: ./schemas/FreelancerCredentials.yml
+    TargetRecord:
+      $ref: ./schemas/TargetRecord.yml
+    ImportResult:
+      $ref: ./schemas/ImportResult.yml
+    ReserveResult:
+      $ref: ./schemas/ReserveResult.yml
+    LeadStatusRequest:
+      $ref: ./schemas/LeadStatusRequest.yml
+    LeadStatusResult:
+      $ref: ./schemas/LeadStatusResult.yml
+    FreelancerProgress:
+      $ref: ./schemas/FreelancerProgress.yml
+    TargetPage:
+      $ref: ./schemas/TargetPage.yml

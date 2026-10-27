@@ -1,0 +1,16 @@
+post:
+  tags:
+  - Leads
+  operationId: reserveLeads
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ReserveResult.yml
+    default:
+      $ref: ../responses/error.yml
+  security:
+  - cookieAuth: []
+    csrfToken: []

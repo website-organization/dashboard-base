@@ -1,0 +1,50 @@
+type: object
+required:
+- id
+- url
+- contact_person
+- email
+- phone_number
+- telephone_status
+- email_approved
+- freelancer_id
+- customer_id
+- preview_status
+- invoice_status
+- paid
+- live
+- consent_at
+properties:
+  id:
+    type: integer
+  url:
+    type: string
+  contact_person:
+    type: string
+  email:
+    type: string
+  phone_number:
+    type: string
+  telephone_status:
+    type: string
+  email_approved:
+    type: boolean
+  freelancer_id:
+    type: integer
+    nullable: true
+  customer_id:
+    type: string
+    nullable: true
+  preview_status:
+    type: string
+    nullable: true
+  invoice_status:
+    type: string
+    nullable: true
+  paid:
+    type: boolean
+  live:
+    type: boolean
+  consent_at:
+    type: string
+    nullable: true

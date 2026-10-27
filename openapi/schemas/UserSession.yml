@@ -1,0 +1,18 @@
+type: object
+required:
+- id
+- username
+- role
+- csrf_token
+properties:
+  id:
+    type: integer
+  username:
+    type: string
+  role:
+    type: string
+    enum:
+    - ADMIN
+    - FREELANCER
+  csrf_token:
+    type: string

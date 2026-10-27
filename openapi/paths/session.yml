@@ -1,0 +1,13 @@
+get:
+  tags:
+  - Authentication
+  operationId: getSession
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/UserSession.yml
+    default:
+      $ref: ../responses/error.yml

@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Imports
+  operationId: importTargets
+  responses:
+    '201':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ImportResult.yml
+    default:
+      $ref: ../responses/error.yml
+  security:
+  - cookieAuth: []
+    csrfToken: []
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required:
+          - file
+          properties:
+            file:
+              type: string
+              format: binary

@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Authentication
+  operationId: login
+  responses:
+    '200':
+      description: Erfolgreich
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/UserSession.yml
+    default:
+      $ref: ../responses/error.yml
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/LoginRequest.yml

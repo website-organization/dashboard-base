@@ -1,0 +1,27 @@
+type: object
+required:
+- id
+- username
+- assigned
+- processed
+- contacted
+- approved
+- paid
+- commission_eur
+properties:
+  id:
+    type: integer
+  username:
+    type: string
+  assigned:
+    type: integer
+  processed:
+    type: integer
+  contacted:
+    type: integer
+  approved:
+    type: integer
+  paid:
+    type: integer
+  commission_eur:
+    type: integer

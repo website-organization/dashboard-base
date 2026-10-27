@@ -1,0 +1,8 @@
+type: object
+required:
+- reserved
+properties:
+  reserved:
+    type: integer
+    minimum: 0
+    maximum: 10

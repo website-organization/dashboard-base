@@ -1,0 +1,12 @@
+post:
+  tags:
+  - Authentication
+  operationId: logout
+  security:
+  - cookieAuth: []
+    csrfToken: []
+  responses:
+    '204':
+      description: Abgemeldet
+    default:
+      $ref: ../responses/error.yml

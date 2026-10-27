@@ -1,0 +1,30 @@
+export const layout = `
+<header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
+<button id="logout" class="secondary" type="button">Abmelden</button></header><p id="notice" aria-live="polite"></p>
+<section><h2>Targets</h2><form id="filters">
+<label>Suchen<input id="search" type="search" placeholder="ID, URL oder Kontakt" /></label>
+<label>Freelancer<select id="freelancer-filter"><option value="">Alle</option></select></label>
+<label>Anrufstatus<select id="telephone-status"><option value="">Alle</option>
+<option>NOT_CALLED</option><option>EMAIL_APPROVED</option><option>REJECTED</option><option>UNREACHABLE</option><option>NOT_SUITABLE</option>
+</select></label><label>E-Mail-Freigabe<select id="approved"><option value="">Alle</option>
+<option value="true">Ja</option><option value="false">Nein</option></select></label>
+<label>Rechnung<select id="invoice"><option value="">Alle</option><option>OPEN</option><option>PAID</option></select></label>
+<label>Zahlung<select id="paid"><option value="">Alle</option><option value="true">Bezahlt</option><option value="false">Nicht bezahlt</option>
+</select></label><label>Live<select id="live"><option value="">Alle</option><option value="true">Ja</option><option value="false">Nein</option>
+</select></label><label>Sortierung<select id="sort"></select></label>
+<label>Richtung<select id="direction"><option value="asc">Aufsteigend</option><option value="desc">Absteigend</option></select></label>
+<button type="submit">Anwenden</button></form>
+<div class="actions"><button id="previous" class="secondary" type="button">Zurück</button><span id="page"></span>
+<button id="next" class="secondary" type="button">Weiter</button></div>
+<div class="table-scroll"><table><caption class="eyebrow">Kontakte und Bearbeitungsstand</caption><thead><tr>
+<th scope="col">ID</th><th scope="col">URL</th><th scope="col">contact person</th><th scope="col">email</th><th scope="col">phone number</th>
+<th scope="col">Freelancer</th><th scope="col">Anrufstatus</th><th scope="col">Freigabe</th><th scope="col">Rechnung</th>
+<th scope="col">Bezahlt</th><th scope="col">Live</th></tr></thead><tbody id="targets"></tbody></table></div></section>
+<section><h2>Targets importieren</h2><p>CSV mit den Spalten url, contact person, email und phone number.</p>
+<form id="upload"><label>CSV-Datei<input id="csv" type="file" accept=".csv,text/csv" required /></label>
+<button type="submit">Import bestätigen</button></form><p id="import-result" aria-live="polite"></p></section>
+<section><header><h2>Freelancer</h2><button id="create-freelancer" type="button">Freelancer anlegen</button></header>
+<div class="table-scroll"><table><caption class="eyebrow">Zugänge und Fortschritt</caption><thead><tr><th scope="col">Nutzername</th>
+<th scope="col">Festes Passwort</th><th scope="col">Zugewiesen</th><th scope="col">Bearbeitet</th><th scope="col">Kontaktiert</th>
+<th scope="col">Bestätigt</th><th scope="col">Zahlend</th><th scope="col">Provision</th></tr></thead><tbody id="freelancers"></tbody>
+</table></div></section>`;

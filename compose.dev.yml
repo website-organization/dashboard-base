@@ -1,0 +1,15 @@
+services:
+  flask:
+    build: .
+    user: "${LOCAL_USER_ID:-1000}:${LOCAL_GROUP_ID:-1000}"
+    network_mode: host
+    env_file: .local/dev.env
+    volumes:
+      - ./.local/master-key:/run/secrets/master-key:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
