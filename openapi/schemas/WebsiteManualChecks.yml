@@ -1,0 +1,20 @@
+type: object
+additionalProperties: false
+required:
+  - desktop_navigation
+  - desktop_layout
+  - desktop_media
+  - desktop_functions
+  - mobile_navigation
+  - mobile_layout
+  - mobile_media
+  - mobile_functions
+properties:
+  desktop_navigation: { type: boolean }
+  desktop_layout: { type: boolean }
+  desktop_media: { type: boolean }
+  desktop_functions: { type: boolean }
+  mobile_navigation: { type: boolean }
+  mobile_layout: { type: boolean }
+  mobile_media: { type: boolean }
+  mobile_functions: { type: boolean }

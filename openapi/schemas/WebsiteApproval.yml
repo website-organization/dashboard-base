@@ -1,0 +1,18 @@
+type: object
+required: [slug, customer_id, build_id, commit, sequence, status, can_approve, reason, required_checks, approved_at, approved_by]
+properties:
+  slug: { type: string }
+  customer_id: { type: string, nullable: true }
+  build_id: { type: integer, nullable: true }
+  commit: { type: string, nullable: true }
+  sequence: { type: integer, format: int64, nullable: true }
+  status: { type: string, enum: [UNAVAILABLE, REVIEW_REQUIRED, APPROVED] }
+  can_approve: { type: boolean }
+  reason: { type: string, nullable: true }
+  required_checks:
+    type: array
+    items:
+      type: string
+      enum: [desktop_navigation, desktop_layout, desktop_media, desktop_functions, mobile_navigation, mobile_layout, mobile_media, mobile_functions]
+  approved_at: { type: string, format: date-time, nullable: true }
+  approved_by: { type: integer, nullable: true }

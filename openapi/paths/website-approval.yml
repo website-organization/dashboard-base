@@ -1,0 +1,28 @@
+parameters:
+  - { name: slug, in: path, required: true, schema: { type: string, maxLength: 80, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" } }
+get:
+  tags: [WebsiteApproval]
+  operationId: getWebsiteApproval
+  responses:
+    "200":
+      description: Freigabestatus und konkrete veröffentlichte Version für die manuelle Desktop- und Mobilprüfung
+      content:
+        application/json:
+          schema: { $ref: ../schemas/WebsiteApproval.yml }
+    default: { $ref: ../responses/error.yml }
+post:
+  tags: [WebsiteApproval]
+  operationId: approveWebsitePreview
+  security: [{ cookieAuth: [], csrfToken: [] }]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../schemas/WebsiteApprovalRequest.yml }
+  responses:
+    "200":
+      description: Idempotent gespeicherte Kundenfreigabe nach bestätigten manuellen und erfolgreichen automatischen Prüfungen
+      content:
+        application/json:
+          schema: { $ref: ../schemas/WebsiteApproval.yml }
+    default: { $ref: ../responses/error.yml }

@@ -23,12 +23,12 @@ def review_credentials(publication):
     }
 
 
-def valid_review_access(slug, password):
+def valid_review_access(slug, password, publication=None):
     if not isinstance(password, str) or len(password) > 2000:
         return False
     try:
         values = review_serializer().loads(password, max_age=1800)
-        publication = published_website(slug)
+        publication = publication or published_website(slug)
     except (BadSignature, PublicationUnavailable):
         return False
     return bool(publication and values == {"slug": slug, "commit": publication["commit"]})

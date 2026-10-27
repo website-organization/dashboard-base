@@ -19,9 +19,13 @@
       {% endif %}
       <section aria-labelledby="preview-title">
         <h2 id="preview-title">Vorschau</h2>
+        {% if view.preview_available %}
         <p><a href="{{ view.preview_url }}" target="_blank" rel="noopener noreferrer">Ihre Website ansehen</a></p>
         <p>Das Passwort für die Vorschau ist Ihre Kunden-ID: <code>{{ view.customer_id }}</code></p>
         <p>Die Vorschau ist passwortgeschützt. Sie können beim Öffnen einen beliebigen Benutzernamen eingeben.</p>
+        {% else %}
+        <p>Die aktuelle Vorschau wird geprüft. Ihre Bestellung und Rechnung bleiben verfügbar.</p>
+        {% endif %}
       </section>
       <section aria-labelledby="price-title">
         <h2 id="price-title">Leistung und Preis</h2>

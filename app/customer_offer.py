@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
+from app.preview_approval_state import preview_ready
 
 
 def load_customer(customer_id, locked=False):
@@ -15,7 +16,13 @@ def load_customer(customer_id, locked=False):
         abort(404, "Kundenseite nicht verfügbar")
     query = select(Customer).where(Customer.id == customer_id)
     customer = database.session.scalar(query.with_for_update() if locked else query)
-    if not customer or customer.preview_status != "READY" or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", customer.slug):
+    if not customer or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", customer.slug):
+        abort(404, "Kundenseite nicht verfügbar")
+    if (
+        not preview_ready(customer)
+        and not database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
+        and not database.session.scalar(select(Invoice.id).where(Invoice.customer_id == customer.id))
+    ):
         abort(404, "Kundenseite nicht verfügbar")
     return customer
 
@@ -57,9 +64,11 @@ def customer_details(customer_id):
     invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id))
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id))
     configured = terms()
+    preview_available = preview_ready(customer)
     return {
         "customer_id": customer.id,
         "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
+        "preview_available": preview_available,
         "setup_amount": "50.00",
         "annual_amount": "100.00",
         "invoice_amount": "150.00",
@@ -68,8 +77,8 @@ def customer_details(customer_id):
         "invoice_download_url": f"/customer/{customer.id}/invoice.pdf" if invoice and invoice.document is not None else None,
         "terms_version": order.terms_version if order else configured["version"] if configured else None,
         "terms_text": order.terms_text if order else configured["text"] if configured else "",
-        "confirmation_token": confirmation(customer.id, configured) if configured and not order else None,
-        "ordering_available": bool(configured and not order),
+        "confirmation_token": confirmation(customer.id, configured) if configured and not order and preview_available else None,
+        "ordering_available": bool(configured and not order and preview_available),
         "billing": order.billing if order else None,
         "domain": domain.hostname if domain else None,
         "dns_ready": bool(domain and domain.dns_ready),

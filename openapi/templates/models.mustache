@@ -11,7 +11,9 @@ export interface {{classname}} {
 {{#vars}}
   "{{baseName}}"{{^required}}?{{/required}}:
 {{#isEnum}}
+    {{#isArray}}Array<{{/isArray}}
     {{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}} | {{/-last}}{{/enumVars}}{{/allowableValues}}
+    {{#isArray}}>{{/isArray}}
 {{/isEnum}}
 {{^isEnum}}
     {{{datatype}}}

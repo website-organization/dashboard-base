@@ -7,6 +7,8 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/websites/{slug}/approval:
+    $ref: ./paths/website-approval.yml
   /api/websites:
     $ref: ./paths/websites.yml
   /api/websites/{slug}/health:
@@ -61,6 +63,12 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    WebsiteApproval:
+      $ref: ./schemas/WebsiteApproval.yml
+    WebsiteApprovalRequest:
+      $ref: ./schemas/WebsiteApprovalRequest.yml
+    WebsiteManualChecks:
+      $ref: ./schemas/WebsiteManualChecks.yml
     WebsiteRecord:
       $ref: ./schemas/WebsiteRecord.yml
     WebsitePage:

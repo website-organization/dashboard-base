@@ -1,0 +1,63 @@
+from sqlalchemy import select
+
+from app.database import database
+from app.models import Customer, WebsiteBuild, WebsiteHealth
+from app.preview_requirements import build_review_error, manual_checks
+from app.website_health import health_record
+from app.website_publication import PublicationUnavailable, published_website
+
+
+def latest_build(customer):
+    return database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id).order_by(WebsiteBuild.id.desc()).limit(1))
+
+
+def matches_approval(build, publication):
+    if not build or not publication:
+        return False
+    approval = (build.review or {}).get("manual_approval", {})
+    return bool(
+        approval.get("commit") == publication["commit"]
+        and approval.get("sequence") == publication["sequence"]
+        and approval.get("build_id") == build.id
+        and approval.get("approved_at")
+        and type(approval.get("approved_by")) is int
+        and approval.get("checks") == dict.fromkeys(manual_checks, True)
+        and build_review_error(build, publication) is None
+    )
+
+
+def preview_ready(customer, publication=None, build=None):
+    if not customer or customer.preview_status != "READY":
+        return False
+    try:
+        publication = publication or published_website(customer.slug)
+    except PublicationUnavailable:
+        return False
+    return matches_approval(build or latest_build(customer), publication)
+
+
+def review_context(slug):
+    publication = published_website(slug)
+    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+    build = latest_build(customer) if customer else None
+    reason = "Für diese Website ist noch kein Kunde zugeordnet." if not customer else build_review_error(build, publication)
+    health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == "preview"))
+    checked = health_record(health, publication, "https://" + slug + ".bievjucs-websites.de")
+    if not reason and (checked["status"] != "PASSED" or checked["stale"]):
+        reason = "Ein erfolgreicher Healthcheck für diese veröffentlichte Vorschau fehlt."
+    approved = preview_ready(customer, publication, build)
+    saved = (build.review or {}).get("manual_approval", {}) if build else {}
+    state = {
+        "slug": slug,
+        "customer_id": customer.id if customer else None,
+        "build_id": build.id if build else None,
+        "commit": publication["commit"] if publication else None,
+        "sequence": publication["sequence"] if publication else None,
+        "status": "APPROVED" if approved else "UNAVAILABLE" if reason else "REVIEW_REQUIRED",
+        "can_approve": not reason and not approved,
+        "reason": reason,
+        "required_checks": list(manual_checks),
+        "approved_at": saved.get("approved_at") if approved else None,
+        "approved_by": saved.get("approved_by") if approved else None,
+    }
+    return state, customer, build, publication, checked

@@ -1,9 +1,17 @@
 import type { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
 import type { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
+import type { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { element, onAction } from "../shared/elements";
 import { describeHealth } from "./website-health";
+import { previewApproval } from "./approval";
 
-export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi): (slug: string) => Promise<void> {
+export function previewReview(
+  client: WebsiteReviewApi,
+  health: WebsiteHealthApi,
+  approvalClient: WebsiteApprovalApi,
+  changed: () => Promise<void>,
+): (slug: string) => Promise<void> {
+  const approval = previewApproval(approvalClient, changed);
   const details = element("#review-details");
   const password = element<HTMLInputElement>("#review-password");
   const reveal = element<HTMLButtonElement>("#review-reveal");
@@ -11,6 +19,7 @@ export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi
   let revision = 0;
   async function open(slug: string): Promise<void> {
     const requested = ++revision;
+    approval.clear();
     details.hidden = true;
     selectedSlug = "";
     element("#review-health-result").textContent = "";
@@ -28,7 +37,10 @@ export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi
     details.hidden = false;
     selectedSlug = credentials.slug;
     const record = await health.getWebsiteHealth({ slug: selectedSlug });
-    if (requested === revision) element("#review-health-result").textContent = describeHealth(record);
+    if (requested === revision) {
+      element("#review-health-result").textContent = describeHealth(record);
+      await approval.load(selectedSlug);
+    }
   }
   onAction("#review-request", async () => {
     await open(element<HTMLInputElement>("#review-slug").value.trim());
@@ -45,13 +57,17 @@ export function previewReview(client: WebsiteReviewApi, health: WebsiteHealthApi
   });
   onAction("#review-health", async () => {
     const slug = selectedSlug;
+    const requested = revision;
     if (!slug) return;
     element("#review-health-result").textContent = "Prüfung läuft …";
     try {
       const record = await health.checkWebsiteHealth({ slug });
-      if (selectedSlug === slug) element("#review-health-result").textContent = describeHealth(record);
+      if (requested === revision) {
+        element("#review-health-result").textContent = describeHealth(record);
+        await approval.load(slug);
+      }
     } catch (error) {
-      if (selectedSlug === slug) element("#review-health-result").textContent = "Prüfung nicht abgeschlossen.";
+      if (requested === revision) element("#review-health-result").textContent = "Prüfung nicht abgeschlossen.";
       throw error;
     }
   });

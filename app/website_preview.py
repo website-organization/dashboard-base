@@ -9,29 +9,28 @@ from app.build_progress import build_lock, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
+from app.preview_approval_state import matches_approval
+from app.preview_requirements import build_checks, matches_publication
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
-from app.website_publication import published_website
+from app.website_publication import PublicationUnavailable, published_website
 
 
 class PreviewUnavailable(RuntimeError):
     pass
 
 
-def matches_publication(build, publication):
-    if not publication:
-        return False
-    source_tree = (build.review or {}).get("source_tree")
-    if source_tree and publication.get("source_tree"):
-        return source_tree == publication["source_tree"]
-    return publication["commit"] == build.commit_sha
-
-
 def preview_state(build, customer, values):
     check_job_lease(lock=True)
     review = dict(build.review or {})
+    try:
+        approved = values.get("health_status") == "PASSED" and matches_approval(build, published_website(customer.slug))
+    except PublicationUnavailable:
+        approved = False
+    if approved:
+        values = {**values, "status": "APPROVED", "manual_review": "PASSED"}
     review["preview"] = {**review.get("preview", {}), **values}
     build.review = review
-    customer.preview_status = "REVIEW_PENDING" if values.get("health_status") == "PASSED" else "PENDING"
+    customer.preview_status = "READY" if approved else "REVIEW_PENDING" if values.get("health_status") == "PASSED" else "PENDING"
     envelope = g.get("job_envelope")
     if envelope:
         database.session.add(JobLog(job_id=envelope["id"], event="PREVIEW:" + values["status"]))
@@ -52,18 +51,7 @@ def check_preview(payload):
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde seit dem Build geändert")
         checks = review.get("checks", {})
-        required = {
-            "lint",
-            "selective_build",
-            "formatting",
-            "original_text",
-            "original_links",
-            "original_forms",
-            "viewport",
-            "media",
-            "static_media_references",
-        }
-        if any(checks.get(name) != "PASSED" for name in required):
+        if any(checks.get(name) != "PASSED" for name in build_checks):
             raise PreviewUnavailable("Verbindliche Build-Prüfungen sind nicht vollständig bestanden")
         started = review.get("preview", {}).get("started_at") or datetime.now(UTC).isoformat()
         publication = published_website(brief["slug"])

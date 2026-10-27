@@ -7,6 +7,7 @@ import { JobsApi } from "./generated/apis/JobsApi";
 import { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
 import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
+import { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { cell, element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -28,8 +29,11 @@ startLogin(
   "ADMIN",
   async () => {
     element("#application").innerHTML = layout;
-    const review = previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options));
-    const refreshWebsites = websiteTable(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), review);
+    let refreshWebsites = (): Promise<void> => Promise.resolve();
+    const review = previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
+      refreshWebsites(),
+    );
+    refreshWebsites = websiteTable(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), review);
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshJobs = jobTable(new JobsApi(options));
     async function refreshFreelancers(): Promise<void> {

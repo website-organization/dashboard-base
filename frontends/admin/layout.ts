@@ -1,4 +1,5 @@
 import { websiteLayout } from "./website-layout";
+import { approvalLayout } from "./approval-layout";
 
 export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
@@ -15,7 +16,7 @@ ${websiteLayout}
 <button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div><p id="review-expiry"></p>
 <button id="review-health" class="secondary" type="button">Healthcheck durchführen</button>
 <p id="review-health-result" aria-live="polite"></p>
-<p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p></div></section>
+<p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p>${approvalLayout}</div></section>
 <section><h2>Targets</h2><form id="filters">
 <label>Suchen<input id="search" type="search" placeholder="ID, URL oder Kontakt" /></label>
 <label>Freelancer<select id="freelancer-filter"><option value="">Alle</option></select></label>
