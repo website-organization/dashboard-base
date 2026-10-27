@@ -1,0 +1,67 @@
+import re
+from pathlib import PurePosixPath
+
+text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
+media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4"}
+
+
+class AgentFileError(ValueError):
+    pass
+
+
+def website_slug(value):
+    if not isinstance(value, str) or len(value) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value):
+        raise AgentFileError("Ungültiger Website-Slug")
+    return value
+
+
+def website_path(value, media=False):
+    if not isinstance(value, str) or len(value) > 150 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)*", value):
+        raise AgentFileError("Ungültiger Website-Dateipfad")
+    path = PurePosixPath(value)
+    extensions = text_extensions | media_extensions if media else text_extensions
+    if path.suffix not in extensions or any(part.lower() in {"node_modules", "all_websites", "dist"} for part in path.parts):
+        raise AgentFileError("Nur Website-Inhalte sind erlaubt")
+    if path.name.lower() in {"package.json", "package-lock.json", "npm-shrinkwrap.json", "tsconfig.json", "jsconfig.json", "deno.json"}:
+        raise AgentFileError("Paket- und Build-Konfigurationen gehören ins Repository-Root")
+    if ".config." in path.name.lower() or path.name.lower().startswith("tsconfig."):
+        raise AgentFileError("Build-Konfigurationen dürfen nicht vom Agenten verändert werden")
+    return value
+
+
+def website_text(value):
+    if not isinstance(value, str) or "\x00" in value:
+        raise AgentFileError("UTF-8-Website-Inhalt erforderlich")
+    try:
+        encoded = value.encode("utf-8")
+    except UnicodeError:
+        raise AgentFileError("Ungültiger UTF-8-Inhalt") from None
+    lines = value.splitlines()
+    if len(encoded) > 131072 or len(lines) > 150 or any(len(line) > 150 for line in lines):
+        raise AgentFileError("Website-Dateigrenze überschritten")
+    return encoded
+
+
+def change_set(value):
+    if not isinstance(value, dict) or set(value) != {"files", "delete"}:
+        raise AgentFileError("Dateiänderungen und explizite Löschliste erforderlich")
+    if not isinstance(value["files"], list) or not isinstance(value["delete"], list) or len(value["files"]) + len(value["delete"]) > 200:
+        raise AgentFileError("Zu viele Website-Dateiänderungen")
+    files, deleted = {}, set()
+    for entry in value["files"]:
+        if not isinstance(entry, dict) or set(entry) != {"path", "content"}:
+            raise AgentFileError("Ungültige Dateiänderung")
+        path = website_path(entry["path"])
+        if path in files:
+            raise AgentFileError("Doppelte Dateiänderung")
+        files[path] = website_text(entry["content"])
+    for entry in value["delete"]:
+        path = website_path(entry, media=True)
+        if path in deleted or path in files:
+            raise AgentFileError("Widersprüchliche Dateiänderungen")
+        deleted.add(path)
+    if sum(map(len, files.values())) > 2 * 1024 * 1024:
+        raise AgentFileError("Website-Änderungen sind zu groß")
+    if "index.html" in deleted:
+        raise AgentFileError("Website-Einstiegsseite darf nicht gelöscht werden")
+    return files, deleted
