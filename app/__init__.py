@@ -36,6 +36,7 @@ def create_app(overrides=None):
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
         CUSTOMER_TERMS_VERSION=os.environ.get("CUSTOMER_TERMS_VERSION", ""),
         CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
+        BILLING_PROFILE_FILE=os.environ.get("BILLING_PROFILE_FILE"),
     )
     application.config.update(overrides or {})
     master_key = load_master_key(application.config)

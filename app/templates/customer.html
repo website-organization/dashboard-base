@@ -39,6 +39,8 @@
         <p role="status">{{ status_label }}</p>
         {% if view.reference %}
         <p>Zahlungsreferenz: <strong>{{ view.reference }}</strong></p>
+        {% endif %} {% if view.invoice_download_url %}
+        <p><a href="{{ view.invoice_download_url }}">Rechnung herunterladen</a></p>
         {% endif %} {% if view.live %}
         <p>Ihre Website ist freigeschaltet.</p>
         {% else %}

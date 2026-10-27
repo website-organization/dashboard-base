@@ -1,8 +1,10 @@
 set positional-arguments
 
-setup:
+prepare-python:
     test -d .venv || python3 -m venv .venv
     .venv/bin/pip install -r requirements.txt
+
+setup: prepare-python
     npm install --package-lock=false --no-audit --no-fund
 
 lint-changed:
@@ -60,6 +62,13 @@ typecheck:
 check-html *files:
     node_modules/.bin/html-validate "$@"
 
+inspect-pdf file:
+    pdfinfo "$1"
+    pdftotext "$1" -
+
+render-pdf file prefix:
+    pdftoppm -r 110 -png "$1" "$2"
+
 generate-openapi:
     .venv/bin/python scripts/generate_openapi.py
 
@@ -72,6 +81,9 @@ verify-python:
 
 manual-typescript file:
     node --import tsx "$1"
+
+manual-node file *arguments:
+    node "$@"
 
 check-frontends:
     curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/
