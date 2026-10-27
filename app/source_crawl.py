@@ -6,6 +6,7 @@ from urllib.parse import urldefrag, urlsplit
 
 from app.source_document import SourceDocument
 from app.source_http import SourceUnavailable, fetch_public
+from app.source_styles import collect_styles
 
 
 def source_document(url, timeout=20):
@@ -33,7 +34,7 @@ def source_document(url, timeout=20):
 def collect_source(url):
     deadline = time.monotonic() + 90
     pages, pending, requested, collected = [], [url], {url}, set()
-    origin = None
+    origin, stylesheets = None, {}
     while pending:
         if len(pages) >= 20 or time.monotonic() > deadline:
             raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
@@ -50,6 +51,7 @@ def collect_source(url):
             existing["aliases"] = sorted(set([*existing["aliases"], urldefrag(requested_url)[0]]))
             continue
         page["aliases"] = [urldefrag(requested_url)[0]]
+        collect_styles(page, deadline, stylesheets)
         collected.add(canonical)
         pages.append(page)
         for link in page["links"]:

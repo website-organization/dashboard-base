@@ -35,7 +35,7 @@ class AgentWorkspace:
         result = []
         for name, content in self.files().items():
             entry = {"path": name, "sha256": hashlib.sha256(content).hexdigest()}
-            if Path(name).suffix in media_extensions:
+            if Path(name).suffix.lower() in media_extensions:
                 entry["bytes"] = len(content)
             else:
                 try:
@@ -75,6 +75,26 @@ class AgentWorkspace:
 
     def fingerprint(self):
         return hashlib.sha256(json.dumps(self.snapshot(), sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+
+    def receive_media(self, replacements):
+        previous = self.files()
+        for name, content in replacements.items():
+            website_path(name, media=True)
+            if Path(name).suffix.lower() not in media_extensions or not isinstance(content, bytes) or not 0 < len(content) <= 20 * 1024 * 1024:
+                raise AgentFileError("Begrenzte binäre Mediendatei erforderlich")
+        prospective = {**previous, **replacements}
+        if len(prospective) > 200 or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
+            raise AgentFileError("Website-Medien überschreiten die Dateigrenzen")
+        names = set(prospective)
+        if any(parent.as_posix() in names for name in names for parent in Path(name).parents if parent != Path(".")):
+            raise AgentFileError("Medienpfade widersprechen vorhandenen Dateien")
+        if any((self.site / name).is_dir() for name in replacements):
+            raise AgentFileError("Mediendatei darf kein Verzeichnis ersetzen")
+        for name, content in replacements.items():
+            target = self.site / name
+            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            target.write_bytes(content)
+            target.chmod(0o600)
 
 
 @contextmanager

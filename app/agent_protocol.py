@@ -12,7 +12,17 @@ change_schema = {
             },
         },
         "delete": {"type": "array", "maxItems": 200, "items": {"type": "string"}},
+        "media": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+                "type": "object",
+                "properties": {"path": {"type": "string"}, "url": {"type": "string"}},
+                "required": ["path", "url"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["files", "delete"],
+    "required": ["files", "delete", "media"],
     "additionalProperties": False,
 }

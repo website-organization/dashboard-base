@@ -2,7 +2,7 @@ import re
 from pathlib import PurePosixPath
 
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
-media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4"}
+media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3"}
 
 
 class AgentFileError(ValueError):
@@ -20,7 +20,8 @@ def website_path(value, media=False):
         raise AgentFileError("Ungültiger Website-Dateipfad")
     path = PurePosixPath(value)
     extensions = text_extensions | media_extensions if media else text_extensions
-    if path.suffix not in extensions or any(part.lower() in {"node_modules", "all_websites", "dist"} for part in path.parts):
+    allowed = path.suffix in extensions or media and path.suffix.lower() in media_extensions
+    if not allowed or any(part.lower() in {"node_modules", "all_websites", "dist"} for part in path.parts):
         raise AgentFileError("Nur Website-Inhalte sind erlaubt")
     if path.name.lower() in {"package.json", "package-lock.json", "npm-shrinkwrap.json", "tsconfig.json", "jsconfig.json", "deno.json"}:
         raise AgentFileError("Paket- und Build-Konfigurationen gehören ins Repository-Root")
@@ -68,8 +69,10 @@ def change_set(value):
 
 
 def scoped_changes(value, slug):
+    from app.agent_media import media_changes
+
     prefix = f"all_websites/{website_slug(slug)}/"
-    if not isinstance(value, dict) or set(value) != {"files", "delete"}:
+    if not isinstance(value, dict) or not {"files", "delete"} <= set(value) or set(value) - {"files", "delete", "media"}:
         raise AgentFileError("Dateiänderungen und explizite Löschliste erforderlich")
     if not isinstance(value["files"], list) or not isinstance(value["delete"], list):
         raise AgentFileError("Website-Dateilisten erforderlich")
@@ -84,4 +87,9 @@ def scoped_changes(value, slug):
         "delete": [relative_path(path) for path in value["delete"]],
     }
     change_set(result)
+    if "media" in value:
+        if not isinstance(value["media"], list):
+            raise AgentFileError("Medienliste erforderlich")
+        entries = [{**entry, "path": relative_path(entry.get("path"))} if isinstance(entry, dict) else entry for entry in value["media"]]
+        result["media"] = media_changes(entries)
     return result

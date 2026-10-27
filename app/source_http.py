@@ -1,8 +1,10 @@
+import gzip
 import http.client
 import ipaddress
 import socket
 import ssl
 import time
+from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
 
@@ -64,7 +66,7 @@ def pinned_connection(addresses):
     return connect
 
 
-def fetch_public(url, maximum_bytes=1048576, timeout=20):
+def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
     deadline = time.monotonic() + timeout
     current = url
     for _ in range(6):
@@ -90,7 +92,8 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20):
                     raise SourceUnavailable("Website-Weiterleitungsziel fehlt")
                 current = urldefrag(urljoin(current, location))[0]
                 continue
-            if response.status != 200 or response.getheader("Content-Encoding", "identity").lower() != "identity":
+            encoding = response.getheader("Content-Encoding", "identity").lower()
+            if response.status != 200 or encoding not in ({"identity", "gzip", "x-gzip"} if allow_gzip else {"identity"}):
                 raise SourceUnavailable("Website-Antwort ist nicht direkt lesbar")
             content_type = response.getheader("Content-Type", "")
             chunks, total = [], 0
@@ -107,7 +110,13 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20):
                 total += len(chunk)
                 if total > maximum_bytes:
                     raise SourceUnavailable("Website-Antwort ist zu groß")
-            return current, content_type, b"".join(chunks)
+            content = b"".join(chunks)
+            if encoding in {"gzip", "x-gzip"}:
+                with gzip.GzipFile(fileobj=BytesIO(content)) as decoded:
+                    content = decoded.read(maximum_bytes + 1)
+                if len(content) > maximum_bytes:
+                    raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
+            return current, content_type, content
         except (OSError, http.client.HTTPException, UnicodeError):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None
         finally:
