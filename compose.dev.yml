@@ -4,6 +4,8 @@ services:
     user: "${LOCAL_USER_ID:-1000}:${LOCAL_GROUP_ID:-1000}"
     network_mode: host
     env_file: .local/dev.env
+    environment:
+      WORKER_ENABLED: "true"
     volumes:
       - ./.local/master-key:/run/secrets/master-key:ro
     restart: unless-stopped

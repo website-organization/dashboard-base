@@ -10,8 +10,10 @@ from app.access import protect_request
 from app.database import database
 from app.routes.authentication import authentication
 from app.routes.imports import imports
+from app.routes.jobs import jobs
 from app.routes.leads import leads
 from app.routes.targets import targets
+from app.routes.website_access import website_access
 from app.security import derive_key, load_master_key
 
 
@@ -43,8 +45,10 @@ def create_app(overrides=None):
     application.before_request(protect_request)
     application.register_blueprint(authentication)
     application.register_blueprint(imports)
+    application.register_blueprint(jobs)
     application.register_blueprint(leads)
     application.register_blueprint(targets)
+    application.register_blueprint(website_access)
 
     @application.errorhandler(HTTPException)
     def request_error(error):

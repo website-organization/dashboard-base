@@ -1,6 +1,7 @@
 export interface ClientOptions {
   baseUrl?: string;
   csrfToken?: () => string;
+  authorization?: () => string;
 }
 
 export class ApiError extends Error {
@@ -12,9 +13,18 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(options: ClientOptions, path: string, method: string, query: URLSearchParams, body?: unknown): Promise<T> {
+export async function request<T>(
+  options: ClientOptions,
+  path: string,
+  method: string,
+  query: URLSearchParams,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
   const suffix = query.size ? `?${query.toString()}` : "";
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...extraHeaders };
+  const authorization = options.authorization?.();
+  if (authorization) headers.Authorization = authorization;
   const csrfToken = options.csrfToken?.();
   if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
   const isForm = body instanceof FormData;

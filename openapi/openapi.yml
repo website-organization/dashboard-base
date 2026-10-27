@@ -7,6 +7,8 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/website/authorize:
+    $ref: ./paths/website-authorize.yml
   /api/health:
     $ref: ./paths/health.yml
   /api/login:
@@ -29,8 +31,17 @@ paths:
     $ref: ./paths/reserve.yml
   /api/leads/{target_id}/status:
     $ref: ./paths/lead-status.yml
+  /api/jobs:
+    $ref: ./paths/jobs.yml
+  /api/jobs/{job_id}/logs:
+    $ref: ./paths/job-logs.yml
+  /api/jobs/{job_id}/retry:
+    $ref: ./paths/job-retry.yml
 components:
   securitySchemes:
+    previewBasic:
+      type: http
+      scheme: basic
     cookieAuth:
       type: apiKey
       in: cookie
@@ -64,3 +75,7 @@ components:
       $ref: ./schemas/FreelancerProgress.yml
     TargetPage:
       $ref: ./schemas/TargetPage.yml
+    JobRecord:
+      $ref: ./schemas/JobRecord.yml
+    JobLogRecord:
+      $ref: ./schemas/JobLogRecord.yml

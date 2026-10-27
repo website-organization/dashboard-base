@@ -15,6 +15,7 @@ input, select, textarea { padding: .7rem; border: 1px solid #b7c3bd; border-radi
 input[type="checkbox"] { width: 1.1rem; height: 1.1rem; }
 button { background: #255c46; color: white; border: none; padding: .8rem 1.2rem; border-radius: .4rem; font: inherit; cursor: pointer; }
 button:disabled { opacity: .55; cursor: wait; }
+button[aria-busy="true"] { opacity: .55; cursor: wait; }
 button.secondary { color: #255c46; background: #e9efeb; }
 a { color: #255c46; }
 :focus-visible { outline: 3px solid #cf9b38; outline-offset: 3px; }

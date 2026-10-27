@@ -34,6 +34,7 @@ export class TargetsApi {
   ): Promise<TargetPage> {
     const path = "/api/targets";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     if (parameters.search !== undefined) query.set("search", String(parameters.search));
     if (parameters.freelancerId !== undefined) query.set("freelancer_id", String(parameters.freelancerId));
     if (parameters.telephoneStatus !== undefined) query.set("telephone_status", String(parameters.telephoneStatus));
@@ -46,6 +47,6 @@ export class TargetsApi {
     if (parameters.page !== undefined) query.set("page", String(parameters.page));
     if (parameters.pageSize !== undefined) query.set("page_size", String(parameters.pageSize));
     const body = undefined;
-    return request(this.options, path, "GET", query, body);
+    return request(this.options, path, "GET", query, body, headers);
   }
 }

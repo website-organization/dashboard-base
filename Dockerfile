@@ -8,6 +8,7 @@ RUN useradd --uid 10001 --create-home dashboard
 COPY app app
 COPY migrations migrations
 COPY alembic.ini .
+COPY gunicorn_conf.py .
 USER dashboard
 EXPOSE 5000
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "8", "app:create_app()"]
+CMD ["gunicorn", "--config", "gunicorn_conf.py", "app:create_app()"]

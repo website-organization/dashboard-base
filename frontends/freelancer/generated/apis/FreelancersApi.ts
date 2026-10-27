@@ -9,13 +9,15 @@ export class FreelancersApi {
   async createFreelancer(): Promise<FreelancerCredentials> {
     const path = "/api/freelancers";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = undefined;
-    return request(this.options, path, "POST", query, body);
+    return request(this.options, path, "POST", query, body, headers);
   }
   async listFreelancers(): Promise<Array<FreelancerCredentials>> {
     const path = "/api/freelancers";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = undefined;
-    return request(this.options, path, "GET", query, body);
+    return request(this.options, path, "GET", query, body, headers);
   }
 }

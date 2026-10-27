@@ -1,0 +1,63 @@
+import logging
+import threading
+
+from app.database import database
+from app.queue import claim, finish, heartbeat
+
+logger = logging.getLogger(__name__)
+
+
+class IntegrationUnavailable(RuntimeError):
+    pass
+
+
+def dispatch(envelope):
+    from app.workflows import handlers
+
+    handler = handlers.get(envelope["kind"])
+    if handler is None:
+        raise IntegrationUnavailable("Auftragsverarbeitung nicht konfiguriert")
+    handler(envelope["payload"])
+
+
+def process_once(application):
+    with application.app_context():
+        envelope = claim()
+        if not envelope:
+            return False
+        stopped = threading.Event()
+
+        def renew():
+            while not stopped.wait(20):
+                try:
+                    with application.app_context():
+                        if not heartbeat(envelope):
+                            return
+                except Exception as error:
+                    logger.error("Lease-Erneuerung fehlgeschlagen: %s", type(error).__name__)
+
+        renewal = threading.Thread(target=renew, daemon=True)
+        renewal.start()
+        try:
+            dispatch(envelope)
+            finish(envelope)
+        except Exception as error:
+            finish(envelope, error)
+        finally:
+            stopped.set()
+            renewal.join(timeout=5)
+            database.session.remove()
+        return True
+
+
+def start_worker(application):
+    def run():
+        while True:
+            try:
+                if process_once(application):
+                    continue
+            except Exception as error:
+                logger.error("Worker nicht verfügbar: %s", type(error).__name__)
+            threading.Event().wait(2)
+
+    threading.Thread(target=run, name="persistent-job-worker", daemon=True).start()

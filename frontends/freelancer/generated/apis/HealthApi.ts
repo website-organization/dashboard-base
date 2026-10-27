@@ -9,7 +9,8 @@ export class HealthApi {
   async getHealth(): Promise<Health> {
     const path = "/api/health";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = undefined;
-    return request(this.options, path, "GET", query, body);
+    return request(this.options, path, "GET", query, body, headers);
   }
 }

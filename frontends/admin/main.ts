@@ -3,10 +3,12 @@ import { FreelancersApi } from "./generated/apis/FreelancersApi";
 import { ImportsApi } from "./generated/apis/ImportsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
+import { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
 import { targetTable } from "./targets";
+import { jobTable } from "./jobs";
 import "../shared/style.css";
 
 let token = "";
@@ -22,6 +24,7 @@ startLogin(
   async () => {
     element("#application").innerHTML = layout;
     const refreshTargets = targetTable(new TargetsApi(options));
+    const refreshJobs = jobTable(new JobsApi(options));
     async function refreshFreelancers(): Promise<void> {
       const [credentials, statistics] = await Promise.all([freelancers.listFreelancers(), progress.getProgress()]);
       const body = element<HTMLTableSectionElement>("#freelancers");
@@ -56,7 +59,7 @@ startLogin(
       if (!file) throw new Error("Bitte eine CSV-Datei auswählen.");
       const result = await imports.importTargets({ file });
       element("#import-result").textContent = `${result.imported} Kontakte importiert.`;
-      await Promise.all([refreshTargets(), refreshFreelancers()]);
+      await Promise.all([refreshTargets(), refreshFreelancers(), refreshJobs()]);
     });
     onAction("#logout", async () => {
       await authentication.logout();

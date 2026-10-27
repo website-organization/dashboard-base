@@ -1,0 +1,12 @@
+FROM node:22.22.1-alpine AS build
+WORKDIR /application
+COPY package.json .
+RUN npm install --package-lock=false --no-audit --no-fund
+COPY tsconfig.json vite.config.ts ./
+COPY frontends frontends
+ARG FRONTEND
+RUN npm run build:${FRONTEND}
+RUN cp -r dist/${FRONTEND} /output
+FROM nginxinc/nginx-unprivileged:1.29.3-alpine
+COPY --from=build /output /usr/share/nginx/html
+EXPOSE 8080

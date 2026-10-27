@@ -15,19 +15,22 @@ export class LeadsApi {
   async changeLeadStatus(parameters: { targetId: number; leadStatusRequest: LeadStatusRequest }): Promise<LeadStatusResult> {
     const path = "/api/leads/{target_id}/status".replace("{" + "target_id" + "}", encodeURIComponent(String(parameters.targetId)));
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = parameters.leadStatusRequest;
-    return request(this.options, path, "POST", query, body);
+    return request(this.options, path, "POST", query, body, headers);
   }
   async listLeads(): Promise<Array<TargetRecord>> {
     const path = "/api/leads";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = undefined;
-    return request(this.options, path, "GET", query, body);
+    return request(this.options, path, "GET", query, body, headers);
   }
   async reserveLeads(): Promise<ReserveResult> {
     const path = "/api/leads/reserve";
     const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
     const body = undefined;
-    return request(this.options, path, "POST", query, body);
+    return request(this.options, path, "POST", query, body, headers);
   }
 }

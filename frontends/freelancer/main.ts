@@ -61,6 +61,7 @@ startLogin(
         for (const status of statuses) selector.add(new Option(status, status));
         selector.value = lead.telephone_status;
         element<HTMLInputElement>(`#consent-${lead.id}`).checked = lead.email_approved;
+        element<HTMLTextAreaElement>(`#media-${lead.id}`).value = lead.media_consent ?? "";
         onAction(`#lead-${lead.id}`, async () => {
           await leads.changeLeadStatus({
             targetId: lead.id,
