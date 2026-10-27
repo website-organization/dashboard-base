@@ -37,7 +37,8 @@ def collect_source(url):
     while pending:
         if len(pages) >= 20 or time.monotonic() > deadline:
             raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
-        page = source_document(pending.pop(0), timeout=min(20, deadline - time.monotonic()))
+        requested_url = pending.pop(0)
+        page = source_document(requested_url, timeout=min(20, deadline - time.monotonic()))
         target = urlsplit(page["url"])
         if origin is None:
             origin = target
@@ -45,7 +46,10 @@ def collect_source(url):
             raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
         canonical = urldefrag(page["url"])[0]
         if canonical in collected:
+            existing = next(value for value in pages if urldefrag(value["url"])[0] == canonical)
+            existing["aliases"] = sorted(set([*existing["aliases"], urldefrag(requested_url)[0]]))
             continue
+        page["aliases"] = [urldefrag(requested_url)[0]]
         collected.add(canonical)
         pages.append(page)
         for link in page["links"]:

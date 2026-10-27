@@ -69,6 +69,9 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
         "und selbstschließende Void-Elemente wie <meta ... />. "
         "Erstelle keine Paketkonfigurationen, Kommentare, Docstrings oder READMEs. "
         "Bewahre vorhandene Inhalte und Funktionen; erfinde keine Kontaktdaten oder rechtlichen Texte. "
+        "Wenn page_routes vorliegt, erstelle jede dort angegebene HTML-Seite und leite interne Links auf diese lokalen Pfade um. "
+        "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
+        "Jede HTML-Seite benötigt ein Viewport-Metaelement mit width=device-width. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
     )
     prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": workspace.snapshot()}, ensure_ascii=True)

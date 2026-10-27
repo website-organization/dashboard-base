@@ -1,26 +1,33 @@
+import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from app.source_forms import SourceForms
+from app.source_visibility import SourceVisibility
+
 
 class SourceDocument(HTMLParser):
-    def __init__(self, url):
+    def __init__(self, url, include_hidden=True):
         super().__init__(convert_charrefs=True)
         self.url = url
-        self.hidden = []
+        self.base_url = url
+        self.has_base = False
+        self.visibility = SourceVisibility(include_hidden)
         self.title = []
         self.in_title = False
         self.text = []
         self.links = []
         self.media = []
-        self.forms = []
-        self.form = None
+        self.controls = SourceForms(url)
         self.anchor = None
+        self.anchors = set()
+        self.viewport = False
 
     def address(self, value):
         try:
             if value and any(ord(character) < 32 or ord(character) == 127 for character in value):
                 return None
-            address = urljoin(self.url, value or "")
+            address = urljoin(self.base_url, value or "")
             parsed = urlsplit(address)
             if parsed.port == 0:
                 return None
@@ -33,50 +40,47 @@ class SourceDocument(HTMLParser):
         return address
 
     def handle_starttag(self, tag, attributes):
-        values = dict(attributes)
-        if tag in {"script", "style", "template"}:
-            self.hidden.append(tag)
-        if self.hidden:
+        values = {name: value or "" for name, value in attributes}
+        if not self.visibility.start(tag, values):
+            if tag in {"input", "textarea", "select", "button"}:
+                self.controls.hide(values)
             return
+        if tag == "base" and not self.has_base:
+            address = self.address(values.get("href"))
+            if address and urlsplit(address).scheme in {"http", "https"}:
+                self.base_url, self.has_base = address, True
+        if values.get("id"):
+            self.anchors.add(values["id"])
+        if tag == "a" and values.get("name"):
+            self.anchors.add(values["name"])
+        if tag == "meta" and values.get("name", "").lower() == "viewport":
+            self.viewport = bool(re.search(r"\bwidth\s*=\s*device-width\b", values.get("content", ""), re.IGNORECASE))
+        self.controls.start(tag, values, self.address)
         if tag == "title":
             self.in_title = True
         if tag == "a":
             address = self.address(values.get("href")) if "href" in values else None
-            self.anchor = {"url": address, "text": values.get("aria-label", "")} if address else None
+            absolute = bool(address and (urlsplit(values.get("href", "")).scheme or urlsplit(values.get("href", "")).netloc))
+            self.anchor = {"url": address, "text": values.get("aria-label", ""), "absolute": absolute} if address else None
         if tag in {"img", "video", "audio", "source"} and values.get("src"):
             address = self.address(values["src"])
             if address and urlsplit(address).scheme in {"http", "https"}:
                 self.media.append({"url": address, "kind": tag, "alt": values.get("alt", "")})
-        if tag == "form":
-            action = self.address(values.get("action"))
-            self.form = {"action": action, "method": values.get("method", "get").lower(), "fields": [], "requires_session": False}
-            self.forms.append(self.form)
-        if self.form is not None and tag in {"input", "textarea", "select", "button"}:
-            kind = values.get("type", "text" if tag == "input" else tag).lower()
-            if kind in {"hidden", "password"}:
-                self.form["requires_session"] = True
-                return
-            field = {"name": values.get("name", ""), "type": kind, "required": "required" in values}
-            if kind in {"radio", "checkbox", "submit"} and "value" in values:
-                field["value"] = values["value"]
-            self.form["fields"].append(field)
 
     def handle_endtag(self, tag):
-        if self.hidden:
-            if tag == self.hidden[-1]:
-                self.hidden.pop()
+        if not self.visibility.end(tag):
             return
+        self.controls.end(tag)
         if tag == "title":
             self.in_title = False
         if tag == "a" and self.anchor is not None:
             self.links.append(self.anchor)
             self.anchor = None
-        if tag == "form":
-            self.form = None
 
     def handle_data(self, content):
-        if self.hidden:
+        if not self.visibility.data():
             return
+        self.controls.data(content)
         value = " ".join(content.split())
         if not value:
             return
@@ -89,4 +93,13 @@ class SourceDocument(HTMLParser):
 
     def document(self):
         links = self.links + ([self.anchor] if self.anchor is not None else [])
-        return {"url": self.url, "title": " ".join(self.title), "text": self.text, "links": links, "media": self.media, "forms": self.forms}
+        return {
+            "url": self.url,
+            "title": " ".join(self.title),
+            "text": self.text,
+            "links": links,
+            "media": self.media,
+            "forms": self.controls.forms,
+            "anchors": sorted(self.anchors),
+            "viewport": self.viewport,
+        }

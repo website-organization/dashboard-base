@@ -1,0 +1,88 @@
+import json
+import unicodedata
+from urllib.parse import unquote, urlsplit
+
+from app.source_document import SourceDocument
+from app.source_routes import page_routes, routed_address, unsupported_functions
+from app.website_validation import SiteValidationError
+
+
+class SourceFunctionUnavailable(RuntimeError):
+    pass
+
+
+def normalized_text(value):
+    return " ".join(unicodedata.normalize("NFKC", value).split())
+
+
+def form_signature(form):
+    return json.dumps(
+        {
+            "action": form["action"],
+            "method": form["method"],
+            "enctype": form.get("enctype", "application/x-www-form-urlencoded"),
+            "fields": sorted(form["fields"], key=lambda field: json.dumps(field, sort_keys=True)),
+            "requires_session": form.get("requires_session", False),
+        },
+        sort_keys=True,
+    )
+
+
+def check_source_functions(source):
+    if unsupported_functions(source):
+        raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
+
+
+def check_source_preservation(workspace, source):
+    documents, issues = {}, []
+    routes = page_routes(source)
+    for name, content in workspace.files().items():
+        if not name.endswith(".html"):
+            continue
+        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
+        parser.feed(content.decode("utf-8"))
+        parser.close()
+        documents[name] = parser.document()
+    visible = normalized_text(" ".join(value for page in documents.values() for value in page["text"]))
+    links = {link["url"] for page in documents.values() for link in page["links"]}
+    forms = {form_signature(form) for page in documents.values() for form in page["forms"]}
+    original_links, original_forms = set(), set()
+    for page_index, page in enumerate(source["pages"]):
+        path = routes[page["url"]]
+        if path not in documents:
+            issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})
+        for text_index, value in enumerate(page["text"]):
+            if normalized_text(value) not in visible:
+                issues.append({"path": path, "code": "original-text-missing", "source_page": page_index, "text_index": text_index})
+        for link_index, link in enumerate(page["links"]):
+            address = routed_address(link["url"], routes)
+            original_links.add(address)
+            if address not in links:
+                issues.append({"path": path, "code": "original-link-missing", "source_page": page_index, "link_index": link_index})
+        for form_index, form in enumerate(page["forms"]):
+            signature = form_signature(form)
+            original_forms.add(signature)
+            if signature not in forms:
+                issues.append({"path": path, "code": "original-form-changed", "source_page": page_index, "form_index": form_index})
+    for path, page in documents.items():
+        if not page.get("viewport"):
+            issues.append({"path": path, "code": "responsive-viewport-missing"})
+        for link in page["links"]:
+            address = urlsplit(link["url"])
+            if address.hostname == "website.invalid":
+                target = unquote(address.path.lstrip("/") or "index.html")
+                if target.endswith("/"):
+                    target += "index.html"
+                destination = documents.get(target)
+                if link.get("absolute"):
+                    issues.append({"path": path, "code": "invalid-local-host"})
+                fragment = unquote(address.fragment)
+                if destination is None or fragment and fragment.lower() != "top" and fragment not in destination["anchors"]:
+                    issues.append({"path": path, "code": "local-link-broken"})
+            elif link["url"] not in original_links:
+                issues.append({"path": path, "code": "unexpected-external-link"})
+        if any(form_signature(form) not in original_forms for form in page["forms"]):
+            issues.append({"path": path, "code": "unexpected-form"})
+    if issues:
+        raise SiteValidationError({"step": "content", "issues": issues[:30]})
+    return {"original_text": "PASSED", "original_links": "PASSED", "original_forms": "PASSED", "viewport": "PASSED"}
