@@ -7,7 +7,10 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import Customer, Domain, Invoice
+from app.preview_approval_state import preview_ready
 from app.preview_review import review_available, valid_review_access
+from app.website_publication import PublicationUnavailable, published_website
+from app.website_release_access import release_access
 
 website_access = Blueprint("website_access", __name__, url_prefix="/api")
 
@@ -16,6 +19,10 @@ website_access = Blueprint("website_access", __name__, url_prefix="/api")
 def authorize():
     slug = request.headers.get("X-Website-Slug", "")
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        return Response(status=403)
+    try:
+        publication = published_website(slug)
+    except PublicationUnavailable:
         return Response(status=403)
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     if request.headers.get("X-Website-Mode") == "production":
@@ -31,7 +38,7 @@ def authorize():
             and invoice
             and invoice.status == "PAID"
         )
-        return Response(status=204 if allowed else 403)
+        return release_access(publication, production=True) if allowed else Response(status=403)
     header = request.headers.get("Authorization", "")
     try:
         scheme, encoded = header.split(" ", 1)
@@ -42,8 +49,8 @@ def authorize():
         if not (customer and customer.preview_status == "READY") and not review_available(slug):
             return Response(status=403)
         return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Website-Vorschau", charset="UTF-8"'})
-    if username == "review" and valid_review_access(slug, password):
-        return Response(status=204)
-    if not customer or customer.preview_status != "READY":
+    if username == "review" and valid_review_access(slug, password, publication):
+        return release_access(publication)
+    if not preview_ready(customer, publication):
         return Response(status=403)
-    return Response(status=204 if hmac.compare_digest(password.encode(), customer.id.encode()) else 403)
+    return release_access(publication) if hmac.compare_digest(password.encode(), customer.id.encode()) else Response(status=403)

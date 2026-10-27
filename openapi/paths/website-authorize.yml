@@ -6,7 +6,12 @@ get:
     - {name: X-Website-Slug, in: header, required: true, schema: {type: string}}
     - {name: X-Website-Mode, in: header, schema: {type: string, enum: [preview, production]}}
     - {name: X-Website-Host, in: header, schema: {type: string}}
+    - {name: X-Website-Uri, in: header, schema: {type: string}}
   responses:
-    "204": {description: Zugriff erlaubt}
+    "204":
+      description: Zugriff auf den autorisierten Veröffentlichungsstand erlaubt
+      headers:
+        X-Website-Release:
+          schema: {type: string, pattern: "^[0-9]{12}-[0-9a-f]{40}$"}
     "401": {description: Preview-Passwort erforderlich}
     "403": {description: Website nicht freigegeben oder Passwort ungültig}

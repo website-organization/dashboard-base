@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.customer_offer import load_customer, terms, verify_confirmation
 from app.database import database
 from app.models import AuditLog, CustomerOrder
+from app.preview_approval_state import preview_ready
 from app.queue import enqueue
 
 billing_fields = {"company_name": 200, "street": 200, "postal_code": 20, "city": 120, "country_code": 2, "email": 254}
@@ -48,6 +49,8 @@ def confirm_order(customer_id, body):
         order_id = existing.id
         database.session.rollback()
         return order_id
+    if not preview_ready(customer):
+        abort(409, "Die aktuelle Vorschau ist noch nicht zur Bestellung freigegeben.")
     configured = terms()
     if not configured:
         abort(503, "Bestellungen sind derzeit nicht verfügbar")

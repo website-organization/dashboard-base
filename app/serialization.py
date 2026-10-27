@@ -1,4 +1,5 @@
 from app.models import Customer, Invoice, LeadAssignment
+from app.preview_approval_state import preview_ready
 
 
 def target_record(target, assignment=None, customer=None, invoice=None):
@@ -12,7 +13,11 @@ def target_record(target, assignment=None, customer=None, invoice=None):
         "email_approved": target.email_approved,
         "freelancer_id": assignment.freelancer_id if assignment else None,
         "customer_id": customer.id if customer else None,
-        "preview_status": customer.preview_status if customer else None,
+        "preview_status": "REVIEW_PENDING"
+        if customer and customer.preview_status == "READY" and not preview_ready(customer)
+        else customer.preview_status
+        if customer
+        else None,
         "invoice_status": invoice.status if invoice else None,
         "paid": bool(invoice and invoice.status == "PAID"),
         "live": bool(customer and customer.live),

@@ -2,8 +2,9 @@ from sqlalchemy import func, select
 
 from app.database import database
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
+from app.preview_approval_state import preview_ready
+from app.preview_requirements import matches_publication
 from app.website_health import health_record, production_url
-from app.website_preview import matches_publication
 from app.website_publication import PublicationUnavailable, publication_slugs, published_website
 
 publication_states = {"PUBLISHED", "READY", "REVIEW_PENDING", "PUBLICATION_PENDING", "BUILD_PENDING", "FAILED", "NOT_PUBLISHED", "LIVE"}
@@ -43,7 +44,7 @@ def publication_status(publication, customer, build, failed_job, error):
     if build and not matches_publication(build, publication):
         return "PUBLICATION_PENDING", "Der zuletzt erstellte Website-Stand ist noch nicht veröffentlicht."
     if customer:
-        return ("READY", None) if customer.preview_status == "READY" else ("REVIEW_PENDING", None)
+        return ("READY", None) if preview_ready(customer, publication, build) else ("REVIEW_PENDING", None)
     return "PUBLISHED", None
 
 
@@ -75,6 +76,7 @@ def website_inventory():
         health_mode = "production" if live else "preview"
         preview = "https://" + slug + ".bievjucs-websites.de"
         latest_health = health.get(slug)
+        ready = preview_ready(customer, publication, build)
         result = health_record(latest_health, publication, live or preview)
         if latest_health and latest_health.mode != health_mode:
             result["stale"] = True
@@ -84,13 +86,17 @@ def website_inventory():
                 "name": target.contact_person if target and target.contact_person else slug,
                 "mode": mode,
                 "publication_status": status,
-                "preview_status": customer.preview_status if customer else None,
+                "preview_status": "REVIEW_PENDING"
+                if customer and customer.preview_status == "READY" and not ready
+                else customer.preview_status
+                if customer
+                else None,
                 "preview_url": preview if publication else None,
                 "production_url": live,
                 "domain": domain.hostname if domain else None,
                 "customer_id": customer.id if customer else None,
                 "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.id}"
-                if customer and customer.preview_status == "READY"
+                if customer and (ready or customer.order_confirmed_at or invoice)
                 else None,
                 "commit": publication["commit"] if publication else None,
                 "published_at": publication["published_at"] if publication else None,
