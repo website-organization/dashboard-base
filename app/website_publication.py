@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,6 +8,28 @@ from flask import current_app
 
 class PublicationUnavailable(RuntimeError):
     pass
+
+
+def publication_source(release, slug, commit, sequence):
+    path = release / ".website-release.json"
+    if path.is_symlink():
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis ist ungültig")
+    if not path.exists():
+        return None
+    if not path.is_file() or path.stat().st_size > 4096:
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis ist ungültig")
+    try:
+        record = json.loads(path.read_text())
+    except (ValueError, UnicodeError):
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis ist nicht lesbar") from None
+    if not isinstance(record, dict):
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis ist kein Objekt")
+    if type(record.get("version")) is not int or type(record.get("sequence")) is not int:
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis hat keine gültige Version")
+    expected = {"version": 1, "slug": slug, "commit": commit, "sequence": sequence, "source_tree": record.get("source_tree")}
+    if record != expected or not isinstance(record.get("source_tree"), str) or not re.fullmatch(r"[0-9a-f]{40}", record["source_tree"]):
+        raise PublicationUnavailable("Website-Veröffentlichungsnachweis gehört nicht zum aktiven Artefakt")
+    return record["source_tree"]
 
 
 def published_website(slug):
@@ -45,6 +68,7 @@ def published_website(slug):
                 "commit": commit,
                 "sequence": int(sequence),
                 "published_at": datetime.fromtimestamp(after.st_mtime, UTC).isoformat(),
+                "source_tree": publication_source(release, slug, commit, int(sequence)),
             }
         except FileNotFoundError:
             return None

@@ -67,3 +67,18 @@ def finish(envelope, error=None):
     job.lease_until, job.lease_token = None, None
     database.session.add(JobLog(job_id=job.id, event=job.status + (f":{job.last_error}" if job.last_error else "")))
     database.session.commit()
+
+
+def defer_job(envelope, deferred):
+    database.session.rollback()
+    job = database.session.scalar(
+        select(Job).where(Job.id == envelope["id"], Job.lease_token == envelope["token"], Job.status == "RUNNING").with_for_update()
+    )
+    if job is None:
+        return
+    job.status, job.last_error = "PENDING", None
+    job.attempts = max(0, job.attempts - 1)
+    job.available_at = datetime.now(UTC) + timedelta(seconds=deferred.delay)
+    job.lease_until, job.lease_token = None, None
+    database.session.add(JobLog(job_id=job.id, event="DEFERRED:" + deferred.reason))
+    database.session.commit()
