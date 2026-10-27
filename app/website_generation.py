@@ -4,7 +4,9 @@ from app.agent_cli import generate_changes
 from app.agent_files import change_set
 from app.agent_workspace import agent_workspace
 from app.repository_publish import WebsiteRepositoryConflict
+from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
+from app.source_routes import page_routes
 from app.website_format import format_website
 from app.website_validation import SiteValidationError
 
@@ -21,7 +23,7 @@ def saved_response(workspace, original_names):
 
 def request_generation(progress, workspace, feedback=None):
     progress.verify()
-    brief = {**progress.brief, "original_website": progress.state["source"]}
+    brief = {**progress.brief, "original_website": progress.state["source"], "page_routes": page_routes(progress.state["source"])}
     if feedback:
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
@@ -60,6 +62,11 @@ def generate_website(progress, repository, directory):
             )
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.files()))
+        try:
+            check_source_functions(progress.state["source"])
+        except SourceFunctionUnavailable:
+            progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
+            raise
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
         if "response" not in progress.state or progress.state.get("feedback"):
@@ -73,6 +80,7 @@ def generate_website(progress, repository, directory):
             try:
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
+                content_checks = check_source_preservation(workspace, progress.state["source"])
                 checks = repository.check_build()
             except SiteValidationError as error:
                 if progress.state.get("repair_round", 0) >= 2:
@@ -82,5 +90,6 @@ def generate_website(progress, repository, directory):
                 request_generation(progress, workspace, error.feedback)
                 continue
             checks["formatting"] = "PASSED"
+            checks.update(content_checks)
             progress.save("VALIDATED", checks=checks)
             return
