@@ -25,6 +25,7 @@ def runner_options():
         "repository": configuration["WEBSITE_REPOSITORY_URL"],
         "ssh_identity": configuration.get("WEBSITE_GIT_KEY_FILE"),
         "known_hosts": configuration.get("WEBSITE_GIT_HOSTS_FILE"),
+        "credential_file": configuration.get("WEBSITE_GIT_CREDENTIAL_FILE"),
     }
 
 
