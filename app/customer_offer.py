@@ -65,6 +65,7 @@ def customer_details(customer_id):
         "invoice_amount": "150.00",
         "status": invoice.status if invoice else "REQUESTED" if order else "NOT_REQUESTED",
         "reference": invoice.reference if invoice else None,
+        "invoice_download_url": f"/customer/{customer.id}/invoice.pdf" if invoice and invoice.document is not None else None,
         "terms_version": order.terms_version if order else configured["version"] if configured else None,
         "terms_text": order.terms_text if order else configured["text"] if configured else "",
         "confirmation_token": confirmation(customer.id, configured) if configured and not order else None,

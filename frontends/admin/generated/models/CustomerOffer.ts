@@ -7,6 +7,7 @@ export interface CustomerOffer {
   invoice_amount: "150.00";
   status: string;
   reference: string | null;
+  invoice_download_url: string | null;
   terms_version: string | null;
   terms_text: string;
   confirmation_token: string | null;

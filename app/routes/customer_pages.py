@@ -1,10 +1,14 @@
-from flask import Blueprint, redirect, render_template, request, url_for
+import hashlib
+from io import BytesIO
+
+from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
+from sqlalchemy import select
 from werkzeug.exceptions import HTTPException
 
 from app.customer_offer import customer_details, load_customer
 from app.customer_orders import billing_fields, confirm_order
 from app.database import database
-from app.models import Target
+from app.models import Invoice, Target
 
 customer_pages = Blueprint("customer_pages", __name__, url_prefix="/customer", static_folder="../static/customer", static_url_path="/assets")
 status_labels = {
@@ -34,6 +38,17 @@ def page(customer_id, error=None, status=200):
 @customer_pages.get("/<customer_id>")
 def show(customer_id):
     return page(customer_id)
+
+
+@customer_pages.get("/<customer_id>/invoice.pdf")
+def download_invoice(customer_id):
+    customer = load_customer(customer_id)
+    invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id))
+    if not invoice or invoice.document is None:
+        abort(404, "Rechnung noch nicht verfügbar")
+    if invoice.document_sha256 != hashlib.sha256(invoice.document).hexdigest():
+        abort(503, "Rechnung momentan nicht verfügbar")
+    return send_file(BytesIO(invoice.document), mimetype="application/pdf", as_attachment=True, download_name=f"{invoice.reference}.pdf", etag=False)
 
 
 @customer_pages.post("/<customer_id>/orders")
