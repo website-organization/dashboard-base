@@ -4,11 +4,13 @@ import { ImportsApi } from "./generated/apis/ImportsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
 import { JobsApi } from "./generated/apis/JobsApi";
+import { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
 import { cell, element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
 import { targetTable } from "./targets";
 import { jobTable } from "./jobs";
+import { previewReview } from "./review";
 import "../shared/style.css";
 
 let token = "";
@@ -23,6 +25,7 @@ startLogin(
   "ADMIN",
   async () => {
     element("#application").innerHTML = layout;
+    previewReview(new WebsiteReviewApi(options));
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshJobs = jobTable(new JobsApi(options));
     async function refreshFreelancers(): Promise<void> {

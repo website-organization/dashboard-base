@@ -1,6 +1,16 @@
 export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
 <button id="logout" class="secondary" type="button">Abmelden</button></header><p id="notice" aria-live="polite"></p>
+<section><h2>Website intern prüfen</h2><p>Prüfzugang für veröffentlichte Websites, auch Demos ohne Kundenzuordnung.</p>
+<form id="review-request"><label>Website-Slug<input id="review-slug" type="text" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+</label>
+<button type="submit">Prüfzugang erstellen</button></form><div id="review-details" hidden>
+<p><a id="review-url" href="#review-request" target="_blank" rel="noopener noreferrer">Website öffnen</a></p>
+<label>Benutzername<input id="review-username" type="text" readonly /></label>
+<label>Prüfpasswort<input id="review-password" type="password" readonly autocomplete="off" /></label>
+<div class="actions"><button id="review-reveal" class="secondary" type="button">Passwort anzeigen</button>
+<button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div><p id="review-expiry"></p>
+<p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p></div></section>
 <section><h2>Targets</h2><form id="filters">
 <label>Suchen<input id="search" type="search" placeholder="ID, URL oder Kontakt" /></label>
 <label>Freelancer<select id="freelancer-filter"><option value="">Alle</option></select></label>
