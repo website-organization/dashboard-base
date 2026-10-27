@@ -95,6 +95,11 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait(timeout=5)
             raise CodexTimeout("Agent-Zeitlimit überschritten") from None
+        except BaseException:
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=5)
+            raise
         if process.returncode:
             raise cli_failure(diagnostics)
     if workspace.fingerprint() != original:
