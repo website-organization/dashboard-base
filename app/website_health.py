@@ -27,13 +27,17 @@ class HealthAlreadyRunning(RuntimeError):
     pass
 
 
+def production_url(customer, domain, invoice):
+    if not (customer and customer.live and domain and domain.dns_ready and domain.tls_ready and invoice and invoice.status == "PAID"):
+        return None
+    return "https://" + domain.hostname
+
+
 def production_address(slug):
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id)) if customer else None
     invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id)) if customer else None
-    if not (customer and customer.live and domain and domain.dns_ready and domain.tls_ready and invoice and invoice.status == "PAID"):
-        return None
-    return "https://" + domain.hostname
+    return production_url(customer, domain, invoice)
 
 
 @contextmanager

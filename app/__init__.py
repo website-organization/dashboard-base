@@ -18,6 +18,7 @@ from app.routes.targets import targets
 from app.routes.website_access import website_access
 from app.routes.website_health import website_health
 from app.routes.website_review import website_review
+from app.routes.websites import websites
 from app.security import derive_key, load_master_key
 
 
@@ -72,6 +73,7 @@ def create_app(overrides=None):
     application.register_blueprint(website_access)
     application.register_blueprint(website_health)
     application.register_blueprint(website_review)
+    application.register_blueprint(websites)
 
     @application.errorhandler(HTTPException)
     def request_error(error):

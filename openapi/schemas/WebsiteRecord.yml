@@ -1,0 +1,40 @@
+type: object
+additionalProperties: false
+required:
+  - slug
+  - name
+  - mode
+  - publication_status
+  - preview_status
+  - preview_url
+  - production_url
+  - domain
+  - customer_id
+  - customer_url
+  - commit
+  - published_at
+  - build_status
+  - error
+  - health_mode
+  - last_health_mode
+  - health
+properties:
+  slug: {type: string}
+  name: {type: string}
+  mode: {type: string, enum: [DEMO, PREVIEW, LIVE, UNPUBLISHED]}
+  publication_status:
+    type: string
+    enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE]
+  preview_status: {type: string, nullable: true}
+  preview_url: {type: string, format: uri, nullable: true}
+  production_url: {type: string, format: uri, nullable: true}
+  domain: {type: string, nullable: true}
+  customer_id: {type: string, nullable: true}
+  customer_url: {type: string, format: uri, nullable: true}
+  commit: {type: string, nullable: true}
+  published_at: {type: string, format: date-time, nullable: true}
+  build_status: {type: string, nullable: true}
+  error: {type: string, nullable: true}
+  health_mode: {type: string, enum: [preview, production]}
+  last_health_mode: {type: string, enum: [preview, production], nullable: true}
+  health: {$ref: ./WebsiteHealthRecord.yml}

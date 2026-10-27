@@ -10,6 +10,30 @@ class PublicationUnavailable(RuntimeError):
     pass
 
 
+def publication_root():
+    location = current_app.config.get("WEBSITE_STORAGE_DIRECTORY")
+    if not location:
+        raise PublicationUnavailable("Veröffentlichungsspeicher ist nicht konfiguriert")
+    root = Path(location)
+    if root.is_symlink() or not root.is_dir():
+        raise PublicationUnavailable("Veröffentlichungsspeicher ist nicht verfügbar")
+    return root
+
+
+def publication_slugs():
+    names = []
+    try:
+        for path in publication_root().iterdir():
+            if len(path.name) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", path.name):
+                continue
+            current = path / "current"
+            if path.is_symlink() or path.is_dir() and (current.is_symlink() or current.exists()):
+                names.append(path.name)
+    except OSError:
+        raise PublicationUnavailable("Website-Veröffentlichungen sind nicht lesbar") from None
+    return names
+
+
 def publication_source(release, slug, commit, sequence):
     path = release / ".website-release.json"
     if path.is_symlink():
@@ -35,12 +59,7 @@ def publication_source(release, slug, commit, sequence):
 def published_website(slug):
     if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or len(slug) > 80:
         return None
-    location = current_app.config.get("WEBSITE_STORAGE_DIRECTORY")
-    if not location:
-        raise PublicationUnavailable("Veröffentlichungsspeicher ist nicht konfiguriert")
-    root = Path(location)
-    if root.is_symlink() or not root.is_dir():
-        raise PublicationUnavailable("Veröffentlichungsspeicher ist nicht verfügbar")
+    root = publication_root()
     site = root / slug
     if site.is_symlink():
         raise PublicationUnavailable("Veröffentlichte Website darf keine Verzeichnisverknüpfung sein")
