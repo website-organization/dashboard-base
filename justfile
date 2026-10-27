@@ -105,9 +105,6 @@ update-deployment repository commit:
 check-workflows:
     .venv/bin/python scripts/check_workflows.py
 
-encrypt-server-access:
-    python3 scripts/encrypt_server_access.py
-
 check-devops repository:
     .venv/bin/python scripts/check_devops.py "$1"
 
