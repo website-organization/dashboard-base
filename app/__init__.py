@@ -16,6 +16,7 @@ from app.routes.jobs import jobs
 from app.routes.leads import leads
 from app.routes.targets import targets
 from app.routes.website_access import website_access
+from app.routes.website_review import website_review
 from app.security import derive_key, load_master_key
 
 
@@ -38,6 +39,7 @@ def create_app(overrides=None):
         CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
         BILLING_PROFILE_FILE=os.environ.get("BILLING_PROFILE_FILE"),
         WEBSITE_RUNNER_DIRECTORY=os.environ.get("WEBSITE_RUNNER_DIRECTORY"),
+        WEBSITE_STORAGE_DIRECTORY=os.environ.get("WEBSITE_STORAGE_DIRECTORY"),
         WEBSITE_REPOSITORY_URL=os.environ.get("WEBSITE_REPOSITORY_URL", "git@github.com:website-organization/bievjucs-websites.git"),
         WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
         WEBSITE_GIT_HOSTS_FILE=os.environ.get("WEBSITE_GIT_HOSTS_FILE"),
@@ -66,6 +68,7 @@ def create_app(overrides=None):
     application.register_blueprint(leads)
     application.register_blueprint(targets)
     application.register_blueprint(website_access)
+    application.register_blueprint(website_review)
 
     @application.errorhandler(HTTPException)
     def request_error(error):
