@@ -65,3 +65,23 @@ def change_set(value):
     if "index.html" in deleted:
         raise AgentFileError("Website-Einstiegsseite darf nicht gelöscht werden")
     return files, deleted
+
+
+def scoped_changes(value, slug):
+    prefix = f"all_websites/{website_slug(slug)}/"
+    if not isinstance(value, dict) or set(value) != {"files", "delete"}:
+        raise AgentFileError("Dateiänderungen und explizite Löschliste erforderlich")
+    if not isinstance(value["files"], list) or not isinstance(value["delete"], list):
+        raise AgentFileError("Website-Dateilisten erforderlich")
+
+    def relative_path(path):
+        return path[len(prefix) :] if isinstance(path, str) and path.startswith(prefix) else path
+
+    result = {
+        "files": [
+            {**entry, "path": relative_path(entry["path"])} if isinstance(entry, dict) and "path" in entry else entry for entry in value["files"]
+        ],
+        "delete": [relative_path(path) for path in value["delete"]],
+    }
+    change_set(result)
+    return result
