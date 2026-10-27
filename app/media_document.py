@@ -23,6 +23,8 @@ class MediaDocument(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         values = dict(attributes)
+        if "xml:base" in values:
+            self.has_base = True
         if tag == "base" and values.get("href") and not self.has_base:
             self.base, self.has_base = urljoin(self.base, values["href"]), True
         if values.get("style"):

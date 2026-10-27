@@ -33,6 +33,8 @@ def svg_content(content):
             raise ValueError("Aktiver SVG-Inhalt ist nicht erlaubt")
         for key, value in node.attrib.items():
             attribute = key.rsplit("}", 1)[-1].lower()
+            if key == "{http://www.w3.org/XML/1998/namespace}base":
+                raise ValueError("SVG-Basisadressen dürfen lokale Ressourcen nicht umleiten")
             if attribute.startswith("on"):
                 raise ValueError("SVG-Ereignishandler sind nicht erlaubt")
             if attribute == "href":
