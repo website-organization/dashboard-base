@@ -45,6 +45,9 @@ database-down:
 migrate:
     .venv/bin/python scripts/environment.py .venv/bin/alembic upgrade head
 
+check-migrations:
+    .venv/bin/python scripts/environment.py .venv/bin/alembic check
+
 run-python file:
     .venv/bin/python scripts/environment.py .venv/bin/python "$1"
 
@@ -53,6 +56,9 @@ health:
 
 typecheck:
     node_modules/.bin/tsc --noEmit
+
+check-html *files:
+    node_modules/.bin/html-validate "$@"
 
 generate-openapi:
     .venv/bin/python scripts/generate_openapi.py

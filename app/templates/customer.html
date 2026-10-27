@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Ihre Website · Secret Webdesign</title>
+    <link rel="stylesheet" href="{{ url_for('customer_pages.static', filename='style.css') }}" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Secret Webdesign</p>
+        <h1>Ihre neue Website</h1>
+        <p>Prüfen Sie Ihre Vorschau und beauftragen Sie anschließend die Freischaltung.</p>
+      </header>
+      {% if error %}
+      <p class="notice" role="alert">{{ error }}</p>
+      {% endif %}
+      <section aria-labelledby="preview-title">
+        <h2 id="preview-title">Vorschau</h2>
+        <p><a href="{{ view.preview_url }}" target="_blank" rel="noopener noreferrer">Ihre Website ansehen</a></p>
+        <p>Das Passwort für die Vorschau ist Ihre Kunden-ID: <code>{{ view.customer_id }}</code></p>
+        <p>Die Vorschau ist passwortgeschützt. Sie können beim Öffnen einen beliebigen Benutzernamen eingeben.</p>
+      </section>
+      <section aria-labelledby="price-title">
+        <h2 id="price-title">Leistung und Preis</h2>
+        <dl>
+          <dt>Einrichtung Ihrer Website, einmalig</dt>
+          <dd>50 €</dd>
+          <dt>Hosting und Betrieb, pro Jahr</dt>
+          <dd>100 €</dd>
+          <dt>Gesamtbetrag im ersten Jahr</dt>
+          <dd><strong>150 €</strong></dd>
+        </dl>
+      </section>
+      <section aria-labelledby="status-title">
+        <h2 id="status-title">Ihr Status</h2>
+        <p role="status">{{ status_label }}</p>
+        {% if view.reference %}
+        <p>Zahlungsreferenz: <strong>{{ view.reference }}</strong></p>
+        {% endif %} {% if view.live %}
+        <p>Ihre Website ist freigeschaltet.</p>
+        {% else %}
+        <p>Die Produktivdomain wird erst nach bestätigter Zahlung und erfolgreicher DNS- und HTTPS-Prüfung freigeschaltet.</p>
+        {% endif %} {% if view.domain %}
+        <p>Ihre Domain: {{ view.domain }}</p>
+        {% endif %}
+      </section>
+      <section aria-labelledby="terms-title">
+        <h2 id="terms-title">Vertragsbedingungen</h2>
+        {% if view.terms_text %}
+        <div class="terms">{{ view.terms_text }}</div>
+        <p>Fassung: {{ view.terms_version }}</p>
+        {% else %}
+        <p>Eine Bestellung ist derzeit noch nicht verfügbar.</p>
+        {% endif %}
+      </section>
+      {% if view.ordering_available %}
+      <section aria-labelledby="order-title">
+        <h2 id="order-title">Verbindlich beauftragen</h2>
+        <p>Das Angebot richtet sich an Unternehmen. Für Ihre Rechnung benötigen wir die vollständige Rechnungsanschrift.</p>
+        <form action="/customer/{{view.customer_id}}/orders" method="post">
+          <input type="hidden" name="confirmation_token" value="{{ view.confirmation_token }}" />
+          <label for="company-name">Vollständiger Unternehmensname</label>
+          <input
+            id="company-name"
+            name="company_name"
+            type="text"
+            value="{{ billing.company_name }}"
+            autocomplete="organization"
+            maxlength="200"
+            required
+          />
+          <label for="street">Straße und Hausnummer</label>
+          <input id="street" name="street" type="text" value="{{ billing.street }}" autocomplete="address-line1" maxlength="200" required />
+          <label for="postal-code">Postleitzahl</label>
+          <input
+            id="postal-code"
+            name="postal_code"
+            type="text"
+            value="{{ billing.postal_code }}"
+            autocomplete="postal-code"
+            maxlength="20"
+            required
+          />
+          <label for="city">Ort</label>
+          <input id="city" name="city" type="text" value="{{ billing.city }}" autocomplete="address-level2" maxlength="120" required />
+          <label for="country-code">Ländercode, zum Beispiel DE</label>
+          <input
+            id="country-code"
+            name="country_code"
+            type="text"
+            value="{{ billing.country_code }}"
+            autocomplete="country"
+            pattern="[A-Z]{2}"
+            required
+          />
+          <label for="email">E-Mail-Adresse für die Rechnung</label>
+          <input id="email" name="email" type="email" value="{{ billing.email }}" autocomplete="email" maxlength="254" required />
+          <label class="confirmation">
+            <input id="confirmed" name="confirmed" type="checkbox" value="yes" required />
+            <span>
+              Ich bestätige als Unternehmer den verbindlichen kostenpflichtigen Auftrag über 150 € im ersten Jahr (50 € Einrichtung und 100 €
+              Jahresgebühr) und akzeptiere die angezeigten Vertragsbedingungen.
+            </span>
+          </label>
+          <p>Mit „Rechnung anfordern“ senden Sie diesen verbindlichen Auftrag ab.</p>
+          <button type="submit">Rechnung anfordern</button>
+        </form>
+      </section>
+      {% endif %}
+      <section aria-labelledby="domain-title">
+        <h2 id="domain-title">Domainumstellung</h2>
+        <p>Ihre bestehende Website bleibt bis zur Umstellung erreichbar. Ändern Sie die DNS-Einträge erst nach der Zahlungsbestätigung.</p>
+        <p>Wir prüfen die Zuordnung Ihrer Domain und das HTTPS-Zertifikat vor der Freischaltung. Die Vorschau bleibt weiterhin geschützt.</p>
+      </section>
+    </main>
+  </body>
+</html>

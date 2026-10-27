@@ -1,0 +1,18 @@
+get:
+  tags: [Customers]
+  operationId: getCustomerOffer
+  description: Die zufällige Kunden-ID autorisiert den Zugriff. Die Antwort enthält einen sitzungsgebundenen Bestelltoken.
+  security: []
+  parameters:
+    - name: customer_id
+      in: path
+      required: true
+      schema: {type: string, pattern: "^[A-Za-z0-9_-]{8}$"}
+  responses:
+    "200":
+      description: Angebot, Vertragsbedingungen und Zahlungsstatus
+      content:
+        application/json:
+          schema: {$ref: ../schemas/CustomerOffer.yml}
+    default:
+      $ref: ../responses/error.yml

@@ -7,6 +7,10 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/customers/{customer_id}:
+    $ref: ./paths/customer.yml
+  /api/customers/{customer_id}/orders:
+    $ref: ./paths/customer-orders.yml
   /api/website/authorize:
     $ref: ./paths/website-authorize.yml
   /api/health:
@@ -51,6 +55,12 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    BillingDetails:
+      $ref: ./schemas/BillingDetails.yml
+    CustomerOffer:
+      $ref: ./schemas/CustomerOffer.yml
+    CustomerOrderRequest:
+      $ref: ./schemas/CustomerOrderRequest.yml
     ApiProblem:
       $ref: ./schemas/ApiProblem.yml
     Health:

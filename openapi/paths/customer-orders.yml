@@ -1,0 +1,23 @@
+post:
+  tags: [Customers]
+  operationId: confirmCustomerOrder
+  description: Kunden-ID und sitzungsgebundener Bestelltoken bestätigen den Auftrag. Wiederholungen erzeugen keinen zweiten Auftrag.
+  security: []
+  parameters:
+    - name: customer_id
+      in: path
+      required: true
+      schema: {type: string, pattern: "^[A-Za-z0-9_-]{8}$"}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/CustomerOrderRequest.yml}
+  responses:
+    "200":
+      description: Bestätigter Auftrag mit aktuellem Rechnungsstatus
+      content:
+        application/json:
+          schema: {$ref: ../schemas/CustomerOffer.yml}
+    default:
+      $ref: ../responses/error.yml
