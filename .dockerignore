@@ -1,6 +1,7 @@
 .git
 .venv
 .local
+.playwright-cli
 node_modules
 dist
 __pycache__
