@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Bievjucs Websites Dashboard: Website-Vorschauen, Kundenaufträge und Kommunikation über Gmail." />
+    <title>Bievjucs Websites Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('customer_pages.static', filename='style.css') }}" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Bievjucs Websites</p>
+        <h1>Bievjucs Websites Dashboard</h1>
+        <p>Website-Vorschauen, Kundenaufträge, Rechnungen und Website-Änderungen an einem Ort verwalten.</p>
+      </header>
+      <section aria-labelledby="function-title">
+        <h2 id="function-title">Was die Anwendung macht</h2>
+        <p>
+          Das Dashboard unterstützt die Erstellung und Prüfung von Unternehmenswebsites. Berechtigte Mitarbeiter verwalten Kontakte, dokumentieren
+          Freigaben und prüfen Website-Vorschauen. Kunden erhalten Zugang zu ihrer geschützten Vorschau und ihren Auftragsdaten.
+        </p>
+        <p>Die Verwaltung ist für den Betreiber und berechtigte Mitarbeiter bestimmt. Kunden erhalten ihre persönlichen Links separat.</p>
+      </section>
+      <section aria-labelledby="gmail-title">
+        <h2 id="gmail-title">Wofür Gmail verwendet wird</h2>
+        <p>
+          Nach Freigabe durch den Postfachinhaber verwendet die Anwendung das Projektpostfach für Angebots-, Vorschau- und Rechnungsnachrichten. Sie
+          erstellt und versendet Entwürfe und gleicht den Versandstatus ab, um doppelte Nachrichten zu vermeiden.
+        </p>
+        <p>
+          Eingehende Nachrichten werden auf Website-Änderungsanfragen geprüft. Eine passende Kunden-ID ordnet einen Auftrag der Website zu.
+          Zugeordnete Änderungsanweisungen und freigegebene Medien können mithilfe eines OpenAI-Agenten in Website-Änderungen umgesetzt werden. Daraus
+          erzeugte Website-Dateien werden in privaten GitHub-Repositories versioniert und nach Prüfung veröffentlicht.
+        </p>
+        <p>
+          Die Gmail-Verbindung wird ausschließlich vom Postfachinhaber autorisiert. Kunden müssen dafür kein Google-Konto mit dem Dashboard verbinden.
+          Die Einzelheiten des Datenzugriffs und der Speicherung beschreibt die Datenschutzerklärung.
+        </p>
+      </section>
+      <section aria-labelledby="contact-title">
+        <h2 id="contact-title">Anbieter und Kontakt</h2>
+        <p>Felix Seidl<br />Palmstraße 8<br />09130 Chemnitz<br />Deutschland</p>
+        <p><a href="mailto:bievjucs.websites@gmail.com">bievjucs.websites@gmail.com</a></p>
+        <p><a href="{{ url_for('public_pages.privacy') }}">Datenschutzerklärung</a></p>
+      </section>
+    </main>
+  </body>
+</html>
