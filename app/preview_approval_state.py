@@ -12,6 +12,16 @@ def latest_build(customer):
     return database.session.scalar(query.order_by(WebsiteBuild.id.desc()).limit(1))
 
 
+def previously_approved(customer):
+    approval = WebsiteBuild.review["manual_approval"]
+    query = select(WebsiteBuild.id).where(
+        WebsiteBuild.customer_id == customer.id,
+        approval["approved_at"].astext.is_not(None),
+        approval["checks"] == dict.fromkeys(manual_checks, True),
+    )
+    return database.session.scalar(query.limit(1)) is not None
+
+
 def matches_approval(build, publication):
     if not build or not publication:
         return False

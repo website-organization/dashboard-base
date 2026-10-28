@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from app.database import database
 from app.domain_publication import live_publication
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
-from app.preview_approval_state import preview_ready
+from app.preview_approval_state import preview_ready, previously_approved
 from app.preview_requirements import matches_publication
 from app.website_health import health_record, production_url
 from app.website_publication import PublicationUnavailable, publication_slugs, published_website
@@ -108,7 +108,7 @@ def website_inventory():
                 "domain": domain.hostname if domain else None,
                 "customer_id": customer.id if customer else None,
                 "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.id}"
-                if customer and (ready or customer.order_confirmed_at or invoice)
+                if customer and (ready or customer.order_confirmed_at or invoice or previously_approved(customer))
                 else None,
                 "commit": publication["commit"] if publication else None,
                 "published_at": publication["published_at"] if publication else None,
