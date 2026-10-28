@@ -21,11 +21,13 @@ button.secondary { color: #255c46; background: #e9efeb; }
 a { color: #255c46; }
 :focus-visible { outline: 3px solid #cf9b38; outline-offset: 3px; }
 .table-scroll { overflow-x: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 th, td { text-align: left; padding: .8rem; border-bottom: 1px solid #e3e6df; max-width: 20rem; overflow-wrap: anywhere; }
 th { white-space: nowrap; font-weight: 600; background: #f5f7f3; }
 caption { text-align: left; padding: .4rem 0; }
 #targets td:first-child { min-width: 3.5rem; white-space: nowrap; }
+#payments td:first-child { white-space: nowrap; }
 #targets td:nth-child(2), #targets td:nth-child(4) { min-width: 14rem; }
 #targets td:nth-child(3) { min-width: 10rem; }
 #notice { color: #a02b26; min-height: 1.5rem; }
