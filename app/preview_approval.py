@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.build_progress import build_lock
 from app.database import database
+from app.mail_queue import queue_preview_mail
 from app.models import AuditLog, Customer, Target
 from app.preview_approval_state import matches_approval, review_context
 from app.preview_requirements import manual_checks
@@ -49,5 +50,6 @@ def approve_preview(slug, body, actor_id):
         review["preview"] = {**review.get("preview", {}), "status": "APPROVED", "manual_review": "PASSED"}
         build.review = review
         customer.preview_status = "READY"
+        queue_preview_mail(customer)
         database.session.commit()
         return review_context(slug)[0]

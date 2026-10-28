@@ -7,6 +7,8 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/mail-deliveries:
+    $ref: ./paths/mail-deliveries.yml
   /api/websites/{slug}/approval:
     $ref: ./paths/website-approval.yml
   /api/websites:
@@ -63,6 +65,10 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    MailDeliveryRecord:
+      $ref: ./schemas/MailDeliveryRecord.yml
+    MailDeliveryPage:
+      $ref: ./schemas/MailDeliveryPage.yml
     WebsiteApproval:
       $ref: ./schemas/WebsiteApproval.yml
     WebsiteApprovalRequest:

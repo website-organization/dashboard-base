@@ -1,0 +1,14 @@
+get:
+  tags: [Mail]
+  operationId: listMailDeliveries
+  parameters:
+    - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+    - {name: status, in: query, schema: {type: string, enum: [PREPARED, SENDING, UNCERTAIN, SENT]}}
+  responses:
+    "200":
+      description: Admin-Versandprotokoll ohne Zugangsdaten, Nachrichtentext oder Rechnungsinhalt
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MailDeliveryPage.yml}
+    default: {$ref: ../responses/error.yml}

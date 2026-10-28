@@ -1,5 +1,6 @@
 import type { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction } from "../shared/elements";
+import { mailError } from "./mail-errors";
 
 export function jobTable(client: JobsApi): () => Promise<void> {
   async function refresh(): Promise<void> {
@@ -8,7 +9,7 @@ export function jobTable(client: JobsApi): () => Promise<void> {
     body.replaceChildren();
     for (const job of records) {
       const row = body.insertRow();
-      for (const value of [job.id, job.kind, job.status, job.attempts, job.last_error]) cell(row, value);
+      for (const value of [job.id, job.kind, job.status, job.attempts, mailError(job.last_error)]) cell(row, value);
       const actions = row.insertCell();
       const logs = document.createElement("button");
       logs.type = "button";
