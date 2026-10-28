@@ -1,29 +1,53 @@
 .lead-desktop { display: block; }
-.lead-mobile { display: none; }
 .lead-desktop table { min-width: 68rem; }
 .lead-desktop td { vertical-align: top; }
 .lead-desktop td:last-child { min-width: 21rem; max-width: 26rem; }
 .lead-desktop .lead-options { display: flex; gap: .75rem; margin: 0 0 .5rem; }
 .lead-desktop .lead-options label { align-items: start; min-height: 0; max-width: 8rem; font-size: .78rem; }
 .lead-desktop .lead-options legend { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.lead-desktop summary { font-size: .78rem; color: #255c46; cursor: pointer; }
-.lead-desktop details[open] .lead-media { margin-top: .75rem; }
 .lead-options { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
 .lead-options legend { font-weight: 600; padding: 0 0 .5rem; }
 .lead-options label { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; cursor: pointer; }
 .lead-options input[type="radio"] { flex: 0 0 auto; padding: 0; width: 1.2rem; height: 1.2rem; accent-color: #255c46; }
-.lead-media textarea { width: 100%; }
-.lead-consent { color: #526158; font-size: .8rem; line-height: 1.5; }
 .lead-draft { background: #fff6dc; }
 .lead-contact { display: grid; gap: .7rem; overflow-wrap: anywhere; }
 .lead-contact p { margin: .4rem 0; font-weight: 600; }
-.mobile-lead-card { min-width: 0; }
+.mobile-lead-card { min-width: 0; position: relative; }
 #draft-count { color: #526158; }
 #notice[role="status"] { color: #255c46; }
+#metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+#metrics .metric { padding: 1rem; background: white; border: 1px solid #e0e3dc; border-radius: .75rem; }
+#metrics .metric strong { font-size: clamp(1.7rem, 3vw, 2.5rem); }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+#process-leads { display: none; }
+#reserve-leads:disabled { color: #526158; background: #e1e5e2; cursor: not-allowed; }
+dialog { color: #203044; background: #f5f4f0; border: 1px solid #d3ddd5; border-radius: 1rem; padding: 1.5rem; }
+dialog::backdrop { background: rgb(16 31 24 / .65); }
+body:has(dialog[open]) { overflow: hidden; }
+.dialog-close { font-size: 1.8rem; line-height: 1; padding: .55rem .85rem; min-width: 2.75rem; min-height: 2.75rem; }
+.lead-close { position: absolute; top: 0; right: 0; }
+#statistics-dialog { width: min(64rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+#statistics-dialog header { flex-wrap: nowrap; }
+.statistics-content { display: grid; grid-template-columns: minmax(15rem, 1fr) 1fr; align-items: center; gap: 2rem; }
+.statistics-content svg { width: 100%; max-height: 24rem; }
+.statistics-content h3 { font-size: 1.6rem; margin: .5rem 0; }
+.statistics-content p { font-size: 1.2rem; }
+.statistics-content .statistics-legend { font-size: .85rem; color: #526158; }
+.statistics-navigation { justify-content: space-between; }
 @media (max-width: 767px) {
   .lead-desktop { display: none; }
-  .lead-mobile { display: block; }
-  .lead-mobile .actions button { min-height: 2.75rem; }
-  .lead-mobile .lead-media { margin-top: 1.5rem; }
-  .lead-mobile .lead-options label { padding: .4rem 0; }
+  #metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  #metrics .metric:last-child { grid-column: 1 / -1; }
+  #metrics .metric { padding: .8rem; }
+  .workspace-actions { display: grid; }
+  #process-leads { display: block; }
+  #lead-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 1.2rem; }
+  .mobile-lead-card { margin: 0; padding: .5rem 0; border: 0; background: transparent; min-height: calc(100dvh - 2.4rem); }
+  .mobile-lead-card h2 { padding-right: 3.5rem; min-height: 2.75rem; }
+  .mobile-lead-card .actions button { min-height: 2.75rem; }
+  .mobile-lead-card .lead-options label { padding: .4rem 0; }
+  .statistics-content { grid-template-columns: 1fr; gap: 0; text-align: center; }
+  .statistics-content svg { height: min(30dvh, 16rem); }
+  .statistics-content h3 { font-size: 1.25rem; }
+  .statistics-content p { font-size: 1rem; margin: .5rem 0; }
 }

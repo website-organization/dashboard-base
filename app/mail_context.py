@@ -29,13 +29,12 @@ def preview_mail(customer):
     configured = terms()
     if not preview_ready(customer) or not target.email_approved or not target.consent_at or target.telephone_status != "EMAIL_APPROVED":
         raise MailContextUnavailable("Aktuelle Preview-Freigabe oder E-Mail-Einwilligung fehlt")
-    if not target.media_consent or not configured:
-        raise MailContextUnavailable("Medieneinwilligung oder Vertragsbedingungen fehlen")
+    if not configured:
+        raise MailContextUnavailable("Vertragsbedingungen fehlen")
     recipient = email_address(target.email)
     context = {
         "recipient": recipient,
         "consent_at": target.consent_at.isoformat(),
-        "media_consent": target.media_consent,
         "terms_version": configured["version"],
         "terms_digest": configured["digest"],
         "access_identity": hashlib.sha256(customer.access_code.encode()).hexdigest(),

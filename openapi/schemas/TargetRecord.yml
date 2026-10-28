@@ -14,11 +14,7 @@ required:
 - paid
 - live
 - consent_at
-- media_consent
 properties:
-  media_consent:
-    type: string
-    nullable: true
   id:
     type: integer
   url:

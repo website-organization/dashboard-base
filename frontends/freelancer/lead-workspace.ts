@@ -5,6 +5,8 @@ import type { TargetRecord } from "./generated/models/TargetRecord";
 import { leadMetrics } from "./lead-metrics";
 import { mobileLead } from "./lead-mobile";
 import { leadTable } from "./lead-table";
+import { leadStatistics } from "./lead-statistics";
+import { leadDialog } from "./lead-dialog";
 import { element, onAction, showError } from "../shared/elements";
 
 export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
@@ -12,6 +14,8 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
   let workflow: LeadWorkflow = { revision: 0, undo_target_id: null, focus_target_id: null };
   let busy = true;
   const drafts = new Map<number, LeadDecisionChange>();
+  const statistics = leadStatistics();
+  const dialog = leadDialog();
 
   function notice(message: string): void {
     element("#notice").textContent = message;
@@ -56,7 +60,6 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
         leadStatusRequest: {
           status: decision.status,
           consent: decision.consent,
-          media_consent: decision.media_consent,
           revision: workflow.revision,
           undoable: true,
         },
@@ -75,6 +78,7 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
 
   function draw(): void {
     leadMetrics(records);
+    statistics(records);
     element("#desktop-leads").replaceChildren(leadTable(records, drafts, draftChanged));
     element("#mobile-leads").replaceChildren(
       mobileLead(
@@ -88,17 +92,20 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
             notice("Die vorherige Entscheidung wurde rückgängig gemacht.");
           });
         },
-        () => {
-          void action(reserve);
-        },
+        () => dialog.close(),
+        element("#notice").textContent ?? "",
       ),
     );
     for (const control of element("#lead-workspace").querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>(
-      "button, input, textarea",
+      "button:not(.lead-close), input",
     )) {
       control.disabled = busy;
     }
     element("#lead-workspace").setAttribute("aria-busy", String(busy));
+    const open = records.filter((lead) => lead.telephone_status === "NOT_CALLED").length;
+    element<HTMLButtonElement>("#reserve-leads").disabled = busy || open >= 10;
+    element("#reserve-state").textContent =
+      open >= 10 ? "Zehn offene Leads vorhanden. Zuerst einen Kontakt bearbeiten." : `${open} von 10 offenen Leads`;
     updateDraftCount();
   }
 
@@ -110,7 +117,7 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
       notice(`${result.changed} Änderungen gespeichert.`);
     }),
   );
-  onAction("#reserve-desktop", () => action(reserve));
+  onAction("#reserve-leads", () => action(reserve));
   window.addEventListener("beforeunload", (event) => {
     if (drafts.size) event.preventDefault();
   });

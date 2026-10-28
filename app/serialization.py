@@ -21,7 +21,6 @@ def target_record(target, assignment=None, customer=None, invoice=None, include_
         "invoice_status": invoice.status if invoice else None,
         "paid": bool(invoice and invoice.status == "PAID"),
         "live": bool(customer and customer.live),
-        "media_consent": target.media_consent,
         "consent_at": target.consent_at.isoformat() if target.consent_at else None,
     }
 

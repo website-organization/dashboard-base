@@ -43,7 +43,7 @@ def request_generation(progress, workspace, feedback=None):
         timeout=current_app.config["CODEX_TIMEOUT"],
     )
     plan = response.pop("media", [])
-    plan = source_media_plan(plan, progress.state["source"], progress.brief["media_consent"], response)
+    plan = source_media_plan(plan, progress.state["source"], response)
     workspace.apply(response)
     progress.save(
         "GENERATED",

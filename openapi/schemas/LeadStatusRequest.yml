@@ -21,7 +21,3 @@ properties:
     - NOT_SUITABLE
   consent:
     type: boolean
-  media_consent:
-    type: string
-    maxLength: 4000
-    description: Bei EMAIL_APPROVED ausdrücklich angeben, nicht nur Leerraum und höchstens 4000 Zeichen.
