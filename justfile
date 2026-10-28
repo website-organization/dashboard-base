@@ -53,6 +53,9 @@ check-migrations:
 run-python file:
     .venv/bin/python scripts/environment.py .venv/bin/python "$1"
 
+gmail-authorize client destination:
+    PYTHONPATH=. .venv/bin/python scripts/gmail_authorize.py "$1" "$2"
+
 health:
     curl --fail --silent --show-error --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:5000/api/health
 
