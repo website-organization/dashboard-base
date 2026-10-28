@@ -20,8 +20,11 @@ startLogin(
     <div class="actions"><button id="reserve" type="button">Verfügbare Leads zuteilen</button>
     <span>Bis zu zehn offene Kontakte gleichzeitig.</span></div><div id="leads" class="cards"></div>`;
     element("#username").textContent = session.username;
+    let revision = 0;
     async function refresh(): Promise<void> {
+      const requested = ++revision;
       const records = await leads.listLeads();
+      if (requested !== revision) return;
       const metrics = [
         ["Zugewiesen", records.length],
         ["Bearbeitet", records.filter((row) => row.telephone_status !== "NOT_CALLED").length],
@@ -43,9 +46,9 @@ startLogin(
         const card = document.createElement("section");
         card.innerHTML = `<h2></h2><p class="contact"></p><p class="url"></p><p class="email"></p><p class="phone"></p>
         <form id="lead-${lead.id}"><label for="status-${lead.id}">Anrufstatus</label><select id="status-${lead.id}"></select>
-        <label for="consent-${lead.id}">E-Mail-Versand ausdrücklich erlaubt
+        <label>E-Mail-Versand ausdrücklich erlaubt
         <input id="consent-${lead.id}" type="checkbox" /></label>
-        <label for="media-${lead.id}">Erlaubte Mediennutzung<textarea id="media-${lead.id}" maxlength="4000"></textarea></label>
+        <label>Erlaubte Mediennutzung<textarea id="media-${lead.id}" maxlength="4000"></textarea></label>
         <button type="submit">Status speichern</button></form>`;
         const set = (selector: string, value: string): void => {
           const node = card.querySelector(selector);
