@@ -128,6 +128,7 @@
         <p>Ihre bestehende Website bleibt bis zur Umstellung erreichbar. Ändern Sie die DNS-Einträge erst nach der Zahlungsbestätigung.</p>
         <p>Wir prüfen die Zuordnung Ihrer Domain und das HTTPS-Zertifikat vor der Freischaltung. Die Vorschau bleibt weiterhin geschützt.</p>
       </section>
+      {% if domain_view %} {% include 'customer-domain.html' %} {% endif %}
     </main>
   </body>
 </html>

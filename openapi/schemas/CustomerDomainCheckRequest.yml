@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [version, confirmation_token]
+properties:
+  version: {type: integer, minimum: 1}
+  confirmation_token: {type: string, maxLength: 2000}

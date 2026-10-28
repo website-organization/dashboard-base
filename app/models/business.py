@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from secrets import token_urlsafe
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, LargeBinary, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
@@ -70,6 +71,10 @@ class Domain(database.Model):
     hostname: Mapped[str] = mapped_column(String(253), unique=True)
     dns_ready: Mapped[bool] = mapped_column(Boolean, default=False)
     tls_ready: Mapped[bool] = mapped_column(Boolean, default=False)
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
+    verification_token: Mapped[str] = mapped_column(String(64), default=token_urlsafe)
+    dns_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dns_result: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class UpdateRequest(database.Model):

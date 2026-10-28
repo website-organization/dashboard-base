@@ -1,0 +1,33 @@
+get:
+  tags: [CustomerDomains]
+  operationId: getCustomerDomain
+  description: Geheime Kunden-ID öffnet die Domainzuordnung und liefert einen sitzungsgebundenen Formulartoken.
+  security: []
+  parameters:
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+  responses:
+    '200':
+      description: Aktuelle Domain, DNS-Anleitung und Prüfergebnis
+      content:
+        application/json:
+          schema: {$ref: ../schemas/CustomerDomain.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [CustomerDomains]
+  operationId: configureCustomerDomain
+  description: Sitzungsgebundener Token, aktueller Stand und ausdrückliche Bestätigung ordnen eine Kundendomain zu.
+  security: []
+  parameters:
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/CustomerDomainRequest.yml}
+  responses:
+    '200':
+      description: Gespeicherte Domain und erneuerter Formulartoken
+      content:
+        application/json:
+          schema: {$ref: ../schemas/CustomerDomain.yml}
+    default: {$ref: ../responses/error.yml}

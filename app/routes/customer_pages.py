@@ -7,10 +7,11 @@ from flask import Blueprint, abort, redirect, render_template, request, send_fil
 from sqlalchemy import select
 from werkzeug.exceptions import HTTPException
 
+from app.customer_domain import check_domain, configure_domain, domain_details
 from app.customer_offer import customer_details, load_customer
 from app.customer_orders import billing_fields, confirm_order
 from app.database import database
-from app.models import Invoice, Target
+from app.models import CustomerOrder, Invoice, Target
 
 customer_pages = Blueprint("customer_pages", __name__, url_prefix="/customer", static_folder="../static/customer", static_url_path="/assets")
 status_labels = {
@@ -22,11 +23,22 @@ status_labels = {
     "OVERPAID": "Überzahlung eingegangen",
     "REVERSED": "Zahlung zurückgebucht",
 }
+domain_failure_labels = {
+    "DNS_UNAVAILABLE": "Eine öffentliche DNS-Abfrage war nicht möglich. Bitte später erneut prüfen.",
+    "IPV4_MISMATCH": "Der A-Eintrag zeigt noch nicht ausschließlich auf den angegebenen Server.",
+    "IPV6_MISMATCH": "Ein AAAA-Eintrag zeigt auf ein anderes als das vorgesehene IPv6-Ziel.",
+    "OWNERSHIP_MISSING": "Der bestätigende TXT-Eintrag fehlt oder enthält noch einen anderen Wert.",
+}
 
 
 def page(customer_id, error=None, status=200):
     view = customer_details(customer_id)
     checked = datetime.fromisoformat(view["payment_checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if view["payment_checked_at"] else None
+    ordered = database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer_id)) is not None
+    domain_view = domain_details(customer_id) if ordered else None
+    domain_checked = (
+        datetime.fromisoformat(domain_view["checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if domain_view and domain_view["checked_at"] else None
+    )
     customer = load_customer(customer_id)
     target = database.session.get(Target, customer.target_id)
     billing = view["billing"] or {field: request.form.get(field, "DE" if field == "country_code" else "") for field in billing_fields}
@@ -39,6 +51,9 @@ def page(customer_id, error=None, status=200):
         status_label=status_labels.get(view["status"], "Rechnungsstatus wird geprüft"),
         error=error,
         payment_checked_label=checked.strftime("%d.%m.%Y um %H:%M Uhr") if checked else None,
+        domain_view=domain_view,
+        domain_checked_label=domain_checked.strftime("%d.%m.%Y um %H:%M Uhr") if domain_checked else None,
+        domain_failure_labels=domain_failure_labels,
     )
     return response, status
 
@@ -74,6 +89,37 @@ def order(customer_id):
         database.session.rollback()
         return page(customer_id, error.description, error.code)
     return redirect(url_for("customer_pages.show", customer_id=customer_id), code=303)
+
+
+def domain_action(customer_id, operation):
+    try:
+        try:
+            version = int(request.form.get("version", ""))
+        except ValueError:
+            abort(400, "Domainstand ist ungültig; bitte neu laden")
+        operation(
+            customer_id,
+            {
+                "version": version,
+                "confirmation_token": request.form.get("confirmation_token"),
+                "hostname": request.form.get("hostname"),
+                "confirmed": request.form.get("confirmed") == "yes",
+            },
+        )
+    except HTTPException as error:
+        database.session.rollback()
+        return page(customer_id, error.description, error.code)
+    return redirect(url_for("customer_pages.show", customer_id=customer_id), code=303)
+
+
+@customer_pages.post("/<customer_id>/domain")
+def configure_customer_domain(customer_id):
+    return domain_action(customer_id, configure_domain)
+
+
+@customer_pages.post("/<customer_id>/domain/check")
+def check_customer_domain(customer_id):
+    return domain_action(customer_id, check_domain)
 
 
 @customer_pages.after_request

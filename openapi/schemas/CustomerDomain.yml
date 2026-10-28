@@ -1,0 +1,31 @@
+type: object
+required:
+  - hostname
+  - version
+  - confirmation_token
+  - payment_confirmed
+  - dns_ready
+  - tls_ready
+  - live
+  - checked_at
+  - result
+  - ipv4
+  - ipv6
+  - verification_name
+  - verification_value
+properties:
+  hostname: {type: string, nullable: true}
+  version: {type: integer, minimum: 0}
+  confirmation_token: {type: string}
+  payment_confirmed: {type: boolean}
+  dns_ready: {type: boolean}
+  tls_ready: {type: boolean}
+  live: {type: boolean}
+  checked_at: {type: string, format: date-time, nullable: true}
+  result:
+    allOf: [{$ref: ./DomainDnsResult.yml}]
+    nullable: true
+  ipv4: {type: array, items: {type: string}}
+  ipv6: {type: array, items: {type: string}}
+  verification_name: {type: string, nullable: true}
+  verification_value: {type: string, nullable: true}
