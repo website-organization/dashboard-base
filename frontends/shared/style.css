@@ -21,6 +21,7 @@ button.secondary { color: #255c46; background: #e9efeb; }
 a { color: #255c46; }
 :focus-visible { outline: 3px solid #cf9b38; outline-offset: 3px; }
 .table-scroll { overflow-x: auto; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 th, td { text-align: left; padding: .8rem; border-bottom: 1px solid #e3e6df; max-width: 20rem; overflow-wrap: anywhere; }
 th { white-space: nowrap; font-weight: 600; background: #f5f7f3; }
