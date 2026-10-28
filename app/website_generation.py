@@ -56,6 +56,10 @@ def request_generation(progress, workspace, feedback=None):
 
 
 def generate_website(progress, repository, directory):
+    if progress.brief.get("update_request_id"):
+        from app.update_generation import generate_update
+
+        return generate_update(progress, repository, directory)
     source = repository.site if repository.site.exists() else None
     with agent_workspace(progress.brief["slug"], source, directory=directory) as workspace:
         fingerprint = workspace.fingerprint()

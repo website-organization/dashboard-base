@@ -1,4 +1,6 @@
 const errors: Record<string, string> = {
+  UpdateAuthorizationError: "Kunden-ID, unveränderte Änderungsnachricht und erlaubte Anhänge prüfen.",
+  UpdateUnavailable: "Website-Änderung konnte nicht sicher fortgesetzt werden; den Auftrag prüfen und bei Bedarf erneut starten.",
   DomainPublishError: "Domainvorgabe und DNS-/HTTPS-Übernahme prüfen; danach den Auftrag erneut starten.",
   DomainRepositoryConflict: "Domainvorgaben im Website-DevOps-Repository widersprechen dem aktuellen Auftrag.",
   DomainReceiptError: "Vertrauenswürdiger Übernahmenachweis des Domain-Controllers fehlt oder ist ungültig.",

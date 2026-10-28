@@ -10,7 +10,8 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
 from app.preview_approval_state import matches_approval
-from app.preview_requirements import build_checks, matches_publication
+from app.preview_requirements import matches_publication, required_build_checks
+from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -51,7 +52,7 @@ def check_preview(payload):
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde seit dem Build geändert")
         checks = review.get("checks", {})
-        if any(checks.get(name) != "PASSED" for name in build_checks):
+        if any(checks.get(name) != "PASSED" for name in required_build_checks(build)):
             raise PreviewUnavailable("Verbindliche Build-Prüfungen sind nicht vollständig bestanden")
         started = review.get("preview", {}).get("started_at") or datetime.now(UTC).isoformat()
         publication = published_website(brief["slug"])
@@ -76,7 +77,7 @@ def check_preview(payload):
         customer = database.session.get(Customer, build.customer_id)
         try:
             unchanged = build_context(payload)[1] == brief
-        except AgentRequestError:
+        except (AgentRequestError, UpdateAuthorizationError):
             unchanged = False
         if not unchanged:
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})

@@ -8,7 +8,8 @@ from app.website_publication import PublicationUnavailable, published_website
 
 
 def latest_build(customer):
-    return database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id).order_by(WebsiteBuild.id.desc()).limit(1))
+    query = select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id, WebsiteBuild.status != "UNCHANGED")
+    return database.session.scalar(query.order_by(WebsiteBuild.id.desc()).limit(1))
 
 
 def matches_approval(build, publication):

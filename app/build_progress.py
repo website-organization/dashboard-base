@@ -26,7 +26,7 @@ def check_job_lease(lock=False):
     if envelope is None:
         return
     query = select(Job).where(Job.id == envelope["id"])
-    job = database.session.scalar(query.with_for_update() if lock else query)
+    job = database.session.scalar(query.with_for_update().execution_options(populate_existing=True) if lock else query)
     if not job or job.status != "RUNNING" or job.lease_token != envelope["token"] or not job.lease_until or job.lease_until <= datetime.now(UTC):
         raise JobLeaseLost("Auftrag besitzt keine gültige Worker-Lease")
 

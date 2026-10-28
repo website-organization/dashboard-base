@@ -7,8 +7,10 @@ from app.mail_sync import sync_mail
 from app.payment_reconciliation import match_payments
 from app.website_build import create_website
 from app.website_preview import check_preview
+from app.website_updates import update_website
 
 handlers = {
+    "UPDATE": update_website,
     "PUBLISH": publish_domain,
     "PAYMENT_MATCH": match_payments,
     "BANK_SYNC": sync_bank,

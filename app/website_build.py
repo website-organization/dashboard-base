@@ -3,8 +3,10 @@ from pathlib import Path
 from flask import current_app
 
 from app.agent_context import build_context
+from app.build_fencing import build_publication_guard
 from app.build_progress import BuildProgress, build_lock
 from app.repository_publish import publish_build, published_build
+from app.update_rebase import restore_published_update
 from app.website_generation import generate_website
 from app.website_repository import website_repository
 from app.worker import IntegrationUnavailable
@@ -37,11 +39,17 @@ def create_website(payload):
         with website_repository(progress.brief["slug"], **options) as repository:
             commit = published_build(repository, progress.marker)
             if not commit:
-                generate_website(progress, repository, options["directory"])
+                if generate_website(progress, repository, options["directory"]) is False:
+                    from app.website_updates import unchanged_update
+
+                    unchanged_update(progress)
+                    return
                 commit = publish_build(
                     repository,
                     progress.marker,
                     progress.verify,
                     lambda value: progress.save("COMMITTED", commit_sha=value),
+                    lambda: build_publication_guard(progress),
                 )
+            restore_published_update(progress, commit)
             progress.complete(commit, repository.git("rev-parse", f"{commit}:all_websites/{progress.brief['slug']}"))

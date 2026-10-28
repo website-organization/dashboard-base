@@ -14,6 +14,7 @@ from app.mail_inbox_state import provider_identifier
 from app.mail_incoming_content import MailContentRejected, incoming_content
 from app.mail_sync import account_payload
 from app.models import AuditLog, Customer, Mailbox, MailReceipt, UpdateRequest
+from app.queue import enqueue
 
 
 def incoming_message(client, identifier):
@@ -58,6 +59,7 @@ def accept_content(receipt, content):
         receipt.customer_id, receipt.update_request_id = customer.id, request.id
         receipt.status, receipt.sender = "ACCEPTED", sender
         receipt.content = content
+        enqueue("UPDATE", f"mail-update:{request.id}", {"update_request_id": request.id})
     except MailContentRejected as error:
         receipt.status, receipt.reason = "REJECTED", str(error)
 

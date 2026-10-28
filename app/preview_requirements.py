@@ -2,6 +2,7 @@ import hashlib
 import json
 
 from app.agent_context import AgentRequestError, build_context
+from app.update_context import UpdateAuthorizationError
 
 build_checks = {
     "lint",
@@ -26,6 +27,12 @@ manual_checks = (
 )
 
 
+def required_build_checks(build):
+    if build.update_request_id:
+        return build_checks - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
+    return build_checks
+
+
 def matches_publication(build, publication):
     if not publication:
         return False
@@ -40,13 +47,13 @@ def build_review_error(build, publication):
         return "Website-Erstellung ist noch nicht erfolgreich abgeschlossen."
     try:
         _, brief = build_context({"build_id": build.id})
-    except AgentRequestError as error:
+    except (AgentRequestError, UpdateAuthorizationError) as error:
         return str(error)
     identity = hashlib.sha256(json.dumps(brief, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
     review = build.review or {}
     if review.get("request") != identity:
         return "Die Erstellungsfreigabe wurde seit diesem Build geändert."
-    if any(review.get("checks", {}).get(name) != "PASSED" for name in build_checks):
+    if any(review.get("checks", {}).get(name) != "PASSED" for name in required_build_checks(build)):
         return "Verbindliche Build-Prüfungen sind noch nicht vollständig bestanden."
     if not matches_publication(build, publication):
         return "Der geprüfte Website-Build ist noch nicht veröffentlicht."

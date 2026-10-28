@@ -1,4 +1,5 @@
 import re
+from contextlib import nullcontext
 
 from app.agent_files import AgentFileError
 from app.runner_commands import RunnerCommandError
@@ -23,7 +24,7 @@ def published_build(repository, marker):
     return commit
 
 
-def publish_build(repository, marker, before_push, save_commit):
+def publish_build(repository, marker, before_push, save_commit, push_guard=nullcontext):
     repository.check_scope()
     existing = published_build(repository, marker)
     if existing:
@@ -57,7 +58,8 @@ def publish_build(repository, marker, before_push, save_commit):
         save_commit(commit)
         before_push()
         try:
-            repository.git("push", "--quiet", "origin", "HEAD:refs/heads/main")
+            with push_guard():
+                repository.git("push", "--quiet", "origin", "HEAD:refs/heads/main")
             return commit
         except RunnerCommandError:
             continue

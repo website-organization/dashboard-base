@@ -1,0 +1,58 @@
+from flask import g
+from sqlalchemy import select
+
+from app.build_progress import JobLeaseLost, check_job_lease
+from app.database import database
+from app.job_action_required import JobActionRequired
+from app.job_deferred import JobDeferred
+from app.models import Customer, Job, UpdateRequest
+from app.update_queue import prepare_update, update_event, update_lock, update_request
+from app.website_build import create_website
+
+
+def unchanged_update(progress):
+    progress.verify(lock=True)
+    request = database.session.get(UpdateRequest, progress.brief["update_request_id"])
+    request.status, request.last_error = "UNCHANGED", None
+    database.session.flush()
+    progress.save("UNCHANGED")
+    update_event("UNCHANGED")
+    database.session.commit()
+
+
+def update_problem(payload, error):
+    database.session.rollback()
+    try:
+        request = update_request(payload)
+        check_job_lease(lock=True)
+        job = database.session.get(Job, g.job_envelope["id"]) if g.get("job_envelope") else None
+        failed = isinstance(error, JobActionRequired) or job is not None and job.attempts >= 5
+        request.status = "FAILED" if failed else "PENDING"
+        request.last_error = type(error).__name__
+        update_event("FAILED:" + type(error).__name__)
+        database.session.commit()
+    except (JobLeaseLost, JobActionRequired):
+        database.session.rollback()
+
+
+def update_website(payload):
+    try:
+        build_id = prepare_update(payload)
+        if build_id is None:
+            return
+        request = update_request(payload)
+        identifier = database.session.scalar(select(Customer.target_id).where(Customer.id == request.customer_id))
+        database.session.rollback()
+        with update_lock(identifier):
+            create_website({"build_id": build_id})
+            request = update_request(payload)
+            if request.status != "UNCHANGED":
+                request.status, request.last_error = "PUSHED", None
+                update_event("PUSHED")
+            check_job_lease(lock=True)
+            database.session.commit()
+    except JobDeferred:
+        raise
+    except Exception as error:
+        update_problem(payload, error)
+        raise
