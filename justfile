@@ -91,6 +91,9 @@ manual-typescript file:
 manual-node file *arguments:
     node "$@"
 
+browser *arguments:
+    playwright-cli "$@"
+
 check-frontends:
     curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/
     curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5174/
