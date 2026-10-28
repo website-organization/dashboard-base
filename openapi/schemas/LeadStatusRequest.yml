@@ -15,3 +15,4 @@ properties:
     type: boolean
   media_consent:
     type: string
+    description: Bei EMAIL_APPROVED ausdrücklich angeben, nicht nur Leerraum und höchstens 4000 Zeichen.

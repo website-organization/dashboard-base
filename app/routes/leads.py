@@ -65,12 +65,13 @@ def change_status(target_id):
     if status == "NOT_CALLED" and target.telephone_status != "NOT_CALLED" and open_lead_count() >= 10:
         abort(409, "Bereits zehn offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
     if status == "EMAIL_APPROVED":
-        if body.get("consent") is not True or not isinstance(body.get("media_consent"), str) or not body["media_consent"]:
+        media_consent = body.get("media_consent")
+        if body.get("consent") is not True or not isinstance(media_consent, str) or not media_consent.strip() or len(media_consent) > 4000:
             abort(400, "Zustimmung und Medienumfang erforderlich")
         if not target.email_approved:
             target.consent_at = datetime.now(UTC)
         target.email_approved = True
-        target.media_consent = body["media_consent"]
+        target.media_consent = media_consent
     else:
         target.email_approved = False
     target.telephone_status = status
