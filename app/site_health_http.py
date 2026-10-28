@@ -1,3 +1,4 @@
+import hashlib
 import http.client
 import ssl
 from email.message import Message
@@ -33,6 +34,8 @@ def probe_site(url, authorization=None):
             "status": response.status,
             "location": location,
             "html": message.get_content_type() == "text/html" and bool(content) and len(content) <= 1048576,
+            "release": response.getheader("X-Website-Release", ""),
+            "content_sha256": hashlib.sha256(content).hexdigest() if response.status == 200 and len(content) <= 1048576 else None,
         }
     except (OSError, http.client.HTTPException, UnicodeError):
         raise SourceUnavailable("Website-Verbindung oder TLS-Prüfung fehlgeschlagen") from None
@@ -40,7 +43,7 @@ def probe_site(url, authorization=None):
         connection.close()
 
 
-def inspect_site(url, authorization=None):
+def inspect_site(url, authorization=None, anonymous_status=401):
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.port not in {None, 443}:
         raise SourceUnavailable("HTTPS-Website erforderlich")
@@ -69,6 +72,6 @@ def inspect_site(url, authorization=None):
         failures.append("HTTP_REDIRECT_FAILED")
     if details["https"]["status"] != 200 or not details["https"]["html"]:
         failures.append("HTTPS_CONTENT_FAILED")
-    if authorization and details["https_anonymous"]["status"] != 401:
+    if authorization and details["https_anonymous"]["status"] != anonymous_status:
         failures.append("PREVIEW_AUTH_FAILED")
     return {"status": "FAILED" if failures else "PASSED", "failures": failures, "responses": details}

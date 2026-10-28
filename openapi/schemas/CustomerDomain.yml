@@ -7,6 +7,9 @@ required:
   - dns_ready
   - tls_ready
   - live
+  - publication_status
+  - publication_error
+  - tls_checked_at
   - checked_at
   - result
   - ipv4
@@ -21,6 +24,11 @@ properties:
   dns_ready: {type: boolean}
   tls_ready: {type: boolean}
   live: {type: boolean}
+  publication_status:
+    type: string
+    enum: [NOT_REQUESTED, WAITING_PAYMENT, WAITING_DNS, WAITING_PREVIEW, QUEUED, WAITING_DEPLOYMENT, VERIFYING, LIVE, FAILED]
+  publication_error: {type: string, nullable: true}
+  tls_checked_at: {type: string, format: date-time, nullable: true}
   checked_at: {type: string, format: date-time, nullable: true}
   result:
     allOf: [{$ref: ./DomainDnsResult.yml}]

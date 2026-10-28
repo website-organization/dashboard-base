@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 
 from app.database import database
+from app.domain_publication import live_publication
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
 from app.preview_approval_state import preview_ready
 from app.preview_requirements import matches_publication
@@ -77,7 +78,7 @@ def website_inventory():
         preview = "https://" + slug + ".bievjucs-websites.de"
         latest_health = health.get(slug)
         ready = preview_ready(customer, publication, build)
-        result = health_record(latest_health, publication, live or preview)
+        result = health_record(latest_health, live_publication(slug) if live else publication, live or preview)
         if latest_health and latest_health.mode != health_mode:
             result["stale"] = True
         records.append(

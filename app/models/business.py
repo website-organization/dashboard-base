@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from secrets import token_urlsafe
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, LargeBinary, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, LargeBinary, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -75,6 +75,14 @@ class Domain(database.Model):
     verification_token: Mapped[str] = mapped_column(String(64), default=token_urlsafe)
     dns_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dns_result: Mapped[dict | None] = mapped_column(JSONB)
+    publish_generation: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    publish_request: Mapped[dict | None] = mapped_column(JSONB)
+    publish_state: Mapped[str] = mapped_column(String(30), default="NOT_REQUESTED", server_default="NOT_REQUESTED")
+    publish_commit: Mapped[str | None] = mapped_column(String(40))
+    publish_receipt: Mapped[dict | None] = mapped_column(JSONB)
+    publish_error: Mapped[str | None] = mapped_column(String(80))
+    active_publication: Mapped[dict | None] = mapped_column(JSONB)
+    tls_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UpdateRequest(database.Model):

@@ -9,9 +9,10 @@ from app.customer_offer import load_customer
 from app.database import database
 from app.domain_dns import inspect_domain_dns
 from app.domain_names import domain_hostname
+from app.domain_requests import request_domain_publish
+from app.domain_state import domain_payment
 from app.domain_tokens import domain_form_token, verify_domain_form
-from app.models import AuditLog, CustomerOrder, Domain, Invoice
-from app.payment_matching import invoice_problem
+from app.models import AuditLog, CustomerOrder, Domain
 
 
 def domain_context(customer_id, locked=False):
@@ -21,17 +22,6 @@ def domain_context(customer_id, locked=False):
     query = select(Domain).where(Domain.customer_id == customer.id)
     domain = database.session.scalar(query.with_for_update() if locked else query)
     return customer, domain
-
-
-def domain_payment(customer):
-    invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id))
-    return bool(
-        invoice
-        and invoice.status == "PAID"
-        and invoice.payment_checked_at
-        and invoice.received_amount >= invoice.amount
-        and invoice_problem(invoice) is None
-    )
 
 
 def domain_details(customer_id):
@@ -47,6 +37,11 @@ def domain_details(customer_id):
         "dns_ready": bool(domain and domain.dns_ready),
         "tls_ready": bool(domain and domain.tls_ready),
         "live": customer.live,
+        "publication_status": domain.publish_state if domain else "NOT_REQUESTED",
+        "publication_error": "Die Freischaltung konnte nicht abgeschlossen werden. Der Auftrag muss geprüft werden."
+        if domain and domain.publish_state == "FAILED"
+        else None,
+        "tls_checked_at": domain.tls_checked_at.isoformat() if domain and domain.tls_checked_at else None,
         "checked_at": domain.dns_checked_at.isoformat() if domain and domain.dns_checked_at else None,
         "result": domain.dns_result if domain else None,
         "ipv4": current_app.config["WEBSITE_PUBLIC_IPV4"],
@@ -70,8 +65,6 @@ def configure_domain(customer_id, value):
     if domain and domain.hostname == hostname:
         database.session.rollback()
         return
-    if domain and (customer.live or domain.tls_ready):
-        abort(409, "Eine bereits bereitgestellte Domain muss vor dem Wechsel zurückgenommen werden")
     if database.session.scalar(select(Domain.id).where(Domain.hostname == hostname)) is not None:
         abort(409, "Domain ist bereits zugeordnet")
     if domain is None:
@@ -81,8 +74,10 @@ def configure_domain(customer_id, value):
         domain.hostname, domain.verification_token = hostname, token_urlsafe(32)
         domain.version += 1
         domain.dns_ready, domain.tls_ready, domain.dns_checked_at, domain.dns_result = False, False, None, None
+        domain.tls_checked_at = None
     database.session.add(AuditLog(action="CUSTOMER_DOMAIN_CONFIGURED", entity=f"customer:{customer.id}"))
     try:
+        request_domain_publish(customer, domain)
         database.session.commit()
     except IntegrityError:
         database.session.rollback()
@@ -118,4 +113,5 @@ def check_domain(customer_id, value):
     if not domain.dns_ready:
         domain.tls_ready, customer.live = False, False
     database.session.add(AuditLog(action="CUSTOMER_DOMAIN_DNS_" + result["status"], entity=f"customer:{customer.id}"))
+    request_domain_publish(customer, domain, force=domain.publish_state == "FAILED")
     database.session.commit()

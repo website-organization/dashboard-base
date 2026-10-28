@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.access import require_role
 from app.database import database
+from app.domain_retry import prepare_domain_retry
 from app.job_retry import prepare_build_retry
 from app.models import AuditLog, Job, JobLog
 
@@ -40,6 +41,7 @@ def retry_job(job_id):
     if job.status != "FAILED":
         abort(409, "Nur fehlgeschlagene Aufträge erneut starten")
     prepare_build_retry(job)
+    prepare_domain_retry(job)
     job.status, job.attempts, job.last_error = "PENDING", 0, None
     job.available_at = datetime.now(UTC)
     job.lease_until, job.lease_token = None, None

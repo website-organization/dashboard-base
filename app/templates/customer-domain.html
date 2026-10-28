@@ -1,5 +1,11 @@
 <section aria-labelledby="customer-domain-title">
   <h2 id="customer-domain-title">Ihre Produktivdomain</h2>
+  <p role="status">{{ domain_status_labels[domain_view.publication_status] }}</p>
+  {% if domain_view.publication_error %}
+  <p>{{ domain_view.publication_error }}</p>
+  {% endif %} {% if domain_view.tls_checked_at %}
+  <p>HTTPS zuletzt erfolgreich geprüft: <time datetime="{{ domain_view.tls_checked_at }}">{{ domain_tls_checked_label }}</time></p>
+  {% endif %}
   <p>Geben Sie den Domainnamen an, unter dem Ihre Website erreichbar sein soll, zum Beispiel www.ihr-unternehmen.de.</p>
   <form action="/customer/{{view.customer_id}}/domain" method="post">
     <input type="hidden" name="confirmation_token" value="{{ domain_view.confirmation_token }}" />

@@ -29,6 +29,17 @@ domain_failure_labels = {
     "IPV6_MISMATCH": "Ein AAAA-Eintrag zeigt auf ein anderes als das vorgesehene IPv6-Ziel.",
     "OWNERSHIP_MISSING": "Der bestätigende TXT-Eintrag fehlt oder enthält noch einen anderen Wert.",
 }
+domain_status_labels = {
+    "NOT_REQUESTED": "Die Domain wurde noch nicht zugeordnet.",
+    "WAITING_PAYMENT": "Die Freischaltung wartet auf die bestätigte Zahlung.",
+    "WAITING_DNS": "Die erforderlichen DNS-Einträge sind noch nicht bestätigt.",
+    "WAITING_PREVIEW": "Die Website-Vorschau muss noch freigegeben werden.",
+    "QUEUED": "Die Freischaltung wird vorbereitet.",
+    "WAITING_DEPLOYMENT": "Die Domainzuordnung wird übernommen.",
+    "VERIFYING": "HTTPS und die ausgelieferte Website werden geprüft.",
+    "LIVE": "Ihre Domain ist mit geprüftem HTTPS freigeschaltet.",
+    "FAILED": "Die Freischaltung konnte nicht abgeschlossen werden.",
+}
 
 
 def page(customer_id, error=None, status=200):
@@ -38,6 +49,11 @@ def page(customer_id, error=None, status=200):
     domain_view = domain_details(customer_id) if ordered else None
     domain_checked = (
         datetime.fromisoformat(domain_view["checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if domain_view and domain_view["checked_at"] else None
+    )
+    tls_checked = (
+        datetime.fromisoformat(domain_view["tls_checked_at"]).astimezone(ZoneInfo("Europe/Berlin"))
+        if domain_view and domain_view["tls_checked_at"]
+        else None
     )
     customer = load_customer(customer_id)
     target = database.session.get(Target, customer.target_id)
@@ -54,6 +70,8 @@ def page(customer_id, error=None, status=200):
         domain_view=domain_view,
         domain_checked_label=domain_checked.strftime("%d.%m.%Y um %H:%M Uhr") if domain_checked else None,
         domain_failure_labels=domain_failure_labels,
+        domain_status_labels=domain_status_labels,
+        domain_tls_checked_label=tls_checked.strftime("%d.%m.%Y um %H:%M Uhr") if tls_checked else None,
     )
     return response, status
 
