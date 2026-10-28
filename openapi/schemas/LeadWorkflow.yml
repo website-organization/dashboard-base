@@ -1,0 +1,13 @@
+type: object
+required: [revision, undo_target_id, focus_target_id]
+properties:
+  revision:
+    type: integer
+    format: int64
+    minimum: 0
+  undo_target_id:
+    type: integer
+    nullable: true
+  focus_target_id:
+    type: integer
+    nullable: true

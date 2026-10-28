@@ -1,0 +1,13 @@
+get:
+  tags: [Leads]
+  operationId: getLeadWorkflow
+  description: Persistente Revision und ausschließlich die letzte rückgängig machbare mobile Entscheidung des angemeldeten Freelancers.
+  responses:
+    '200':
+      description: Aktueller Bearbeitungsstand
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/LeadWorkflow.yml
+    default:
+      $ref: ../responses/error.yml

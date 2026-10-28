@@ -1,31 +1,15 @@
-from datetime import UTC, datetime
-
 from flask import Blueprint, abort, g, jsonify
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.access import require_role
-from app.build_creation import request_build
 from app.database import database
-from app.models import AuditLog, Customer, Invoice, LeadAssignment, Target, User
+from app.lead_assignment import assigned_target, lock_freelancer, open_lead_count
+from app.lead_changes import lead_workflow, require_revision, save_lead_decision
+from app.models import Customer, Invoice, LeadAssignment, Target
 from app.requests import json_body
 from app.serialization import target_joins, target_record
 
 leads = Blueprint("leads", __name__, url_prefix="/api")
-
-
-def lock_freelancer():
-    user = database.session.scalar(select(User).where(User.id == g.user.id).with_for_update().execution_options(populate_existing=True))
-    if user is None or user.role != "FREELANCER":
-        abort(403, "Freelancer-Zugriff erforderlich")
-
-
-def open_lead_count():
-    return database.session.scalar(
-        select(func.count())
-        .select_from(LeadAssignment)
-        .join(Target)
-        .where(LeadAssignment.freelancer_id == g.user.id, Target.telephone_status == "NOT_CALLED")
-    )
 
 
 @leads.get("/leads")
@@ -53,30 +37,12 @@ def reserve_leads():
 @require_role("FREELANCER")
 def change_status(target_id):
     lock_freelancer()
-    target = database.session.scalar(
-        select(Target).join(LeadAssignment).where(Target.id == target_id, LeadAssignment.freelancer_id == g.user.id).with_for_update(of=Target)
-    )
-    if not target:
-        abort(404, "Lead nicht zugewiesen")
-    body = json_body({"status", "consent", "media_consent"})
-    status = body.get("status")
-    if not isinstance(status, str) or status not in {"NOT_CALLED", "EMAIL_APPROVED", "REJECTED", "UNREACHABLE", "NOT_SUITABLE"}:
-        abort(400, "Ungültiger Status")
-    if status == "NOT_CALLED" and target.telephone_status != "NOT_CALLED" and open_lead_count() >= 10:
-        abort(409, "Bereits zehn offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
-    if status == "EMAIL_APPROVED":
-        media_consent = body.get("media_consent")
-        if body.get("consent") is not True or not isinstance(media_consent, str) or not media_consent.strip() or len(media_consent) > 4000:
-            abort(400, "Zustimmung und Medienumfang erforderlich")
-        if not target.email_approved:
-            target.consent_at = datetime.now(UTC)
-        target.email_approved = True
-        target.media_consent = media_consent
-    else:
-        target.email_approved = False
-    target.telephone_status = status
-    if status == "EMAIL_APPROVED":
-        request_build(target)
-    database.session.add(AuditLog(actor_id=g.user.id, action="LEAD_STATUS", entity=f"{target.id}:{status}"))
+    body = json_body({"status", "consent", "media_consent", "revision", "undoable"})
+    if "revision" in body:
+        require_revision(body["revision"])
+    if "undoable" in body and type(body["undoable"]) is not bool:
+        abort(400, "Ungültige Rückgängig-Option")
+    target = assigned_target(target_id)
+    save_lead_decision(target, body, undoable=body.get("undoable", False))
     database.session.commit()
-    return jsonify(status=status)
+    return jsonify(status=target.telephone_status, workflow=lead_workflow())

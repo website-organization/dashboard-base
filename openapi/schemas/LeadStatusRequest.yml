@@ -3,6 +3,14 @@ required:
 - status
 additionalProperties: false
 properties:
+  revision:
+    type: integer
+    format: int64
+    minimum: 0
+  undoable:
+    type: boolean
+    default: false
+    description: Nur mobile Einzelentscheidungen als letzten Rückgängig-Schritt vormerken.
   status:
     type: string
     enum:
@@ -15,4 +23,5 @@ properties:
     type: boolean
   media_consent:
     type: string
+    maxLength: 4000
     description: Bei EMAIL_APPROVED ausdrücklich angeben, nicht nur Leerraum und höchstens 4000 Zeichen.

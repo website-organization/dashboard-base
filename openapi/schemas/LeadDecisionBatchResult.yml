@@ -1,0 +1,7 @@
+type: object
+required: [changed, workflow]
+properties:
+  changed:
+    type: integer
+  workflow:
+    $ref: ./LeadWorkflow.yml
