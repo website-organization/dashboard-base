@@ -37,7 +37,11 @@ def preview_serializer():
 
 
 def preview_session(customer):
-    return preview_serializer().dumps({"slug": customer.slug, "identity": hashlib.sha256(customer.access_code.encode()).hexdigest()})
+    return preview_serializer().dumps({"slug": customer.slug, "identity": preview_identity(customer)})
+
+
+def preview_identity(customer):
+    return hmac.new(current_app.secret_key, b"preview-code:" + customer.access_code.encode(), hashlib.sha256).hexdigest()
 
 
 def valid_preview_session(customer, token):
@@ -47,7 +51,7 @@ def valid_preview_session(customer, token):
         values = preview_serializer().loads(token, max_age=14 * 24 * 60 * 60)
     except BadSignature:
         return False
-    expected = {"slug": customer.slug, "identity": hashlib.sha256(customer.access_code.encode()).hexdigest()}
+    expected = {"slug": customer.slug, "identity": preview_identity(customer)}
     return values == expected
 
 
