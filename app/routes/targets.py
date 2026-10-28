@@ -4,6 +4,7 @@ from sqlalchemy import String, cast, func, or_, select
 from app.access import require_role
 from app.database import database
 from app.models import Customer, Invoice, LeadAssignment, Target, User
+from app.pagination import requested_page
 from app.serialization import target_joins, target_record
 
 targets = Blueprint("targets", __name__, url_prefix="/api")
@@ -74,12 +75,7 @@ def list_targets():
     column = sorting.get(request.args.get("sort", "id"))
     if column is None:
         abort(400, "Ungültige Sortierung")
-    try:
-        page, page_size = int(request.args.get("page", 1)), int(request.args.get("page_size", 50))
-    except ValueError:
-        abort(400, "Ungültige Seitennummer")
-    if page < 1 or not 1 <= page_size <= 100:
-        abort(400, "Ungültige Seitengröße")
+    page, page_size = requested_page()
     count = database.session.scalar(select(func.count()).select_from(query.subquery()))
     direction = request.args.get("direction", "asc")
     if direction not in {"asc", "desc"}:

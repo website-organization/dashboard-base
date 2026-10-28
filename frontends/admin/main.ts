@@ -12,6 +12,7 @@ import { PaymentsApi } from "./generated/apis/PaymentsApi";
 import { OfferSettingsApi } from "./generated/apis/OfferSettingsApi";
 import { BillingSettingsApi } from "./generated/apis/BillingSettingsApi";
 import { HostingApi } from "./generated/apis/HostingApi";
+import { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -26,6 +27,9 @@ import { paymentReview } from "./payment-review";
 import { offerSettings } from "./offer-settings";
 import { billingSettings } from "./billing-settings";
 import { hostingSettings } from "./hosting-settings";
+import { configureTableState } from "./table-state";
+import { adminNavigation } from "./navigation";
+import { customerTable } from "./customers";
 import "../shared/style.css";
 
 let token = "";
@@ -36,8 +40,10 @@ const imports = new ImportsApi(options);
 startLogin(
   authentication,
   "ADMIN",
-  async () => {
+  async (session) => {
+    configureTableState(session.id);
     element("#application").innerHTML = layout;
+    adminNavigation();
     let refreshWebsites = (): Promise<void> => Promise.resolve();
     const review = previewReview(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
       refreshWebsites(),
@@ -56,6 +62,9 @@ startLogin(
     const refreshOffer = offerSettings(new OfferSettingsApi(options));
     const refreshBilling = billingSettings(new BillingSettingsApi(options), refreshOffer);
     const refreshHosting = hostingSettings(new HostingApi(options));
+    const refreshCustomers = customerTable(new AdminCustomersApi(options), async () => {
+      await Promise.all([refreshWebsites(), refreshTargets(), refreshJobs(), refreshMail()]);
+    });
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
       const file = element<HTMLInputElement>("#csv").files?.[0];
@@ -77,6 +86,7 @@ startLogin(
       refreshOffer(),
       refreshBilling(),
       refreshHosting(),
+      refreshCustomers(),
     ]);
   },
   (value) => {

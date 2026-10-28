@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.access import protect_request
 from app.database import database
+from app.routes.admin_customers import admin_customers
 from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
 from app.routes.customer_domains import customer_domains
@@ -88,6 +89,7 @@ def create_app(overrides=None):
     database.init_app(application)
     application.before_request(protect_request)
     application.register_blueprint(authentication)
+    application.register_blueprint(admin_customers)
     application.register_blueprint(billing_settings)
     application.register_blueprint(customer_pages)
     application.register_blueprint(customer_domains)

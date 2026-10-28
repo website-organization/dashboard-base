@@ -1,0 +1,18 @@
+parameters:
+  - {name: customer_id, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+post:
+  tags: [AdminCustomers]
+  operationId: approvePaidCustomer
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/WebsiteApprovalRequest.yml}
+  responses:
+    "200":
+      description: Bezahlter Kunde nach aktueller versionsgebundener QA-Prüfung freigegeben
+      content:
+        application/json:
+          schema: {$ref: ../schemas/WebsiteApproval.yml}
+    default: {$ref: ../responses/error.yml}

@@ -67,6 +67,7 @@ def finish_domain(payload, receipt, result=None):
         statement = insert(WebsiteHealth).values(**values)
         database.session.execute(statement.on_conflict_do_update(index_elements=["slug", "mode"], set_=values))
         if changed:
+            domain.live_published_at = domain.tls_checked_at
             domain_event("LIVE")
             database.session.add(AuditLog(action="CUSTOMER_DOMAIN_LIVE", entity=f"domain:{domain.id}:{domain.publish_generation}"))
 

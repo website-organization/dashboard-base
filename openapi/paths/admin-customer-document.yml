@@ -1,0 +1,14 @@
+parameters:
+  - {name: customer_id, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+  - {name: delivery_id, in: path, required: true, schema: {type: integer, minimum: 1}}
+  - {name: part_id, in: path, required: true, schema: {type: integer, minimum: 0}}
+get:
+  tags: [AdminCustomers]
+  operationId: downloadSentCustomerDocument
+  responses:
+    "200":
+      description: Unveränderte PDF-Bytes aus einer tatsächlich versandten E-Mail dieses Kunden
+      content:
+        application/pdf:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

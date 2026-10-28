@@ -31,7 +31,7 @@ export class TargetsApi {
         | "live";
       direction?: "asc" | "desc";
       page?: number;
-      pageSize?: number;
+      pageSize?: 10 | 20 | 50;
     } = {},
   ): Promise<TargetPage> {
     const path = "/api/targets";

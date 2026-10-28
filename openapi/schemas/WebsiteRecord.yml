@@ -20,6 +20,7 @@ required:
   - customer_url
   - commit
   - published_at
+  - live_published_at
   - build_status
   - error
   - health_mode
@@ -47,6 +48,7 @@ properties:
   customer_url: {type: string, format: uri, nullable: true}
   commit: {type: string, nullable: true}
   published_at: {type: string, format: date-time, nullable: true}
+  live_published_at: {type: string, format: date-time, nullable: true}
   build_status: {type: string, nullable: true}
   error: {type: string, nullable: true}
   health_mode: {type: string, enum: [preview, production]}

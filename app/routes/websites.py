@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, jsonify, request
 
 from app.access import require_role
+from app.pagination import requested_page
 from app.website_inventory import website_inventory
 from app.website_publication import PublicationUnavailable
 from app.website_states import publication_states, website_modes
@@ -17,14 +18,13 @@ def list_websites():
     search = request.args.get("search", "")
     if len(search) > 200:
         abort(400, "Suchtext ist zu lang")
-    try:
-        page, size = int(request.args.get("page", 1)), int(request.args.get("page_size", 25))
-    except ValueError:
-        abort(400, "Ungültige Website-Seite")
-    if page < 1 or not 1 <= size <= 100:
-        abort(400, "Ungültige Website-Seitengröße")
-    sort, direction = request.args.get("sort", "published_at"), request.args.get("direction", "desc")
-    if sort not in {"slug", "name", "mode", "publication_status", "published_at", "health_status", "health_checked_at"} or direction not in {
+    page, size = requested_page()
+    slug = request.args.get("slug")
+    if slug is not None and len(slug) > 80:
+        abort(400, "Website-Slug ist zu lang")
+    sort, direction = request.args.get("sort", "live_published_at"), request.args.get("direction", "desc")
+    sorts = {"slug", "name", "mode", "publication_status", "published_at", "live_published_at", "health_status", "health_checked_at"}
+    if sort not in sorts or direction not in {
         "asc",
         "desc",
     }:
@@ -37,6 +37,7 @@ def list_websites():
         record
         for record in records
         if (not mode or record["mode"] == mode)
+        and (slug is None or record["slug"] == slug)
         and (not state or record["publication_status"] == state)
         and (not search or search.casefold() in " ".join(str(record[field] or "") for field in ["slug", "name", "domain", "customer_id"]).casefold())
     ]

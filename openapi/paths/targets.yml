@@ -75,7 +75,4 @@ get:
       minimum: 1
   - name: page_size
     in: query
-    schema:
-      type: integer
-      minimum: 1
-      maximum: 100
+    schema: {type: integer, enum: [10, 20, 50], default: 10}

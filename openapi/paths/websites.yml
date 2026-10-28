@@ -2,6 +2,7 @@ get:
   tags: [WebsiteInventory]
   operationId: listWebsites
   parameters:
+    - {name: slug, in: query, description: Exakter Website-Slug, schema: {type: string, maxLength: 80}}
     - {name: search, in: query, schema: {type: string, maxLength: 200}}
     - {name: mode, in: query, schema: {type: string, enum: [DEMO, PREVIEW, LIVE, UNPUBLISHED]}}
     - name: publication_status
@@ -11,10 +12,13 @@ get:
         enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE, EXPIRED, RETIRED]
     - name: sort
       in: query
-      schema: {type: string, enum: [slug, name, mode, publication_status, published_at, health_status, health_checked_at]}
+      schema:
+        type: string
+        enum: [slug, name, mode, publication_status, published_at, live_published_at, health_status, health_checked_at]
+        default: live_published_at
     - {name: direction, in: query, schema: {type: string, enum: [asc, desc]}}
     - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
-    - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+    - {name: page_size, in: query, schema: {type: integer, enum: [10, 20, 50], default: 10}}
   responses:
     "200":
       description: Tatsächliche Veröffentlichungen einschließlich eigenständiger Demos und fehlgeschlagener Website-Aufträge
