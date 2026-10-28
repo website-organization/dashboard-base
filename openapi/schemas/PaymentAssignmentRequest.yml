@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [invoice_reference, version, confirmed, reason]
+properties:
+  invoice_reference: {type: string, nullable: true, pattern: '^[Ss][Ww]-[0-9]{4}-[0-9]{7,}$', maxLength: 40}
+  version: {type: integer, minimum: 1}
+  confirmed: {type: boolean, enum: [true]}
+  reason: {type: string, minLength: 1, maxLength: 1000}

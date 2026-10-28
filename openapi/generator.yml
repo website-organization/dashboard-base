@@ -1,5 +1,8 @@
 generatorName: typescript-fetch
 templateDir: openapi/templates
+typeMappings:
+  date: string
+  DateTime: string
 additionalProperties:
   hideGenerationTimestamp: true
   modelPropertyNaming: original

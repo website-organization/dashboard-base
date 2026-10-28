@@ -3,7 +3,7 @@ export interface WebsiteReviewAccess {
   url: string;
   username: "review";
   password: string;
-  expires_at: Date;
+  expires_at: string;
   commit: string;
-  published_at: Date;
+  published_at: string;
 }

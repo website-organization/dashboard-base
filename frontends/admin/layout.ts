@@ -1,6 +1,7 @@
 import { websiteLayout } from "./website-layout";
 import { approvalLayout } from "./approval-layout";
 import { mailLayout } from "./mail-layout";
+import { paymentLayout } from "./payment-layout";
 
 export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
@@ -26,7 +27,8 @@ ${websiteLayout}
 <option>NOT_CALLED</option><option>EMAIL_APPROVED</option><option>REJECTED</option><option>UNREACHABLE</option><option>NOT_SUITABLE</option>
 </select></label><label>E-Mail-Freigabe<select id="approved"><option value="">Alle</option>
 <option value="true">Ja</option><option value="false">Nein</option></select></label>
-<label>Rechnung<select id="invoice"><option value="">Alle</option><option>OPEN</option><option>PAID</option></select></label>
+<label>Rechnung<select id="invoice"><option value="">Alle</option><option>OPEN</option><option>PARTIAL</option>
+<option>PAID</option><option>REVERSED</option></select></label>
 <label>Zahlung<select id="paid"><option value="">Alle</option><option value="true">Bezahlt</option><option value="false">Nicht bezahlt</option>
 </select></label><label>Live<select id="live"><option value="">Alle</option><option value="true">Ja</option><option value="false">Nein</option>
 </select></label><label>Sortierung<select id="sort"></select></label>
@@ -48,7 +50,8 @@ ${websiteLayout}
 <th scope="col">Festes Passwort</th><th scope="col">Zugewiesen</th><th scope="col">Bearbeitet</th><th scope="col">Kontaktiert</th>
 <th scope="col">Bestätigt</th><th scope="col">Zahlend</th><th scope="col">Provision</th></tr></thead><tbody id="freelancers"></tbody>
 </table></div></section>
-${mailLayout}<section><header><h2>Aufträge</h2><button id="refresh-jobs" class="secondary" type="button">Aktualisieren</button></header>
+${paymentLayout}${mailLayout}<section><header><h2>Aufträge</h2>
+<button id="refresh-jobs" class="secondary" type="button">Aktualisieren</button></header>
 <div class="table-scroll"><table><caption class="eyebrow">Verarbeitung und Fehler</caption><thead><tr><th scope="col">ID</th>
 <th scope="col">Art</th><th scope="col">Status</th><th scope="col">Versuche</th><th scope="col">Fehler</th><th scope="col">Aktionen</th>
 </tr></thead><tbody id="jobs"></tbody></table></div><pre id="job-log" aria-live="polite"></pre></section>`;

@@ -3,10 +3,12 @@ from app.invoice_creation import create_invoice
 from app.mail_delivery import deliver_mail
 from app.mail_receive import receive_mail
 from app.mail_sync import sync_mail
+from app.payment_reconciliation import match_payments
 from app.website_build import create_website
 from app.website_preview import check_preview
 
 handlers = {
+    "PAYMENT_MATCH": match_payments,
     "BANK_SYNC": sync_bank,
     "INVOICE": create_invoice,
     "BUILD": create_website,

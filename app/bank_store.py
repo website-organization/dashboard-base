@@ -1,5 +1,4 @@
 import hashlib
-import json
 from collections import Counter
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -9,9 +8,11 @@ from flask import g
 from sqlalchemy import select, text
 
 from app.bank_errors import BankAlreadyRunning, BankConfigurationError, BankSnapshotConflict
+from app.bank_identity import statement_signature
 from app.build_progress import check_job_lease
 from app.database import database
 from app.models import BankAccount, BankTransaction, Job, JobLog
+from app.queue import enqueue
 
 
 @contextmanager
@@ -54,16 +55,22 @@ def record_snapshot(configuration, rows, first_date, last_date):
         )
     ).all()
     recorded = Counter(entry.signature for entry in existing)
-    signatures = [hashlib.sha256(json.dumps(row, sort_keys=True, ensure_ascii=True).encode()).hexdigest() for row in rows]
+    records = {(entry.signature, entry.occurrence): entry for entry in existing}
+    signatures = [statement_signature(row) for row in rows]
     incoming = Counter(signatures)
     if any(incoming[signature] < count for signature, count in recorded.items()):
         raise BankSnapshotConflict("Bankbestand widerspricht bereits importierten Buchungen; manuelle Prüfung erforderlich")
     occurrences = Counter()
     imported = 0
+    identifiers = []
     for row, signature in zip(rows, signatures, strict=True):
         occurrences[signature] += 1
         occurrence = occurrences[signature]
         if occurrence <= recorded[signature]:
+            previous = records[signature, occurrence]
+            source = row["details"].get("source")
+            if source and source != previous.details.get("source"):
+                previous.details = {**previous.details, "source": source}
             continue
         identifier = hashlib.sha256(f"{account.iban}\0{signature}\0{occurrence}".encode()).hexdigest()
         database.session.add(
@@ -81,6 +88,10 @@ def record_snapshot(configuration, rows, first_date, last_date):
             )
         )
         imported += 1
+        identifiers.append(identifier)
+    if identifiers:
+        key = hashlib.sha256("\0".join(sorted(identifiers)).encode()).hexdigest()
+        enqueue("PAYMENT_MATCH", "bank-payments:" + key, {})
     account.checked_through, account.last_synced_at, account.last_error = last_date, datetime.now(UTC), None
     envelope = g.get("job_envelope")
     if envelope:

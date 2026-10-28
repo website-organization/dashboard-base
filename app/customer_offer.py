@@ -1,6 +1,7 @@
 import hashlib
 import re
 import secrets
+from decimal import Decimal
 
 from flask import abort, current_app, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
@@ -72,6 +73,10 @@ def customer_details(customer_id):
         "setup_amount": "50.00",
         "annual_amount": "100.00",
         "invoice_amount": "150.00",
+        "received_amount": f"{invoice.received_amount:.2f}" if invoice else "0.00",
+        "outstanding_amount": f"{max(invoice.amount - max(invoice.received_amount, Decimal('0')), Decimal('0')):.2f}" if invoice else "150.00",
+        "overpaid_amount": f"{max(invoice.received_amount - invoice.amount, Decimal('0')):.2f}" if invoice else "0.00",
+        "payment_checked_at": invoice.payment_checked_at.isoformat() if invoice and invoice.payment_checked_at else None,
         "status": invoice.status if invoice else "REQUESTED" if order else "NOT_REQUESTED",
         "reference": invoice.reference if invoice else None,
         "invoice_download_url": f"/customer/{customer.id}/invoice.pdf" if invoice and invoice.document is not None else None,

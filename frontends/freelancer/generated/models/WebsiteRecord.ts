@@ -11,7 +11,7 @@ export interface WebsiteRecord {
   customer_id: string | null;
   customer_url: string | null;
   commit: string | null;
-  published_at: Date | null;
+  published_at: string | null;
   build_status: string | null;
   error: string | null;
   health_mode: "preview" | "production";

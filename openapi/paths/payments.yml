@@ -1,0 +1,16 @@
+get:
+  operationId: listPayments
+  tags: [Payments]
+  summary: Bankbuchungen und Zahlungszuordnungen für ADMIN
+  parameters:
+    - {name: status, in: query, schema: {type: string, enum: [UNMATCHED, MATCHED, REFUND, IGNORED]}}
+    - {name: needs_review, in: query, schema: {type: boolean}}
+    - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+  responses:
+    '200':
+      description: Persistierte Buchungen; neueste zuerst
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PaymentPage.yml}
+    default: {$ref: ../responses/error.yml}

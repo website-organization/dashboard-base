@@ -95,6 +95,7 @@ def transaction_record(node, iban, first_date, last_date):
     reference = "\n".join(value for name in ["purpose", "customerReference", "endToEndReference", "bankReference"] for value in details[name])
     if any(len(value) > 16384 for values in details.values() for value in values) or len(reference) > 65536:
         raise BankDataError("Verwendungszweck ist zu groß")
+    details["source"] = fields
     return {
         "booking_date": booked,
         "value_date": bank_date(value_date) if value_date else None,

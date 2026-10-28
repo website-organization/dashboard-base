@@ -1,5 +1,7 @@
 import hashlib
+from datetime import datetime
 from io import BytesIO
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
 from sqlalchemy import select
@@ -24,13 +26,19 @@ status_labels = {
 
 def page(customer_id, error=None, status=200):
     view = customer_details(customer_id)
+    checked = datetime.fromisoformat(view["payment_checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if view["payment_checked_at"] else None
     customer = load_customer(customer_id)
     target = database.session.get(Target, customer.target_id)
     billing = view["billing"] or {field: request.form.get(field, "DE" if field == "country_code" else "") for field in billing_fields}
     if not billing["email"]:
         billing["email"] = target.email
     response = render_template(
-        "customer.html", view=view, billing=billing, status_label=status_labels.get(view["status"], "Rechnungsstatus wird geprüft"), error=error
+        "customer.html",
+        view=view,
+        billing=billing,
+        status_label=status_labels.get(view["status"], "Rechnungsstatus wird geprüft"),
+        error=error,
+        payment_checked_label=checked.strftime("%d.%m.%Y um %H:%M Uhr") if checked else None,
     )
     return response, status
 

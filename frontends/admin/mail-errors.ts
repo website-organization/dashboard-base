@@ -1,4 +1,5 @@
 const errors: Record<string, string> = {
+  PaymentDataError: "Gespeicherte Zahlungsdaten prüfen; der Auftrag benötigt eine Klärung.",
   BankConfigurationError: "Bankzugang und Kontokonfiguration prüfen.",
   BankProviderError: "Bankabruf fehlgeschlagen; erneuter Versuch folgt gemäß Auftragsstatus.",
   BankAuthorizationRequired: "Bankanmeldung oder persönliche Freigabe prüfen; danach den Auftrag erneut starten.",

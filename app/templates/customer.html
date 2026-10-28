@@ -41,7 +41,14 @@
       <section aria-labelledby="status-title">
         <h2 id="status-title">Ihr Status</h2>
         <p role="status">{{ status_label }}</p>
-        {% if view.reference %}
+        {% if view.payment_checked_at %}
+        <p>Abgeglichener Zahlungsstand: {{ view.received_amount.replace('.', ',') }} €</p>
+        <p>Noch offen: {{ view.outstanding_amount.replace('.', ',') }} €</p>
+        {% if view.overpaid_amount != '0.00' %}
+        <p>Ihre Mehrzahlung von {{ view.overpaid_amount.replace('.', ',') }} € wird geprüft.</p>
+        {% endif %}
+        <p>Zuletzt abgeglichen: <time datetime="{{ view.payment_checked_at }}">{{ payment_checked_label }}</time></p>
+        {% endif %} {% if view.reference %}
         <p>Zahlungsreferenz: <strong>{{ view.reference }}</strong></p>
         {% endif %} {% if view.invoice_download_url %}
         <p><a href="{{ view.invoice_download_url }}">Rechnung herunterladen</a></p>

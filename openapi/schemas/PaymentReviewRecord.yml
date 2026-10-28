@@ -1,0 +1,9 @@
+type: object
+required: [id, actor, previous_invoice, invoice, reason, created_at]
+properties:
+  id: {type: integer}
+  actor: {type: string}
+  previous_invoice: {type: string, nullable: true}
+  invoice: {type: string, nullable: true}
+  reason: {type: string}
+  created_at: {type: string, format: date-time}

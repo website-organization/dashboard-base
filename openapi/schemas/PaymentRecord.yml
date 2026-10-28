@@ -1,0 +1,37 @@
+type: object
+required:
+  - id
+  - version
+  - amount
+  - currency
+  - reference
+  - booking_date
+  - status
+  - review_reason
+  - assignment_source
+  - needs_review
+  - invoice_id
+  - invoice_reference
+  - invoice_status
+  - invoice_received_amount
+  - overpaid_amount
+  - reverses_id
+  - created_at
+properties:
+  id: {type: integer}
+  version: {type: integer}
+  amount: {type: string}
+  currency: {type: string}
+  reference: {type: string}
+  booking_date: {type: string, format: date}
+  status: {type: string, enum: [UNMATCHED, MATCHED, REFUND, IGNORED]}
+  review_reason: {type: string, nullable: true}
+  assignment_source: {type: string, enum: [NONE, AUTOMATIC, MANUAL]}
+  needs_review: {type: boolean}
+  invoice_id: {type: integer, nullable: true}
+  invoice_reference: {type: string, nullable: true}
+  invoice_status: {type: string, nullable: true}
+  invoice_received_amount: {type: string, nullable: true}
+  overpaid_amount: {type: string}
+  reverses_id: {type: integer, nullable: true}
+  created_at: {type: string, format: date-time}
