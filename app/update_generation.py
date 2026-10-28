@@ -53,6 +53,7 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
         media_plan=plan,
+        no_changes=not response["files"] and not response["delete"] and not plan,
         repair_round=progress.state.get("repair_round", 0) + bool(feedback),
         feedback=None,
         validation_error=None,
@@ -84,6 +85,8 @@ def generate_update(progress, repository, directory):
         prepared = False
         while True:
             try:
+                if progress.state.get("no_changes"):
+                    return False
                 media_checks = media_assets(progress, workspace)
                 if workspace.fingerprint() == original:
                     return False
