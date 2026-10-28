@@ -1,0 +1,60 @@
+import re
+from urllib.parse import unquote, urlsplit
+
+from app.source_document import SourceDocument
+from app.source_preservation import form_signature
+from app.website_validation import SiteValidationError
+
+
+def message_urls(text):
+    urls = {value.rstrip(".,;!?)]}") for value in re.findall(r"(?:https?://|mailto:|tel:)[^\s<>\"']+", text)}
+    urls.update("mailto:" + address for address in re.findall(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", text))
+    urls.update("tel:" + re.sub(r"[^+0-9]", "", number) for number in re.findall(r"(?<!\w)\+[1-9][\d ()/-]{5,25}\d", text))
+    return sorted(urls)
+
+
+def website_documents(workspace):
+    documents = {}
+    for name, content in workspace.files().items():
+        if name.endswith(".html"):
+            parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
+            parser.feed(content.decode("utf-8"))
+            parser.close()
+            documents[name] = parser.document()
+    return documents
+
+
+def update_source(workspace, request):
+    documents = website_documents(workspace)
+    urls = message_urls(request)
+    pages = [{"media": [{"url": url} for url in urls if url.startswith(("http://", "https://"))]}]
+    return {"pages": pages, "documents": documents, "request_urls": urls}
+
+
+def check_updated_website(workspace, source):
+    documents = website_documents(workspace)
+    issues = []
+    allowed = set(source["request_urls"]) | {link["url"] for page in source["documents"].values() for link in page["links"]}
+    original_forms = {form_signature(form) for page in source["documents"].values() for form in page["forms"]}
+    forms = {form_signature(form) for page in documents.values() for form in page["forms"]}
+    if not original_forms <= forms:
+        issues.append({"path": "index.html", "code": "existing-form-removed"})
+    if not forms <= original_forms:
+        issues.append({"path": "index.html", "code": "unrequested-form"})
+    for path, page in documents.items():
+        if not page.get("viewport"):
+            issues.append({"path": path, "code": "responsive-viewport-missing"})
+        for link in page["links"]:
+            address = urlsplit(link["url"])
+            if address.hostname == "website.invalid":
+                target = unquote(address.path.lstrip("/") or "index.html")
+                target += "index.html" if target.endswith("/") else ""
+                destination = documents.get(target)
+                fragment = unquote(address.fragment)
+                if link.get("absolute") or destination is None or fragment and fragment.lower() != "top" and fragment not in destination["anchors"]:
+                    issues.append({"path": path, "code": "local-link-broken"})
+            elif link["url"] not in allowed:
+                issues.append({"path": path, "code": "unrequested-external-link"})
+    if issues:
+        raise SiteValidationError({"step": "update-content", "issues": issues[:30]})
+    return {"update_scope": "PASSED", "local_links": "PASSED", "existing_forms": "PASSED", "viewport": "PASSED"}

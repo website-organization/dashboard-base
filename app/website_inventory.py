@@ -13,7 +13,12 @@ website_modes = {"DEMO", "PREVIEW", "LIVE", "UNPUBLISHED"}
 
 
 def customer_websites():
-    latest = select(WebsiteBuild.customer_id, func.max(WebsiteBuild.id).label("build_id")).group_by(WebsiteBuild.customer_id).subquery()
+    latest = (
+        select(WebsiteBuild.customer_id, func.max(WebsiteBuild.id).label("build_id"))
+        .where(WebsiteBuild.status != "UNCHANGED")
+        .group_by(WebsiteBuild.customer_id)
+        .subquery()
+    )
     query = (
         select(Customer, Target, Domain, Invoice, WebsiteBuild)
         .select_from(Customer)
@@ -61,6 +66,12 @@ def website_inventory():
         for job in database.session.scalars(select(Job).where(Job.kind.in_(["BUILD", "PREVIEW"]), Job.status == "FAILED"))
         if isinstance(job.payload, dict) and type(job.payload.get("build_id")) is int
     }
+    update_failures = {
+        job.payload.get("update_request_id")
+        for job in database.session.scalars(select(Job).where(Job.kind == "UPDATE", Job.status == "FAILED"))
+        if isinstance(job.payload, dict) and type(job.payload.get("update_request_id")) is int
+    }
+    failures.update(database.session.scalars(select(WebsiteBuild.id).where(WebsiteBuild.update_request_id.in_(update_failures))))
     records = []
     for slug in sorted(slugs):
         customer, target, domain, invoice, build = customers.get(slug, (None,) * 5)

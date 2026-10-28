@@ -11,11 +11,13 @@ from app.database import database
 
 class WebsiteBuild(database.Model):
     __tablename__ = "website_builds"
+    __table_args__ = (UniqueConstraint("update_request_id", name="uq_website_build_update_request"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="PENDING")
     commit_sha: Mapped[str | None] = mapped_column(String(40))
     review: Mapped[dict | None] = mapped_column(JSONB)
+    update_request_id: Mapped[int | None] = mapped_column(ForeignKey("update_requests.id", name="fk_website_build_update_request"))
 
 
 class Invoice(database.Model):
@@ -92,3 +94,5 @@ class UpdateRequest(database.Model):
     message_id: Mapped[str] = mapped_column(String(180), unique=True)
     content: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(24), default="PENDING")
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(80))

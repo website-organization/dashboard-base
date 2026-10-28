@@ -8,6 +8,8 @@ class JobDeferred(RuntimeError):
             "DOMAIN_DNS_PENDING",
             "DOMAIN_DEPLOYMENT_PENDING",
             "DOMAIN_TLS_PENDING",
+            "UPDATE_BUSY",
+            "UPDATE_ORDER_PENDING",
         }
         if reason not in reasons or type(delay) is not int or not 1 <= delay <= 300:
             raise ValueError("Begrenzter Aufschub mit bekanntem Grund erforderlich")

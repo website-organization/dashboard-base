@@ -25,6 +25,10 @@ def build_context(payload):
     if record is None:
         raise AgentRequestError("Website-Build nicht vorhanden")
     build, customer, target = record
+    if build.update_request_id is not None:
+        from app.update_context import update_brief
+
+        return build.id, update_brief(build, customer, target)
     if not target.email_approved or not target.consent_at or target.telephone_status != "EMAIL_APPROVED" or not target.media_consent:
         raise AgentRequestError("Website-Erstellung wurde nicht freigegeben")
     source = target.url.strip()

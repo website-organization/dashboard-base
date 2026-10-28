@@ -19,7 +19,8 @@ class WebsiteRepository:
         self.git_environment = git_environment or environment
 
     def git(self, *arguments):
-        return run_command(["git", "-c", "core.hooksPath=/dev/null", *arguments], self.root, self.git_environment).strip()
+        timeout = 60 if arguments and arguments[0] == "push" else 120
+        return run_command(["git", "-c", "core.hooksPath=/dev/null", *arguments], self.root, self.git_environment, timeout=timeout).strip()
 
     def check_scope(self):
         changed = self.git("diff", "HEAD", "--name-only", "-z").split("\0")
