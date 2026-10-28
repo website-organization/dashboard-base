@@ -12,8 +12,12 @@ get:
     default:
       $ref: ../responses/error.yml
   parameters:
+  - name: target_id
+    in: query
+    schema: {type: integer, minimum: 1}
   - name: search
     in: query
+    description: Teiltext in Kontaktdaten, IDs, Freelancer-Namen und Status; Prozent- und Unterstrichzeichen gelten wörtlich.
     schema:
       type: string
   - name: freelancer_id
@@ -51,6 +55,7 @@ get:
       - email
       - phone_number
       - freelancer_id
+      - freelancer_username
       - telephone_status
       - email_approved
       - invoice_status

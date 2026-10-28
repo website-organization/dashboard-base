@@ -8,6 +8,7 @@ export class TargetsApi {
   constructor(private readonly options: ClientOptions = {}) {}
   async listTargets(
     parameters: {
+      targetId?: number;
       search?: string;
       freelancerId?: string;
       telephoneStatus?: string;
@@ -22,6 +23,7 @@ export class TargetsApi {
         | "email"
         | "phone_number"
         | "freelancer_id"
+        | "freelancer_username"
         | "telephone_status"
         | "email_approved"
         | "invoice_status"
@@ -35,6 +37,7 @@ export class TargetsApi {
     const path = "/api/targets";
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.targetId !== undefined) query.set("target_id", String(parameters.targetId));
     if (parameters.search !== undefined) query.set("search", String(parameters.search));
     if (parameters.freelancerId !== undefined) query.set("freelancer_id", String(parameters.freelancerId));
     if (parameters.telephoneStatus !== undefined) query.set("telephone_status", String(parameters.telephoneStatus));
