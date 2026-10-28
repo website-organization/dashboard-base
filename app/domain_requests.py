@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import re
 from datetime import UTC, datetime
 
 from flask import current_app
@@ -16,8 +17,18 @@ def domain_owner(customer_id):
     return hmac.new(current_app.config["DOMAIN_DEPLOYMENT_KEY"], ("owner:" + customer_id).encode(), hashlib.sha256).hexdigest()
 
 
-def domain_record(generation, intent):
-    return {"version": 1, "generation": generation, "hostname": intent["hostname"], "enabled": intent["enabled"]}
+def domain_record(generation, intent, artifact=None):
+    if not intent["enabled"]:
+        artifact = None
+    elif (
+        not isinstance(artifact, dict)
+        or set(artifact) != {"slug", "commit", "sequence", "source_tree", "archive_sha256"}
+        or any(artifact.get(key) != intent["publication"].get(key) for key in ["slug", "commit", "sequence", "source_tree"])
+        or not isinstance(artifact.get("archive_sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", artifact["archive_sha256"])
+    ):
+        raise ValueError("Produktive Veröffentlichung benötigt genau das freigegebene Artefakt")
+    return {"version": 2, "generation": generation, "hostname": intent["hostname"], "enabled": intent["enabled"], "artifact": artifact}
 
 
 def domain_record_text(record):

@@ -5,10 +5,9 @@ from pathlib import Path
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from app.domain_publication import pinned_publication
+from app.domain_publication import pinned_publication, production_root
 from app.domain_state import current_domain_dns, domain_payment
 from app.site_health_process import collect_site_health
-from app.website_publication import publication_root
 
 
 def probe_serializer():
@@ -48,7 +47,7 @@ def valid_domain_probe(customer, domain, header):
 def probe_domain(customer, domain):
     publication = pinned_publication(domain.publish_request["intent"]["publication"])
     release = f"{publication['sequence']:012d}-{publication['commit']}"
-    index = publication_root() / publication["slug"] / "releases" / release / "index.html"
+    index = production_root() / publication["slug"] / "releases" / release / "index.html"
     digest = hashlib.sha256(Path(index).read_bytes()).hexdigest()
     token = probe_serializer().dumps(probe_context(domain))
     authorization = "Basic " + base64.b64encode(("deployment:" + token).encode()).decode()

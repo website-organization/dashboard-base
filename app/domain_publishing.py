@@ -1,4 +1,5 @@
 from app.database import database
+from app.domain_artifact import prepare_domain_artifact
 from app.domain_completion import completed_domain, finish_domain, record_domain_problem
 from app.domain_probe import probe_domain
 from app.domain_progress import (
@@ -37,12 +38,13 @@ def publish_domain(payload):
         database.session.rollback()
         with domain_lock(payload["domain_id"]):
             refresh_publication_dns(payload)
+            prepare_domain_artifact(payload)
             customer, domain, intent = publication_context(payload)
             if completed_domain(customer, domain, intent):
                 database.session.rollback()
                 return
             owner = domain_owner(customer.id)
-            record = domain_record(payload["generation"], intent)
+            record = domain_record(payload["generation"], intent, domain.publish_request.get("artifact"))
             database.session.rollback()
             with domain_repository() as repository:
                 commit = repository.write(owner, record, lambda: publication_guard(payload))
