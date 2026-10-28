@@ -10,7 +10,7 @@ from app.gmail_client import GmailClient
 from app.mail_context import mail_context, mail_identity
 from app.mail_errors import MailContextUnavailable, MailDeliveryUncertain, MailProviderError
 from app.mail_message import mail_fingerprint
-from app.mail_prepare import prepare_delivery, refresh_delivery
+from app.mail_prepare import prepare_delivery, prepare_draft, refresh_delivery
 from app.mail_state import mark_sent, reconcile_sent, save_delivery
 from app.models import MailDelivery
 
@@ -41,6 +41,8 @@ def dispatch_delivery(client, delivery, payload, customer):
         raise MailContextUnavailable("Postfach oder gespeicherter Mailinhalt wurde geändert")
     if reconcile_sent(client, delivery):
         return
+    if delivery.status == "UNCERTAIN" and delivery.attempted_at is None and not delivery.provider_draft_id:
+        prepare_draft(client, delivery)
     if delivery.status in {"SENDING", "UNCERTAIN"}:
         save_delivery(delivery, "UNCERTAIN")
         raise MailDeliveryUncertain("Versandstatus muss vor einem erneuten Sendeversuch geklärt werden")
@@ -50,13 +52,7 @@ def dispatch_delivery(client, delivery, payload, customer):
     if current[4] != delivery.context:
         refresh_delivery(client, delivery, payload, customer)
     if not delivery.provider_draft_id:
-        for draft in client.drafts(delivery.message_id):
-            if mail_fingerprint(client.draft_content(draft["id"])) == mail_fingerprint(delivery.content):
-                delivery.provider_draft_id = draft["id"]
-                break
-        if not delivery.provider_draft_id:
-            delivery.provider_draft_id = client.create_draft(delivery.content)
-        save_delivery(delivery, "PREPARED")
+        prepare_draft(client, delivery)
     try:
         if mail_fingerprint(client.draft_content(delivery.provider_draft_id)) != mail_fingerprint(delivery.content):
             raise MailContextUnavailable("Gmail-Entwurf wurde geändert")

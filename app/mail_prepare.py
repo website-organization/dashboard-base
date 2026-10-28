@@ -35,6 +35,37 @@ def prepare_delivery(payload, key, customer, client):
     return delivery
 
 
+def prepare_draft(client, delivery):
+    expected = mail_fingerprint(delivery.content)
+    try:
+        matches = client.drafts(delivery.message_id, delivery.content)
+    except MailDeliveryUncertain as error:
+        save_delivery(delivery, "UNCERTAIN", error)
+        raise
+    if len(matches) > 1:
+        save_delivery(delivery, "UNCERTAIN")
+        raise MailDeliveryUncertain("Mehrere passende Gmail-Entwürfe müssen geprüft werden")
+    if matches:
+        try:
+            if mail_fingerprint(client.draft_content(matches[0]["id"])) != expected:
+                raise MailContextUnavailable("Gmail-Entwurf wurde verändert")
+        except MailContextUnavailable as error:
+            save_delivery(delivery, "UNCERTAIN", error)
+            raise
+        delivery.provider_draft_id = matches[0]["id"]
+    else:
+        if delivery.status == "UNCERTAIN":
+            raise MailDeliveryUncertain("Ergebnis der Entwurfserstellung ist noch ungewiss")
+        save_delivery(delivery, "UNCERTAIN")
+        try:
+            delivery.provider_draft_id = client.create_draft(delivery.content)
+        except MailProviderError as error:
+            if error.status in {400, 401, 403, 429}:
+                save_delivery(delivery, "PREPARED", error)
+            raise
+    save_delivery(delivery, "PREPARED")
+
+
 def refresh_delivery(client, delivery, payload, customer):
     mail_context(payload, customer)
     if delivery.provider_draft_id:

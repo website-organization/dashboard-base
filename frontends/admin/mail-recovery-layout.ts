@@ -7,6 +7,6 @@ export const mailRecoveryLayout = `
 <div class="actions"><a id="mail-recovery-gmail" href="#mail-recovery" target="_blank" rel="noopener noreferrer">In Gmail prüfen</a>
 <button id="mail-recovery-check" class="secondary" type="button">Erneut abgleichen</button></div>
 <form id="mail-recovery-resume" hidden><label><input id="mail-confirm-unsent" type="checkbox" required />
-Ich habe anhand der Nachrichtenkennung in Gmail geprüft, dass diese E-Mail nicht gesendet wurde.</label>
+Ich habe Empfänger, Betreff, Inhalt und Versandzeitpunkt in Gmail geprüft und bestätigt, dass diese E-Mail nicht gesendet wurde.</label>
 <p id="mail-recovery-expiry"></p><p>Die Bestätigung gibt den vorhandenen Versandauftrag erneut zur Verarbeitung frei.</p>
 <button id="mail-recovery-submit" type="submit">Versand erneut freigeben</button></form></section>`;

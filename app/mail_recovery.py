@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlencode
 
@@ -10,7 +11,7 @@ from app.gmail_client import GmailClient
 from app.mail_context import mail_context, mail_identity
 from app.mail_delivery import mail_lock
 from app.mail_errors import MailContextUnavailable, MailDeliveryUncertain, MailProviderError
-from app.mail_message import mail_fingerprint
+from app.mail_message import mail_fingerprint, outbox_marker
 from app.mail_recovery_state import delivery_payload, finish_recovery, recovery_jobs, recovery_serializer, recovery_snapshot, verify_recovery_token
 from app.mail_state import assign_sent, sent_message
 from app.models import AuditLog, MailDelivery
@@ -26,6 +27,17 @@ def inspect_delivery(client, delivery):
     if provider_id:
         assign_sent(delivery, provider_id)
         return "SENT"
+    if not delivery.provider_draft_id and delivery.attempted_at is None:
+        try:
+            matches = client.drafts(delivery.message_id, delivery.content)
+            if len(matches) > 1:
+                return "CHANGED"
+            if matches:
+                if mail_fingerprint(client.draft_content(matches[0]["id"])) != mail_fingerprint(delivery.content):
+                    return "CHANGED"
+                delivery.provider_draft_id = matches[0]["id"]
+        except (MailContextUnavailable, MailDeliveryUncertain):
+            return "CHANGED"
     if not delivery.provider_draft_id:
         return "MISSING"
     try:
@@ -51,6 +63,9 @@ def recovery_record(delivery, state):
     available = state == "DRAFT"
     now = datetime.now(UTC)
     address = "https://mail.google.com/mail/?" + urlencode({"authuser": delivery.sender})
+    query = "rfc822msgid:" + delivery.message_id
+    if outbox_marker(delivery.content):
+        query = "to:" + json.dumps(delivery.recipient) + " after:" + str(max(0, int(delivery.created_at.timestamp()) - 600))
     return {
         "delivery_id": delivery.id,
         "state": state,
@@ -58,7 +73,7 @@ def recovery_record(delivery, state):
         "sender": delivery.sender,
         "recipient": delivery.recipient,
         "message_id": delivery.message_id,
-        "gmail_url": address + "#search/" + quote("rfc822msgid:" + delivery.message_id, safe=""),
+        "gmail_url": address + "#search/" + quote(query, safe=""),
         "checked_at": now.isoformat(),
         "expires_at": (now + timedelta(minutes=5)).isoformat() if available else None,
         "resume_token": recovery_serializer().dumps(recovery_snapshot(delivery)) if available else None,

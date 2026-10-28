@@ -3,7 +3,9 @@ from urllib.parse import quote, urlencode
 
 from app.gmail_credentials import gmail_credentials
 from app.gmail_http import google_request, refresh_access
-from app.mail_errors import MailConfigurationError, MailProviderError
+from app.gmail_outbox import find_outbox
+from app.mail_errors import MailConfigurationError, MailContextUnavailable, MailProviderError
+from app.mail_message import outbox_marker
 
 
 class GmailClient:
@@ -29,14 +31,23 @@ class GmailClient:
                 raise MailProviderError(401) from None
             return google_request(address, data, self.token, method)
 
-    def sent(self, message_id):
+    def sent(self, message_id, content=None):
+        if content is not None and outbox_marker(content):
+            if outbox_marker(content) != message_id:
+                raise MailContextUnavailable("Gespeicherte Outbox-Kennung widerspricht der Nachricht")
+            messages = find_outbox(self, "messages", content)
+            return messages[0]["id"] if messages else None
         result = self.request("messages", query={"q": "in:sent rfc822msgid:" + message_id, "maxResults": 2, "includeSpamTrash": "true"})
         messages = result.get("messages", [])
         if not isinstance(messages, list) or len(messages) > 1:
             raise MailProviderError()
         return messages[0]["id"] if messages else None
 
-    def drafts(self, message_id):
+    def drafts(self, message_id, content=None):
+        if content is not None and outbox_marker(content):
+            if outbox_marker(content) != message_id:
+                raise MailContextUnavailable("Gespeicherte Outbox-Kennung widerspricht der Nachricht")
+            return find_outbox(self, "drafts", content)
         result = self.request("drafts", query={"q": "rfc822msgid:" + message_id, "maxResults": 100})
         if result.get("nextPageToken") or not isinstance(result.get("drafts", []), list):
             raise MailProviderError()

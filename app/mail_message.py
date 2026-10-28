@@ -33,6 +33,7 @@ def mail_content(sender, recipient, subject, text, message_id, created_at, attac
     message["Reply-To"] = email_address(sender)
     message["Subject"] = subject
     message["Message-ID"] = message_id
+    message["X-Website-Outbox-ID"] = message_id
     message["Date"] = format_datetime(created_at)
     message.set_content(text)
     paragraphs = []
@@ -46,6 +47,17 @@ def mail_content(sender, recipient, subject, text, message_id, created_at, attac
     return message.as_bytes()
 
 
+def outbox_marker(content):
+    message = BytesParser(policy=policy.default).parsebytes(content)
+    values = message.get_all("X-Website-Outbox-ID", [])
+    if not values:
+        return None
+    value = str(values[0]).strip()
+    if len(values) != 1 or len(value) > 180 or not re.fullmatch(r"<[A-Za-z0-9_.+=/-]+@[A-Za-z0-9.-]+>", value):
+        raise MailContextUnavailable("Outbox-Kennung ist nicht eindeutig")
+    return value
+
+
 def mail_fingerprint(content):
     message = BytesParser(policy=policy.default).parsebytes(content)
     values = {}
@@ -54,6 +66,10 @@ def mail_fingerprint(content):
         if len(headers) != 1:
             raise MailContextUnavailable("E-Mail-Kopfzeilen sind nicht eindeutig")
         values[name] = str(headers[0])
+    marker = outbox_marker(content)
+    if marker:
+        values["X-Website-Outbox-ID"] = marker
+        del values["Message-ID"]
     if message.get_all("Cc") or message.get_all("Bcc") or any(name.lower().startswith("resent-") for name in message):
         raise MailContextUnavailable("E-Mail enthält zusätzliche Empfänger")
     parts = []
