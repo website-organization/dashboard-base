@@ -1,0 +1,55 @@
+import hashlib
+import hmac
+from datetime import UTC, datetime, timedelta
+
+from flask import current_app
+from itsdangerous import BadSignature, URLSafeTimedSerializer
+
+from app.customer_identity import valid_customer_code
+from app.demo_publication import first_demo_publication
+from app.payment_coverage import domain_payment
+from app.website_publication import PublicationUnavailable
+
+
+def demo_window(customer, publication):
+    first = customer.demo_first_published_at
+    if first is None and publication:
+        first = first_demo_publication(customer.slug, publication)
+    return first, customer.demo_expires_at or (first + timedelta(days=14) if first else None)
+
+
+def demo_accessible(customer, publication, now=None):
+    if not customer or not publication or not valid_customer_code(customer.access_code):
+        return False
+    try:
+        _, expires = demo_window(customer, publication)
+    except PublicationUnavailable:
+        return False
+    return bool(expires and ((now or datetime.now(UTC)) < expires or domain_payment(customer)))
+
+
+def customer_demo_expired(customer):
+    return bool(customer.demo_expires_at and datetime.now(UTC) >= customer.demo_expires_at and not domain_payment(customer))
+
+
+def preview_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="customer-preview-session-v2")
+
+
+def preview_session(customer):
+    return preview_serializer().dumps({"slug": customer.slug, "identity": hashlib.sha256(customer.access_code.encode()).hexdigest()})
+
+
+def valid_preview_session(customer, token):
+    if not isinstance(token, str) or len(token) > 2000:
+        return False
+    try:
+        values = preview_serializer().loads(token, max_age=14 * 24 * 60 * 60)
+    except BadSignature:
+        return False
+    expected = {"slug": customer.slug, "identity": hashlib.sha256(customer.access_code.encode()).hexdigest()}
+    return values == expected
+
+
+def matches_customer_password(customer, value):
+    return valid_customer_code(value) and hmac.compare_digest(value.encode(), customer.access_code.encode())

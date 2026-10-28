@@ -17,7 +17,7 @@ leads = Blueprint("leads", __name__, url_prefix="/api")
 def list_leads():
     query = target_joins(select(Target, LeadAssignment, Customer, Invoice)).where(LeadAssignment.freelancer_id == g.user.id)
     rows = database.session.execute(query.order_by(Target.id)).all()
-    return jsonify([target_record(*row) for row in rows])
+    return jsonify([target_record(*row, include_customer_code=False) for row in rows])
 
 
 @leads.post("/leads/reserve")

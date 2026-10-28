@@ -1,0 +1,33 @@
+get:
+  tags: [PreviewAccess]
+  operationId: showPreviewLogin
+  security: []
+  parameters:
+    - {name: X-Website-Slug, in: header, required: true, schema: {type: string, maxLength: 80}}
+  responses:
+    "401":
+      description: Passwortformular für die aktive Demo; kein Benutzername und kein HTTP-Basic-Dialog
+      content:
+        text/html:
+          schema: {type: string}
+    "403": {description: Demo nicht verfügbar oder Hostingfrist abgelaufen}
+post:
+  tags: [PreviewAccess]
+  operationId: openPreviewSession
+  security: []
+  parameters:
+    - {name: X-Website-Slug, in: header, required: true, schema: {type: string, maxLength: 80}}
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [password, confirmation]
+          properties:
+            password: {type: string, pattern: "^[A-Za-z0-9_-]{10}$"}
+            confirmation: {type: string, maxLength: 2000}
+  responses:
+    "303": {description: Geschützte hostgebundene Sitzung angelegt; Weiterleitung zur Vorschau}
+    "401": {description: Passwort ungültig; Passwortformular erneut anzeigen}
+    "403": {description: "Formular ungültig, fremde Herkunft oder Demo nicht verfügbar"}

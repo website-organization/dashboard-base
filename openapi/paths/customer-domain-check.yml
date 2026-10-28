@@ -4,7 +4,7 @@ post:
   description: Prüft nach bestätigter Zahlung IPv4, IPv6 und DNS-Bestätigung über zwei Resolver und speichert den Stand.
   security: []
   parameters:
-    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{10}$'}}
   requestBody:
     required: true
     content:

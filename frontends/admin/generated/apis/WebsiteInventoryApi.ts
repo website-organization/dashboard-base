@@ -10,7 +10,17 @@ export class WebsiteInventoryApi {
     parameters: {
       search?: string;
       mode?: "DEMO" | "PREVIEW" | "LIVE" | "UNPUBLISHED";
-      publicationStatus?: "PUBLISHED" | "READY" | "REVIEW_PENDING" | "PUBLICATION_PENDING" | "BUILD_PENDING" | "FAILED" | "NOT_PUBLISHED" | "LIVE";
+      publicationStatus?:
+        | "PUBLISHED"
+        | "READY"
+        | "REVIEW_PENDING"
+        | "PUBLICATION_PENDING"
+        | "BUILD_PENDING"
+        | "FAILED"
+        | "NOT_PUBLISHED"
+        | "LIVE"
+        | "EXPIRED"
+        | "RETIRED";
       sort?: "slug" | "name" | "mode" | "publication_status" | "published_at" | "health_status" | "health_checked_at";
       direction?: "asc" | "desc";
       page?: number;

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Website-Vorschau</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f5f5f1;
+        color: #203047;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 440px;
+        margin: 10vh auto;
+        padding: 28px;
+        background: white;
+        border: 1px solid #d9dfda;
+        border-radius: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+      }
+      input,
+      button {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 48px;
+        padding: 12px;
+        margin: 8px 0 16px;
+        font: inherit;
+      }
+      button {
+        border: 0;
+        border-radius: 6px;
+        color: white;
+        background: #255c46;
+        cursor: pointer;
+      }
+      [role="alert"] {
+        color: #a22626;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Website-Vorschau</h1>
+      {% if available %}
+      <p>Geben Sie Ihre Kunden-ID aus der E-Mail als Passwort ein.</p>
+      {% if error %}
+      <p role="alert">{{ error }}</p>
+      {% endif %}
+      <form action="/__preview/login" method="post">
+        <input type="hidden" name="confirmation" value="{{ confirmation }}" />
+        <label for="password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="10" required />
+        <button type="submit">Vorschau öffnen</button>
+      </form>
+      {% else %}
+      <p>Diese Vorschau ist nicht verfügbar oder ihre Hostingfrist ist abgelaufen.</p>
+      {% endif %}
+    </main>
+  </body>
+</html>

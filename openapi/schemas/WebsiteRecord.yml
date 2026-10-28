@@ -10,6 +10,10 @@ required:
   - production_url
   - domain
   - customer_id
+  - demo_first_published_at
+  - demo_expires_at
+  - demo_retired_at
+  - demo_lifecycle_status
   - customer_url
   - commit
   - published_at
@@ -24,12 +28,16 @@ properties:
   mode: {type: string, enum: [DEMO, PREVIEW, LIVE, UNPUBLISHED]}
   publication_status:
     type: string
-    enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE]
+    enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE, EXPIRED, RETIRED]
   preview_status: {type: string, nullable: true}
   preview_url: {type: string, format: uri, nullable: true}
   production_url: {type: string, format: uri, nullable: true}
   domain: {type: string, nullable: true}
   customer_id: {type: string, nullable: true}
+  demo_first_published_at: {type: string, format: date-time, nullable: true}
+  demo_expires_at: {type: string, format: date-time, nullable: true}
+  demo_retired_at: {type: string, format: date-time, nullable: true}
+  demo_lifecycle_status: {type: string, enum: [UNASSIGNED, NOT_PUBLISHED, ACTIVE, EXPIRED, PAID_PENDING_LIVE, RETIRED]}
   customer_url: {type: string, format: uri, nullable: true}
   commit: {type: string, nullable: true}
   published_at: {type: string, format: date-time, nullable: true}

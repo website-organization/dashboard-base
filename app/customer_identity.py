@@ -1,0 +1,10 @@
+import re
+import secrets
+
+
+def new_customer_code():
+    return secrets.token_urlsafe(8)[:10]
+
+
+def valid_customer_code(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_-]{10}", value) is not None

@@ -60,11 +60,23 @@ def process_once(application):
 def start_worker(application):
     def run():
         from app.bank_schedule import schedule_bank_sync
+        from app.demo_cleanup_schedule import schedule_demo_cleanup
+        from app.demo_schedule import schedule_demo_windows
         from app.mail_schedule import schedule_mail_sync
 
         next_sync = 0
         next_bank_sync = 0
+        next_demo_sync = 0
         while True:
+            if application.config.get("WEBSITE_STORAGE_DIRECTORY") and time.monotonic() >= next_demo_sync:
+                next_demo_sync = time.monotonic() + 30
+                try:
+                    with application.app_context():
+                        schedule_demo_windows()
+                        schedule_demo_cleanup()
+                except Exception as error:
+                    next_demo_sync = time.monotonic() + 60
+                    logger.error("Demo-Fristen nicht verfügbar: %s", type(error).__name__)
             if application.config.get("BANK_CONFIG_FILE") and time.monotonic() >= next_bank_sync:
                 next_bank_sync = time.monotonic() + 2
                 try:

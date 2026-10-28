@@ -30,5 +30,6 @@ class MailReceipt(database.Model):
     sender: Mapped[str | None] = mapped_column(String(254))
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     content_sha256: Mapped[str | None] = mapped_column(String(64))
+    authorization_digest: Mapped[str | None] = mapped_column(String(64))
     content: Mapped[bytes | None] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

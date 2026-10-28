@@ -14,6 +14,8 @@ const states: Record<WebsiteRecord["publication_status"], string> = {
   FAILED: "Fehlgeschlagen",
   NOT_PUBLISHED: "Nicht veröffentlicht",
   LIVE: "Live",
+  EXPIRED: "Demo abgelaufen",
+  RETIRED: "Demo entfernt",
 };
 
 function linkCell(row: HTMLTableRowElement, url: string | null, label: string | null): void {
@@ -63,6 +65,28 @@ export function websiteTable(client: WebsiteInventoryApi, health: WebsiteHealthA
       linkCell(row, site.preview_url, site.preview_url);
       linkCell(row, site.production_url, site.domain);
       linkCell(row, site.customer_url, site.customer_id);
+      if (site.customer_id) {
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "secondary";
+        copy.textContent = "ID kopieren";
+        copy.id = `website-code-${site.slug}`;
+        row.cells[4].append(copy);
+        onAction(`#${copy.id}`, async () => {
+          if (site.customer_id) await navigator.clipboard.writeText(site.customer_id);
+          element("#notice").textContent = "Kunden-ID kopiert.";
+        });
+      }
+      const expires = site.demo_expires_at ? new Date(site.demo_expires_at).toLocaleString("de-DE", { timeZoneName: "short" }) : "—";
+      const lifecycle = {
+        UNASSIGNED: "Keine Kundenzuordnung",
+        NOT_PUBLISHED: "Noch nicht veröffentlicht",
+        ACTIVE: `Bis ${expires}`,
+        EXPIRED: `Abgelaufen am ${expires}`,
+        PAID_PENDING_LIVE: "Bezahlt · bleibt bis zur Live-Prüfung erreichbar",
+        RETIRED: site.demo_retired_at ? `Entfernt am ${new Date(site.demo_retired_at).toLocaleString("de-DE")}` : "Entfernt",
+      };
+      cell(row, lifecycle[site.demo_lifecycle_status]);
       const published = site.published_at
         ? new Date(site.published_at).toLocaleString("de-DE", { timeZoneName: "short" })
         : "Noch nicht veröffentlicht";

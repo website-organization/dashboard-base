@@ -2,7 +2,7 @@ from app.models import Customer, Invoice, LeadAssignment
 from app.preview_approval_state import preview_ready
 
 
-def target_record(target, assignment=None, customer=None, invoice=None):
+def target_record(target, assignment=None, customer=None, invoice=None, include_customer_code=True):
     return {
         "id": target.id,
         "url": target.url,
@@ -12,7 +12,7 @@ def target_record(target, assignment=None, customer=None, invoice=None):
         "telephone_status": target.telephone_status,
         "email_approved": target.email_approved,
         "freelancer_id": assignment.freelancer_id if assignment else None,
-        "customer_id": customer.id if customer else None,
+        "customer_id": customer.access_code if customer and include_customer_code else None,
         "preview_status": "REVIEW_PENDING"
         if customer and customer.preview_status == "READY" and not preview_ready(customer)
         else customer.preview_status

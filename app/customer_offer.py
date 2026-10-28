@@ -6,6 +6,7 @@ from flask import abort, current_app, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import select
 
+from app.customer_identity import valid_customer_code
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
 from app.offer_terms import terms
@@ -13,9 +14,9 @@ from app.preview_approval_state import preview_ready, previously_approved
 
 
 def load_customer(customer_id, locked=False):
-    if not re.fullmatch(r"[A-Za-z0-9_-]{8}", customer_id):
+    if not valid_customer_code(customer_id):
         abort(404, "Kundenseite nicht verfügbar")
-    query = select(Customer).where(Customer.id == customer_id)
+    query = select(Customer).where(Customer.access_code == customer_id)
     customer = database.session.scalar(query.with_for_update() if locked else query)
     if not customer or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", customer.slug):
         abort(404, "Kundenseite nicht verfügbar")
@@ -64,7 +65,7 @@ def customer_details(customer_id):
     quote = (order.offer_settings or {}) if order else configured or {}
     preview_available = preview_ready(customer)
     return {
-        "customer_id": customer.id,
+        "customer_id": customer.access_code,
         "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
         "preview_available": preview_available,
         "setup_amount": f"{setup:.2f}",
@@ -79,10 +80,10 @@ def customer_details(customer_id):
         "payment_checked_at": invoice.payment_checked_at.isoformat() if invoice and invoice.payment_checked_at else None,
         "status": invoice.status if invoice else "REQUESTED" if order else "NOT_REQUESTED",
         "reference": invoice.reference if invoice else None,
-        "invoice_download_url": f"/customer/{customer.id}/invoice.pdf" if invoice and invoice.document is not None else None,
+        "invoice_download_url": f"/customer/{customer.access_code}/invoice.pdf" if invoice and invoice.document is not None else None,
         "terms_version": order.terms_version if order else configured["version"] if configured else None,
         "terms_text": order.terms_text if order else configured["text"] if configured else "",
-        "confirmation_token": confirmation(customer.id, configured) if configured and not order and preview_available else None,
+        "confirmation_token": confirmation(customer.access_code, configured) if configured and not order and preview_available else None,
         "ordering_available": bool(configured and not order and preview_available),
         "billing": order.billing if order else None,
         "domain": domain.hostname if domain else None,

@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from app.database import database
+from app.demo_access import demo_accessible
 from app.models import Customer, WebsiteBuild, WebsiteHealth
 from app.preview_requirements import build_review_error, manual_checks
 from app.website_health import health_record
@@ -44,7 +45,7 @@ def preview_ready(customer, publication=None, build=None):
         publication = publication or published_website(customer.slug)
     except PublicationUnavailable:
         return False
-    return matches_approval(build or latest_build(customer), publication)
+    return demo_accessible(customer, publication) and matches_approval(build or latest_build(customer), publication)
 
 
 def review_context(slug):
@@ -52,6 +53,8 @@ def review_context(slug):
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     build = latest_build(customer) if customer else None
     reason = "Für diese Website ist noch kein Kunde zugeordnet." if not customer else build_review_error(build, publication)
+    if customer and publication and not demo_accessible(customer, publication):
+        reason = "Der Demo-Zugang ist abgelaufen oder nicht verfügbar."
     health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == "preview"))
     checked = health_record(health, publication, "https://" + slug + ".bievjucs-websites.de")
     if not reason and (checked["status"] != "PASSED" or checked["stale"]):
@@ -60,7 +63,7 @@ def review_context(slug):
     saved = (build.review or {}).get("manual_approval", {}) if build else {}
     state = {
         "slug": slug,
-        "customer_id": customer.id if customer else None,
+        "customer_id": customer.access_code if customer else None,
         "build_id": build.id if build else None,
         "commit": publication["commit"] if publication else None,
         "sequence": publication["sequence"] if publication else None,

@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 
 from app.database import database
+from app.demo_inventory import demo_inventory_fields
 from app.domain_publication import live_publication
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
 from app.preview_approval_state import preview_ready, previously_approved
@@ -9,6 +10,7 @@ from app.website_health import health_record, production_url
 from app.website_publication import PublicationUnavailable, publication_slugs, published_website
 
 publication_states = {"PUBLISHED", "READY", "REVIEW_PENDING", "PUBLICATION_PENDING", "BUILD_PENDING", "FAILED", "NOT_PUBLISHED", "LIVE"}
+publication_states.update({"EXPIRED", "RETIRED"})
 website_modes = {"DEMO", "PREVIEW", "LIVE", "UNPUBLISHED"}
 
 
@@ -96,6 +98,11 @@ def website_inventory():
                 error = str(failure)
         mode = "LIVE" if live else "PREVIEW" if customer and publication else "DEMO" if publication else "UNPUBLISHED"
         status, error = publication_status(publication, customer, build, bool(build and build.id in failures), error)
+        lifecycle = demo_inventory_fields(customer, publication)
+        if lifecycle["demo_lifecycle_status"] == "EXPIRED":
+            status = "EXPIRED"
+        if customer and customer.demo_retired_at and not publication:
+            status, error = ("EXPIRED" if customer.preview_status == "EXPIRED" else "RETIRED"), None
         if live:
             if not live_version:
                 status = "FAILED"
@@ -125,8 +132,9 @@ def website_inventory():
                 "preview_url": preview if publication else None,
                 "production_url": live,
                 "domain": domain.hostname if domain else None,
-                "customer_id": customer.id if customer else None,
-                "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.id}"
+                "customer_id": customer.access_code if customer else None,
+                **lifecycle,
+                "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.access_code}"
                 if customer and (ready or customer.order_confirmed_at or invoice or previously_approved(customer))
                 else None,
                 "commit": displayed["commit"] if displayed else None,

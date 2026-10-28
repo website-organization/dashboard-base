@@ -8,7 +8,7 @@ from app.database import database
 from app.mail_media_process import message_media
 from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
-from app.models import UpdateRequest
+from app.models import Customer, UpdateRequest
 from app.repository_publish import WebsiteRepositoryConflict
 from app.update_context import authorized_update
 from app.update_rebase import restart_update
@@ -29,8 +29,13 @@ def update_attachments(progress, workspace):
     if any(entry["path"] in previous and previous[entry["path"]] != entry["content"] for entry in entries):
         raise AgentFileError("Nachrichtenmedium widerspricht einer vorhandenen Website-Datei")
     workspace.receive_media({entry["path"]: entry["content"] for entry in entries})
+    customer = database.session.get(Customer, request.customer_id)
     return [
-        {key: value.replace(request.customer_id, "[Kunden-ID]") if key == "name" else value for key, value in entry.items() if key != "content"}
+        {
+            key: value.replace(customer.id, "[Kunden-ID]").replace(customer.access_code, "[Kunden-ID]") if key == "name" else value
+            for key, value in entry.items()
+            if key != "content"
+        }
         for entry in entries
     ]
 

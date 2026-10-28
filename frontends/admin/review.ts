@@ -1,4 +1,4 @@
-import type { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
+import type { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import type { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import type { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { element, onAction } from "../shared/elements";
@@ -6,7 +6,7 @@ import { describeHealth } from "./website-health";
 import { previewApproval } from "./approval";
 
 export function previewReview(
-  client: WebsiteReviewApi,
+  client: WebsiteInventoryApi,
   health: WebsiteHealthApi,
   approvalClient: WebsiteApprovalApi,
   changed: () => Promise<void>,
@@ -26,14 +26,17 @@ export function previewReview(
     password.value = "";
     password.type = "password";
     reveal.textContent = "Passwort anzeigen";
-    const credentials = await client.grantWebsiteReview({ slug });
+    const result = await client.listWebsites({ search: slug, pageSize: 100 });
+    const credentials = result.items.find((site) => site.slug === slug);
+    if (!credentials?.customer_id || !credentials.preview_url) throw new Error("Veröffentlichte Vorschau mit zugeordneter Kunden-ID erforderlich.");
     if (requested !== revision) return;
     const link = element<HTMLAnchorElement>("#review-url");
-    link.href = credentials.url;
-    link.textContent = credentials.url;
-    element<HTMLInputElement>("#review-username").value = credentials.username;
-    password.value = credentials.password;
-    element("#review-expiry").textContent = `Gültig bis ${new Date(credentials.expires_at).toLocaleString("de-DE", { timeZoneName: "short" })}`;
+    link.href = credentials.preview_url;
+    link.textContent = credentials.preview_url;
+    password.value = credentials.customer_id;
+    element("#review-expiry").textContent = credentials.demo_expires_at
+      ? `Demo-Hostingfrist bis ${new Date(credentials.demo_expires_at).toLocaleString("de-DE", { timeZoneName: "short" })}`
+      : "Demo wurde noch nicht veröffentlicht.";
     details.hidden = false;
     selectedSlug = credentials.slug;
     const record = await health.getWebsiteHealth({ slug: selectedSlug });
@@ -53,7 +56,7 @@ export function previewReview(
   });
   onAction("#review-copy", async () => {
     await navigator.clipboard.writeText(password.value);
-    element("#notice").textContent = "Prüfpasswort kopiert.";
+    element("#notice").textContent = "Kunden-ID kopiert.";
   });
   onAction("#review-health", async () => {
     const slug = selectedSlug;

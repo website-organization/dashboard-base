@@ -7,6 +7,8 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/demo-retirements/{operation}/authorize: {$ref: ./paths/demo-retirement-authorize.yml}
+  /preview/login: {$ref: ./paths/preview-login.yml}
   /api/billing-settings:
     $ref: ./paths/billing-settings.yml
   /api/offer-settings:
@@ -33,8 +35,6 @@ paths:
     $ref: ./paths/websites.yml
   /api/websites/{slug}/health:
     $ref: ./paths/website-health.yml
-  /api/websites/{slug}/review-access:
-    $ref: ./paths/website-review-access.yml
   /api/customers/{customer_id}:
     $ref: ./paths/customer.yml
   /api/customers/{customer_id}/orders:
@@ -74,9 +74,13 @@ paths:
     $ref: ./paths/job-retry.yml
 components:
   securitySchemes:
-    previewBasic:
+    previewPassword:
       type: http
-      scheme: basic
+      scheme: bearer
+    previewSession:
+      type: apiKey
+      in: cookie
+      name: website_preview
     cookieAuth:
       type: apiKey
       in: cookie
@@ -107,16 +111,13 @@ components:
       $ref: ./schemas/WebsiteApproval.yml
     WebsiteApprovalRequest:
       $ref: ./schemas/WebsiteApprovalRequest.yml
-    WebsiteManualChecks:
-      $ref: ./schemas/WebsiteManualChecks.yml
+    WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml}
     WebsiteRecord:
       $ref: ./schemas/WebsiteRecord.yml
     WebsitePage:
       $ref: ./schemas/WebsitePage.yml
     WebsiteHealthRecord:
       $ref: ./schemas/WebsiteHealthRecord.yml
-    WebsiteReviewAccess:
-      $ref: ./schemas/WebsiteReviewAccess.yml
     BillingDetails:
       $ref: ./schemas/BillingDetails.yml
     CustomerOffer:

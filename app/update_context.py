@@ -26,14 +26,15 @@ def authorized_update(request):
     ):
         raise UpdateAuthorizationError("Unveränderter Nachweis der autorisierten Änderungsnachricht fehlt")
     try:
-        parsed = incoming_content(receipt.content)
+        parsed = incoming_content(receipt.content, legacy=True)
     except ValueError:
         raise UpdateAuthorizationError("Gespeicherte Änderungsnachricht ist ungültig") from None
+    candidates = [code for code in parsed[2] if hashlib.sha256(code.encode()).hexdigest() == receipt.authorization_digest] if parsed else []
     if (
         parsed is None
-        or request.customer_id not in parsed[2]
+        or len(candidates) != 1
         or parsed[0] != receipt.sender
-        or request.content != parsed[1].replace(request.customer_id, "[Kunden-ID bestätigt]")
+        or request.content != parsed[1].replace(candidates[0], "[Kunden-ID bestätigt]")
     ):
         raise UpdateAuthorizationError("Kunden-ID oder Änderungsinhalt stimmt nicht mit der autorisierten Nachricht überein")
     return receipt

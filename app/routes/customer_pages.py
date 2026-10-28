@@ -45,7 +45,8 @@ domain_status_labels = {
 def page(customer_id, error=None, status=200):
     view = customer_details(customer_id)
     checked = datetime.fromisoformat(view["payment_checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if view["payment_checked_at"] else None
-    ordered = database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer_id)) is not None
+    customer = load_customer(customer_id)
+    ordered = database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id)) is not None
     domain_view = domain_details(customer_id) if ordered else None
     domain_checked = (
         datetime.fromisoformat(domain_view["checked_at"]).astimezone(ZoneInfo("Europe/Berlin")) if domain_view and domain_view["checked_at"] else None
