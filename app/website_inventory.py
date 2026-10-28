@@ -56,7 +56,12 @@ def publication_status(publication, customer, build, failed_job, error):
 
 def website_inventory():
     customers = customer_websites()
-    slugs = set(publication_slugs()) | set(customers)
+    try:
+        slugs = set(publication_slugs()) | set(customers)
+    except PublicationUnavailable:
+        if not customers:
+            raise
+        slugs = set(customers)
     health = {}
     for record in database.session.scalars(select(WebsiteHealth)):
         if record.slug not in health or (record.checked_at, record.id) > (health[record.slug].checked_at, health[record.slug].id):
@@ -80,16 +85,30 @@ def website_inventory():
             publication = published_website(slug)
         except PublicationUnavailable as failure:
             error = str(failure)
-        live = production_url(customer, domain, invoice) if publication else None
+        live = production_url(customer, domain, invoice)
+        live_version = None
+        if live:
+            try:
+                live_version = live_publication(slug)
+                if not live_version:
+                    error = "Produktive Website-Version ist nicht verfügbar."
+            except PublicationUnavailable as failure:
+                error = str(failure)
         mode = "LIVE" if live else "PREVIEW" if customer and publication else "DEMO" if publication else "UNPUBLISHED"
         status, error = publication_status(publication, customer, build, bool(build and build.id in failures), error)
-        if live and status in {"READY", "REVIEW_PENDING", "PUBLISHED"}:
-            status = "LIVE"
+        if live:
+            if not live_version:
+                status = "FAILED"
+            elif not publication:
+                status, error = "LIVE", None
+            elif status in {"READY", "REVIEW_PENDING", "PUBLISHED"}:
+                status = "LIVE"
         health_mode = "production" if live else "preview"
         preview = "https://" + slug + ".bievjucs-websites.de"
         latest_health = health.get(slug)
         ready = preview_ready(customer, publication, build)
-        result = health_record(latest_health, live_publication(slug) if live else publication, live or preview)
+        displayed = live_version if live else publication
+        result = health_record(latest_health, displayed, live or preview)
         if latest_health and latest_health.mode != health_mode:
             result["stale"] = True
         records.append(
@@ -110,8 +129,8 @@ def website_inventory():
                 "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.id}"
                 if customer and (ready or customer.order_confirmed_at or invoice or previously_approved(customer))
                 else None,
-                "commit": publication["commit"] if publication else None,
-                "published_at": publication["published_at"] if publication else None,
+                "commit": displayed["commit"] if displayed else None,
+                "published_at": displayed["published_at"] if displayed else None,
                 "build_status": build.status if build else None,
                 "error": error,
                 "health_mode": health_mode,
