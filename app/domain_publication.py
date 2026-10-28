@@ -1,6 +1,8 @@
 import re
 from datetime import UTC, datetime
+from pathlib import Path
 
+from flask import current_app
 from sqlalchemy import select
 
 from app.database import database
@@ -8,7 +10,17 @@ from app.models import Customer, Domain
 from app.website_publication import PublicationUnavailable, publication_root, publication_source
 
 
-def pinned_publication(snapshot):
+def production_root():
+    location = current_app.config.get("WEBSITE_PRODUCTION_STORAGE_DIRECTORY")
+    if not location:
+        raise PublicationUnavailable("Produktiver Veröffentlichungsspeicher ist nicht konfiguriert")
+    root = Path(location)
+    if root.is_symlink() or not root.is_dir():
+        raise PublicationUnavailable("Produktiver Veröffentlichungsspeicher ist nicht verfügbar")
+    return root
+
+
+def pinned_publication(snapshot, *, preview=False):
     if not isinstance(snapshot, dict):
         raise PublicationUnavailable("Produktive Website-Version fehlt")
     slug, commit, sequence = snapshot.get("slug"), snapshot.get("commit"), snapshot.get("sequence")
@@ -22,7 +34,7 @@ def pinned_publication(snapshot):
         or not 0 <= sequence <= 999999999999
     ):
         raise PublicationUnavailable("Produktive Website-Version ist ungültig")
-    site = publication_root() / slug
+    site = (publication_root() if preview else production_root()) / slug
     releases = site / "releases"
     release = releases / f"{sequence:012d}-{commit}"
     try:
