@@ -1,0 +1,18 @@
+parameters:
+  - {name: delivery_id, in: path, required: true, schema: {type: integer, minimum: 1}}
+post:
+  tags: [Mail]
+  operationId: checkMailDelivery
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {type: object, additionalProperties: false}
+  responses:
+    "200":
+      description: Admin-Gmail-Abgleich ohne Versand; Bestätigung nur bei unverändertem Entwurf und aktueller Freigabe möglich
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MailRecovery.yml}
+    default: {$ref: ../responses/error.yml}

@@ -3,6 +3,7 @@ import type { JobsApi } from "./generated/apis/JobsApi";
 import type { MailDeliveryRecord } from "./generated/models/MailDeliveryRecord";
 import { cell, element, onAction } from "../shared/elements";
 import { mailError } from "./mail-errors";
+import { mailRecovery } from "./mail-recovery";
 
 const states: Record<MailDeliveryRecord["status"], string> = {
   PREPARED: "Vorbereitet",
@@ -15,6 +16,7 @@ export function mailTable(client: MailApi, jobs: JobsApi): () => Promise<void> {
   let page = 1;
   let total = 0;
   let revision = 0;
+  const recover = mailRecovery(client, refresh);
   async function refresh(): Promise<void> {
     const requested = ++revision;
     const value = element<HTMLSelectElement>("#mail-status").value;
@@ -42,11 +44,18 @@ export function mailTable(client: MailApi, jobs: JobsApi): () => Promise<void> {
       cell(row, message.sent_at ? `Bestätigt: ${format(message.sent_at)}` : `Vorbereitet: ${format(message.created_at)}`);
       cell(row, message.message_id);
       const actions = row.insertCell();
-      if (message.job_status === "FAILED" && message.job_id !== null && message.status !== "SENT") {
+      if (message.status === "UNCERTAIN" || message.status === "SENDING") {
+        const check = document.createElement("button");
+        check.type = "button";
+        check.id = `mail-check-${message.id}`;
+        check.textContent = "Versandstatus klären";
+        actions.append(check);
+        onAction(`#${check.id}`, () => recover(message.id));
+      } else if (message.job_status === "FAILED" && message.job_id !== null && message.status !== "SENT") {
         const retry = document.createElement("button");
         retry.type = "button";
         retry.id = `mail-retry-${message.id}`;
-        retry.textContent = message.status === "UNCERTAIN" || message.status === "SENDING" ? "Versandstatus prüfen" : "Erneut verarbeiten";
+        retry.textContent = "Erneut verarbeiten";
         actions.append(retry);
         onAction(`#${retry.id}`, async () => {
           if (message.job_id !== null) await jobs.retryJob({ jobId: message.job_id });

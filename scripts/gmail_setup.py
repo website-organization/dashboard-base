@@ -56,7 +56,7 @@ def authorized_credentials(client, code, verifier, redirect):
     refresh = token.get("refresh_token")
     if not isinstance(refresh, str) or not refresh.strip():
         raise MailConfigurationError("Google hat keinen dauerhaften Laufzeitzugang ausgestellt")
-    authorized_at = datetime.now(UTC).isoformat()
+    authorized_at = datetime.now(UTC).isoformat(timespec="milliseconds")
     profile = google_request("https://gmail.googleapis.com/gmail/v1/users/me/profile", token=token["access_token"])
     history = profile.get("historyId")
     if not isinstance(history, str) or not history.isascii() or not history.isdecimal():

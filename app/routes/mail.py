@@ -6,7 +6,10 @@ from sqlalchemy.orm import defer
 
 from app.access import require_role
 from app.database import database
+from app.mail_errors import MailConfigurationError, MailContextUnavailable, MailProviderError
+from app.mail_recovery import recover_delivery
 from app.models import Job, MailDelivery
+from app.requests import json_body
 
 mail = Blueprint("mail", __name__, url_prefix="/api")
 
@@ -51,3 +54,28 @@ def list_mail_deliveries():
             }
         )
     return jsonify(items=records, total=total)
+
+
+def recovery_response(delivery_id, token=None):
+    try:
+        return jsonify(recover_delivery(delivery_id, token))
+    except (MailConfigurationError, MailProviderError):
+        abort(503, "Gmail-Abgleich derzeit nicht verfügbar")
+    except MailContextUnavailable:
+        abort(409, "Diese E-Mail wird bereits bearbeitet")
+
+
+@mail.post("/mail-deliveries/<int:delivery_id>/check")
+@require_role("ADMIN")
+def check_mail_delivery(delivery_id):
+    json_body([])
+    return recovery_response(delivery_id)
+
+
+@mail.post("/mail-deliveries/<int:delivery_id>/resume")
+@require_role("ADMIN")
+def resume_mail_delivery(delivery_id):
+    value = json_body(["resume_token", "confirmed_unsent"])
+    if value.get("confirmed_unsent") is not True or not isinstance(value.get("resume_token"), str) or not value["resume_token"]:
+        abort(400, "Vorherige Prüfung und ausdrückliche Bestätigung erforderlich")
+    return recovery_response(delivery_id, value["resume_token"])

@@ -1,3 +1,5 @@
+import { mailRecoveryLayout } from "./mail-recovery-layout";
+
 export const mailLayout = `
 <section><header><h2>E-Mail-Versand</h2><button id="refresh-mail" class="secondary" type="button">Aktualisieren</button></header>
 <form id="mail-filters"><label>Status<select id="mail-status"><option value="">Alle</option><option value="PREPARED">Vorbereitet</option>
@@ -9,4 +11,4 @@ export const mailLayout = `
 <th scope="col">Nachricht</th><th scope="col">Empfänger</th><th scope="col">Status</th><th scope="col">Zeitpunkt</th>
 <th scope="col">Nachrichtenkennung</th><th scope="col">Aktion</th></tr></thead><tbody id="mail-deliveries"></tbody></table></div>
 <div class="actions"><button id="mail-previous" class="secondary" type="button">Zurück</button><span id="mail-page" aria-live="polite"></span>
-<button id="mail-next" class="secondary" type="button">Weiter</button></div></section>`;
+<button id="mail-next" class="secondary" type="button">Weiter</button></div>${mailRecoveryLayout}</section>`;

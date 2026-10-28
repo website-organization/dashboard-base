@@ -18,19 +18,33 @@ def save_delivery(delivery, status, error=None):
     database.session.commit()
 
 
-def mark_sent(delivery, provider_id):
+def assign_sent(delivery, provider_id):
     delivery.provider_message_id = provider_id
     delivery.sent_at = datetime.now(UTC)
-    database.session.add(AuditLog(action="MAIL_SENT", entity=str(delivery.id)))
+    delivery.status, delivery.last_error = "SENT", None
+    user = g.get("user")
+    database.session.add(AuditLog(actor_id=user.id if user else None, action="MAIL_SENT", entity=str(delivery.id)))
+
+
+def mark_sent(delivery, provider_id):
+    assign_sent(delivery, provider_id)
     save_delivery(delivery, "SENT")
 
 
-def reconcile_sent(client, delivery):
+def sent_message(client, delivery):
     provider_id = client.sent(delivery.message_id)
+    if provider_id and mail_fingerprint(client.message_content(provider_id)) != mail_fingerprint(delivery.content):
+        raise MailDeliveryUncertain("Versandnachweis passt nicht zum gespeicherten Inhalt")
+    return provider_id
+
+
+def reconcile_sent(client, delivery):
+    try:
+        provider_id = sent_message(client, delivery)
+    except MailDeliveryUncertain:
+        save_delivery(delivery, "UNCERTAIN")
+        raise
     if provider_id:
-        if mail_fingerprint(client.message_content(provider_id)) != mail_fingerprint(delivery.content):
-            save_delivery(delivery, "UNCERTAIN")
-            raise MailDeliveryUncertain("Versandnachweis passt nicht zum gespeicherten Inhalt")
         mark_sent(delivery, provider_id)
         return True
     return False
