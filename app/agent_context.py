@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.agent_files import website_slug
 from app.database import database
+from app.demo_access import customer_demo_expired
 from app.models import Customer, Target, WebsiteBuild
 
 
@@ -25,6 +26,8 @@ def build_context(payload):
     if record is None:
         raise AgentRequestError("Website-Build nicht vorhanden")
     build, customer, target = record
+    if customer_demo_expired(customer):
+        raise AgentRequestError("Die unbezahlte Demo ist abgelaufen; keine weitere Website-Erstellung oder Änderung erlaubt")
     if build.update_request_id is not None:
         from app.update_context import update_brief
 

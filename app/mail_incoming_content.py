@@ -37,7 +37,7 @@ class MailText(HTMLParser):
             self.parts.append(data)
 
 
-def incoming_content(content):
+def incoming_content(content, legacy=False):
     if len(content) > 8 * 1024 * 1024:
         raise MailContentRejected("MESSAGE_TOO_LARGE")
     try:
@@ -66,7 +66,9 @@ def incoming_content(content):
         text = subject + "\n\n" + body
         if not text.strip() or len(text) > 100000 or any(ord(character) < 32 and character not in "\r\n\t" for character in text):
             raise MailContentRejected("INVALID_CONTENT")
-        candidates = set(re.findall(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{8}(?![A-Za-z0-9_-])", text))
+        identifier = r"(?:[A-Za-z0-9_-]{8}|[A-Za-z0-9_-]{10})" if legacy else r"[A-Za-z0-9_-]{10}"
+        pattern = r"(?<![A-Za-z0-9_-])" + identifier + r"(?![A-Za-z0-9_-])"
+        candidates = set(re.findall(pattern, text))
         if len(candidates) > 4096:
             raise MailContentRejected("TOO_MANY_IDENTIFIERS")
         return sender, text, candidates

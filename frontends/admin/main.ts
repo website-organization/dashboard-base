@@ -4,7 +4,6 @@ import { ImportsApi } from "./generated/apis/ImportsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
 import { JobsApi } from "./generated/apis/JobsApi";
-import { WebsiteReviewApi } from "./generated/apis/WebsiteReviewApi";
 import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
@@ -38,7 +37,7 @@ startLogin(
   async () => {
     element("#application").innerHTML = layout;
     let refreshWebsites = (): Promise<void> => Promise.resolve();
-    const review = previewReview(new WebsiteReviewApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
+    const review = previewReview(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
       refreshWebsites(),
     );
     refreshWebsites = websiteTable(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), review);

@@ -38,12 +38,13 @@ def preview_mail(customer):
         "media_consent": target.media_consent,
         "terms_version": configured["version"],
         "terms_digest": configured["digest"],
+        "access_identity": hashlib.sha256(customer.access_code.encode()).hexdigest(),
     }
     text = (
         "Guten Tag,\n\nIhre neue Website-Vorschau ist bereit:\nhttps://" + customer.slug + ".bievjucs-websites.de\n\n"
-        "Ihre Kunden-ID und zugleich das Passwort für die Vorschau: " + customer.id + "\n"
-        "Beim Öffnen der Vorschau können Sie einen beliebigen Benutzernamen eingeben.\n\n"
-        "Ihre persönliche Kundenseite:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.id + "\n\n"
+        "Ihre Kunden-ID und zugleich das einzige Passwort für die Vorschau: " + customer.access_code + "\n"
+        "Geben Sie diese ID im Passwortfeld der Vorschau ein. Ein Benutzername ist nicht erforderlich.\n\n"
+        "Ihre persönliche Kundenseite:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.access_code + "\n\n"
         "Auf der Kundenseite können Sie nach ausdrücklicher Bestätigung verbindlich beauftragen und eine Rechnung anfordern.\n\n"
         "Änderungswünsche senden Sie als Antwort auf diese E-Mail. Geben Sie Ihre Kunden-ID an und beschreiben Sie die gewünschten Änderungen.\n"
         "Bilder können Sie anhängen, wenn Sie die erforderlichen Nutzungsrechte besitzen. Bewahren Sie Ihre Kunden-ID vertraulich auf.\n\n"
@@ -60,10 +61,16 @@ def invoice_mail(customer, invoice_id):
     recipient = email_address(invoice.snapshot["buyer"]["email"])
     if recipient != email_address(order.billing["email"]):
         raise MailContextUnavailable("Rechnung und bestätigter Empfänger stimmen nicht überein")
-    context = {"recipient": recipient, "invoice_id": invoice.id, "document_sha256": invoice.document_sha256, "reference": invoice.reference}
+    context = {
+        "recipient": recipient,
+        "invoice_id": invoice.id,
+        "document_sha256": invoice.document_sha256,
+        "reference": invoice.reference,
+        "access_identity": hashlib.sha256(customer.access_code.encode()).hexdigest(),
+    }
     text = (
         "Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung " + invoice.reference + " über " + str(invoice.amount) + " EUR.\n\n"
-        "Ihre persönliche Kundenseite und der Rechnungsdownload:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.id + "\n\n"
+        "Ihre persönliche Kundenseite und der Rechnungsdownload:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.access_code + "\n\n"
         "Zahlungsreferenz: " + invoice.reference + "\nBitte verwenden Sie die Zahlungsangaben und Fristen auf der beigefügten Rechnung.\n\n"
         "Die Produktivschaltung erfolgt nach bestätigter Zahlung und erfolgreicher DNS- und HTTPS-Prüfung.\n\nIhr Team von Secret Webdesign"
         "\n\nÄnderungswünsche senden Sie als Antwort auf diese E-Mail unter Angabe Ihrer Kunden-ID. "

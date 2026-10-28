@@ -8,7 +8,7 @@ from app.access import require_role
 from app.database import database
 from app.mail_errors import MailConfigurationError, MailContextUnavailable, MailProviderError
 from app.mail_recovery import recover_delivery
-from app.models import Job, MailDelivery
+from app.models import Customer, Job, MailDelivery
 from app.requests import json_body
 
 mail = Blueprint("mail", __name__, url_prefix="/api")
@@ -41,7 +41,7 @@ def list_mail_deliveries():
         records.append(
             {
                 "id": delivery.id,
-                "customer_id": delivery.customer_id,
+                "customer_id": database.session.get(Customer, delivery.customer_id).access_code,
                 "template": delivery.template,
                 "recipient": delivery.recipient,
                 "status": delivery.status,

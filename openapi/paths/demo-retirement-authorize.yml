@@ -1,0 +1,13 @@
+get:
+  tags: [DemoLifecycle]
+  operationId: authorizeDemoRetirement
+  description: Lesende erneute Prüfung des bereits persistent geplanten versionsgebundenen Löschauftrags, ohne Ausgabe von Kundendaten.
+  security: []
+  parameters:
+    - name: operation
+      in: path
+      required: true
+      schema: {type: string, pattern: "^[0-9a-f]{32}$"}
+  responses:
+    "204": {description: Auftrag und aktuelle Voraussetzungen erlauben die geplante Bereinigung}
+    "403": {description: "Auftrag nicht aktiv, Version geändert oder Voraussetzungen nicht mehr erfüllt"}

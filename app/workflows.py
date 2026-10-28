@@ -1,4 +1,5 @@
 from app.bank_sync import sync_bank
+from app.demo_cleanup import retire_demo
 from app.domain_publishing import publish_domain
 from app.invoice_creation import create_invoice
 from app.mail_delivery import deliver_mail
@@ -10,6 +11,7 @@ from app.website_preview import check_preview
 from app.website_updates import update_website
 
 handlers = {
+    "DEMO_CLEANUP": retire_demo,
     "UPDATE": update_website,
     "PUBLISH": publish_domain,
     "PAYMENT_MATCH": match_payments,

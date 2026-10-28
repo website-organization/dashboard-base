@@ -8,7 +8,7 @@ get:
       in: query
       schema:
         type: string
-        enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE]
+        enum: [PUBLISHED, READY, REVIEW_PENDING, PUBLICATION_PENDING, BUILD_PENDING, FAILED, NOT_PUBLISHED, LIVE, EXPIRED, RETIRED]
     - name: sort
       in: query
       schema: {type: string, enum: [slug, name, mode, publication_status, published_at, health_status, health_checked_at]}

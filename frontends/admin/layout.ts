@@ -9,18 +9,17 @@ export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
 <button id="logout" class="secondary" type="button">Abmelden</button></header><p id="notice" aria-live="polite"></p>
 ${websiteLayout}${offerLayout}${billingLayout}
-<section><h2>Website intern prüfen</h2><p>Prüfzugang für veröffentlichte Websites, auch Demos ohne Kundenzuordnung.</p>
+<section><h2>Website prüfen und freigeben</h2><p>Vorschau mit der zugeordneten Kunden-ID öffnen und die Desktop-/Mobilprüfung durchführen.</p>
 <form id="review-request"><label>Website-Slug<input id="review-slug" type="text" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
 </label>
-<button type="submit">Prüfzugang erstellen</button></form><div id="review-details" hidden>
+<button type="submit">Website zur Prüfung auswählen</button></form><div id="review-details" hidden>
 <p><a id="review-url" href="#review-request" target="_blank" rel="noopener noreferrer">Website öffnen</a></p>
-<label>Benutzername<input id="review-username" type="text" readonly /></label>
-<label>Prüfpasswort<input id="review-password" type="password" readonly autocomplete="off" /></label>
+<label>Kunden-ID / Vorschaupasswort<input id="review-password" type="password" readonly autocomplete="off" /></label>
 <div class="actions"><button id="review-reveal" class="secondary" type="button">Passwort anzeigen</button>
 <button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div><p id="review-expiry"></p>
 <button id="review-health" class="secondary" type="button">Healthcheck durchführen</button>
 <p id="review-health-result" aria-live="polite"></p>
-<p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p>${approvalLayout}</div></section>
+<p>Die Kundenfreigabe erfolgt erst nach den bestätigten Desktop- und Mobilprüfungen.</p>${approvalLayout}</div></section>
 <section><header><h2>Targets</h2><button id="refresh-targets" class="secondary" type="button">Daten aktualisieren</button></header>
 <form id="filters"><label>Target-ID<input id="target-id" type="number" min="1" step="1" /></label>
 <label>Suchen<input id="search" type="search" placeholder="Kontakt, Freelancer oder Status" /></label>

@@ -4,7 +4,7 @@ get:
   description: Geheime Kunden-ID öffnet die Domainzuordnung und liefert einen sitzungsgebundenen Formulartoken.
   security: []
   parameters:
-    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{10}$'}}
   responses:
     '200':
       description: Aktuelle Domain, DNS-Anleitung und Prüfergebnis
@@ -18,7 +18,7 @@ post:
   description: Sitzungsgebundener Token, aktueller Stand und ausdrückliche Bestätigung ordnen eine Kundendomain zu.
   security: []
   parameters:
-    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{10}$'}}
   requestBody:
     required: true
     content:

@@ -1,4 +1,3 @@
-import base64
 import hashlib
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -8,10 +7,10 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.build_progress import check_job_lease
 from app.database import database
+from app.demo_access import demo_accessible
 from app.domain_publication import live_publication
 from app.models import AuditLog, Customer, Domain, Invoice, WebsiteHealth
 from app.payment_coverage import domain_payment
-from app.preview_review import review_credentials
 from app.site_health_process import collect_site_health
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -95,9 +94,10 @@ def perform_health(slug, mode="preview", actor_id=None):
             if not url:
                 raise PublicationUnavailable("Produktivdomain ist noch nicht freigeschaltet")
         else:
-            credential = review_credentials(publication)
-            encoded = base64.b64encode((credential["username"] + ":" + credential["password"]).encode()).decode()
-            authorization = "Basic " + encoded
+            customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+            if not demo_accessible(customer, publication):
+                raise PublicationUnavailable("Kundenzuordnung oder aktiver Demo-Zugang fehlt")
+            authorization = "Bearer " + customer.access_code
         database.session.rollback()
         result = collect_site_health(url, authorization)
         check_job_lease(lock=True)
