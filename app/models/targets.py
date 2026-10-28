@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.customer_identity import new_customer_code
+from app.customer_identity import customer_code_default, new_customer_code
 from app.database import database
 
 
@@ -32,7 +32,7 @@ class Customer(database.Model):
     __tablename__ = "customers"
     __table_args__ = (UniqueConstraint("access_code", name="uq_customers_access_code"),)
     id: Mapped[str] = mapped_column(String(8), primary_key=True)
-    access_code: Mapped[str] = mapped_column(String(10), default=new_customer_code)
+    access_code: Mapped[str] = mapped_column(String(10), default=new_customer_code, server_default=text(customer_code_default))
     target_id: Mapped[int] = mapped_column(ForeignKey("targets.id"), unique=True)
     slug: Mapped[str] = mapped_column(String(80), unique=True)
     preview_status: Mapped[str] = mapped_column(String(20), default="PENDING")
