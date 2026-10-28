@@ -15,6 +15,7 @@ from app.routes.customer_pages import customer_pages
 from app.routes.customers import customers
 from app.routes.imports import imports
 from app.routes.jobs import jobs
+from app.routes.lead_workflow import lead_workflow_routes
 from app.routes.leads import leads
 from app.routes.mail import mail
 from app.routes.offer_settings import offer_settings
@@ -88,6 +89,7 @@ def create_app(overrides=None):
     application.register_blueprint(imports)
     application.register_blueprint(jobs)
     application.register_blueprint(leads)
+    application.register_blueprint(lead_workflow_routes)
     application.register_blueprint(mail)
     application.register_blueprint(offer_settings)
     application.register_blueprint(payments)

@@ -10,7 +10,7 @@ from app.queue import enqueue
 def queue_preview_mail(customer):
     key = "preview-mail:" + customer.id
     job = database.session.scalar(select(Job).where(Job.deduplication_key == key).with_for_update())
-    if job and job.status == "FAILED":
+    if job and (job.status == "FAILED" or job.status == "CANCELLED" and job.last_error == "LEAD_DECISION_REVOKED"):
         job.status, job.attempts, job.last_error = "PENDING", 0, None
         job.lease_until, job.lease_token = None, None
         job.available_at = datetime.now(UTC)

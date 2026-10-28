@@ -1,0 +1,24 @@
+post:
+  tags: [Leads]
+  operationId: undoLeadDecision
+  description: >-
+    Ausschließlich die letzte mobile Entscheidung revisionsgebunden rückgängig machen. Wiederholung idempotent.
+    Ein inzwischen neu reservierter offener Kontakt kann atomar freigegeben werden, um das Zehnerlimit einzuhalten.
+  security:
+  - cookieAuth: []
+    csrfToken: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/LeadUndoRequest.yml
+  responses:
+    '200':
+      description: Wiederhergestellter Bearbeitungsstand
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/LeadWorkflow.yml
+    default:
+      $ref: ../responses/error.yml

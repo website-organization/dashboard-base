@@ -3,6 +3,7 @@ import secrets
 from sqlalchemy import select
 
 from app.database import database
+from app.lead_jobs import initial_build, resume_lead_build
 from app.models import Customer, WebsiteBuild
 from app.queue import enqueue
 
@@ -17,9 +18,10 @@ def request_build(target):
         customer = Customer(id=customer_id, target_id=target.id, slug=f"site-{target.id}")
         database.session.add(customer)
         database.session.flush()
-    build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id))
+    build = initial_build(customer)
     if build is None:
         build = WebsiteBuild(customer_id=customer.id)
         database.session.add(build)
         database.session.flush()
+    build = resume_lead_build(customer, build)
     enqueue("BUILD", f"initial-build:{customer.id}", {"build_id": build.id})

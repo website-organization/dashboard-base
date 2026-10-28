@@ -1,0 +1,24 @@
+post:
+  tags: [Leads]
+  operationId: saveLeadDecisions
+  description: >-
+    Vorgemerkte Desktop-Entscheidungen erst auf ausdrückliches Speichern gemeinsam atomar übernehmen.
+    Nur eigene Kontakte, aktuelle Revision und gültige Einwilligung; kein mobiler Rückgängig-Eintrag.
+  security:
+  - cookieAuth: []
+    csrfToken: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/LeadDecisionBatchRequest.yml
+  responses:
+    '200':
+      description: Gespeicherte Änderungen
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/LeadDecisionBatchResult.yml
+    default:
+      $ref: ../responses/error.yml

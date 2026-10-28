@@ -1,6 +1,9 @@
 type: object
 required:
 - status
+- workflow
 properties:
   status:
     type: string
+  workflow:
+    $ref: ./LeadWorkflow.yml

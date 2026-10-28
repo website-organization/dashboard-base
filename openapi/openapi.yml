@@ -59,6 +59,9 @@ paths:
     $ref: ./paths/import.yml
   /api/leads:
     $ref: ./paths/leads.yml
+  /api/leads/workflow: {$ref: ./paths/lead-workflow.yml}
+  /api/leads/undo: {$ref: ./paths/lead-undo.yml}
+  /api/leads/decisions: {$ref: ./paths/lead-decisions.yml}
   /api/leads/reserve:
     $ref: ./paths/reserve.yml
   /api/leads/{target_id}/status:
@@ -130,21 +133,17 @@ components:
       $ref: ./schemas/UserSession.yml
     FreelancerCredentials:
       $ref: ./schemas/FreelancerCredentials.yml
-    TargetRecord:
-      $ref: ./schemas/TargetRecord.yml
-    ImportResult:
-      $ref: ./schemas/ImportResult.yml
-    ReserveResult:
-      $ref: ./schemas/ReserveResult.yml
-    LeadStatusRequest:
-      $ref: ./schemas/LeadStatusRequest.yml
-    LeadStatusResult:
-      $ref: ./schemas/LeadStatusResult.yml
-    FreelancerProgress:
-      $ref: ./schemas/FreelancerProgress.yml
-    TargetPage:
-      $ref: ./schemas/TargetPage.yml
-    JobRecord:
-      $ref: ./schemas/JobRecord.yml
-    JobLogRecord:
-      $ref: ./schemas/JobLogRecord.yml
+    TargetRecord: {$ref: ./schemas/TargetRecord.yml}
+    ImportResult: {$ref: ./schemas/ImportResult.yml}
+    ReserveResult: {$ref: ./schemas/ReserveResult.yml}
+    LeadStatusRequest: {$ref: ./schemas/LeadStatusRequest.yml}
+    LeadStatusResult: {$ref: ./schemas/LeadStatusResult.yml}
+    FreelancerProgress: {$ref: ./schemas/FreelancerProgress.yml}
+    TargetPage: {$ref: ./schemas/TargetPage.yml}
+    JobRecord: {$ref: ./schemas/JobRecord.yml}
+    JobLogRecord: {$ref: ./schemas/JobLogRecord.yml}
+    LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}
+    LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml}
+    LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}
+    LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml}
+    LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml}

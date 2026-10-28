@@ -9,7 +9,7 @@ services:
     network_mode: host
     env_file: .local/dev.env
     environment:
-      WORKER_ENABLED: "true"
+      WORKER_ENABLED: "${LOCAL_WORKER_ENABLED:-true}"
     volumes:
       - ./.local/master-key:/run/secrets/master-key:ro
     restart: unless-stopped
