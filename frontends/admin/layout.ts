@@ -18,8 +18,9 @@ ${websiteLayout}
 <button id="review-health" class="secondary" type="button">Healthcheck durchführen</button>
 <p id="review-health-result" aria-live="polite"></p>
 <p>Dieser Zugang dient der internen Prüfung. Die Kundenfreigabe bleibt davon unberührt.</p>${approvalLayout}</div></section>
-<section><h2>Targets</h2><form id="filters">
-<label>Suchen<input id="search" type="search" placeholder="ID, URL oder Kontakt" /></label>
+<section><header><h2>Targets</h2><button id="refresh-targets" class="secondary" type="button">Daten aktualisieren</button></header>
+<form id="filters"><label>Target-ID<input id="target-id" type="number" min="1" step="1" /></label>
+<label>Suchen<input id="search" type="search" placeholder="Kontakt, Freelancer oder Status" /></label>
 <label>Freelancer<select id="freelancer-filter"><option value="">Alle</option></select></label>
 <label>Anrufstatus<select id="telephone-status"><option value="">Alle</option>
 <option>NOT_CALLED</option><option>EMAIL_APPROVED</option><option>REJECTED</option><option>UNREACHABLE</option><option>NOT_SUITABLE</option>
@@ -33,6 +34,7 @@ ${websiteLayout}
 <button type="submit">Anwenden</button></form>
 <div class="actions"><button id="previous" class="secondary" type="button">Zurück</button><span id="page"></span>
 <button id="next" class="secondary" type="button">Weiter</button></div>
+<p id="targets-empty" hidden>Keine passenden Kontakte.</p>
 <div class="table-scroll"><table><caption class="eyebrow">Kontakte und Bearbeitungsstand</caption><thead><tr>
 <th scope="col">ID</th><th scope="col">URL</th><th scope="col">contact person</th><th scope="col">email</th><th scope="col">phone number</th>
 <th scope="col">Freelancer</th><th scope="col">Anrufstatus</th><th scope="col">Freigabe</th><th scope="col">Rechnung</th>
@@ -40,7 +42,8 @@ ${websiteLayout}
 <section><h2>Targets importieren</h2><p>CSV mit den Spalten url, contact person, email und phone number.</p>
 <form id="upload"><label>CSV-Datei<input id="csv" type="file" accept=".csv,text/csv" required /></label>
 <button type="submit">Import bestätigen</button></form><p id="import-result" aria-live="polite"></p></section>
-<section><header><h2>Freelancer</h2><button id="create-freelancer" type="button">Freelancer anlegen</button></header>
+<section><header><h2>Freelancer</h2><div class="actions"><button id="refresh-freelancers" class="secondary" type="button">Aktualisieren</button>
+<button id="create-freelancer" type="button">Freelancer anlegen</button></div></header>
 <div class="table-scroll"><table><caption class="eyebrow">Zugänge und Fortschritt</caption><thead><tr><th scope="col">Nutzername</th>
 <th scope="col">Festes Passwort</th><th scope="col">Zugewiesen</th><th scope="col">Bearbeitet</th><th scope="col">Kontaktiert</th>
 <th scope="col">Bestätigt</th><th scope="col">Zahlend</th><th scope="col">Provision</th></tr></thead><tbody id="freelancers"></tbody>

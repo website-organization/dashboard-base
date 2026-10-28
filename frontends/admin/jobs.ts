@@ -3,8 +3,12 @@ import { cell, element, onAction } from "../shared/elements";
 import { mailError } from "./mail-errors";
 
 export function jobTable(client: JobsApi): () => Promise<void> {
+  let revision = 0;
+  let logRevision = 0;
   async function refresh(): Promise<void> {
+    const requested = ++revision;
     const records = await client.listJobs();
+    if (requested !== revision) return;
     const body = element<HTMLTableSectionElement>("#jobs");
     body.replaceChildren();
     for (const job of records) {
@@ -18,8 +22,10 @@ export function jobTable(client: JobsApi): () => Promise<void> {
       logs.id = `job-log-${job.id}`;
       actions.append(logs);
       onAction(`#${logs.id}`, async () => {
+        const requested = ++logRevision;
         const entries = await client.getJobLogs({ jobId: job.id });
-        element("#job-log").textContent = entries.map((entry) => `${entry.created_at}  ${entry.event}`).join("\n");
+        if (requested !== logRevision) return;
+        element("#job-log").textContent = `Auftrag ${job.id}\n` + entries.map((entry) => `${entry.created_at}  ${entry.event}`).join("\n");
       });
       if (job.status === "FAILED") {
         const retry = document.createElement("button");

@@ -12,14 +12,34 @@ targets = Blueprint("targets", __name__, url_prefix="/api")
 @targets.get("/targets")
 @require_role("ADMIN")
 def list_targets():
-    query = target_joins(select(Target, LeadAssignment, Customer, Invoice))
+    query = target_joins(select(Target, LeadAssignment, Customer, Invoice)).outerjoin(User, User.id == LeadAssignment.freelancer_id)
+    identifier = request.args.get("target_id")
+    if identifier is not None:
+        try:
+            identifier = int(identifier)
+        except ValueError:
+            abort(400, "Ungültige Target-ID")
+        if identifier < 1:
+            abort(400, "Ungültige Target-ID")
+        query = query.where(Target.id == identifier)
     search = request.args.get("search", "")
     if search:
+        search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         query = query.where(
             or_(
                 *(
-                    cast(column, String).ilike(f"%{search}%")
-                    for column in [Target.id, Target.url, Target.contact_person, Target.email, Target.phone_number]
+                    cast(column, String).ilike(f"%{search}%", escape="\\")
+                    for column in [
+                        Target.id,
+                        Target.url,
+                        Target.contact_person,
+                        Target.email,
+                        Target.phone_number,
+                        LeadAssignment.freelancer_id,
+                        User.username,
+                        Target.telephone_status,
+                        Invoice.status,
+                    ]
                 )
             )
         )
@@ -44,11 +64,12 @@ def list_targets():
         "email": Target.email,
         "phone_number": Target.phone_number,
         "freelancer_id": LeadAssignment.freelancer_id,
+        "freelancer_username": User.username,
         "telephone_status": Target.telephone_status,
         "email_approved": Target.email_approved,
         "invoice_status": Invoice.status,
-        "paid": Invoice.status == "PAID",
-        "live": Customer.live,
+        "paid": func.coalesce(Invoice.status == "PAID", False),
+        "live": func.coalesce(Customer.live, False),
     }
     column = sorting.get(request.args.get("sort", "id"))
     if column is None:
