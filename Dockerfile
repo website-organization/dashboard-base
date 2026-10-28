@@ -1,14 +1,25 @@
 FROM node:22.22.1-bookworm-slim AS javascript
+FROM python:3.13.8-slim-bookworm AS banking
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext \
+    libgcrypt20-dev libgnutls28-dev libgmp-dev libxml2-dev libssl-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY banking-tools.json .
+COPY scripts/prepare_banking_tools.py scripts/prepare_banking_tools.py
+RUN python scripts/prepare_banking_tools.py /opt/banking
 FROM python:3.13.8-slim-bookworm
 WORKDIR /application
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client libstdc++6 \
+    libgcrypt20 libgnutls30 libgmp10 libxml2 libssl3 zlib1g \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=banking /opt/banking /opt/banking
 COPY --from=javascript /usr/local/bin/node /usr/local/bin/node
 COPY --from=javascript /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 RUN python -m venv /opt/venv
-ENV PATH="/opt/runner/bin:/opt/venv/bin:${PATH}"
+ENV PATH="/opt/banking/bin:/opt/runner/bin:/opt/venv/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/opt/banking/lib"
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY scripts/prepare_agent_tools.py scripts/prepare_agent_tools.py

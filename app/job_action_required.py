@@ -1,0 +1,2 @@
+class JobActionRequired(RuntimeError):
+    pass
