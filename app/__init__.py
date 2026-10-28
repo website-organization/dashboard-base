@@ -14,6 +14,7 @@ from app.routes.customers import customers
 from app.routes.imports import imports
 from app.routes.jobs import jobs
 from app.routes.leads import leads
+from app.routes.mail import mail
 from app.routes.targets import targets
 from app.routes.website_access import website_access
 from app.routes.website_approval import website_approval
@@ -41,6 +42,7 @@ def create_app(overrides=None):
         CUSTOMER_TERMS_VERSION=os.environ.get("CUSTOMER_TERMS_VERSION", ""),
         CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
         BILLING_PROFILE_FILE=os.environ.get("BILLING_PROFILE_FILE"),
+        GMAIL_CREDENTIALS_FILE=os.environ.get("GMAIL_CREDENTIALS_FILE"),
         WEBSITE_RUNNER_DIRECTORY=os.environ.get("WEBSITE_RUNNER_DIRECTORY"),
         WEBSITE_STORAGE_DIRECTORY=os.environ.get("WEBSITE_STORAGE_DIRECTORY"),
         WEBSITE_PUBLISH_TIMEOUT=int(os.environ.get("WEBSITE_PUBLISH_TIMEOUT", "1800")),
@@ -70,6 +72,7 @@ def create_app(overrides=None):
     application.register_blueprint(imports)
     application.register_blueprint(jobs)
     application.register_blueprint(leads)
+    application.register_blueprint(mail)
     application.register_blueprint(targets)
     application.register_blueprint(website_access)
     application.register_blueprint(website_approval)

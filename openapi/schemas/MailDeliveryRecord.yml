@@ -1,0 +1,14 @@
+type: object
+required: [id, customer_id, template, recipient, status, message_id, created_at, sent_at, last_error, job_id, job_status]
+properties:
+  id: {type: integer}
+  customer_id: {type: string}
+  template: {type: string, enum: [PREVIEW, INVOICE]}
+  recipient: {type: string, format: email}
+  status: {type: string, enum: [PREPARED, SENDING, UNCERTAIN, SENT]}
+  message_id: {type: string}
+  created_at: {type: string}
+  sent_at: {type: string, nullable: true}
+  last_error: {type: string, nullable: true}
+  job_id: {type: integer, nullable: true}
+  job_status: {type: string, nullable: true}
