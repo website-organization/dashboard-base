@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from flask import current_app
 
-from app.domain_names import domain_hostname
+from app.domain_records import valid_domain_record
 from app.domain_requests import domain_object, domain_record_text
 from app.git_authentication import https_git_environment
 from app.job_action_required import JobActionRequired
@@ -25,22 +25,8 @@ class DomainRepository:
         return run_command(["git", "-c", "core.hooksPath=/dev/null", *arguments], self.root, self.environment, timeout=60).strip()
 
     def write(self, owner, record, before_push):
-        try:
-            valid_hostname = isinstance(record, dict) and domain_hostname(record.get("hostname")) == record.get("hostname")
-        except ValueError:
-            valid_hostname = False
-        if (
-            not isinstance(owner, str)
-            or not re.fullmatch(r"[0-9a-f]{64}", owner)
-            or not valid_hostname
-            or set(record) != {"version", "generation", "hostname", "enabled"}
-            or type(record["version"]) is not int
-            or record["version"] != 1
-            or type(record["generation"]) is not int
-            or not 1 <= record["generation"] <= 9223372036854775807
-            or type(record["enabled"]) is not bool
-        ):
-            raise DomainRepositoryConflict("Domainvorgabe benötigt einen eindeutigen Eigentümer und Hostnamen")
+        if not isinstance(owner, str) or not re.fullmatch(r"[0-9a-f]{64}", owner) or not valid_domain_record(record):
+            raise DomainRepositoryConflict("Domainvorgabe benötigt einen eindeutigen Eigentümer und ein gültiges Produktivartefakt")
         filename = f"customer-domains/{owner}.json"
         for _ in range(3):
             self.git("fetch", "--quiet", "origin", "main")
@@ -53,16 +39,7 @@ class DomainRepository:
                     raise DomainRepositoryConflict("Vorhandene Domainvorgabe ist ungültig")
                 try:
                     previous = json.loads(target.read_text(), object_pairs_hook=domain_object)
-                    valid = (
-                        isinstance(previous, dict)
-                        and set(previous) == {"version", "generation", "hostname", "enabled"}
-                        and type(previous["version"]) is int
-                        and previous["version"] == 1
-                        and type(previous["generation"]) is int
-                        and 1 <= previous["generation"] <= 9223372036854775807
-                        and type(previous["enabled"]) is bool
-                        and domain_hostname(previous["hostname"]) == previous["hostname"]
-                    )
+                    valid = valid_domain_record(previous, legacy=True)
                 except (ValueError, UnicodeError):
                     valid = False
                 if not valid or previous["generation"] > record["generation"]:
