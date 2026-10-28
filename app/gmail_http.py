@@ -35,10 +35,8 @@ def google_request(url, data=None, token=None, method=None):
         raise MailProviderError() from None
 
 
-def refresh_access(credentials):
-    data = urllib.parse.urlencode(
-        {**{name: credentials[name] for name in ["client_id", "client_secret", "refresh_token"]}, "grant_type": "refresh_token"}
-    ).encode()
+def token_request(fields):
+    data = urllib.parse.urlencode(fields).encode()
     request = urllib.request.Request("https://oauth2.googleapis.com/token", data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(request, timeout=25) as response:
@@ -46,11 +44,16 @@ def refresh_access(credentials):
         if len(content) > 65536:
             raise MailProviderError()
         result = json.loads(content)
-        if not isinstance(result.get("access_token"), str) or not result["access_token"]:
+        if not isinstance(result, dict) or not isinstance(result.get("access_token"), str) or not result["access_token"]:
             raise MailProviderError()
-        return result["access_token"]
+        return result
     except urllib.error.HTTPError as error:
         error.close()
         raise MailProviderError(error.code) from None
     except (OSError, ValueError, AttributeError):
         raise MailProviderError() from None
+
+
+def refresh_access(credentials):
+    fields = {**{name: credentials[name] for name in ["client_id", "client_secret", "refresh_token"]}, "grant_type": "refresh_token"}
+    return token_request(fields)["access_token"]
