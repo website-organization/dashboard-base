@@ -8,6 +8,7 @@ export class WebsiteInventoryApi {
   constructor(private readonly options: ClientOptions = {}) {}
   async listWebsites(
     parameters: {
+      slug?: string;
       search?: string;
       mode?: "DEMO" | "PREVIEW" | "LIVE" | "UNPUBLISHED";
       publicationStatus?:
@@ -21,15 +22,16 @@ export class WebsiteInventoryApi {
         | "LIVE"
         | "EXPIRED"
         | "RETIRED";
-      sort?: "slug" | "name" | "mode" | "publication_status" | "published_at" | "health_status" | "health_checked_at";
+      sort?: "slug" | "name" | "mode" | "publication_status" | "published_at" | "live_published_at" | "health_status" | "health_checked_at";
       direction?: "asc" | "desc";
       page?: number;
-      pageSize?: number;
+      pageSize?: 10 | 20 | 50;
     } = {},
   ): Promise<WebsitePage> {
     const path = "/api/websites";
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.slug !== undefined) query.set("slug", String(parameters.slug));
     if (parameters.search !== undefined) query.set("search", String(parameters.search));
     if (parameters.mode !== undefined) query.set("mode", String(parameters.mode));
     if (parameters.publicationStatus !== undefined) query.set("publication_status", String(parameters.publicationStatus));

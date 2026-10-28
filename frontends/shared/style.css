@@ -21,6 +21,10 @@ button.secondary { color: #255c46; background: #e9efeb; }
 a { color: #255c46; }
 :focus-visible { outline: 3px solid #cf9b38; outline-offset: 3px; }
 .table-scroll { overflow-x: auto; }
+.admin-tabs { display: flex; gap: .5rem; overflow-x: auto; padding: .4rem; }
+.admin-tabs button { flex: 0 0 auto; background: #e9efeb; color: #255c46; }
+.admin-tabs button[aria-selected="true"] { background: #255c46; color: white; }
+summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 th, td { text-align: left; padding: .8rem; border-bottom: 1px solid #e3e6df; max-width: 20rem; overflow-wrap: anywhere; }
@@ -29,6 +33,10 @@ caption { text-align: left; padding: .4rem 0; }
 #targets td:first-child { min-width: 3.5rem; white-space: nowrap; }
 #payments td:first-child { white-space: nowrap; }
 #hosting-servers td { white-space: nowrap; }
+#targets td { white-space: nowrap; }
+#customers td { min-width: 10rem; }
+#customers td:first-child { white-space: nowrap; }
+#customers td:nth-child(2) { min-width: 18rem; }
 #targets td:nth-child(2), #targets td:nth-child(4) { min-width: 14rem; }
 #targets td:nth-child(3) { min-width: 10rem; }
 #notice { color: #a02b26; min-height: 1.5rem; }

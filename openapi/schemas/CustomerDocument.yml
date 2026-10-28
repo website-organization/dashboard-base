@@ -1,0 +1,9 @@
+type: object
+additionalProperties: false
+required: [kind, filename, sent_at, sha256, url]
+properties:
+  kind: {type: string, enum: [OFFER, INVOICE]}
+  filename: {type: string}
+  sent_at: {type: string, format: date-time}
+  sha256: {type: string}
+  url: {type: string}

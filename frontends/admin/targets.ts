@@ -1,5 +1,6 @@
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import { cell, element, onAction } from "../shared/elements";
+import { tablePageSize, tableState } from "./table-state";
 
 type TargetSort = NonNullable<NonNullable<Parameters<TargetsApi["listTargets"]>[0]>["sort"]>;
 
@@ -20,13 +21,27 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
   };
   const selector = element<HTMLSelectElement>("#sort");
   for (const [value, label] of Object.entries(sorts)) selector.add(new Option(label, value));
-  let page = 1;
+  const saved = tableState("targets", [
+    "#target-id",
+    "#search",
+    "#freelancer-filter",
+    "#telephone-status",
+    "#approved",
+    "#invoice",
+    "#paid",
+    "#live",
+    "#sort",
+    "#direction",
+    "#target-size",
+  ]);
+  let page = saved.page;
   let total = 0;
   let revision = 0;
   const select = (id: string): string => element<HTMLSelectElement>(id).value;
   const boolean = (id: string): boolean | undefined => (select(id) ? select(id) === "true" : undefined);
   async function refresh(): Promise<void> {
     const requested = ++revision;
+    const size = tablePageSize("#target-size");
     const identifier = element<HTMLInputElement>("#target-id").value.trim();
     const targetId = identifier ? Number(identifier) : undefined;
     if (targetId !== undefined && (!Number.isSafeInteger(targetId) || targetId < 1)) throw new Error("Bitte eine gültige Target-ID angeben.");
@@ -42,12 +57,12 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
       sort: Object.keys(sorts).find((value): value is TargetSort => value === select("#sort")) ?? "id",
       direction: select("#direction") === "desc" ? "desc" : "asc",
       page,
-      pageSize: 50,
+      pageSize: size,
     });
     if (requested !== revision) return;
     total = response.total;
-    if (page > 1 && (page - 1) * 50 >= total) {
-      page = Math.max(1, Math.ceil(total / 50));
+    if (page > 1 && (page - 1) * size >= total) {
+      page = Math.max(1, Math.ceil(total / size));
       await refresh();
       return;
     }
@@ -74,9 +89,10 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
         cell(row, value);
     }
     element("#targets-empty").hidden = total !== 0;
-    element("#page").textContent = `Seite ${page} · ${total} Kontakte`;
+    element("#page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Kontakte`;
     element<HTMLButtonElement>("#previous").disabled = page === 1;
-    element<HTMLButtonElement>("#next").disabled = page * 50 >= total;
+    element<HTMLButtonElement>("#next").disabled = page * size >= total;
+    saved.save(page);
   }
   onAction("#filters", async () => {
     page = 1;
@@ -87,7 +103,7 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
     await refresh();
   });
   onAction("#next", async () => {
-    if (page * 50 < total) page++;
+    if (page * tablePageSize("#target-size") < total) page++;
     await refresh();
   });
   return refresh;

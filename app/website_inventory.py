@@ -6,8 +6,8 @@ from app.domain_publication import live_publication
 from app.hosting_inventory import hosting_inventory_fields
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
 from app.preview_approval_state import preview_ready, previously_approved
-from app.preview_requirements import matches_publication
 from app.website_health import health_record, production_url
+from app.website_inventory_state import publication_status
 from app.website_publication import PublicationUnavailable, publication_slugs, published_website
 
 
@@ -28,29 +28,6 @@ def customer_websites():
         .outerjoin(WebsiteBuild, WebsiteBuild.id == latest.c.build_id)
     )
     return {customer.slug: (customer, target, domain, invoice, build) for customer, target, domain, invoice, build in database.session.execute(query)}
-
-
-def publication_status(publication, customer, build, failed_job, error):
-    if error:
-        return "FAILED", error
-    if build and build.status in {"FAILED", "SOURCE_REVIEW", "VALIDATION_FAILED"}:
-        cause = (
-            "Originalfunktionen benötigen eine Prüfung."
-            if build.status == "SOURCE_REVIEW"
-            else "Website-Erstellung hat die Prüfungen nicht bestanden."
-        )
-        return "FAILED", cause
-    if failed_job:
-        return "FAILED", "Website-Erstellung oder Vorschauprüfung ist fehlgeschlagen."
-    if build and build.status != "PUSHED":
-        return "BUILD_PENDING", None
-    if not publication:
-        return ("PUBLICATION_PENDING", None) if build else ("NOT_PUBLISHED", None)
-    if build and not matches_publication(build, publication):
-        return "PUBLICATION_PENDING", "Der zuletzt erstellte Website-Stand ist noch nicht veröffentlicht."
-    if customer:
-        return ("READY", None) if preview_ready(customer, publication, build) else ("REVIEW_PENDING", None)
-    return "PUBLISHED", None
 
 
 def website_inventory():
@@ -137,6 +114,7 @@ def website_inventory():
                 else None,
                 "commit": displayed["commit"] if displayed else None,
                 "published_at": displayed["published_at"] if displayed else None,
+                "live_published_at": domain.live_published_at.isoformat() if domain and domain.live_published_at else None,
                 "build_status": build.status if build else None,
                 "error": error,
                 "health_mode": health_mode,

@@ -7,6 +7,6 @@ export default defineConfig(({ mode }) => {
   return {
     root: resolve("frontends", mode),
     build: { outDir: resolve("dist", mode), emptyOutDir: true },
-    server: { proxy: { "/api": proxy, "/customer": proxy } },
+    server: { proxy: { "/api": proxy, "^/customer(?:/|$)": proxy } },
   };
 });

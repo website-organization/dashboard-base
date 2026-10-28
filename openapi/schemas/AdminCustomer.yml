@@ -1,0 +1,44 @@
+type: object
+additionalProperties: false
+required:
+  - customer_id
+  - slug
+  - contact_person
+  - email
+  - phone_number
+  - source_url
+  - billing
+  - category
+  - invoice_status
+  - domain
+  - domain_status
+  - live_published_at
+  - hosting_server_id
+  - customer_url
+  - preview_url
+  - approval
+  - documents
+properties:
+  customer_id: {type: string}
+  slug: {type: string}
+  contact_person: {type: string}
+  email: {type: string}
+  phone_number: {type: string}
+  source_url: {type: string}
+  billing:
+    allOf: [{$ref: ./BillingDetails.yml}]
+    nullable: true
+  category:
+    type: string
+    enum: [EMAIL_APPROVED, INVOICE_REQUESTED, PAID_WAITING_APPROVAL, PAID_IN_PROGRESS, PAID_LIVE, NO_CONSENT]
+  invoice_status: {type: string, nullable: true}
+  domain: {type: string, nullable: true}
+  domain_status: {type: string, nullable: true}
+  live_published_at: {type: string, format: date-time, nullable: true}
+  hosting_server_id: {type: string, nullable: true}
+  customer_url: {type: string, format: uri}
+  preview_url: {type: string, format: uri}
+  approval:
+    allOf: [{$ref: ./WebsiteApproval.yml}]
+    nullable: true
+  documents: {type: array, items: {$ref: ./CustomerDocument.yml}}

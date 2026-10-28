@@ -42,5 +42,6 @@ export async function request<T>(
     throw new ApiError(response.status, message);
   }
   if (response.status === 204) return undefined as T;
+  if (response.headers.get("Content-Type")?.split(";")[0] === "application/pdf") return (await response.blob()) as T;
   return response.json() as Promise<T>;
 }

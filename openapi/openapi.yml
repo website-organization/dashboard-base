@@ -7,6 +7,9 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/admin/customers: {$ref: ./paths/admin-customers.yml}
+  /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
+  /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
   /api/hosting-reservations/{reservation_id}/authorize: {$ref: ./paths/hosting-authorize.yml}
   /api/hosting-servers: {$ref: ./paths/hosting-servers.yml}
   /api/hosting-servers/{server_id}: {$ref: ./paths/hosting-server.yml}
@@ -84,6 +87,9 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    AdminCustomer: {$ref: ./schemas/AdminCustomer.yml}
+    AdminCustomerPage: {$ref: ./schemas/AdminCustomerPage.yml}
+    CustomerDocument: {$ref: ./schemas/CustomerDocument.yml}
     HostingServerRequest: {$ref: ./schemas/HostingServerRequest.yml}
     HostingServerUpdateRequest: {$ref: ./schemas/HostingServerUpdateRequest.yml}
     HostingServerRecord: {$ref: ./schemas/HostingServerRecord.yml}
@@ -112,18 +118,12 @@ components:
     WebsiteApprovalRequest:
       $ref: ./schemas/WebsiteApprovalRequest.yml
     WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml}
-    WebsiteRecord:
-      $ref: ./schemas/WebsiteRecord.yml
-    WebsitePage:
-      $ref: ./schemas/WebsitePage.yml
-    WebsiteHealthRecord:
-      $ref: ./schemas/WebsiteHealthRecord.yml
-    BillingDetails:
-      $ref: ./schemas/BillingDetails.yml
-    CustomerOffer:
-      $ref: ./schemas/CustomerOffer.yml
-    CustomerOrderRequest:
-      $ref: ./schemas/CustomerOrderRequest.yml
+    WebsiteRecord: {$ref: ./schemas/WebsiteRecord.yml}
+    WebsitePage: {$ref: ./schemas/WebsitePage.yml}
+    WebsiteHealthRecord: {$ref: ./schemas/WebsiteHealthRecord.yml}
+    BillingDetails: {$ref: ./schemas/BillingDetails.yml}
+    CustomerOffer: {$ref: ./schemas/CustomerOffer.yml}
+    CustomerOrderRequest: {$ref: ./schemas/CustomerOrderRequest.yml}
     ApiProblem:
       $ref: ./schemas/ApiProblem.yml
     Health:

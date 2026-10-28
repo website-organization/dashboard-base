@@ -11,7 +11,8 @@ export function freelancerTable(client: FreelancersApi, progress: ProgressApi, c
     const body = element<HTMLTableSectionElement>("#freelancers");
     body.replaceChildren();
     const selector = element<HTMLSelectElement>("#freelancer-filter");
-    const current = selector.value;
+    const current = selector.dataset.restoredValue ?? selector.value;
+    delete selector.dataset.restoredValue;
     selector.replaceChildren(new Option("Alle", ""));
     for (const freelancer of credentials) {
       selector.add(new Option(freelancer.username, String(freelancer.id)));

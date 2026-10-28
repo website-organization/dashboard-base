@@ -26,7 +26,7 @@ export function previewReview(
     password.value = "";
     password.type = "password";
     reveal.textContent = "Passwort anzeigen";
-    const result = await client.listWebsites({ search: slug, pageSize: 100 });
+    const result = await client.listWebsites({ slug, pageSize: 10 });
     const credentials = result.items.find((site) => site.slug === slug);
     if (!credentials?.customer_id || !credentials.preview_url) throw new Error("Veröffentlichte Vorschau mit zugeordneter Kunden-ID erforderlich.");
     if (requested !== revision) return;
