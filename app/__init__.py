@@ -15,6 +15,7 @@ from app.routes.imports import imports
 from app.routes.jobs import jobs
 from app.routes.leads import leads
 from app.routes.mail import mail
+from app.routes.payments import payments
 from app.routes.targets import targets
 from app.routes.website_access import website_access
 from app.routes.website_approval import website_approval
@@ -76,6 +77,7 @@ def create_app(overrides=None):
     application.register_blueprint(jobs)
     application.register_blueprint(leads)
     application.register_blueprint(mail)
+    application.register_blueprint(payments)
     application.register_blueprint(targets)
     application.register_blueprint(website_access)
     application.register_blueprint(website_approval)

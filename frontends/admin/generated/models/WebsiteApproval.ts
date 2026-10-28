@@ -17,6 +17,6 @@ export interface WebsiteApproval {
     | "mobile_media"
     | "mobile_functions"
   >;
-  approved_at: Date | null;
+  approved_at: string | null;
   approved_by: number | null;
 }

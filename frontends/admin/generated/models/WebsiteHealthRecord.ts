@@ -1,6 +1,6 @@
 export interface WebsiteHealthRecord {
   status: "NEVER" | "PASSED" | "FAILED";
-  checked_at: Date | null;
+  checked_at: string | null;
   url: string | null;
   commit: string | null;
   sequence: number | null;

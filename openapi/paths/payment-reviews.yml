@@ -1,0 +1,15 @@
+get:
+  operationId: listPaymentReviews
+  tags: [Payments]
+  summary: Letzte 50 manuellen Zuordnungsprüfungen einer Bankbuchung für ADMIN
+  parameters:
+    - {name: payment_id, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+  responses:
+    '200':
+      description: Begründungen und Bearbeiter; neueste zuerst
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../schemas/PaymentReviewRecord.yml}
+    default: {$ref: ../responses/error.yml}

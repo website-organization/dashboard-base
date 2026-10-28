@@ -6,6 +6,10 @@ required:
   - setup_amount
   - annual_amount
   - invoice_amount
+  - received_amount
+  - outstanding_amount
+  - overpaid_amount
+  - payment_checked_at
   - status
   - reference
   - invoice_download_url
@@ -25,6 +29,10 @@ properties:
   setup_amount: { type: string, enum: ["50.00"] }
   annual_amount: { type: string, enum: ["100.00"] }
   invoice_amount: { type: string, enum: ["150.00"] }
+  received_amount: { type: string }
+  outstanding_amount: { type: string }
+  overpaid_amount: { type: string }
+  payment_checked_at: { type: string, format: date-time, nullable: true }
   status: { type: string }
   reference: { type: string, nullable: true }
   invoice_download_url: { type: string, nullable: true }

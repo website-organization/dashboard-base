@@ -9,6 +9,7 @@ import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { MailApi } from "./generated/apis/MailApi";
+import { PaymentsApi } from "./generated/apis/PaymentsApi";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -18,6 +19,8 @@ import { previewReview } from "./review";
 import { websiteTable } from "./websites";
 import { mailTable } from "./mail";
 import { freelancerTable } from "./freelancers";
+import { paymentTable } from "./payments";
+import { paymentReview } from "./payment-review";
 import "../shared/style.css";
 
 let token = "";
@@ -39,6 +42,12 @@ startLogin(
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
     const refreshJobs = jobTable(new JobsApi(options));
     const refreshMail = mailTable(new MailApi(options), new JobsApi(options));
+    let refreshPayments = (): Promise<void> => Promise.resolve();
+    const payments = new PaymentsApi(options);
+    const reviewPayment = paymentReview(payments, async () => {
+      await Promise.all([refreshPayments(), refreshFreelancers(), refreshJobs()]);
+    });
+    refreshPayments = paymentTable(payments, reviewPayment);
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
       const file = element<HTMLInputElement>("#csv").files?.[0];
@@ -51,7 +60,7 @@ startLogin(
       await authentication.logout();
       location.reload();
     });
-    await Promise.all([refreshFreelancers(), refreshJobs(), refreshWebsites(), refreshMail()]);
+    await Promise.all([refreshFreelancers(), refreshJobs(), refreshWebsites(), refreshMail(), refreshPayments()]);
   },
   (value) => {
     token = value;

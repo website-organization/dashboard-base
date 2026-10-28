@@ -6,6 +6,10 @@ export interface CustomerOffer {
   setup_amount: "50.00";
   annual_amount: "100.00";
   invoice_amount: "150.00";
+  received_amount: string;
+  outstanding_amount: string;
+  overpaid_amount: string;
+  payment_checked_at: string | null;
   status: string;
   reference: string | null;
   invoice_download_url: string | null;

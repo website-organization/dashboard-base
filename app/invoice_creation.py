@@ -52,4 +52,5 @@ def create_invoice(payload):
     elif invoice.document_sha256 != hashlib.sha256(invoice.document).hexdigest():
         raise ValueError("Gespeicherte Rechnung ist inkonsistent")
     enqueue("MAIL", f"invoice-mail:{invoice.id}", {"template": "INVOICE", "invoice_id": invoice.id})
+    enqueue("PAYMENT_MATCH", f"invoice-payments:{invoice.id}", {"invoice_id": invoice.id})
     database.session.commit()

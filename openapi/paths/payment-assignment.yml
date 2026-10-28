@@ -1,0 +1,19 @@
+post:
+  operationId: assignPayment
+  tags: [Payments]
+  summary: Bankbuchung nach ausdrücklicher ADMIN-Prüfung zuordnen oder ausschließen
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - {name: payment_id, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/PaymentAssignmentRequest.yml}
+  responses:
+    '200':
+      description: Aktuelle Buchung nach atomarem Zahlungsabgleich
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PaymentRecord.yml}
+    default: {$ref: ../responses/error.yml}

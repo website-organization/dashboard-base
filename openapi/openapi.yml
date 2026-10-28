@@ -7,6 +7,12 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/payments:
+    $ref: ./paths/payments.yml
+  /api/payments/{payment_id}/assignment:
+    $ref: ./paths/payment-assignment.yml
+  /api/payments/{payment_id}/reviews:
+    $ref: ./paths/payment-reviews.yml
   /api/mail-deliveries:
     $ref: ./paths/mail-deliveries.yml
   /api/mail-deliveries/{delivery_id}/check:
@@ -69,6 +75,14 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    PaymentRecord:
+      $ref: ./schemas/PaymentRecord.yml
+    PaymentPage:
+      $ref: ./schemas/PaymentPage.yml
+    PaymentAssignmentRequest:
+      $ref: ./schemas/PaymentAssignmentRequest.yml
+    PaymentReviewRecord:
+      $ref: ./schemas/PaymentReviewRecord.yml
     MailRecovery:
       $ref: ./schemas/MailRecovery.yml
     MailResumeRequest:
