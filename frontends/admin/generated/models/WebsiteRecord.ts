@@ -19,6 +19,9 @@ export interface WebsiteRecord {
   production_url: string | null;
   domain: string | null;
   customer_id: string | null;
+  hosting_server_id: string | null;
+  hosting_ipv4: string | null;
+  preview_hosting_ipv4: string;
   demo_first_published_at: string | null;
   demo_expires_at: string | null;
   demo_retired_at: string | null;

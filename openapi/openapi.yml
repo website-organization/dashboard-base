@@ -7,28 +7,22 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/hosting-reservations/{reservation_id}/authorize: {$ref: ./paths/hosting-authorize.yml}
+  /api/hosting-servers: {$ref: ./paths/hosting-servers.yml}
+  /api/hosting-servers/{server_id}: {$ref: ./paths/hosting-server.yml}
+  /api/hosting-servers/refresh: {$ref: ./paths/hosting-refresh.yml}
   /api/demo-retirements/{operation}/authorize: {$ref: ./paths/demo-retirement-authorize.yml}
   /preview/login: {$ref: ./paths/preview-login.yml}
-  /api/billing-settings:
-    $ref: ./paths/billing-settings.yml
-  /api/offer-settings:
-    $ref: ./paths/offer-settings.yml
-  /api/customers/{customer_id}/domain:
-    $ref: ./paths/customer-domain.yml
-  /api/customers/{customer_id}/domain/check:
-    $ref: ./paths/customer-domain-check.yml
-  /api/payments:
-    $ref: ./paths/payments.yml
-  /api/payments/{payment_id}/assignment:
-    $ref: ./paths/payment-assignment.yml
-  /api/payments/{payment_id}/reviews:
-    $ref: ./paths/payment-reviews.yml
-  /api/mail-deliveries:
-    $ref: ./paths/mail-deliveries.yml
-  /api/mail-deliveries/{delivery_id}/check:
-    $ref: ./paths/mail-check.yml
-  /api/mail-deliveries/{delivery_id}/resume:
-    $ref: ./paths/mail-resume.yml
+  /api/billing-settings: {$ref: ./paths/billing-settings.yml}
+  /api/offer-settings: {$ref: ./paths/offer-settings.yml}
+  /api/customers/{customer_id}/domain: {$ref: ./paths/customer-domain.yml}
+  /api/customers/{customer_id}/domain/check: {$ref: ./paths/customer-domain-check.yml}
+  /api/payments: {$ref: ./paths/payments.yml}
+  /api/payments/{payment_id}/assignment: {$ref: ./paths/payment-assignment.yml}
+  /api/payments/{payment_id}/reviews: {$ref: ./paths/payment-reviews.yml}
+  /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
+  /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
+  /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
   /api/websites/{slug}/approval:
     $ref: ./paths/website-approval.yml
   /api/websites:
@@ -90,6 +84,12 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    HostingServerRequest: {$ref: ./schemas/HostingServerRequest.yml}
+    HostingServerUpdateRequest: {$ref: ./schemas/HostingServerUpdateRequest.yml}
+    HostingServerRecord: {$ref: ./schemas/HostingServerRecord.yml}
+    HostingServerList: {$ref: ./schemas/HostingServerList.yml}
+    HostingMeasurement: {$ref: ./schemas/HostingMeasurement.yml}
+    HostingCapacity: {$ref: ./schemas/HostingCapacity.yml}
     BillingSettingsRequest: {$ref: ./schemas/BillingSettingsRequest.yml}
     BillingSettingsRecord: {$ref: ./schemas/BillingSettingsRecord.yml}
     OfferSettingsRequest: {$ref: ./schemas/OfferSettingsRequest.yml}

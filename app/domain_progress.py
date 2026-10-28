@@ -1,4 +1,3 @@
-import hashlib
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
@@ -8,7 +7,7 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.domain_requests import request_domain_publish
-from app.domain_state import current_domain_dns, domain_requirements
+from app.domain_state import current_domain_dns, domain_intent, domain_requirements
 from app.job_action_required import JobActionRequired
 from app.job_deferred import JobDeferred
 from app.models import Customer, Domain, JobLog, Target
@@ -66,12 +65,7 @@ def publication_context(payload, locked=False, ready=True):
         raise DomainPublishError("Persistente Domainvorgabe fehlt")
     intent = request["intent"]
     state, publication = domain_requirements(customer, domain)
-    expected = {
-        "hostname": domain.hostname,
-        "verification_digest": hashlib.sha256(domain.verification_token.encode()).hexdigest(),
-        "enabled": state == "READY",
-        "publication": publication,
-    }
+    expected = domain_intent(customer, domain, state, publication)
     if ready and intent != expected:
         request_domain_publish(customer, domain)
         check_job_lease(lock=True)

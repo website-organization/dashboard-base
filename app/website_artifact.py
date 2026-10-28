@@ -8,8 +8,9 @@ from tempfile import NamedTemporaryFile
 
 from flask import current_app
 
-from app.domain_publication import pinned_publication
-from app.website_publication import PublicationUnavailable, publication_root
+from app.artifact_archive import verified_archive
+from app.hosting_allocation import publication_source_directory
+from app.website_publication import PublicationUnavailable
 
 
 def artifact_directory():
@@ -28,10 +29,9 @@ def file_digest(path):
 
 
 def export_publication(snapshot):
-    publication = pinned_publication(snapshot, preview=True)
+    publication, source = publication_source_directory(snapshot)
     slug = publication["slug"]
     release = f"{publication['sequence']:012d}-{publication['commit']}"
-    source = publication_root() / slug / "releases" / release
     root = artifact_directory()
     destination = root / slug
     if destination.is_symlink():
@@ -40,6 +40,9 @@ def export_publication(snapshot):
     archive = destination / (release + ".tar")
     with (destination / ".export.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if archive.exists() or archive.is_symlink():
+            digest = verified_archive(archive, source)
+            return {key: publication[key] for key in ["slug", "commit", "sequence", "source_tree"]} | {"archive_sha256": digest}
         temporary = None
         try:
             with NamedTemporaryFile(dir=destination, prefix=".artifact-", delete=False) as output:

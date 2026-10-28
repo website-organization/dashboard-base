@@ -12,6 +12,8 @@ class JobDeferred(RuntimeError):
             "UPDATE_ORDER_PENDING",
             "DEMO_WORKFLOW_PENDING",
             "DEMO_WORKFLOW_REGISTRATION_PENDING",
+            "HOSTING_CAPACITY_PENDING",
+            "HOSTING_MEASUREMENT_PENDING",
         }
         if reason not in reasons or type(delay) is not int or not 1 <= delay <= 300:
             raise ValueError("Begrenzter Aufschub mit bekanntem Grund erforderlich")

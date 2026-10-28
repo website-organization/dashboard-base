@@ -4,11 +4,12 @@ import { mailLayout } from "./mail-layout";
 import { paymentLayout } from "./payment-layout";
 import { offerLayout } from "./offer-layout";
 import { billingLayout } from "./billing-layout";
+import { hostingLayout } from "./hosting-layout";
 
 export const layout = `
 <header><div><p class="eyebrow">Secret Webdesign · Administration</p><h1>Aus Kontakten werden Projekte.</h1></div>
 <button id="logout" class="secondary" type="button">Abmelden</button></header><p id="notice" aria-live="polite"></p>
-${websiteLayout}${offerLayout}${billingLayout}
+${websiteLayout}${offerLayout}${billingLayout}${hostingLayout}
 <section><h2>Website prüfen und freigeben</h2><p>Vorschau mit der zugeordneten Kunden-ID öffnen und die Desktop-/Mobilprüfung durchführen.</p>
 <form id="review-request"><label>Website-Slug<input id="review-slug" type="text" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
 </label>

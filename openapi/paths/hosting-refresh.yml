@@ -1,0 +1,11 @@
+post:
+  tags: [Hosting]
+  operationId: refreshHostingMeasurements
+  security: [{cookieAuth: [], csrfToken: []}]
+  responses:
+    "200":
+      description: Nur ADMIN; neueste geschützte Servermessungen übernehmen, fehlende oder alte Werte als unzuverlässig kennzeichnen
+      content:
+        application/json:
+          schema: {$ref: ../schemas/HostingServerList.yml}
+    default: {$ref: ../responses/error.yml}

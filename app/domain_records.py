@@ -1,6 +1,7 @@
 import re
 
 from app.domain_names import domain_hostname
+from app.hosting_record import valid_hosting_capacity
 
 
 def valid_domain_artifact(value):
@@ -19,11 +20,16 @@ def valid_domain_artifact(value):
 
 
 def valid_domain_record(record, *, legacy=False):
+    fields = {"version", "generation", "hostname", "enabled"}
+    if isinstance(record, dict) and record.get("version") in {2, 3}:
+        fields |= {"artifact"}
+    if isinstance(record, dict) and record.get("version") == 3:
+        fields |= {"server_id", "capacity"}
     if (
         not isinstance(record, dict)
         or type(record.get("version")) is not int
-        or record["version"] not in ({1, 2} if legacy else {2})
-        or set(record) != {"version", "generation", "hostname", "enabled"} | ({"artifact"} if record["version"] == 2 else set())
+        or record["version"] not in ({1, 2, 3} if legacy else {2, 3})
+        or set(record) != fields
         or type(record["generation"]) is not int
         or not 1 <= record["generation"] <= 9223372036854775807
         or type(record["enabled"]) is not bool
@@ -33,5 +39,15 @@ def valid_domain_record(record, *, legacy=False):
         if domain_hostname(record["hostname"]) != record["hostname"]:
             return False
     except ValueError:
+        return False
+    if record["version"] == 3 and (
+        not isinstance(record["server_id"], str)
+        or not re.fullmatch(r"server[1-9][0-9]{0,25}", record["server_id"])
+        or (not valid_hosting_capacity(record["capacity"]) if record["enabled"] else record["capacity"] is not None)
+        or record["enabled"]
+        and record["capacity"]["generation"] != record["generation"]
+    ):
+        return False
+    if not legacy and record["version"] == 2 and record["enabled"]:
         return False
     return record["version"] == 1 or (valid_domain_artifact(record["artifact"]) if record["enabled"] else record["artifact"] is None)

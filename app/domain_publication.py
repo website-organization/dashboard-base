@@ -6,12 +6,22 @@ from flask import current_app
 from sqlalchemy import select
 
 from app.database import database
-from app.models import Customer, Domain
+from app.hosting_paths import hosting_root
+from app.models import Customer, Domain, HostingServer
 from app.website_publication import PublicationUnavailable, publication_root, publication_source
 
 
-def production_root():
+def production_root(slug=None):
     location = current_app.config.get("WEBSITE_PRODUCTION_STORAGE_DIRECTORY")
+    customer = database.session.scalar(select(Customer).where(Customer.slug == slug)) if slug else None
+    if customer and customer.hosting_server_id:
+        server = database.session.get(HostingServer, customer.hosting_server_id)
+        if not server or server.role != "PRODUCTION":
+            raise PublicationUnavailable("Zugeordneter produktiver Hosting-Server fehlt")
+        try:
+            location = hosting_root(server) / "production-websites"
+        except ValueError as error:
+            raise PublicationUnavailable(str(error)) from None
     if not location:
         raise PublicationUnavailable("Produktiver Veröffentlichungsspeicher ist nicht konfiguriert")
     root = Path(location)
@@ -34,7 +44,7 @@ def pinned_publication(snapshot, *, preview=False):
         or not 0 <= sequence <= 999999999999
     ):
         raise PublicationUnavailable("Produktive Website-Version ist ungültig")
-    site = (publication_root() if preview else production_root()) / slug
+    site = (publication_root() if preview else production_root(slug)) / slug
     releases = site / "releases"
     release = releases / f"{sequence:012d}-{commit}"
     try:

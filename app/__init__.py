@@ -13,7 +13,9 @@ from app.routes.billing_settings import billing_settings
 from app.routes.customer_domains import customer_domains
 from app.routes.customer_pages import customer_pages
 from app.routes.customers import customers
-from app.routes.demo_cleanup import demo_cleanup
+from app.routes.demo_cleanup import demo_cleanup as demo_cleanup_routes
+from app.routes.hosting import hosting
+from app.routes.hosting_authorization import hosting_authorization
 from app.routes.imports import imports
 from app.routes.jobs import jobs
 from app.routes.lead_workflow import lead_workflow_routes
@@ -60,6 +62,9 @@ def create_app(overrides=None):
         WEBSITE_DNS_RESOLVERS=["1.1.1.1", "8.8.8.8"],
         WEBSITE_DEVOPS_REPOSITORY_URL="https://github.com/website-organization/bievjucs-websites-devops.git",
         WEBSITE_DOMAIN_STATUS_DIRECTORY=os.environ.get("WEBSITE_DOMAIN_STATUS_DIRECTORY"),
+        WEBSITE_HOSTING_DIRECTORY=os.environ.get("WEBSITE_HOSTING_DIRECTORY"),
+        WEBSITE_PREVIEW_METRICS_FILE=os.environ.get("WEBSITE_PREVIEW_METRICS_FILE"),
+        WEBSITE_PREVIEW_METRICS_UID=int(os.environ.get("WEBSITE_PREVIEW_METRICS_UID", "0")),
         WEBSITE_DOMAIN_RECEIPT_UID=int(os.environ["WEBSITE_DOMAIN_RECEIPT_UID"]) if os.environ.get("WEBSITE_DOMAIN_RECEIPT_UID") else None,
         WEBSITE_REPOSITORY_URL=os.environ.get("WEBSITE_REPOSITORY_URL", "git@github.com:website-organization/bievjucs-websites.git"),
         WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
@@ -87,8 +92,10 @@ def create_app(overrides=None):
     application.register_blueprint(customer_pages)
     application.register_blueprint(customer_domains)
     application.register_blueprint(customers)
-    application.register_blueprint(demo_cleanup)
+    application.register_blueprint(demo_cleanup_routes)
     application.register_blueprint(imports)
+    application.register_blueprint(hosting)
+    application.register_blueprint(hosting_authorization)
     application.register_blueprint(jobs)
     application.register_blueprint(leads)
     application.register_blueprint(lead_workflow_routes)

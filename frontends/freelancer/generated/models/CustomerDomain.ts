@@ -12,6 +12,7 @@ export interface CustomerDomain {
     | "WAITING_PAYMENT"
     | "WAITING_DNS"
     | "WAITING_PREVIEW"
+    | "WAITING_CAPACITY"
     | "QUEUED"
     | "WAITING_DEPLOYMENT"
     | "VERIFYING"

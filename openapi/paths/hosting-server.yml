@@ -1,0 +1,21 @@
+put:
+  tags: [Hosting]
+  operationId: updateHostingServer
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - name: server_id
+      in: path
+      required: true
+      schema: {type: string, maxLength: 32}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/HostingServerUpdateRequest.yml}
+  responses:
+    "200":
+      description: Versioniert aktualisiert; IP gebundener Websites und feste Vorschauzuordnung vor unbeabsichtigtem Umzug geschützt
+      content:
+        application/json:
+          schema: {$ref: ../schemas/HostingServerRecord.yml}
+    default: {$ref: ../responses/error.yml}

@@ -1,0 +1,12 @@
+type: object
+additionalProperties: false
+required: [reserved_bytes, reserved_slots, operating_headroom_bytes, disk_limit_bytes, available_bytes, available_slots, disk_ratio, site_ratio]
+properties:
+  reserved_bytes: {type: integer, format: int64, minimum: 0}
+  reserved_slots: {type: integer, minimum: 0}
+  operating_headroom_bytes: {type: integer, format: int64, minimum: 0}
+  disk_limit_bytes: {type: integer, format: int64, minimum: 0}
+  available_bytes: {type: integer, format: int64, minimum: 0}
+  available_slots: {type: integer, minimum: 0}
+  disk_ratio: {type: number, minimum: 0}
+  site_ratio: {type: number, minimum: 0}

@@ -87,6 +87,8 @@ export function websiteTable(client: WebsiteInventoryApi, health: WebsiteHealthA
         RETIRED: site.demo_retired_at ? `Entfernt am ${new Date(site.demo_retired_at).toLocaleString("de-DE")}` : "Entfernt",
       };
       cell(row, lifecycle[site.demo_lifecycle_status]);
+      const assigned = site.hosting_ipv4 ? `${site.hosting_server_id ?? ""} · ${site.hosting_ipv4}` : "noch nicht zugeordnet";
+      cell(row, `Vorschau: ${site.preview_hosting_ipv4} · Produktiv: ${assigned}`);
       const published = site.published_at
         ? new Date(site.published_at).toLocaleString("de-DE", { timeZoneName: "short" })
         : "Noch nicht veröffentlicht";

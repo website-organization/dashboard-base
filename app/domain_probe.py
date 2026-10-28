@@ -47,7 +47,7 @@ def valid_domain_probe(customer, domain, header):
 def probe_domain(customer, domain):
     publication = pinned_publication(domain.publish_request["intent"]["publication"])
     release = f"{publication['sequence']:012d}-{publication['commit']}"
-    index = production_root() / publication["slug"] / "releases" / release / "index.html"
+    index = production_root(publication["slug"]) / publication["slug"] / "releases" / release / "index.html"
     digest = hashlib.sha256(Path(index).read_bytes()).hexdigest()
     token = probe_serializer().dumps(probe_context(domain))
     authorization = "Basic " + base64.b64encode(("deployment:" + token).encode()).decode()

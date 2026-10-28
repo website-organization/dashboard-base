@@ -1,0 +1,13 @@
+type: object
+additionalProperties: false
+required: [total_bytes, used_bytes, free_bytes, website_count, rx_bytes, tx_bytes, rx_bytes_per_second, tx_bytes_per_second, interfaces]
+properties:
+  total_bytes: {type: integer, format: int64, minimum: 1}
+  used_bytes: {type: integer, format: int64, minimum: 0}
+  free_bytes: {type: integer, format: int64, minimum: 0}
+  website_count: {type: integer, minimum: 0}
+  rx_bytes: {type: integer, format: int64, minimum: 0}
+  tx_bytes: {type: integer, format: int64, minimum: 0}
+  rx_bytes_per_second: {type: number, nullable: true, minimum: 0}
+  tx_bytes_per_second: {type: number, nullable: true, minimum: 0}
+  interfaces: {type: array, items: {type: string}}

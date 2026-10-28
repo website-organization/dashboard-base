@@ -1,5 +1,8 @@
 from app.database import database
 from app.domain_progress import publication_context, publication_guard
+from app.hosting_allocation import publication_bytes
+from app.hosting_permit import reservation_permit
+from app.hosting_reservation import reserve_hosting
 from app.website_artifact import export_publication
 
 
@@ -12,7 +15,9 @@ def prepare_domain_artifact(payload):
     previous = domain.publish_request.get("artifact")
     database.session.rollback()
     artifact = export_publication(snapshot)
-    if previous == artifact:
-        return
-    with publication_guard(payload) as (_, domain, _):
-        domain.publish_request = {**domain.publish_request, "artifact": artifact}
+    with publication_guard(payload) as (customer, domain, _):
+        reservation = reserve_hosting(customer.id, snapshot, publication_bytes(snapshot))
+        reservation.authorized_generation = domain.publish_generation
+        capacity = reservation_permit(reservation)
+        if previous != artifact or domain.publish_request.get("capacity") != capacity:
+            domain.publish_request = {**domain.publish_request, "artifact": artifact, "capacity": capacity}
