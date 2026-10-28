@@ -1,5 +1,6 @@
 :root { color: #203044; background: #f5f4f0; font-family: Inter, system-ui, sans-serif; font-synthesis: none; }
 * { box-sizing: border-box; }
+:root [hidden] { display: none; }
 body { margin: 0; }
 main { padding: clamp(1.2rem, 4vw, 4rem); max-width: 1600px; margin: auto; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
