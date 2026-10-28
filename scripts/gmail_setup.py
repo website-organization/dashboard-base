@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -55,6 +56,7 @@ def authorized_credentials(client, code, verifier, redirect):
     refresh = token.get("refresh_token")
     if not isinstance(refresh, str) or not refresh.strip():
         raise MailConfigurationError("Google hat keinen dauerhaften Laufzeitzugang ausgestellt")
+    authorized_at = datetime.now(UTC).isoformat()
     profile = google_request("https://gmail.googleapis.com/gmail/v1/users/me/profile", token=token["access_token"])
     history = profile.get("historyId")
     if not isinstance(history, str) or not history.isascii() or not history.isdecimal():
@@ -65,6 +67,7 @@ def authorized_credentials(client, code, verifier, redirect):
         "scopes": sorted(gmail_scopes),
         "email": email_address(profile.get("emailAddress")),
         "initial_history_id": history,
+        "authorized_at": authorized_at,
     }
 
 

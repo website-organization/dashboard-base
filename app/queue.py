@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.database import database
 from app.models import Job, JobLog
 
-kinds = {"BUILD", "PREVIEW", "MAIL", "INVOICE", "BANK_SYNC", "PAYMENT_MATCH", "PUBLISH", "UPDATE"}
+kinds = {"BUILD", "PREVIEW", "MAIL", "MAIL_SYNC", "MAIL_RECEIVE", "INVOICE", "BANK_SYNC", "PAYMENT_MATCH", "PUBLISH", "UPDATE"}
 
 
 def enqueue(kind, key, payload):

@@ -1,6 +1,7 @@
 from app.models.accounts import AuditLog, User
 from app.models.assets import WebsiteAsset
 from app.models.business import Domain, Invoice, Payment, UpdateRequest, WebsiteBuild
+from app.models.inbox import Mailbox, MailReceipt
 from app.models.jobs import Job, JobLog
 from app.models.mail import MailDelivery
 from app.models.orders import CustomerOrder
@@ -19,6 +20,8 @@ __all__ = [
     "Job",
     "JobLog",
     "MailDelivery",
+    "Mailbox",
+    "MailReceipt",
     "CustomerOrder",
     "Customer",
     "LeadAssignment",

@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 
 from flask import g
 
@@ -58,7 +59,18 @@ def process_once(application):
 
 def start_worker(application):
     def run():
+        from app.mail_schedule import schedule_mail_sync
+
+        next_sync = 0
         while True:
+            if application.config.get("GMAIL_CREDENTIALS_FILE") and time.monotonic() >= next_sync:
+                next_sync = time.monotonic() + 2
+                try:
+                    with application.app_context():
+                        schedule_mail_sync()
+                except Exception as error:
+                    next_sync = time.monotonic() + 60
+                    logger.error("Mail-Synchronisation nicht verfügbar: %s", type(error).__name__)
             try:
                 if process_once(application):
                     continue
