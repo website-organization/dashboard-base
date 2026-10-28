@@ -32,7 +32,7 @@ def mark_sent(delivery, provider_id):
 
 
 def sent_message(client, delivery):
-    provider_id = client.sent(delivery.message_id)
+    provider_id = client.sent(delivery.message_id, delivery.content)
     if provider_id and mail_fingerprint(client.message_content(provider_id)) != mail_fingerprint(delivery.content):
         raise MailDeliveryUncertain("Versandnachweis passt nicht zum gespeicherten Inhalt")
     return provider_id
