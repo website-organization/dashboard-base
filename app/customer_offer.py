@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
-from app.preview_approval_state import preview_ready
+from app.preview_approval_state import preview_ready, previously_approved
 
 
 def load_customer(customer_id, locked=False):
@@ -21,6 +21,7 @@ def load_customer(customer_id, locked=False):
         abort(404, "Kundenseite nicht verfügbar")
     if (
         not preview_ready(customer)
+        and not previously_approved(customer)
         and not database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
         and not database.session.scalar(select(Invoice.id).where(Invoice.customer_id == customer.id))
     ):
