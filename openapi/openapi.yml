@@ -7,6 +7,10 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/customers/{customer_id}/domain:
+    $ref: ./paths/customer-domain.yml
+  /api/customers/{customer_id}/domain/check:
+    $ref: ./paths/customer-domain-check.yml
   /api/payments:
     $ref: ./paths/payments.yml
   /api/payments/{payment_id}/assignment:
@@ -75,6 +79,10 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    CustomerDomain: {$ref: ./schemas/CustomerDomain.yml}
+    DomainDnsResult: {$ref: ./schemas/DomainDnsResult.yml}
+    CustomerDomainRequest: {$ref: ./schemas/CustomerDomainRequest.yml}
+    CustomerDomainCheckRequest: {$ref: ./schemas/CustomerDomainCheckRequest.yml}
     PaymentRecord:
       $ref: ./schemas/PaymentRecord.yml
     PaymentPage:

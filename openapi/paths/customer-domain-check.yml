@@ -1,0 +1,19 @@
+post:
+  tags: [CustomerDomains]
+  operationId: checkCustomerDomain
+  description: Prüft nach bestätigter Zahlung IPv4, IPv6 und DNS-Bestätigung über zwei Resolver und speichert den Stand.
+  security: []
+  parameters:
+    - {name: customer_id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{8}$'}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/CustomerDomainCheckRequest.yml}
+  responses:
+    '200':
+      description: Aktueller DNS-Prüfstand; dies bestätigt noch keine Produktivschaltung
+      content:
+        application/json:
+          schema: {$ref: ../schemas/CustomerDomain.yml}
+    default: {$ref: ../responses/error.yml}

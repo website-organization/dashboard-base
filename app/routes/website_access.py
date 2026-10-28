@@ -6,7 +6,8 @@ from flask import Blueprint, Response, request
 from sqlalchemy import select
 
 from app.database import database
-from app.models import Customer, Domain, Invoice
+from app.domain_access import authorize_domain
+from app.models import Customer
 from app.preview_approval_state import preview_ready
 from app.preview_review import review_available, valid_review_access
 from app.website_publication import PublicationUnavailable, published_website
@@ -18,6 +19,8 @@ website_access = Blueprint("website_access", __name__, url_prefix="/api")
 @website_access.get("/website/authorize")
 def authorize():
     slug = request.headers.get("X-Website-Slug", "")
+    if request.headers.get("X-Website-Mode") == "production":
+        return authorize_domain(request.headers.get("X-Website-Host", ""), slug, request.headers.get("Authorization", ""))
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         return Response(status=403)
     try:
@@ -25,20 +28,6 @@ def authorize():
     except PublicationUnavailable:
         return Response(status=403)
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
-    if request.headers.get("X-Website-Mode") == "production":
-        domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id)) if customer else None
-        invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id)) if customer else None
-        allowed = bool(
-            customer
-            and customer.live
-            and domain
-            and domain.dns_ready
-            and domain.tls_ready
-            and domain.hostname == request.headers.get("X-Website-Host")
-            and invoice
-            and invoice.status == "PAID"
-        )
-        return release_access(publication, production=True) if allowed else Response(status=403)
     header = request.headers.get("Authorization", "")
     try:
         scheme, encoded = header.split(" ", 1)

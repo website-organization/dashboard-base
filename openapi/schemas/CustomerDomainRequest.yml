@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [hostname, version, confirmed, confirmation_token]
+properties:
+  hostname: {type: string, maxLength: 253}
+  version: {type: integer, minimum: 0}
+  confirmed: {type: boolean, enum: [true]}
+  confirmation_token: {type: string, maxLength: 2000}

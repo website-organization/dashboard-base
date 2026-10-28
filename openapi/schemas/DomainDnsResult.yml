@@ -1,0 +1,22 @@
+type: object
+required: [status, checked_at, failures, checks]
+properties:
+  status: {type: string, enum: [PASSED, FAILED]}
+  checked_at: {type: string, format: date-time}
+  failures:
+    type: array
+    items: {type: string, enum: [DNS_UNAVAILABLE, IPV4_MISMATCH, IPV6_MISMATCH, OWNERSHIP_MISSING]}
+  checks:
+    type: array
+    items:
+      type: object
+      required: [resolver, available, records]
+      properties:
+        resolver: {type: string}
+        available: {type: boolean}
+        records:
+          type: object
+          properties:
+            A: {type: array, items: {type: string}}
+            AAAA: {type: array, items: {type: string}}
+            verification_found: {type: boolean}

@@ -9,6 +9,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.access import protect_request
 from app.database import database
 from app.routes.authentication import authentication
+from app.routes.customer_domains import customer_domains
 from app.routes.customer_pages import customer_pages
 from app.routes.customers import customers
 from app.routes.imports import imports
@@ -50,6 +51,12 @@ def create_app(overrides=None):
         WEBSITE_RUNNER_DIRECTORY=os.environ.get("WEBSITE_RUNNER_DIRECTORY"),
         WEBSITE_STORAGE_DIRECTORY=os.environ.get("WEBSITE_STORAGE_DIRECTORY"),
         WEBSITE_PUBLISH_TIMEOUT=int(os.environ.get("WEBSITE_PUBLISH_TIMEOUT", "1800")),
+        WEBSITE_PUBLIC_IPV4=os.environ.get("WEBSITE_PUBLIC_IPV4", "31.70.152.194").split(","),
+        WEBSITE_PUBLIC_IPV6=os.environ.get("WEBSITE_PUBLIC_IPV6", "").split(",") if os.environ.get("WEBSITE_PUBLIC_IPV6") else [],
+        WEBSITE_DNS_RESOLVERS=["1.1.1.1", "8.8.8.8"],
+        WEBSITE_DEVOPS_REPOSITORY_URL="https://github.com/website-organization/bievjucs-websites-devops.git",
+        WEBSITE_DOMAIN_STATUS_DIRECTORY=os.environ.get("WEBSITE_DOMAIN_STATUS_DIRECTORY"),
+        WEBSITE_DOMAIN_RECEIPT_UID=int(os.environ["WEBSITE_DOMAIN_RECEIPT_UID"]) if os.environ.get("WEBSITE_DOMAIN_RECEIPT_UID") else None,
         WEBSITE_REPOSITORY_URL=os.environ.get("WEBSITE_REPOSITORY_URL", "git@github.com:website-organization/bievjucs-websites.git"),
         WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
         WEBSITE_GIT_HOSTS_FILE=os.environ.get("WEBSITE_GIT_HOSTS_FILE"),
@@ -64,6 +71,7 @@ def create_app(overrides=None):
         SECRET_KEY=derive_key(master_key, "session-signing-v1"),
         PASSWORD_PEPPER=derive_key(master_key, "admin-password-pepper-v1"),
         FREELANCER_KEY=derive_key(master_key, "freelancer-aes-gcm-v1"),
+        DOMAIN_DEPLOYMENT_KEY=derive_key(master_key, "domain-deployment-v1"),
     )
     if not application.config["SQLALCHEMY_DATABASE_URI"]:
         raise RuntimeError("DATABASE_URL fehlt")
@@ -72,6 +80,7 @@ def create_app(overrides=None):
     application.before_request(protect_request)
     application.register_blueprint(authentication)
     application.register_blueprint(customer_pages)
+    application.register_blueprint(customer_domains)
     application.register_blueprint(customers)
     application.register_blueprint(imports)
     application.register_blueprint(jobs)

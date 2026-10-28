@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def credential_response(filename, operation, request):
+def credential_response(filename, operation, request, repository="website-organization/bievjucs-websites.git"):
     if operation != "get":
         return ""
     values = {}
@@ -14,10 +14,14 @@ def credential_response(filename, operation, request):
         if not line:
             break
         key, separator, value = line.partition("=")
+        if separator and key in {"capability[]", "wwwauth[]"}:
+            continue
         if not separator or key in values:
             return ""
         values[key] = value
-    expected = {"protocol": "https", "host": "github.com", "path": "website-organization/bievjucs-websites.git"}
+    if repository not in {"website-organization/bievjucs-websites.git", "website-organization/bievjucs-websites-devops.git"}:
+        raise ValueError("Git-Repository ist nicht zugelassen")
+    expected = {"protocol": "https", "host": "github.com", "path": repository}
     if any(values.get(key) != value for key, value in expected.items()):
         return ""
     path = Path(filename)
@@ -39,11 +43,12 @@ def credential_response(filename, operation, request):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) != 3:
+        if len(sys.argv) not in {3, 4}:
             raise ValueError("Git-Zugangsdatei und Operation erforderlich")
         request = sys.stdin.read(8193)
         if len(request) > 8192:
             raise ValueError("Git-Zugangsanfrage ist zu groß")
-        sys.stdout.write(credential_response(sys.argv[1], sys.argv[2], request))
+        repository = sys.argv[2] if len(sys.argv) == 4 else "website-organization/bievjucs-websites.git"
+        sys.stdout.write(credential_response(sys.argv[1], sys.argv[-1], request, repository))
     except (OSError, ValueError, TypeError):
         raise SystemExit("Git-Zugang ist nicht verfügbar") from None

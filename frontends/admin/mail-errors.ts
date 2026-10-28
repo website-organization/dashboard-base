@@ -1,4 +1,7 @@
 const errors: Record<string, string> = {
+  DomainPublishError: "Domainvorgabe und DNS-/HTTPS-Übernahme prüfen; danach den Auftrag erneut starten.",
+  DomainRepositoryConflict: "Domainvorgaben im Website-DevOps-Repository widersprechen dem aktuellen Auftrag.",
+  DomainReceiptError: "Vertrauenswürdiger Übernahmenachweis des Domain-Controllers fehlt oder ist ungültig.",
   PaymentDataError: "Gespeicherte Zahlungsdaten prüfen; der Auftrag benötigt eine Klärung.",
   BankConfigurationError: "Bankzugang und Kontokonfiguration prüfen.",
   BankProviderError: "Bankabruf fehlgeschlagen; erneuter Versuch folgt gemäß Auftragsstatus.",

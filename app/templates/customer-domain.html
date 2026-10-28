@@ -1,0 +1,54 @@
+<section aria-labelledby="customer-domain-title">
+  <h2 id="customer-domain-title">Ihre Produktivdomain</h2>
+  <p role="status">{{ domain_status_labels[domain_view.publication_status] }}</p>
+  {% if domain_view.publication_error %}
+  <p>{{ domain_view.publication_error }}</p>
+  {% endif %} {% if domain_view.tls_checked_at %}
+  <p>HTTPS zuletzt erfolgreich geprüft: <time datetime="{{ domain_view.tls_checked_at }}">{{ domain_tls_checked_label }}</time></p>
+  {% endif %}
+  <p>Geben Sie den Domainnamen an, unter dem Ihre Website erreichbar sein soll, zum Beispiel www.ihr-unternehmen.de.</p>
+  <form action="/customer/{{view.customer_id}}/domain" method="post">
+    <input type="hidden" name="confirmation_token" value="{{ domain_view.confirmation_token }}" />
+    <input type="hidden" name="version" value="{{ domain_view.version }}" />
+    <label for="domain-hostname">Domainname ohne https:// oder Pfad</label>
+    <input id="domain-hostname" name="hostname" type="text" value="{{ domain_view.hostname or '' }}" maxlength="253" required />
+    <label><input name="confirmed" type="checkbox" value="yes" required /> Ich bestätige die Zuordnung dieser Domain zu meiner Website.</label>
+    <button type="submit">Domain speichern</button>
+  </form>
+  {% if domain_view.hostname %}
+  <p>Gewählte Domain: <strong>{{ domain_view.hostname }}</strong></p>
+  {% if domain_view.payment_confirmed %}
+  <p>Ihre Zahlung ist bestätigt. Tragen Sie jetzt bei Ihrem Domainanbieter diese DNS-Werte ein:</p>
+  <p>Ersetzen Sie vorhandene A- oder CNAME-Einträge für genau diesen Domainnamen durch den angegebenen A-Eintrag.</p>
+  <dl>
+    <dt>A-Eintrag für {{ domain_view.hostname }}</dt>
+    <dd>{{ domain_view.ipv4 | join(', ') }}</dd>
+    <dt>AAAA-Eintrag</dt>
+    <dd>
+      {% if domain_view.ipv6 %}{{ domain_view.ipv6 | join(', ') }}{% else %}Für diese Domain entfernen, da kein IPv6-Ziel vorgesehen ist.{% endif %}
+    </dd>
+    <dt>TXT-Eintrag für {{ domain_view.verification_name }}</dt>
+    <dd><code>{{ domain_view.verification_value }}</code></dd>
+  </dl>
+  <p>Der TXT-Eintrag bestätigt Ihre Domainzuordnung. Bestehende E-Mail-Einträge bleiben erhalten.</p>
+  <p>Speichern Sie die DNS-Zone bei Ihrem Anbieter. Bis die neuen Werte überall sichtbar sind, kann die Prüfung noch fehlschlagen.</p>
+  <form action="/customer/{{view.customer_id}}/domain/check" method="post">
+    <input type="hidden" name="confirmation_token" value="{{ domain_view.confirmation_token }}" />
+    <input type="hidden" name="version" value="{{ domain_view.version }}" />
+    <button type="submit">DNS-Einträge prüfen</button>
+  </form>
+  {% else %}
+  <p>Bitte ändern Sie die DNS-Einträge erst nach der Zahlungsbestätigung.</p>
+  {% endif %} {% if domain_view.result %}
+  <p>Letzte DNS-Prüfung: <time datetime="{{ domain_view.checked_at }}">{{ domain_checked_label }}</time></p>
+  {% if domain_view.dns_ready %}
+  <p>Domainzuordnung und DNS-Ziel sind bestätigt. Die Produktivschaltung setzt zusätzlich gültiges HTTPS voraus.</p>
+  {% else %}
+  <p>Die DNS-Prüfung ist noch nicht erfolgreich:</p>
+  <ul>
+    {% for failure in domain_view.result.failures %}
+    <li>{{ domain_failure_labels[failure] }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %} {% endif %} {% endif %}
+</section>

@@ -5,6 +5,7 @@ from flask import g
 from sqlalchemy import select
 
 from app.database import database
+from app.domain_requests import request_customer_domain
 from app.models import AuditLog, Customer, Invoice, Payment
 from app.payment_lock import PaymentDataError
 from app.payment_matching import invoice_problem, verified_transaction
@@ -60,3 +61,5 @@ def reconcile_invoice(invoice_id, actor_id=None):
 
         database.session.add(JobLog(job_id=g.job_envelope["id"], event="PAYMENT:COVERAGE_WITHDRAWN"))
     refund_links(payments, transactions)
+    if (previous == "PAID") != (status == "PAID"):
+        request_customer_domain(customer)
