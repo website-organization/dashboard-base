@@ -1,5 +1,6 @@
 from app.models.accounts import AuditLog, User
 from app.models.assets import WebsiteAsset
+from app.models.banking import BankAccount, BankTransaction
 from app.models.business import Domain, Invoice, Payment, UpdateRequest, WebsiteBuild
 from app.models.inbox import Mailbox, MailReceipt
 from app.models.jobs import Job, JobLog
@@ -10,6 +11,8 @@ from app.models.website_health import WebsiteHealth
 
 __all__ = [
     "AuditLog",
+    "BankAccount",
+    "BankTransaction",
     "User",
     "WebsiteAsset",
     "Domain",

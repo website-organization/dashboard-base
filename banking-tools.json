@@ -1,0 +1,14 @@
+{
+  "gwenhywfar": {
+    "version": "5.14.1",
+    "url": "https://www.aquamaniac.de/rdm/attachments/download/630/gwenhywfar-5.14.1.tar.gz",
+    "sha256": "8916feaa99cb954f963f2cba8dd2dffe57cacf7f284daf00eab071aad6fe2ab3",
+    "options": ["--with-guis=none", "--enable-system-certs"]
+  },
+  "aqbanking": {
+    "version": "6.9.2",
+    "url": "https://www.aquamaniac.de/rdm/attachments/download/654/aqbanking-6.9.2.tar.gz",
+    "sha256": "244b5f7a139f829928f5cdc3f5f7488517b3e8aa63625a92741c3efc1892bb3f",
+    "options": ["--with-backends=aqhbci aqnone", "--with-imexporters=csv swift xmldb sepa ctxfile camt xml", "--disable-gui-tests"]
+  }
+}

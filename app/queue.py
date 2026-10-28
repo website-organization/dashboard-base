@@ -5,6 +5,7 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.database import database
+from app.job_action_required import JobActionRequired
 from app.models import Job, JobLog
 
 kinds = {"BUILD", "PREVIEW", "MAIL", "MAIL_SYNC", "MAIL_RECEIVE", "INVOICE", "BANK_SYNC", "PAYMENT_MATCH", "PUBLISH", "UPDATE"}
@@ -61,7 +62,7 @@ def finish(envelope, error=None):
     if error is None:
         job.status, job.last_error = "DONE", None
     else:
-        job.status = "FAILED" if job.attempts >= 5 else "PENDING"
+        job.status = "FAILED" if job.attempts >= 5 or isinstance(error, JobActionRequired) else "PENDING"
         job.last_error = type(error).__name__
         job.available_at = datetime.now(UTC) + timedelta(seconds=min(300, 4**job.attempts))
     job.lease_until, job.lease_token = None, None
