@@ -1,0 +1,8 @@
+allOf:
+  - $ref: ./BillingSettingsRequest.yml
+  - type: object
+    required: [ready, missing_fields, updated_at]
+    properties:
+      ready: { type: boolean }
+      missing_fields: { type: array, items: { type: string } }
+      updated_at: { type: string, format: date-time }

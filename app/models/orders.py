@@ -15,6 +15,7 @@ class CustomerOrder(database.Model):
     billing: Mapped[dict] = mapped_column(JSONB)
     terms_version: Mapped[str] = mapped_column(String(30))
     terms_text: Mapped[str] = mapped_column(Text)
+    offer_settings: Mapped[dict | None] = mapped_column(JSONB)
     setup_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("50.00"))
     annual_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("100.00"))
     invoice_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("150.00"))

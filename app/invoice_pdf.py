@@ -109,7 +109,11 @@ def render_invoice(data):
             "Vorauszahlung für Einrichtung und das erste Betriebsjahr. Leistungsbeginn ist die Freischaltung nach Zahlung und DNS-/HTTPS-Prüfung."
         )
     ]
-    payment = [paragraph(f"Zahlbar bis: {data['due_on']}"), paragraph(data["seller"]["payment_terms"])]
+    if data.get("offer_settings") and data["offer_settings"].get("service_scope"):
+        story += [paragraph(data["offer_settings"]["service_scope"], small), paragraph("Vertragsfassung: " + data["terms_version"], small)]
+    payment = [paragraph(data["seller"]["payment_terms"])]
+    if data["due_on"]:
+        payment.insert(0, paragraph(f"Zahlbar bis: {data['due_on']}"))
     payment += [paragraph(f"Empfänger: {data['seller']['company_name']}"), paragraph(f"IBAN: {data['seller']['iban']}")]
     if data["seller"]["bic"]:
         payment.append(paragraph(f"BIC: {data['seller']['bic']}"))

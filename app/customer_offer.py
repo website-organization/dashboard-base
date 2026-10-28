@@ -1,4 +1,3 @@
-import hashlib
 import re
 import secrets
 from decimal import Decimal
@@ -9,6 +8,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
+from app.offer_terms import terms
 from app.preview_approval_state import preview_ready, previously_approved
 
 
@@ -27,14 +27,6 @@ def load_customer(customer_id, locked=False):
     ):
         abort(404, "Kundenseite nicht verfügbar")
     return customer
-
-
-def terms():
-    version = current_app.config.get("CUSTOMER_TERMS_VERSION", "")
-    content = current_app.config.get("CUSTOMER_TERMS_TEXT", "")
-    if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,30}", version) or not isinstance(content, str) or not content.strip():
-        return None
-    return {"version": version, "text": content, "digest": hashlib.sha256(content.encode()).hexdigest()}
 
 
 def serializer():
@@ -66,16 +58,23 @@ def customer_details(customer_id):
     invoice = database.session.scalar(select(Invoice).where(Invoice.customer_id == customer.id))
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id))
     configured = terms()
+    setup = order.setup_amount if order else Decimal(configured["setup_amount"]) if configured else Decimal("50.00")
+    annual = order.annual_amount if order else Decimal(configured["annual_amount"]) if configured else Decimal("100.00")
+    total = order.invoice_amount if order else setup + annual
+    quote = (order.offer_settings or {}) if order else configured or {}
     preview_available = preview_ready(customer)
     return {
         "customer_id": customer.id,
         "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
         "preview_available": preview_available,
-        "setup_amount": "50.00",
-        "annual_amount": "100.00",
-        "invoice_amount": "150.00",
+        "setup_amount": f"{setup:.2f}",
+        "annual_amount": f"{annual:.2f}",
+        "invoice_amount": f"{total:.2f}",
+        "tax_rate": quote.get("tax_rate"),
+        "tax_amount": quote.get("tax_amount"),
+        "net_amount": quote.get("net_amount"),
         "received_amount": f"{invoice.received_amount:.2f}" if invoice else "0.00",
-        "outstanding_amount": f"{max(invoice.amount - max(invoice.received_amount, Decimal('0')), Decimal('0')):.2f}" if invoice else "150.00",
+        "outstanding_amount": f"{max(invoice.amount - max(invoice.received_amount, Decimal('0')), Decimal('0')):.2f}" if invoice else f"{total:.2f}",
         "overpaid_amount": f"{max(invoice.received_amount - invoice.amount, Decimal('0')):.2f}" if invoice else "0.00",
         "payment_checked_at": invoice.payment_checked_at.isoformat() if invoice and invoice.payment_checked_at else None,
         "status": invoice.status if invoice else "REQUESTED" if order else "NOT_REQUESTED",

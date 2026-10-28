@@ -40,8 +40,11 @@
       </section>
       <section aria-labelledby="contact-title">
         <h2 id="contact-title">Anbieter und Kontakt</h2>
-        <p>Felix Seidl<br />Palmstraße 8<br />09130 Chemnitz<br />Deutschland</p>
-        <p><a href="mailto:bievjucs.websites@gmail.com">bievjucs.websites@gmail.com</a></p>
+        <p>
+          {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
+          {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
+        </p>
+        <p><a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
         <p><a href="{{ url_for('public_pages.privacy') }}">Datenschutzerklärung</a></p>
       </section>
     </main>

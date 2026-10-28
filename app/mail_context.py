@@ -2,11 +2,11 @@ import hashlib
 
 from sqlalchemy import select
 
-from app.customer_offer import terms
 from app.database import database
 from app.mail_errors import MailContextUnavailable
 from app.mail_message import email_address
 from app.models import Customer, CustomerOrder, Invoice, Target
+from app.offer_terms import terms
 from app.preview_approval_state import preview_ready
 
 
@@ -44,11 +44,10 @@ def preview_mail(customer):
         "Ihre Kunden-ID und zugleich das Passwort für die Vorschau: " + customer.id + "\n"
         "Beim Öffnen der Vorschau können Sie einen beliebigen Benutzernamen eingeben.\n\n"
         "Ihre persönliche Kundenseite:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.id + "\n\n"
-        "Einrichtung einmalig: 50 EUR. Hosting und Betrieb: 100 EUR pro Jahr. Gesamtbetrag im ersten Jahr: 150 EUR.\n"
         "Auf der Kundenseite können Sie nach ausdrücklicher Bestätigung verbindlich beauftragen und eine Rechnung anfordern.\n\n"
         "Änderungswünsche senden Sie als Antwort auf diese E-Mail. Geben Sie Ihre Kunden-ID an und beschreiben Sie die gewünschten Änderungen.\n"
         "Bilder können Sie anhängen, wenn Sie die erforderlichen Nutzungsrechte besitzen. Bewahren Sie Ihre Kunden-ID vertraulich auf.\n\n"
-        "Vertragsbedingungen (" + configured["version"] + "):\n" + configured["text"] + "\n\nIhr Team von Secret Webdesign"
+        "Angebot und Vertragsbedingungen (" + configured["version"] + "):\n" + configured["text"] + "\n\nIhr Team von Secret Webdesign"
     )
     return recipient, "Ihre Website-Vorschau ist bereit", text, None, context
 

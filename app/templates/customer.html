@@ -31,12 +31,16 @@
         <h2 id="price-title">Leistung und Preis</h2>
         <dl>
           <dt>Einrichtung Ihrer Website, einmalig</dt>
-          <dd>50 €</dd>
+          <dd>{{ view.setup_amount.replace('.', ',') }} €</dd>
           <dt>Hosting und Betrieb, pro Jahr</dt>
-          <dd>100 €</dd>
+          <dd>{{ view.annual_amount.replace('.', ',') }} €</dd>
           <dt>Gesamtbetrag im ersten Jahr</dt>
-          <dd><strong>150 €</strong></dd>
+          <dd><strong>{{ view.invoice_amount.replace('.', ',') }} €</strong></dd>
         </dl>
+        {% if view.tax_amount %}
+        <p>Endpreise einschließlich Umsatzsteuer: {{ view.tax_rate.replace('.', ',') }} %.</p>
+        <p>Nettogesamtbetrag: {{ view.net_amount.replace('.', ',') }} € · Umsatzsteuer: {{ view.tax_amount.replace('.', ',') }} €.</p>
+        {% endif %}
       </section>
       <section aria-labelledby="status-title">
         <h2 id="status-title">Ihr Status</h2>
@@ -114,8 +118,9 @@
           <label class="confirmation">
             <input id="confirmed" name="confirmed" type="checkbox" value="yes" required />
             <span>
-              Ich bestätige als Unternehmer den verbindlichen kostenpflichtigen Auftrag über 150 € im ersten Jahr (50 € Einrichtung und 100 €
-              Jahresgebühr) und akzeptiere die angezeigten Vertragsbedingungen.
+              Ich bestätige als Unternehmer den verbindlichen kostenpflichtigen Auftrag über {{ view.invoice_amount.replace('.', ',') }} € im ersten
+              Jahr ({{ view.setup_amount.replace('.', ',') }} € Einrichtung und {{ view.annual_amount.replace('.', ',') }} € Jahresgebühr) und
+              akzeptiere die angezeigten Vertragsbedingungen.
             </span>
           </label>
           <p>Mit „Rechnung anfordern“ senden Sie diesen verbindlichen Auftrag ab.</p>

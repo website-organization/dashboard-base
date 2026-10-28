@@ -10,6 +10,8 @@ import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { MailApi } from "./generated/apis/MailApi";
 import { PaymentsApi } from "./generated/apis/PaymentsApi";
+import { OfferSettingsApi } from "./generated/apis/OfferSettingsApi";
+import { BillingSettingsApi } from "./generated/apis/BillingSettingsApi";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -21,6 +23,8 @@ import { mailTable } from "./mail";
 import { freelancerTable } from "./freelancers";
 import { paymentTable } from "./payments";
 import { paymentReview } from "./payment-review";
+import { offerSettings } from "./offer-settings";
+import { billingSettings } from "./billing-settings";
 import "../shared/style.css";
 
 let token = "";
@@ -48,6 +52,8 @@ startLogin(
       await Promise.all([refreshPayments(), refreshFreelancers(), refreshJobs()]);
     });
     refreshPayments = paymentTable(payments, reviewPayment);
+    const refreshOffer = offerSettings(new OfferSettingsApi(options));
+    const refreshBilling = billingSettings(new BillingSettingsApi(options), refreshOffer);
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
       const file = element<HTMLInputElement>("#csv").files?.[0];
@@ -60,7 +66,7 @@ startLogin(
       await authentication.logout();
       location.reload();
     });
-    await Promise.all([refreshFreelancers(), refreshJobs(), refreshWebsites(), refreshMail(), refreshPayments()]);
+    await Promise.all([refreshFreelancers(), refreshJobs(), refreshWebsites(), refreshMail(), refreshPayments(), refreshOffer(), refreshBilling()]);
   },
   (value) => {
     token = value;
