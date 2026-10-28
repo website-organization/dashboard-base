@@ -1,0 +1,26 @@
+get:
+  tags: [Hosting]
+  operationId: listHostingServers
+  responses:
+    "200":
+      description: Nur ADMIN; konfigurierte Grenzen getrennt von realen, zeitlich gekennzeichneten Messungen und Reservierungen
+      content:
+        application/json:
+          schema: {$ref: ../schemas/HostingServerList.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [Hosting]
+  operationId: createHostingServer
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/HostingServerRequest.yml}
+  responses:
+    "201":
+      description: Server mit stabiler ID angelegt; neue Platzierung erst mit nachgewiesener Anbindung und aktuellen Messwerten
+      content:
+        application/json:
+          schema: {$ref: ../schemas/HostingServerRecord.yml}
+    default: {$ref: ../responses/error.yml}

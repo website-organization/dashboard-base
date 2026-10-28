@@ -8,7 +8,21 @@ from app.database import database
 from app.job_action_required import JobActionRequired
 from app.models import Job, JobLog
 
-kinds = {"BUILD", "PREVIEW", "MAIL", "MAIL_SYNC", "MAIL_RECEIVE", "INVOICE", "BANK_SYNC", "PAYMENT_MATCH", "PUBLISH", "UPDATE", "DEMO_CLEANUP"}
+kinds = {
+    "BUILD",
+    "PREVIEW",
+    "MAIL",
+    "MAIL_SYNC",
+    "MAIL_RECEIVE",
+    "INVOICE",
+    "BANK_SYNC",
+    "PAYMENT_MATCH",
+    "PUBLISH",
+    "UPDATE",
+    "DEMO_CLEANUP",
+    "HOSTING_SYNC",
+    "SYSTEM_MAIL",
+}
 
 
 def enqueue(kind, key, payload):

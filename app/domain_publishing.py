@@ -16,6 +16,7 @@ from app.domain_receipts import deployment_receipt
 from app.domain_refresh import refresh_publication_dns
 from app.domain_repository import domain_repository
 from app.domain_requests import domain_owner, domain_record
+from app.hosting_capacity import HostingCapacityUnavailable
 from app.job_deferred import JobDeferred
 
 
@@ -44,7 +45,7 @@ def publish_domain(payload):
                 database.session.rollback()
                 return
             owner = domain_owner(customer.id)
-            record = domain_record(payload["generation"], intent, domain.publish_request.get("artifact"))
+            record = domain_record(payload["generation"], intent, domain.publish_request.get("artifact"), domain.publish_request.get("capacity"))
             database.session.rollback()
             with domain_repository() as repository:
                 commit = repository.write(owner, record, lambda: publication_guard(payload))
@@ -73,6 +74,12 @@ def publish_domain(payload):
         database.session.rollback()
     except JobDeferred:
         raise
+    except HostingCapacityUnavailable:
+        database.session.rollback()
+        _, domain, _ = publication_context(payload, locked=True, ready=False)
+        domain.publish_state, domain.publish_error = "WAITING_CAPACITY", "HOSTING_CAPACITY_UNAVAILABLE"
+        database.session.commit()
+        raise JobDeferred("HOSTING_CAPACITY_PENDING", 30) from None
     except Exception as error:
         record_domain_problem(payload, error)
         raise

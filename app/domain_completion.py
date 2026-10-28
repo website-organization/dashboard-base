@@ -18,7 +18,7 @@ def completed_domain(customer, domain, intent):
     artifact = domain.publish_request.get("artifact")
     if intent["enabled"] and not artifact:
         return False
-    record = domain_record(domain.publish_generation, intent, artifact)
+    record = domain_record(domain.publish_generation, intent, artifact, domain.publish_request.get("capacity"))
     if (
         not isinstance(receipt, dict)
         or any(

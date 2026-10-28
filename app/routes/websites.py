@@ -1,8 +1,9 @@
 from flask import Blueprint, abort, jsonify, request
 
 from app.access import require_role
-from app.website_inventory import publication_states, website_inventory, website_modes
+from app.website_inventory import website_inventory
 from app.website_publication import PublicationUnavailable
+from app.website_states import publication_states, website_modes
 
 websites = Blueprint("websites", __name__, url_prefix="/api")
 

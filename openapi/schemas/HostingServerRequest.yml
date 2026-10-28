@@ -1,0 +1,7 @@
+type: object
+required: [ipv4, disk_limit_bytes, site_limit, active]
+properties:
+  ipv4: {type: string, format: ipv4}
+  disk_limit_bytes: {type: integer, format: int64, minimum: 1048576, maximum: 9007199254740991}
+  site_limit: {type: integer, minimum: 1, maximum: 10000}
+  active: {type: boolean}

@@ -1,16 +1,20 @@
 from app.bank_sync import sync_bank
 from app.demo_cleanup import retire_demo
 from app.domain_publishing import publish_domain
+from app.hosting_schedule import sync_hosting
 from app.invoice_creation import create_invoice
 from app.mail_delivery import deliver_mail
 from app.mail_receive import receive_mail
 from app.mail_sync import sync_mail
 from app.payment_reconciliation import match_payments
+from app.system_mail import deliver_system_mail
 from app.website_build import create_website
 from app.website_preview import check_preview
 from app.website_updates import update_website
 
 handlers = {
+    "SYSTEM_MAIL": deliver_system_mail,
+    "HOSTING_SYNC": sync_hosting,
     "DEMO_CLEANUP": retire_demo,
     "UPDATE": update_website,
     "PUBLISH": publish_domain,

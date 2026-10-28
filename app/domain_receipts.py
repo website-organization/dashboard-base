@@ -8,7 +8,10 @@ from pathlib import Path
 
 from flask import current_app
 
+from app.database import database
 from app.domain_requests import domain_object, domain_record_text
+from app.hosting_paths import hosting_root
+from app.models import HostingServer
 
 
 class DomainReceiptError(RuntimeError):
@@ -17,6 +20,11 @@ class DomainReceiptError(RuntimeError):
 
 def deployment_receipt(owner, record):
     directory = current_app.config.get("WEBSITE_DOMAIN_STATUS_DIRECTORY")
+    if record.get("version") == 3:
+        server = database.session.get(HostingServer, record["server_id"])
+        if not server or server.role != "PRODUCTION":
+            raise DomainReceiptError("Zugeordneter Hosting-Server für den Nachweis fehlt")
+        directory = hosting_root(server) / "domain-status"
     expected_uid = current_app.config.get("WEBSITE_DOMAIN_RECEIPT_UID")
     if not directory or type(expected_uid) is not int or not re.fullmatch(r"[0-9a-f]{64}", owner):
         raise DomainReceiptError("Geschützter Domain-Deploymentnachweis ist nicht konfiguriert")
@@ -49,6 +57,8 @@ def deployment_receipt(owner, record):
             or value.get("record_sha256") != digest
             or value.get("hostname") != record["hostname"]
             or value.get("enabled") is not record["enabled"]
+            or record.get("version") == 3
+            and value.get("server_id") != record["server_id"]
             or value.get("status") not in {"APPLIED", "FAILED", "REMOVED"}
             or not re.fullmatch(r"[0-9a-f]{40}", value.get("applied_commit", ""))
             or not observed.tzinfo

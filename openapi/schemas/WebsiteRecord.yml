@@ -10,6 +10,9 @@ required:
   - production_url
   - domain
   - customer_id
+  - hosting_server_id
+  - hosting_ipv4
+  - preview_hosting_ipv4
   - demo_first_published_at
   - demo_expires_at
   - demo_retired_at
@@ -34,6 +37,9 @@ properties:
   production_url: {type: string, format: uri, nullable: true}
   domain: {type: string, nullable: true}
   customer_id: {type: string, nullable: true}
+  hosting_server_id: {type: string, nullable: true}
+  hosting_ipv4: {type: string, format: ipv4, nullable: true}
+  preview_hosting_ipv4: {type: string, format: ipv4}
   demo_first_published_at: {type: string, format: date-time, nullable: true}
   demo_expires_at: {type: string, format: date-time, nullable: true}
   demo_retired_at: {type: string, format: date-time, nullable: true}

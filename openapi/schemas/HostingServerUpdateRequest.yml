@@ -1,0 +1,6 @@
+allOf:
+  - {$ref: ./HostingServerRequest.yml}
+  - type: object
+    required: [version]
+    properties:
+      version: {type: integer, minimum: 1}

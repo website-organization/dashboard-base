@@ -8,6 +8,8 @@ from app.domain_dns import inspect_domain_dns
 from app.domain_progress import DomainSuperseded, publication_context
 from app.domain_requests import request_domain_publish
 from app.domain_state import current_domain_dns
+from app.hosting_allocation import customer_hosting_addresses
+from app.models import Customer
 
 
 def refresh_publication_dns(payload):
@@ -17,12 +19,13 @@ def refresh_publication_dns(payload):
         return
     hostname, token = domain.hostname, domain.verification_token
     version = domain.version
+    ipv4, ipv6 = customer_hosting_addresses(database.session.get(Customer, domain.customer_id))
     database.session.rollback()
     result = inspect_domain_dns(
         hostname,
         token,
-        current_app.config["WEBSITE_PUBLIC_IPV4"],
-        current_app.config["WEBSITE_PUBLIC_IPV6"],
+        ipv4,
+        ipv6,
         current_app.config["WEBSITE_DNS_RESOLVERS"],
         current_app.config.get("WEBSITE_DNS_PORT", 53),
     )

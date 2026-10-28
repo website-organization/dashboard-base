@@ -34,6 +34,7 @@ domain_status_labels = {
     "WAITING_PAYMENT": "Die Freischaltung wartet auf die bestätigte Zahlung.",
     "WAITING_DNS": "Die erforderlichen DNS-Einträge sind noch nicht bestätigt.",
     "WAITING_PREVIEW": "Die Website-Vorschau muss noch freigegeben werden.",
+    "WAITING_CAPACITY": "Die Veröffentlichung wartet auf geeignete Hosting-Kapazität. Eine bestehende Live-Website bleibt erreichbar.",
     "QUEUED": "Die Freischaltung wird vorbereitet.",
     "WAITING_DEPLOYMENT": "Die Domainzuordnung wird übernommen.",
     "VERIFYING": "HTTPS und die ausgelieferte Website werden geprüft.",

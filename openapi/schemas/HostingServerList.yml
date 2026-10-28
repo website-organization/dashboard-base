@@ -1,0 +1,7 @@
+type: object
+additionalProperties: false
+required: [items]
+properties:
+  items:
+    type: array
+    items: {$ref: ./HostingServerRecord.yml}

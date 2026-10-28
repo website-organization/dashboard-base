@@ -12,6 +12,7 @@ from app.domain_names import domain_hostname
 from app.domain_requests import request_domain_publish
 from app.domain_state import domain_payment
 from app.domain_tokens import domain_form_token, verify_domain_form
+from app.hosting_allocation import customer_hosting_addresses, ensure_customer_hosting
 from app.models import AuditLog, CustomerOrder, Domain
 
 
@@ -29,6 +30,7 @@ def domain_details(customer_id):
     hostname = domain.hostname if domain else None
     token = domain.verification_token if domain else None
     version = domain.version if domain else 0
+    ipv4, ipv6 = customer_hosting_addresses(customer)
     return {
         "hostname": hostname,
         "version": version,
@@ -44,8 +46,8 @@ def domain_details(customer_id):
         "tls_checked_at": domain.tls_checked_at.isoformat() if domain and domain.tls_checked_at else None,
         "checked_at": domain.dns_checked_at.isoformat() if domain and domain.dns_checked_at else None,
         "result": domain.dns_result if domain else None,
-        "ipv4": current_app.config["WEBSITE_PUBLIC_IPV4"],
-        "ipv6": current_app.config["WEBSITE_PUBLIC_IPV6"],
+        "ipv4": ipv4,
+        "ipv6": ipv6,
         "verification_name": "_website-verification." + hostname if hostname else None,
         "verification_value": "website-project=" + token if token else None,
     }
@@ -91,14 +93,22 @@ def check_domain(customer_id, value):
         abort(409, "Aktuelle Domainzuordnung fehlt; bitte neu laden")
     if not domain_payment(customer):
         abort(409, "DNS-Prüfung und Freischaltung folgen nach bestätigter Zahlung")
+    if not ensure_customer_hosting(customer, domain):
+        request_domain_publish(customer, domain)
+        database.session.commit()
+        abort(409, "Für diese Veröffentlichung ist derzeit keine bestätigte Hosting-Kapazität verfügbar")
+    ipv4, ipv6 = customer_hosting_addresses(customer)
+    if not ipv4:
+        abort(409, "Die Veröffentlichung wartet auf einen geeigneten Hosting-Server")
+    database.session.commit()
     hostname, token = domain.hostname, domain.verification_token
     version = domain.version
     database.session.rollback()
     result = inspect_domain_dns(
         hostname,
         token,
-        current_app.config["WEBSITE_PUBLIC_IPV4"],
-        current_app.config["WEBSITE_PUBLIC_IPV6"],
+        ipv4,
+        ipv6,
         current_app.config["WEBSITE_DNS_RESOLVERS"],
         current_app.config.get("WEBSITE_DNS_PORT", 53),
     )

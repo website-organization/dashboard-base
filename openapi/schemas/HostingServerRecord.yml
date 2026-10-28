@@ -1,0 +1,20 @@
+type: object
+additionalProperties: false
+required: [id, ipv4, role, disk_limit_bytes, site_limit, active, version, state, measured_at, measurement, capacity, assigned_customers]
+properties:
+  id: {type: string, maxLength: 32}
+  ipv4: {type: string, format: ipv4}
+  role: {type: string, enum: [PRODUCTION, PREVIEW]}
+  disk_limit_bytes: {type: integer, format: int64, minimum: 0}
+  site_limit: {type: integer, minimum: 1}
+  active: {type: boolean}
+  version: {type: integer, minimum: 1}
+  state: {type: string, enum: [READY, UNREACHABLE, STALE, DISABLED]}
+  measured_at: {type: string, format: date-time, nullable: true}
+  assigned_customers: {type: integer, minimum: 0}
+  measurement:
+    allOf: [{$ref: ./HostingMeasurement.yml}]
+    nullable: true
+  capacity:
+    allOf: [{$ref: ./HostingCapacity.yml}]
+    nullable: true

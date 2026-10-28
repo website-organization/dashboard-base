@@ -1,0 +1,23 @@
+get:
+  tags: [HostingAuthorization]
+  operationId: authorizeHostingReservation
+  security: []
+  parameters:
+    - name: reservation_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    - name: proof
+      in: query
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{64}$'}
+    - name: record_sha256
+      in: query
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{64}$'}
+  responses:
+    "204":
+      description: Konkrete aktive, bezahlte und DNS-bestätigte Veröffentlichung ist dieser Kapazitätsreservierung zugeordnet
+    "403":
+      description: Keine gültige Freigabe; keine Kundendaten oder Kapazitätswerte im Antwortinhalt
+    default: {$ref: ../responses/error.yml}

@@ -42,3 +42,4 @@ class Customer(database.Model):
     demo_first_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     demo_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     demo_retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hosting_server_id: Mapped[str | None] = mapped_column(ForeignKey("hosting_servers.id", name="fk_customers_hosting_server_id"), index=True)

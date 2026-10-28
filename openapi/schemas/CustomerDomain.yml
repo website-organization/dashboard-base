@@ -26,7 +26,7 @@ properties:
   live: {type: boolean}
   publication_status:
     type: string
-    enum: [NOT_REQUESTED, WAITING_PAYMENT, WAITING_DNS, WAITING_PREVIEW, QUEUED, WAITING_DEPLOYMENT, VERIFYING, LIVE, FAILED]
+    enum: [NOT_REQUESTED, WAITING_PAYMENT, WAITING_DNS, WAITING_PREVIEW, WAITING_CAPACITY, QUEUED, WAITING_DEPLOYMENT, VERIFYING, LIVE, FAILED]
   publication_error: {type: string, nullable: true}
   tls_checked_at: {type: string, format: date-time, nullable: true}
   checked_at: {type: string, format: date-time, nullable: true}
