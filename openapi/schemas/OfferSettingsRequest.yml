@@ -1,0 +1,17 @@
+type: object
+additionalProperties: false
+required: [version, setup_amount, annual_amount, service_scope, duration, payment_terms, cancellation]
+properties:
+  version: { type: integer, minimum: 1 }
+  setup_amount:
+    type: string
+    pattern: '^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$'
+    description: Nicht negativer Endpreis in EUR; Einrichtung und Jahrespreis dürfen zusammen nicht null sein
+  annual_amount:
+    type: string
+    pattern: '^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,2})?$'
+    description: Endpreis des Betriebs pro Jahr in EUR
+  service_scope: { type: string, minLength: 1, maxLength: 4000 }
+  duration: { type: string, minLength: 1, maxLength: 4000 }
+  payment_terms: { type: string, minLength: 1, maxLength: 4000 }
+  cancellation: { type: string, minLength: 1, maxLength: 4000 }

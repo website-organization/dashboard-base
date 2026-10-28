@@ -1,0 +1,26 @@
+get:
+  tags: [BillingSettings]
+  operationId: getBillingSettings
+  responses:
+    "200":
+      description: Nur für ADMIN; Rechnungsstellerprofil und noch fehlende Angaben
+      content:
+        application/json:
+          schema: { $ref: ../schemas/BillingSettingsRecord.yml }
+    default: { $ref: ../responses/error.yml }
+put:
+  tags: [BillingSettings]
+  operationId: updateBillingSettings
+  security: [{ cookieAuth: [], csrfToken: [] }]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../schemas/BillingSettingsRequest.yml }
+  responses:
+    "200":
+      description: Versioniert gespeichertes Profil; Entwürfe ohne vollständige Angaben aktivieren keine Rechnungserzeugung
+      content:
+        application/json:
+          schema: { $ref: ../schemas/BillingSettingsRecord.yml }
+    default: { $ref: ../responses/error.yml }

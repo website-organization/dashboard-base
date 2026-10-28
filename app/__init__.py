@@ -9,6 +9,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.access import protect_request
 from app.database import database
 from app.routes.authentication import authentication
+from app.routes.billing_settings import billing_settings
 from app.routes.customer_domains import customer_domains
 from app.routes.customer_pages import customer_pages
 from app.routes.customers import customers
@@ -16,6 +17,7 @@ from app.routes.imports import imports
 from app.routes.jobs import jobs
 from app.routes.leads import leads
 from app.routes.mail import mail
+from app.routes.offer_settings import offer_settings
 from app.routes.payments import payments
 from app.routes.public_pages import public_pages
 from app.routes.targets import targets
@@ -42,9 +44,6 @@ def create_app(overrides=None):
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true") == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
-        CUSTOMER_TERMS_VERSION=os.environ.get("CUSTOMER_TERMS_VERSION", ""),
-        CUSTOMER_TERMS_TEXT=os.environ.get("CUSTOMER_TERMS_TEXT", ""),
-        BILLING_PROFILE_FILE=os.environ.get("BILLING_PROFILE_FILE"),
         GMAIL_CREDENTIALS_FILE=os.environ.get("GMAIL_CREDENTIALS_FILE"),
         BANK_CONFIG_FILE=os.environ.get("BANK_CONFIG_FILE"),
         AQBANKING_BINARY=os.environ.get("AQBANKING_BINARY", "/opt/banking/bin/aqbanking-cli"),
@@ -80,6 +79,7 @@ def create_app(overrides=None):
     database.init_app(application)
     application.before_request(protect_request)
     application.register_blueprint(authentication)
+    application.register_blueprint(billing_settings)
     application.register_blueprint(customer_pages)
     application.register_blueprint(customer_domains)
     application.register_blueprint(customers)
@@ -87,6 +87,7 @@ def create_app(overrides=None):
     application.register_blueprint(jobs)
     application.register_blueprint(leads)
     application.register_blueprint(mail)
+    application.register_blueprint(offer_settings)
     application.register_blueprint(payments)
     application.register_blueprint(public_pages)
     application.register_blueprint(targets)

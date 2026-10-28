@@ -7,6 +7,10 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/billing-settings:
+    $ref: ./paths/billing-settings.yml
+  /api/offer-settings:
+    $ref: ./paths/offer-settings.yml
   /api/customers/{customer_id}/domain:
     $ref: ./paths/customer-domain.yml
   /api/customers/{customer_id}/domain/check:
@@ -79,24 +83,21 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    BillingSettingsRequest: {$ref: ./schemas/BillingSettingsRequest.yml}
+    BillingSettingsRecord: {$ref: ./schemas/BillingSettingsRecord.yml}
+    OfferSettingsRequest: {$ref: ./schemas/OfferSettingsRequest.yml}
+    OfferSettingsRecord: {$ref: ./schemas/OfferSettingsRecord.yml}
     CustomerDomain: {$ref: ./schemas/CustomerDomain.yml}
     DomainDnsResult: {$ref: ./schemas/DomainDnsResult.yml}
     CustomerDomainRequest: {$ref: ./schemas/CustomerDomainRequest.yml}
     CustomerDomainCheckRequest: {$ref: ./schemas/CustomerDomainCheckRequest.yml}
-    PaymentRecord:
-      $ref: ./schemas/PaymentRecord.yml
-    PaymentPage:
-      $ref: ./schemas/PaymentPage.yml
-    PaymentAssignmentRequest:
-      $ref: ./schemas/PaymentAssignmentRequest.yml
-    PaymentReviewRecord:
-      $ref: ./schemas/PaymentReviewRecord.yml
-    MailRecovery:
-      $ref: ./schemas/MailRecovery.yml
-    MailResumeRequest:
-      $ref: ./schemas/MailResumeRequest.yml
-    MailDeliveryRecord:
-      $ref: ./schemas/MailDeliveryRecord.yml
+    PaymentRecord: {$ref: ./schemas/PaymentRecord.yml}
+    PaymentPage: {$ref: ./schemas/PaymentPage.yml}
+    PaymentAssignmentRequest: {$ref: ./schemas/PaymentAssignmentRequest.yml}
+    PaymentReviewRecord: {$ref: ./schemas/PaymentReviewRecord.yml}
+    MailRecovery: {$ref: ./schemas/MailRecovery.yml}
+    MailResumeRequest: {$ref: ./schemas/MailResumeRequest.yml}
+    MailDeliveryRecord: {$ref: ./schemas/MailDeliveryRecord.yml}
     MailDeliveryPage:
       $ref: ./schemas/MailDeliveryPage.yml
     WebsiteApproval:

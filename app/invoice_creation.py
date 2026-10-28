@@ -27,16 +27,22 @@ def create_invoice(payload):
     if invoice.amount != order.invoice_amount:
         raise ValueError("Rechnungsbetrag und bestätigter Auftrag stimmen nicht überein")
     if invoice.document is None:
-        if (order.setup_amount, order.annual_amount, order.invoice_amount) != (Decimal("50"), Decimal("100"), Decimal("150")):
-            raise ValueError("Auftragsbetrag entspricht nicht dem vereinbarten Angebot")
-        seller = billing_profile()
         gross = order.invoice_amount
+        if order.setup_amount < 0 or order.annual_amount < 0 or order.invoice_amount <= 0 or order.setup_amount + order.annual_amount != gross:
+            raise ValueError("Auftragsbetrag entspricht nicht dem vereinbarten Angebot")
+        seller = billing_profile(order.offer_settings)
+        if order.offer_settings and "payment_terms" in order.offer_settings:
+            seller["payment_terms"] = order.offer_settings["payment_terms"]
         net = (gross / (1 + Decimal(seller["tax_rate"]) / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if order.offer_settings and "net_amount" in order.offer_settings:
+            net = Decimal(order.offer_settings["net_amount"])
         issued = invoice.created_at.date()
         invoice.snapshot = {
             "reference": invoice.reference,
             "issued_on": issued.isoformat(),
-            "due_on": (issued + timedelta(days=seller["due_days"])).isoformat(),
+            "due_on": None
+            if order.offer_settings and "payment_terms" in order.offer_settings
+            else (issued + timedelta(days=seller["due_days"])).isoformat(),
             "seller": seller,
             "buyer": order.billing,
             "setup_amount": str(order.setup_amount),
@@ -45,6 +51,9 @@ def create_invoice(payload):
             "net_amount": str(net),
             "tax_amount": str(gross - net),
             "tax_rate": seller["tax_rate"],
+            "terms_version": order.terms_version,
+            "terms_text": order.terms_text,
+            "offer_settings": order.offer_settings,
         }
         invoice.document = render_invoice(invoice.snapshot)
         invoice.document_sha256 = hashlib.sha256(invoice.document).hexdigest()

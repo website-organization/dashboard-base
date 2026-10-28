@@ -1,0 +1,20 @@
+type: object
+additionalProperties: false
+required: [version, company_name, street_name, house_number, postal_code, city, country_code, country_name,
+           email, tax_id, iban, bic, tax_rate, tax_exemption, tax_included]
+properties:
+  version: { type: integer, minimum: 1 }
+  company_name: { type: string, maxLength: 200 }
+  street_name: { type: string, maxLength: 180 }
+  house_number: { type: string, maxLength: 19 }
+  postal_code: { type: string, maxLength: 20 }
+  city: { type: string, maxLength: 120 }
+  country_code: { type: string, maxLength: 2 }
+  country_name: { type: string, maxLength: 100 }
+  email: { type: string, maxLength: 254 }
+  tax_id: { type: string, maxLength: 60 }
+  iban: { type: string, maxLength: 34 }
+  bic: { type: string, maxLength: 11 }
+  tax_rate: { type: string, maxLength: 6, description: Leerer Wert bedeutet noch nicht eingerichtet }
+  tax_exemption: { type: string, maxLength: 500 }
+  tax_included: { type: boolean, description: "Bei true sind Angebotspreise Endpreise, sonst Nettopreise zuzüglich Umsatzsteuer" }

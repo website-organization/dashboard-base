@@ -1,14 +1,16 @@
 import re
 from datetime import UTC, datetime
+from decimal import Decimal
 from email.errors import HeaderParseError
 from email.headerregistry import Address
 
 from flask import abort
 from sqlalchemy import select
 
-from app.customer_offer import load_customer, terms, verify_confirmation
+from app.customer_offer import load_customer, verify_confirmation
 from app.database import database
 from app.models import AuditLog, CustomerOrder
+from app.offer_terms import price_fields, terms, text_fields
 from app.preview_approval_state import preview_ready
 from app.queue import enqueue
 
@@ -51,7 +53,7 @@ def confirm_order(customer_id, body):
         return order_id
     if not preview_ready(customer):
         abort(409, "Die aktuelle Vorschau ist noch nicht zur Bestellung freigegeben.")
-    configured = terms()
+    configured = terms(locked=True)
     if not configured:
         abort(503, "Bestellungen sind derzeit nicht verfügbar")
     if signed.get("version") != configured["version"] or signed.get("digest") != configured["digest"]:
@@ -61,6 +63,23 @@ def confirm_order(customer_id, body):
         billing=billing_details(body["billing"]),
         terms_version=configured["version"],
         terms_text=configured["text"],
+        setup_amount=Decimal(configured["setup_amount"]),
+        annual_amount=Decimal(configured["annual_amount"]),
+        invoice_amount=Decimal(configured["invoice_amount"]),
+        offer_settings={
+            field: configured[field]
+            for field in (
+                *price_fields,
+                *text_fields,
+                "tax_rate",
+                "tax_amount",
+                "net_amount",
+                "tax_included",
+                "tax_exemption",
+                "entered_setup_amount",
+                "entered_annual_amount",
+            )
+        },
         confirmed_at=datetime.now(UTC),
     )
     database.session.add(order)

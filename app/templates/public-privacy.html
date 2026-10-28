@@ -15,8 +15,11 @@
       </header>
       <section aria-labelledby="operator-title">
         <h2 id="operator-title">Verantwortlicher und Kontakt</h2>
-        <p>Felix Seidl<br />Palmstraße 8<br />09130 Chemnitz<br />Deutschland</p>
-        <p>Datenschutzkontakt: <a href="mailto:bievjucs.websites@gmail.com">bievjucs.websites@gmail.com</a></p>
+        <p>
+          {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
+          {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
+        </p>
+        <p>Datenschutzkontakt: <a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
       </section>
       <section aria-labelledby="purposes-title">
         <h2 id="purposes-title">Zwecke und betroffene Daten</h2>

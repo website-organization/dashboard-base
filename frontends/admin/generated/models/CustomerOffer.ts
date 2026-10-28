@@ -3,9 +3,12 @@ export interface CustomerOffer {
   customer_id: string;
   preview_url: string;
   preview_available: boolean;
-  setup_amount: "50.00";
-  annual_amount: "100.00";
-  invoice_amount: "150.00";
+  setup_amount: string;
+  annual_amount: string;
+  invoice_amount: string;
+  tax_rate: string | null;
+  tax_amount: string | null;
+  net_amount: string | null;
   received_amount: string;
   outstanding_amount: string;
   overpaid_amount: string;

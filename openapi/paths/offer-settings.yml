@@ -1,0 +1,26 @@
+get:
+  tags: [OfferSettings]
+  operationId: getOfferSettings
+  responses:
+    "200":
+      description: Gespeicherte Angebotseinstellungen mit Vertragsfassung und Endpreisen
+      content:
+        application/json:
+          schema: { $ref: ../schemas/OfferSettingsRecord.yml }
+    default: { $ref: ../responses/error.yml }
+put:
+  tags: [OfferSettings]
+  operationId: updateOfferSettings
+  security: [{ cookieAuth: [], csrfToken: [] }]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../schemas/OfferSettingsRequest.yml }
+  responses:
+    "200":
+      description: Versioniert gespeicherte Einstellungen; historische Aufträge und Rechnungen bleiben unverändert
+      content:
+        application/json:
+          schema: { $ref: ../schemas/OfferSettingsRecord.yml }
+    default: { $ref: ../responses/error.yml }
