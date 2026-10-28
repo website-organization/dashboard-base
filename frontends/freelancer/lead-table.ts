@@ -25,7 +25,7 @@ export function leadTable(
     header.append(heading);
   }
   const body = table.createTBody();
-  for (const lead of records) {
+  for (const lead of records.filter((lead) => lead.telephone_status === "NOT_CALLED" || drafts.has(lead.id))) {
     const row = body.insertRow();
     row.id = `desktop-lead-${lead.id}`;
     row.classList.toggle("lead-draft", drafts.has(lead.id));

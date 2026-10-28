@@ -9,14 +9,27 @@ export function mobileLead(
   workflow: LeadWorkflow,
   changed: (decision: LeadDecisionChange) => void,
   undo: () => void,
-  reserve: () => void,
+  close: () => void,
+  message: string,
 ): HTMLElement {
   const card = document.createElement("section");
   card.className = "mobile-lead-card";
-  const lead = records.find((row) => row.id === workflow.focus_target_id) ?? records.find((row) => row.telephone_status === "NOT_CALLED");
+  const open = records.filter((row) => row.telephone_status === "NOT_CALLED");
+  const lead = open.find((row) => row.id === workflow.focus_target_id) ?? open[0];
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "dialog-close lead-close secondary";
+  dismiss.textContent = "×";
+  dismiss.setAttribute("aria-label", "Lead-Karte schließen");
+  dismiss.addEventListener("click", close);
   const heading = document.createElement("h2");
   heading.textContent = lead ? "Ihr nächster Kontakt" : "Alle zugewiesenen Kontakte bearbeitet";
-  card.append(heading);
+  card.append(dismiss, heading);
+  const status = document.createElement("p");
+  status.id = "mobile-status";
+  status.setAttribute("aria-live", "polite");
+  status.textContent = message;
+  card.append(status);
   if (lead) {
     card.dataset.targetId = String(lead.id);
     card.append(leadContact(lead), leadEditor(lead, "mobile", undefined, changed));
@@ -24,12 +37,9 @@ export function mobileLead(
   const actions = document.createElement("div");
   actions.className = "actions";
   if (!lead) {
-    const next = document.createElement("button");
-    next.type = "button";
-    next.id = "reserve-mobile";
-    next.textContent = "10 neue Leads";
-    next.addEventListener("click", reserve);
-    actions.append(next);
+    const empty = document.createElement("p");
+    empty.textContent = "Neue Leads können Sie in Ihrer Übersicht anfordern.";
+    card.append(empty);
   }
   if (workflow.undo_target_id !== null) {
     const previous = document.createElement("button");

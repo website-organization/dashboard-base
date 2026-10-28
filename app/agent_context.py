@@ -31,8 +31,8 @@ def build_context(payload):
     if build.update_request_id is not None:
         from app.update_context import update_brief
 
-        return build.id, update_brief(build, customer, target)
-    if not target.email_approved or not target.consent_at or target.telephone_status != "EMAIL_APPROVED" or not target.media_consent:
+        return build.id, update_brief(build, customer)
+    if not target.email_approved or not target.consent_at or target.telephone_status != "EMAIL_APPROVED":
         raise AgentRequestError("Website-Erstellung wurde nicht freigegeben")
     source = target.url.strip()
     try:
@@ -56,4 +56,4 @@ def build_context(payload):
     if not valid:
         raise AgentRequestError("Öffentliche Website-URL ohne Anmeldeinformationen erforderlich")
     slug = website_slug(customer.slug)
-    return build.id, {"slug": slug, "source_url": source, "media_consent": target.media_consent, "allowed_directory": f"all_websites/{slug}/"}
+    return build.id, {"slug": slug, "source_url": source, "allowed_directory": f"all_websites/{slug}/"}

@@ -1,5 +1,4 @@
 export interface TargetRecord {
-  media_consent: string | null;
   id: number;
   url: string;
   contact_person: string;

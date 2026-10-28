@@ -24,7 +24,7 @@ def update_attachments(progress, workspace):
     if entries:
         plan = [{"path": entry["path"], "url": "https://attachments.invalid/" + entry["sha256"]} for entry in entries]
         source = {"pages": [{"media": plan}]}
-        source_media_plan(plan, source, progress.brief["media_consent"], {"files": [], "delete": []})
+        source_media_plan(plan, source, {"files": [], "delete": []})
     previous = workspace.files()
     if any(entry["path"] in previous and previous[entry["path"]] != entry["content"] for entry in entries):
         raise AgentFileError("Nachrichtenmedium widerspricht einer vorhandenen Website-Datei")
@@ -52,7 +52,7 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
         authentication_directory=current_app.config.get("CODEX_HOME"),
         timeout=current_app.config["CODEX_TIMEOUT"],
     )
-    plan = source_media_plan(response.pop("media", []), progress.state["source"], progress.brief["media_consent"], response)
+    plan = source_media_plan(response.pop("media", []), progress.state["source"], response)
     workspace.apply(response)
     progress.save(
         "GENERATED",

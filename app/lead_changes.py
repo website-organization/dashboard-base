@@ -37,7 +37,6 @@ def lead_snapshot(target):
         "telephone_status": target.telephone_status,
         "email_approved": target.email_approved,
         "consent_at": target.consent_at.astimezone(UTC).isoformat() if target.consent_at else None,
-        "media_consent": target.media_consent,
     }
 
 
@@ -51,8 +50,6 @@ def synchronize_decision(target, before):
 def save_lead_decision(target, body, *, undoable=False):
     if "consent" in body and type(body["consent"]) is not bool:
         abort(400, "Ungültige Zustimmung")
-    if "media_consent" in body and (not isinstance(body["media_consent"], str) or len(body["media_consent"]) > 4000):
-        abort(400, "Ungültiger Medienumfang")
     status = body.get("status")
     if not isinstance(status, str) or status not in {"NOT_CALLED", "EMAIL_APPROVED", "REJECTED", "UNREACHABLE", "NOT_SUITABLE"}:
         abort(400, "Ungültiger Status")
@@ -60,14 +57,13 @@ def save_lead_decision(target, body, *, undoable=False):
         abort(409, "Bereits zehn offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
     before = lead_snapshot(target)
     if status == "EMAIL_APPROVED":
-        media = body.get("media_consent")
-        if body.get("consent") is not True or not isinstance(media, str) or not media.strip() or len(media) > 4000:
-            abort(400, "Zustimmung und Medienumfang erforderlich")
-        if not target.email_approved:
+        if body.get("consent") is not True:
+            abort(400, "Ausdrückliche Zustimmung zum E-Mail-Versand erforderlich")
+        if not target.email_approved or not target.consent_at:
             target.consent_at = datetime.now(UTC)
-        target.email_approved, target.media_consent = True, media
+        target.email_approved = True
     else:
-        target.email_approved, target.consent_at, target.media_consent = False, None, None
+        target.email_approved, target.consent_at = False, None
     target.telephone_status = status
     after = lead_snapshot(target)
     if before == after:

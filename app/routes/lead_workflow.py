@@ -37,7 +37,7 @@ def save_decisions():
     for change in changes:
         if (
             not isinstance(change, dict)
-            or set(change) - {"target_id", "status", "consent", "media_consent"}
+            or set(change) - {"target_id", "status", "consent"}
             or type(change.get("target_id")) is not int
             or change["target_id"] in identifiers
             or not isinstance(change.get("status"), str)

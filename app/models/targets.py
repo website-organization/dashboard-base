@@ -17,7 +17,6 @@ class Target(database.Model):
     telephone_status: Mapped[str] = mapped_column(String(24), default="NOT_CALLED", index=True)
     email_approved: Mapped[bool] = mapped_column(Boolean, default=False)
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    media_consent: Mapped[str | None] = mapped_column(Text)
 
 
 class LeadAssignment(database.Model):

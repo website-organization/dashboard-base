@@ -9,6 +9,3 @@ properties:
     enum: [EMAIL_APPROVED, REJECTED, NOT_SUITABLE]
   consent:
     type: boolean
-  media_consent:
-    type: string
-    maxLength: 4000

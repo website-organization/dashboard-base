@@ -40,7 +40,7 @@ def authorized_update(request):
     return receipt
 
 
-def update_brief(build, customer, target):
+def update_brief(build, customer):
     request = database.session.get(UpdateRequest, build.update_request_id)
     if not request or request.customer_id != customer.id:
         raise UpdateAuthorizationError("Änderungsauftrag gehört nicht zu dieser Website")
@@ -51,6 +51,5 @@ def update_brief(build, customer, target):
         "update_request_id": request.id,
         "requested_changes": request.content,
         "message_sha256": receipt.content_sha256,
-        "media_consent": target.media_consent or "Keine Medien",
         "allowed_directory": f"all_websites/{slug}/",
     }

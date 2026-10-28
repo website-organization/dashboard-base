@@ -37,7 +37,7 @@ def reserve_leads():
 @require_role("FREELANCER")
 def change_status(target_id):
     lock_freelancer()
-    body = json_body({"status", "consent", "media_consent", "revision", "undoable"})
+    body = json_body({"status", "consent", "revision", "undoable"})
     if "revision" in body:
         require_revision(body["revision"])
     if "undoable" in body and type(body["undoable"]) is not bool:
