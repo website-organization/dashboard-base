@@ -13,6 +13,21 @@ from app.serialization import target_joins, target_record
 leads = Blueprint("leads", __name__, url_prefix="/api")
 
 
+def lock_freelancer():
+    user = database.session.scalar(select(User).where(User.id == g.user.id).with_for_update().execution_options(populate_existing=True))
+    if user is None or user.role != "FREELANCER":
+        abort(403, "Freelancer-Zugriff erforderlich")
+
+
+def open_lead_count():
+    return database.session.scalar(
+        select(func.count())
+        .select_from(LeadAssignment)
+        .join(Target)
+        .where(LeadAssignment.freelancer_id == g.user.id, Target.telephone_status == "NOT_CALLED")
+    )
+
+
 @leads.get("/leads")
 @require_role("FREELANCER")
 def list_leads():
@@ -24,15 +39,11 @@ def list_leads():
 @leads.post("/leads/reserve")
 @require_role("FREELANCER")
 def reserve_leads():
-    database.session.execute(select(User).where(User.id == g.user.id).with_for_update())
-    active = database.session.scalar(
-        select(func.count())
-        .select_from(LeadAssignment)
-        .join(Target)
-        .where(LeadAssignment.freelancer_id == g.user.id, Target.telephone_status == "NOT_CALLED")
+    lock_freelancer()
+    available = select(Target).where(
+        Target.telephone_status == "NOT_CALLED", ~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists()
     )
-    available = select(Target).where(~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists())
-    selected = database.session.scalars(available.limit(max(0, 10 - active)).with_for_update(skip_locked=True, of=Target)).all()
+    selected = database.session.scalars(available.limit(max(0, 10 - open_lead_count())).with_for_update(skip_locked=True, of=Target)).all()
     database.session.add_all([LeadAssignment(target_id=target.id, freelancer_id=g.user.id) for target in selected])
     database.session.commit()
     return jsonify(reserved=len(selected))
@@ -41,6 +52,7 @@ def reserve_leads():
 @leads.post("/leads/<int:target_id>/status")
 @require_role("FREELANCER")
 def change_status(target_id):
+    lock_freelancer()
     target = database.session.scalar(
         select(Target).join(LeadAssignment).where(Target.id == target_id, LeadAssignment.freelancer_id == g.user.id).with_for_update(of=Target)
     )
@@ -50,6 +62,8 @@ def change_status(target_id):
     status = body.get("status")
     if not isinstance(status, str) or status not in {"NOT_CALLED", "EMAIL_APPROVED", "REJECTED", "UNREACHABLE", "NOT_SUITABLE"}:
         abort(400, "Ungültiger Status")
+    if status == "NOT_CALLED" and target.telephone_status != "NOT_CALLED" and open_lead_count() >= 10:
+        abort(409, "Bereits zehn offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
     if status == "EMAIL_APPROVED":
         if body.get("consent") is not True or not isinstance(body.get("media_consent"), str) or not body["media_consent"]:
             abort(400, "Zustimmung und Medienumfang erforderlich")
