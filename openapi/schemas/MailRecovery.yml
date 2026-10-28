@@ -1,0 +1,13 @@
+type: object
+required: [delivery_id, state, can_resume, sender, recipient, message_id, gmail_url, checked_at, expires_at, resume_token]
+properties:
+  delivery_id: {type: integer}
+  state: {type: string, enum: [SENT, DRAFT, MISSING, CHANGED, CONTEXT_CHANGED, RESUMED]}
+  can_resume: {type: boolean}
+  sender: {type: string}
+  recipient: {type: string}
+  message_id: {type: string}
+  gmail_url: {type: string, format: uri}
+  checked_at: {type: string, description: ISO-8601-Zeitpunkt in UTC}
+  expires_at: {type: string, nullable: true, description: ISO-8601-Zeitpunkt in UTC}
+  resume_token: {type: string, nullable: true}

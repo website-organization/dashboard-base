@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [resume_token, confirmed_unsent]
+properties:
+  resume_token: {type: string, minLength: 1, maxLength: 2000}
+  confirmed_unsent: {type: boolean, enum: [true]}

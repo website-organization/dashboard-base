@@ -9,6 +9,10 @@ security:
 paths:
   /api/mail-deliveries:
     $ref: ./paths/mail-deliveries.yml
+  /api/mail-deliveries/{delivery_id}/check:
+    $ref: ./paths/mail-check.yml
+  /api/mail-deliveries/{delivery_id}/resume:
+    $ref: ./paths/mail-resume.yml
   /api/websites/{slug}/approval:
     $ref: ./paths/website-approval.yml
   /api/websites:
@@ -65,6 +69,10 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    MailRecovery:
+      $ref: ./schemas/MailRecovery.yml
+    MailResumeRequest:
+      $ref: ./schemas/MailResumeRequest.yml
     MailDeliveryRecord:
       $ref: ./schemas/MailDeliveryRecord.yml
     MailDeliveryPage:
