@@ -8,7 +8,8 @@ export const reviewLayout = `
 <p><a id="review-url" href="#review-request" target="_blank" rel="noopener noreferrer">Website öffnen</a></p>
 <label>Kunden-ID / Vorschaupasswort<input id="review-password" type="password" readonly autocomplete="off" /></label>
 <div class="actions"><button id="review-reveal" class="secondary" type="button">Passwort anzeigen</button>
-<button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div><p id="review-expiry"></p>
+<button id="review-copy" class="secondary" type="button">Passwort kopieren</button></div>
+<p id="review-copy-result" class="copy-feedback" role="status" aria-live="polite"></p><p id="review-expiry"></p>
 <button id="review-health" class="secondary" type="button">Healthcheck durchführen</button>
 <p id="review-health-result" aria-live="polite"></p>
 <p>Die Kundenfreigabe erfolgt erst nach den bestätigten Desktop- und Mobilprüfungen.</p>${approvalLayout}</div></section>`;
