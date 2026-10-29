@@ -30,7 +30,9 @@ import { hostingSettings } from "./hosting-settings";
 import { configureTableState } from "./table-state";
 import { adminNavigation } from "./navigation";
 import { customerTable } from "./customers";
+import { setupNavigation } from "./setup";
 import "../shared/style.css";
+import "./style.css";
 
 let token = "";
 const options = { csrfToken: () => token };
@@ -44,6 +46,7 @@ startLogin(
     configureTableState(session.id);
     element("#application").innerHTML = layout;
     adminNavigation();
+    setupNavigation();
     let refreshWebsites = (): Promise<void> => Promise.resolve();
     const review = previewReview(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
       refreshWebsites(),

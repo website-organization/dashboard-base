@@ -1,0 +1,22 @@
+.setup-tabs { margin-top: 1.5rem; }
+.website-table { table-layout: fixed; min-width: 74rem; }
+.website-table th:nth-child(1) { width: 15%; }
+.website-table th:nth-child(2) { width: 16%; }
+.website-table th:nth-child(3) { width: 12%; }
+.website-table th:nth-child(4) { width: 17%; }
+.website-table th:nth-child(5) { width: 16%; }
+.website-table th:nth-child(6) { width: 14%; }
+.website-table th:nth-child(7) { width: 10%; }
+.website-table th, .website-table td { padding: .9rem .7rem; vertical-align: top; }
+.website-table th { white-space: normal; }
+.website-table tbody tr:nth-child(even) { background: #f8faf7; }
+.website-table td > div + div { margin-top: .8rem; }
+.website-table td > strong { display: block; margin-bottom: .7rem; }
+.website-label { display: block; color: #536358; font-size: .72rem; font-weight: 600; margin-bottom: .2rem; }
+.website-table button { padding: .65rem .6rem; font-size: .8rem; margin-top: .7rem; }
+.website-actions button { width: 100%; margin: 0 0 .6rem; }
+.copy-feedback { display: block; margin-top: .5rem; color: #1f6a3d; font-weight: 600; }
+.health-passed { color: #1f6a3d; }
+.health-failed { color: #a02b26; }
+.health-stale, .health-never { color: #795600; }
+.website-scroll { margin-top: 1rem; }

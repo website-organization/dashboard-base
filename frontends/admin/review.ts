@@ -4,6 +4,7 @@ import type { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
 import { element, onAction } from "../shared/elements";
 import { describeHealth } from "./website-health";
 import { previewApproval } from "./approval";
+import { copyIdentifier } from "./website-copy";
 
 export function previewReview(
   client: WebsiteInventoryApi,
@@ -23,6 +24,7 @@ export function previewReview(
     details.hidden = true;
     selectedSlug = "";
     element("#review-health-result").textContent = "";
+    element("#review-copy-result").textContent = "";
     password.value = "";
     password.type = "password";
     reveal.textContent = "Passwort anzeigen";
@@ -55,8 +57,7 @@ export function previewReview(
     return Promise.resolve();
   });
   onAction("#review-copy", async () => {
-    await navigator.clipboard.writeText(password.value);
-    element("#notice").textContent = "Kunden-ID kopiert.";
+    await copyIdentifier(password.value, element("#review-copy-result"));
   });
   onAction("#review-health", async () => {
     const slug = selectedSlug;

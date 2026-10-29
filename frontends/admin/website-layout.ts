@@ -17,10 +17,10 @@ export const websiteLayout = `
 <label>Richtung<select id="website-direction"><option value="desc">Absteigend</option><option value="asc">Aufsteigend</option></select></label>
 <label>Zeilen je Seite<select id="website-size"><option>10</option><option>20</option><option>50</option></select></label>
 <button type="submit">Anwenden</button></form><p id="website-empty" hidden>Keine passenden Websites vorhanden.</p>
-<div class="table-scroll"><table><caption class="eyebrow">Demo-, Preview- und Live-Websites</caption><thead><tr>
-<th scope="col">Website</th><th scope="col">Status</th><th scope="col">Vorschau</th><th scope="col">Produktivdomain</th>
-<th scope="col">Kunde</th><th scope="col">Demo-Hostingfrist</th><th scope="col">Hosting-Server</th><th scope="col">Letzte Veröffentlichung</th>
-<th scope="col">Erfolgreiche Liveschaltung</th><th scope="col">Healthcheck</th><th scope="col">Aktionen</th>
+<div class="table-scroll website-scroll" tabindex="0" role="region" aria-label="Website-Tabelle, horizontal scrollbar">
+<table class="website-table"><caption class="eyebrow">Demo-, Preview- und Live-Websites</caption><thead><tr>
+<th scope="col">Website / Status</th><th scope="col">Adressen</th><th scope="col">Kunde</th><th scope="col">Hosting</th>
+<th scope="col">Veröffentlichung</th><th scope="col">Healthcheck</th><th scope="col">Aktionen</th>
 </tr></thead><tbody id="websites"></tbody></table></div><div class="actions">
 <button id="website-previous" class="secondary" type="button">Zurück</button><span id="website-page" aria-live="polite"></span>
 <button id="website-next" class="secondary" type="button">Weiter</button></div></details></section>`;

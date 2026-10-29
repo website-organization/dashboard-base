@@ -6,6 +6,7 @@ export function adminNavigation(): void {
   const saved = savedState("navigation");
   function select(identifier: string): void {
     if (!adminPanels.some((panel) => panel.id === identifier)) return;
+    for (const feedback of document.querySelectorAll(".copy-feedback")) feedback.textContent = "";
     for (const { id } of adminPanels) {
       const current = id === identifier;
       const button = element<HTMLButtonElement>(`#tab-${id}`);
