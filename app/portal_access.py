@@ -64,6 +64,6 @@ def login_customer(code):
 def updates_available(customer):
     ordered = database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
     if ordered is None:
-        return not customer_demo_expired(customer)
+        return not customer.demo_retired_at and not customer_demo_expired(customer)
     subscription = database.session.get(CustomerSubscription, customer.id)
     return bool(subscription and subscription.paid_until > datetime.now(UTC) and domain_payment(customer))
