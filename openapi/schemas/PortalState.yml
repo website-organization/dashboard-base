@@ -1,0 +1,33 @@
+type: object
+required:
+  - customer_label
+  - slug
+  - csrf_token
+  - updates_available
+  - subscription_until
+  - preview_available
+  - preview_url
+  - active_request
+  - requests
+  - preview_version
+  - acceptance_token
+  - preview_accepted
+  - accepted_at
+  - accepted_version
+properties:
+  customer_label: {type: string}
+  slug: {type: string}
+  csrf_token: {type: string}
+  updates_available: {type: boolean}
+  subscription_until: {type: string, format: date-time, nullable: true}
+  preview_available: {type: boolean}
+  preview_url: {type: string, nullable: true}
+  preview_version: {type: string, nullable: true}
+  acceptance_token: {type: string, nullable: true}
+  preview_accepted: {type: boolean}
+  accepted_at: {type: string, format: date-time, nullable: true}
+  accepted_version: {type: string, nullable: true}
+  active_request: {type: boolean}
+  requests:
+    type: array
+    items: {$ref: ./PortalRequestRecord.yml}

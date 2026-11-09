@@ -1,0 +1,7 @@
+type: object
+required: [task_id, index, label, url]
+properties:
+  task_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+  index: {type: integer, minimum: 0, maximum: 3}
+  label: {type: string}
+  url: {type: string}

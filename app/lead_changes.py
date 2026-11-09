@@ -7,6 +7,7 @@ from app.build_creation import request_build
 from app.database import database
 from app.lead_assignment import open_lead_count
 from app.lead_jobs import pause_lead_jobs
+from app.mock_run_access import guard_mock_lead
 from app.models import AuditLog, LeadDecision
 
 
@@ -48,6 +49,7 @@ def synchronize_decision(target, before):
 
 
 def save_lead_decision(target, body, *, undoable=False):
+    guard_mock_lead(target)
     if "consent" in body and type(body["consent"]) is not bool:
         abort(400, "Ungültige Zustimmung")
     status = body.get("status")

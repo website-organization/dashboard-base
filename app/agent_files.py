@@ -2,11 +2,21 @@ import re
 from pathlib import PurePosixPath
 
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
-media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3"}
+media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3", ".pdf"}
 
 
 class AgentFileError(ValueError):
     pass
+
+
+class AgentResponseError(AgentFileError):
+    pass
+
+
+class AgentFileLimitError(AgentFileError):
+    def __init__(self, path="index.html"):
+        super().__init__("Website-Dateigrenze überschritten")
+        self.path = path
 
 
 def website_slug(value):
@@ -39,7 +49,7 @@ def website_text(value):
         raise AgentFileError("Ungültiger UTF-8-Inhalt") from None
     lines = value.splitlines()
     if len(encoded) > 131072 or len(lines) > 150 or any(len(line) > 150 for line in lines):
-        raise AgentFileError("Website-Dateigrenze überschritten")
+        raise AgentFileLimitError()
     return encoded
 
 
@@ -55,7 +65,10 @@ def change_set(value):
         path = website_path(entry["path"])
         if path in files:
             raise AgentFileError("Doppelte Dateiänderung")
-        files[path] = website_text(entry["content"])
+        try:
+            files[path] = website_text(entry["content"])
+        except AgentFileLimitError:
+            raise AgentFileLimitError(path) from None
     for entry in value["delete"]:
         path = website_path(entry, media=True)
         if path in deleted or path in files:

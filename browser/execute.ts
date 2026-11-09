@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import type { BrowserTask, BrowserProof } from "./protocol.js";
+import { inspectPreview } from "./preview.js";
+import { inspectLive } from "./live.js";
+import { acceptVersion, configureDomain, orderWebsite, requestUpdate } from "./portal.js";
+import { checkedPage, login, taskContext } from "./session.js";
+
+export async function execute(task: BrowserTask): Promise<BrowserProof> {
+  const proof: BrowserProof = {
+    id: task.id,
+    runId: task.runId,
+    caseId: task.caseId,
+    operation: task.operation,
+    version: task.version,
+    status: "FAILED",
+    checkedAt: new Date().toISOString(),
+    checks: [],
+    images: [],
+    error: null,
+  };
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    if (task.operation === "preview" || task.operation === "updated-preview") await inspectPreview(browser, task, proof);
+    else if (task.operation === "live" || task.operation === "updated-live") await inspectLive(browser, task, proof);
+    else {
+      const context = await taskContext(browser, task, false);
+      const errors: string[] = [];
+      try {
+        const page = await checkedPage(context, errors);
+        await login(page, task);
+        if (task.operation === "accept") await acceptVersion(page, task, proof);
+        if (task.operation === "order") await orderWebsite(page, task, proof);
+        if (task.operation === "domain") await configureDomain(page, task, proof);
+        if (task.operation === "update") await requestUpdate(page, task, proof);
+        assert.deepEqual(errors, [], "BROWSER_ERRORS");
+      } finally {
+        await context.close();
+      }
+    }
+    proof.status = "PASSED";
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "BROWSER_FAILED";
+    proof.error = /^[A-Z_]{1,80}$/.test(message) ? message : "BROWSER_STEP_FAILED";
+  } finally {
+    await browser?.close();
+    proof.checkedAt = new Date().toISOString();
+  }
+  return proof;
+}

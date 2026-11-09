@@ -1,0 +1,26 @@
+post:
+  tags: [PortalRequests]
+  operationId: submitCustomerPortalRequest
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: [csrf_token, request_key, prompt]
+          properties:
+            csrf_token: {type: string, maxLength: 100}
+            request_key: {type: string, pattern: "^[a-f0-9]{32}$"}
+            prompt: {type: string, maxLength: 12000, description: Text erforderlich oder benötigter Anhang zu einer Rückfrage}
+            reply_to: {type: string, pattern: "^[1-9][0-9]{0,9}$", description: ID einer eigenen offenen Rückfrage}
+            attachments:
+              type: array
+              maxItems: 8
+              items: {type: string, format: binary}
+  responses:
+    "303": {description: Eigener Auftrag idempotent mit geprüften Anhängen gespeichert; Hintergrundbearbeitung vorgemerkt}
+    "400": {description: Eingaben oder Bild/PDF ungültig; Formular mit Fehlermeldung}
+    "401": {description: Kundenanmeldung erforderlich}
+    "403": {description: Formularschutz ungültig oder Änderung derzeit nicht freigegeben}
+    "409": {description: Auftragsschlüssel widersprüchlich oder vorherige Änderung noch in Arbeit}
+    "413": {description: Dateien überschreiten die Uploadgrenze}

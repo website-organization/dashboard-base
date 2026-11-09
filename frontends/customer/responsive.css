@@ -1,0 +1,82 @@
+.login-shell {
+  max-width: 1040px;
+  margin: 8vh auto;
+  padding: 1.5rem;
+}
+.login-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  margin-top: 5rem;
+}
+.login-intro p {
+  max-width: 28rem;
+  color: var(--muted);
+}
+.login-card {
+  padding: 2rem;
+}
+.login-card button {
+  width: 100%;
+}
+.login-card input {
+  letter-spacing: 0.12em;
+}
+@keyframes ready-pulse {
+  0% {
+    box-shadow: 0 0 0 0 #17604c55;
+  }
+  100% {
+    box-shadow: 0 0 0 13px #17604c00;
+  }
+}
+@keyframes progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(440%);
+  }
+}
+@media (max-width: 760px) {
+  .portal-shell {
+    padding: 1rem;
+  }
+  .topbar {
+    margin-bottom: 2rem;
+  }
+  .portal-grid,
+  .login-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-card {
+    position: static;
+  }
+  .browser-sketch {
+    display: none;
+  }
+  .composer-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .composer-footer button {
+    width: 100%;
+  }
+  .login-shell {
+    margin: 1rem auto;
+  }
+  .login-grid {
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+  .portal-footer {
+    margin-top: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-button.just-ready,
+  .progress::after {
+    animation: none;
+  }
+}

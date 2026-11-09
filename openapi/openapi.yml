@@ -7,6 +7,20 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /portal: {$ref: ./paths/portal-page.yml}
+  /portal/login: {$ref: ./paths/portal-login.yml}
+  /portal/logout: {$ref: ./paths/portal-logout.yml}
+  /portal/requests: {$ref: ./paths/portal-requests.yml}
+  /portal/uploads/{identifier}: {$ref: ./paths/portal-upload.yml}
+  /portal/state: {$ref: ./paths/portal-state.yml}
+  /portal/updates: {$ref: ./paths/portal-updates.yml}
+  /portal/accept: {$ref: ./paths/portal-accept.yml}
+  /portal/preview: {$ref: ./paths/portal-preview.yml}
+  /api/mock-websites: {$ref: ./paths/mock-websites.yml}
+  /api/mock-websites/setup: {$ref: ./paths/mock-website-setup.yml}
+  /api/mock-websites/runs: {$ref: ./paths/mock-runs.yml}
+  /api/mock-websites/runs/{run_id}/cancel: {$ref: ./paths/mock-run-cancel.yml}
+  /api/mock-websites/browser-tasks/{task_id}/images/{index}: {$ref: ./paths/mock-screenshot.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -16,6 +30,7 @@ paths:
   /api/hosting-servers/refresh: {$ref: ./paths/hosting-refresh.yml}
   /api/demo-retirements/{operation}/authorize: {$ref: ./paths/demo-retirement-authorize.yml}
   /preview/login: {$ref: ./paths/preview-login.yml}
+  /preview/enter: {$ref: ./paths/preview-enter.yml}
   /api/billing-settings: {$ref: ./paths/billing-settings.yml}
   /api/offer-settings: {$ref: ./paths/offer-settings.yml}
   /api/customers/{customer_id}/domain: {$ref: ./paths/customer-domain.yml}
@@ -26,49 +41,29 @@ paths:
   /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
   /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
   /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
-  /api/websites/{slug}/approval:
-    $ref: ./paths/website-approval.yml
-  /api/websites:
-    $ref: ./paths/websites.yml
-  /api/websites/{slug}/health:
-    $ref: ./paths/website-health.yml
-  /api/customers/{customer_id}:
-    $ref: ./paths/customer.yml
-  /api/customers/{customer_id}/orders:
-    $ref: ./paths/customer-orders.yml
-  /api/website/authorize:
-    $ref: ./paths/website-authorize.yml
-  /api/health:
-    $ref: ./paths/health.yml
-  /api/login:
-    $ref: ./paths/login.yml
-  /api/session:
-    $ref: ./paths/session.yml
-  /api/logout:
-    $ref: ./paths/logout.yml
-  /api/freelancers:
-    $ref: ./paths/freelancers.yml
-  /api/freelancers/progress:
-    $ref: ./paths/progress.yml
-  /api/targets:
-    $ref: ./paths/targets.yml
-  /api/targets/import:
-    $ref: ./paths/import.yml
-  /api/leads:
-    $ref: ./paths/leads.yml
+  /api/websites/{slug}/approval: {$ref: ./paths/website-approval.yml}
+  /api/websites: {$ref: ./paths/websites.yml}
+  /api/websites/{slug}/health: {$ref: ./paths/website-health.yml}
+  /api/customers/{customer_id}: {$ref: ./paths/customer.yml}
+  /api/customers/{customer_id}/orders: {$ref: ./paths/customer-orders.yml}
+  /api/website/authorize: {$ref: ./paths/website-authorize.yml}
+  /api/health: {$ref: ./paths/health.yml}
+  /api/login: {$ref: ./paths/login.yml}
+  /api/session: {$ref: ./paths/session.yml}
+  /api/logout: {$ref: ./paths/logout.yml}
+  /api/freelancers: {$ref: ./paths/freelancers.yml}
+  /api/freelancers/progress: {$ref: ./paths/progress.yml}
+  /api/targets: {$ref: ./paths/targets.yml}
+  /api/targets/import: {$ref: ./paths/import.yml}
+  /api/leads: {$ref: ./paths/leads.yml}
   /api/leads/workflow: {$ref: ./paths/lead-workflow.yml}
   /api/leads/undo: {$ref: ./paths/lead-undo.yml}
   /api/leads/decisions: {$ref: ./paths/lead-decisions.yml}
-  /api/leads/reserve:
-    $ref: ./paths/reserve.yml
-  /api/leads/{target_id}/status:
-    $ref: ./paths/lead-status.yml
-  /api/jobs:
-    $ref: ./paths/jobs.yml
-  /api/jobs/{job_id}/logs:
-    $ref: ./paths/job-logs.yml
-  /api/jobs/{job_id}/retry:
-    $ref: ./paths/job-retry.yml
+  /api/leads/reserve: {$ref: ./paths/reserve.yml}
+  /api/leads/{target_id}/status: {$ref: ./paths/lead-status.yml}
+  /api/jobs: {$ref: ./paths/jobs.yml}
+  /api/jobs/{job_id}/logs: {$ref: ./paths/job-logs.yml}
+  /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
 components:
   securitySchemes:
     previewPassword:
@@ -87,6 +82,19 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    MockWebsite: {$ref: ./schemas/MockWebsite.yml}
+    MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml}
+    MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}
+    MockRunRecord: {$ref: ./schemas/MockRunRecord.yml}
+    MockRunSiteRecord: {$ref: ./schemas/MockRunSiteRecord.yml}
+    MockRunRequest: {$ref: ./schemas/MockRunRequest.yml}
+    MockBrowserCheck: {$ref: ./schemas/MockBrowserCheck.yml}
+    MockScreenshot: {$ref: ./schemas/MockScreenshot.yml}
+    PortalState: {$ref: ./schemas/PortalState.yml}
+    PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml}
+    PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}
+    PortalSubmission: {$ref: ./schemas/PortalSubmission.yml}
+    PortalAccepted: {$ref: ./schemas/PortalAccepted.yml}
     AdminCustomer: {$ref: ./schemas/AdminCustomer.yml}
     AdminCustomerPage: {$ref: ./schemas/AdminCustomerPage.yml}
     CustomerDocument: {$ref: ./schemas/CustomerDocument.yml}
@@ -111,12 +119,9 @@ components:
     MailRecovery: {$ref: ./schemas/MailRecovery.yml}
     MailResumeRequest: {$ref: ./schemas/MailResumeRequest.yml}
     MailDeliveryRecord: {$ref: ./schemas/MailDeliveryRecord.yml}
-    MailDeliveryPage:
-      $ref: ./schemas/MailDeliveryPage.yml
-    WebsiteApproval:
-      $ref: ./schemas/WebsiteApproval.yml
-    WebsiteApprovalRequest:
-      $ref: ./schemas/WebsiteApprovalRequest.yml
+    MailDeliveryPage: {$ref: ./schemas/MailDeliveryPage.yml}
+    WebsiteApproval: {$ref: ./schemas/WebsiteApproval.yml}
+    WebsiteApprovalRequest: {$ref: ./schemas/WebsiteApprovalRequest.yml}
     WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml}
     WebsiteRecord: {$ref: ./schemas/WebsiteRecord.yml}
     WebsitePage: {$ref: ./schemas/WebsitePage.yml}
@@ -124,16 +129,11 @@ components:
     BillingDetails: {$ref: ./schemas/BillingDetails.yml}
     CustomerOffer: {$ref: ./schemas/CustomerOffer.yml}
     CustomerOrderRequest: {$ref: ./schemas/CustomerOrderRequest.yml}
-    ApiProblem:
-      $ref: ./schemas/ApiProblem.yml
-    Health:
-      $ref: ./schemas/Health.yml
-    LoginRequest:
-      $ref: ./schemas/LoginRequest.yml
-    UserSession:
-      $ref: ./schemas/UserSession.yml
-    FreelancerCredentials:
-      $ref: ./schemas/FreelancerCredentials.yml
+    ApiProblem: {$ref: ./schemas/ApiProblem.yml}
+    Health: {$ref: ./schemas/Health.yml}
+    LoginRequest: {$ref: ./schemas/LoginRequest.yml}
+    UserSession: {$ref: ./schemas/UserSession.yml}
+    FreelancerCredentials: {$ref: ./schemas/FreelancerCredentials.yml}
     TargetRecord: {$ref: ./schemas/TargetRecord.yml}
     ImportResult: {$ref: ./schemas/ImportResult.yml}
     ReserveResult: {$ref: ./schemas/ReserveResult.yml}

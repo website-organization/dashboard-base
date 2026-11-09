@@ -4,6 +4,7 @@ from flask import abort
 from sqlalchemy import select
 
 from app.database import database
+from app.mock_payment_boundary import mock_payment_allowed
 from app.models import AuditLog, BankTransaction, Invoice, Payment, PaymentReview
 from app.payment_balance import reconcile_invoice
 from app.payment_lock import payment_lock
@@ -39,6 +40,8 @@ def review_payment(payment_id, value, actor_id):
             invoice = database.session.scalar(select(Invoice).where(Invoice.reference == reference.upper()))
             if invoice_problem(invoice):
                 abort(400, "Unveränderte Rechnung zu einem bestätigten Auftrag erforderlich")
+        if transaction.account == "MOCK-ACCEPTANCE-LEDGER" or invoice and not mock_payment_allowed(invoice, transaction):
+            abort(409, "Die Zuordnung kontrollierter Testzahlungen und Testrechnungen erfolgt ausschließlich im eigenen Gesamttest.")
         previous = payment.invoice_id
         identifier = invoice.id if invoice else None
         changed = assign_payment(payment, identifier, "MANUAL", None if invoice else "MANUALLY_IGNORED")

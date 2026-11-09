@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.demo_publication import first_demo_publication
-from app.models import Customer
+from app.models import Customer, MockRun, MockRunSite
 from app.website_publication import publication_slugs, published_website
 
 
@@ -14,7 +14,11 @@ def schedule_demo_windows():
         return 0
     query = (
         select(Customer)
-        .where(Customer.demo_first_published_at.is_(None), Customer.slug.in_(slugs))
+        .where(
+            Customer.demo_first_published_at.is_(None),
+            Customer.slug.in_(slugs),
+            ~select(MockRunSite.id).join(MockRun).where(MockRunSite.customer_id == Customer.id, MockRun.status == "RESETTING").exists(),
+        )
         .order_by(Customer.id)
         .limit(100)
         .with_for_update(skip_locked=True)

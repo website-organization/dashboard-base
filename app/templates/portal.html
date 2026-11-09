@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Ihre Website · Kundenbereich</title>
+    <link rel="stylesheet" href="/static/portal/portal.css" />
+    <script type="module" src="/static/portal/portal.js"></script>
+  </head>
+  <body>
+    <main class="portal-shell">
+      <nav class="topbar" aria-label="Kundenbereich">
+        <a class="brand" href="/portal"><span class="brand-mark">b.</span><span>bievjucs websites</span></a>
+        <form action="/portal/logout" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button class="logout" type="submit">Abmelden</button>
+        </form>
+      </nav>
+      <header class="welcome">
+        <p class="eyebrow">Ihr Raum für gute Ideen</p>
+        <h1>Ihre Website.<br />Einen Wunsch weiter.</h1>
+        <p class="muted" id="customer-label">{{ target.contact_person }}</p>
+      </header>
+      <p id="portal-notice" class="notice" role="alert" {% if not error %}hidden{% endif %}>{{ error or '' }}</p>
+      <div class="portal-grid">
+        <aside class="card preview-card" aria-labelledby="preview-title">
+          <div class="browser-sketch" aria-hidden="true">
+            <div class="browser-bar">● ● ●</div>
+            <div class="sketch-content"><span></span><span></span><span></span></div>
+          </div>
+          <p class="eyebrow">Erst sehen. Dann entscheiden.</p>
+          <h2 id="preview-title">Ihre Vorschau</h2>
+          <p id="preview-status" class="muted" aria-live="polite">Der aktuelle Stand wird geladen.</p>
+          <a id="preview-button" class="primary preview-button" aria-disabled="true">
+            <span>Vorschau wird vorbereitet</span>
+          </a>
+          <div id="preview-progress" class="progress" aria-hidden="true" hidden></div>
+          {% include 'portal-acceptance.html' %}
+          <div class="guide">
+            <p id="subscription-label" class="hint">Ihr Website-Bereich</p>
+            <h3>So einfach geht's</h3>
+            <ol>
+              <li>Änderung beschreiben, bei Bedarf Dateien anhängen.</li>
+              <li>Neue Vorschau öffnen und in Ruhe prüfen.</li>
+              <li>Die passende Version anschließend annehmen.</li>
+            </ol>
+            <a href="/customer/{{customer.access_code}}">Bestellung &amp; Rechnung</a>
+          </div>
+        </aside>
+        <div class="workspace">
+          <section class="card composer-card" aria-labelledby="request-title">
+            <p class="eyebrow">Ihre nächste Änderung</p>
+            <h2 id="request-title">Was dürfen wir anpassen?</h2>
+            <p class="muted">Neue Texte, ein frisches Bild oder geänderte Öffnungszeiten: Beschreiben Sie Ihren Wunsch möglichst konkret.</p>
+            <p id="subscription-warning" class="notice" hidden>
+              Neue Änderungen sind mit einer aktiven Vorschau oder einem bezahlten Abonnement möglich.
+            </p>
+            <form id="composer" action="/portal/requests" method="post" enctype="multipart/form-data" data-request-form="">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <input type="hidden" name="request_key" value="{{ request_key }}" />
+              <fieldset id="composer-fields" {% if not updates_available %}disabled{% endif %}>
+                <legend class="visually-hidden">Änderung beauftragen</legend>
+                <label for="prompt" class="visually-hidden">Ihre Änderungswünsche</label>
+                <textarea
+                  id="prompt"
+                  name="prompt"
+                  rows="5"
+                  maxlength="12000"
+                  placeholder="Zum Beispiel: Unsere Öffnungszeiten sind jetzt …"
+                  required
+                ></textarea>
+                <label for="attachments" class="file-label">Bilder oder PDF anhängen</label>
+                <input id="attachments" name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" />
+                <div class="selected-files" data-selected-files=""></div>
+                <div class="composer-footer">
+                  <span class="hint">8 Dateien · je 6 MB · insgesamt 8 MB · PDFs zusammen 20 Seiten</span>
+                  <button type="submit">Änderung beauftragen ↗</button>
+                </div>
+              </fieldset>
+            </form>
+            <p id="composer-state" class="hint" role="status"></p>
+          </section>
+          <section aria-labelledby="history-title">
+            <header class="thread-heading">
+              <h2 id="history-title">Ihre Aufträge</h2>
+              <span class="hint">Alles an einem Ort</span>
+            </header>
+            <p id="portal-empty" class="muted">Noch keine Änderungsaufträge. Ihre erste Idee kann direkt oben starten.</p>
+            <div id="portal-requests"></div>
+            <noscript>{% include 'portal-history.html' %}</noscript>
+          </section>
+        </div>
+      </div>
+      <footer class="portal-footer">
+        <span>bievjucs websites · Ihr Kundenbereich</span>
+        <span><a href="/info">Anbieter &amp; Kontakt</a> · <a href="/datenschutz">Datenschutz</a></span>
+      </footer>
+      {% include 'portal-entry.html' %}
+    </main>
+  </body>
+</html>

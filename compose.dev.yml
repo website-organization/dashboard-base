@@ -10,8 +10,12 @@ services:
     env_file: .local/dev.env
     environment:
       WORKER_ENABLED: "${LOCAL_WORKER_ENABLED:-true}"
+      WEBSITE_STORAGE_DIRECTORY: /var/lib/website-previews
+      WEBSITE_ARTIFACT_EXPORT_DIRECTORY: /var/lib/website-artifacts
     volumes:
       - ./.local/master-key:/run/secrets/master-key:ro
+      - ./.local/website-previews:/var/lib/website-previews:ro
+      - ./.local/website-artifacts:/var/lib/website-artifacts
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]

@@ -9,6 +9,7 @@ from app.domain_requests import request_customer_domain
 from app.models import AuditLog, Customer, Invoice, Payment
 from app.payment_lock import PaymentDataError
 from app.payment_matching import invoice_problem, verified_transaction
+from app.portal_subscription import ensure_subscription
 
 
 def refund_links(payments, transactions):
@@ -53,6 +54,7 @@ def reconcile_invoice(invoice_id, actor_id=None):
         invoice.status, invoice.received_amount = status, amount
         database.session.add(AuditLog(actor_id=actor_id, action="INVOICE_PAYMENT_" + status, entity=f"invoice:{invoice.id}"))
     invoice.payment_checked_at = datetime.now(UTC)
+    ensure_subscription(invoice)
     if status != "PAID" and customer.live:
         customer.live = False
         database.session.add(AuditLog(actor_id=actor_id, action="CUSTOMER_PAYMENT_WITHDRAWN", entity=f"customer:{customer.id}"))

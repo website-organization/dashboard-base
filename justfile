@@ -28,6 +28,16 @@ vite-freelancer:
 build-frontends:
     npm run build:admin
     npm run build:freelancer
+    npm run build:portal
+
+build-portal:
+    npm run build:portal
+
+build-mock-browser:
+    npm run build:mock-browser
+
+mock-browser-image:
+    docker build -t dashboard-mock-browser:local .
 
 format-source *files:
     node_modules/.bin/prettier --write "$@"
@@ -50,8 +60,8 @@ migrate:
 check-migrations:
     .venv/bin/python scripts/environment.py .venv/bin/alembic check
 
-run-python file:
-    .venv/bin/python scripts/environment.py .venv/bin/python "$1"
+run-python file *arguments:
+    .venv/bin/python scripts/environment.py .venv/bin/python "$@"
 
 gmail-authorize client destination:
     PYTHONPATH=. .venv/bin/python scripts/gmail_authorize.py "$1" "$2"

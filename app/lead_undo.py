@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.database import database
 from app.lead_assignment import assigned_target, open_lead_count
 from app.lead_changes import decision_revision, latest_decision, lead_snapshot, lead_workflow, synchronize_decision
+from app.mock_run_access import guard_mock_lead
 from app.models import AuditLog, Customer, LeadAssignment, Target
 
 
@@ -37,6 +38,7 @@ def undo_lead_decision(revision):
     if decision is None or type(revision) is not int or revision != decision_revision(decision) or not decision.undoable or decision.undone_at:
         abort(409, "Keine aktuelle mobile Entscheidung zum Rückgängigmachen vorhanden")
     target = assigned_target(decision.target_id)
+    guard_mock_lead(target)
     if lead_snapshot(target) != decision.after:
         abort(409, "Der Kontakt wurde inzwischen geändert; die alte Entscheidung kann nicht überschrieben werden")
     if decision.before["telephone_status"] == "NOT_CALLED" and target.telephone_status != "NOT_CALLED" and open_lead_count() >= 10:

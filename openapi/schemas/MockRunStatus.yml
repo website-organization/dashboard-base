@@ -1,0 +1,8 @@
+type: object
+required: [runtime_ready, runs]
+properties:
+  runtime_ready: {type: boolean}
+  runs:
+    type: array
+    maxItems: 10
+    items: {$ref: ./MockRunRecord.yml}

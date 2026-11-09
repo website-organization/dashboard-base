@@ -1,0 +1,42 @@
+export const slugs = ["target-mock-site-01", "target-mock-site-02"] as const;
+export const operations = ["preview", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
+
+export interface BrowserTask {
+  id: string;
+  runId: string;
+  caseId: number;
+  slug: (typeof slugs)[number];
+  operation: (typeof operations)[number];
+  customerCode: string;
+  version: string;
+  expiresAt: string;
+}
+
+export interface BrowserProof {
+  id: string;
+  runId: string;
+  caseId: number;
+  operation: BrowserTask["operation"];
+  version: string;
+  status: "PASSED" | "FAILED";
+  checkedAt: string;
+  checks: string[];
+  images: { name: string; content: string }[];
+  error: string | null;
+}
+
+export function browserTask(value: unknown, id: string): BrowserTask {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("TASK_INVALID");
+  const record = value as Record<string, unknown>;
+  if (Object.keys(record).sort().join() !== "caseId,customerCode,expiresAt,id,operation,runId,slug,version") throw new Error("TASK_FIELDS");
+  if (record.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("TASK_ID");
+  if (typeof record.runId !== "string" || !/^[a-f0-9]{32}$/.test(record.runId)) throw new Error("TASK_RUN");
+  if (typeof record.caseId !== "number" || !Number.isSafeInteger(record.caseId) || record.caseId < 1) throw new Error("TASK_CASE");
+  if (!slugs.some((slug) => slug === record.slug) || !operations.some((operation) => operation === record.operation)) throw new Error("TASK_SCOPE");
+  if (typeof record.customerCode !== "string" || !/^[A-Za-z0-9_-]{10}$/.test(record.customerCode)) throw new Error("TASK_CUSTOMER");
+  if (typeof record.version !== "string" || !/^[1-9][0-9]*:[a-f0-9]{40}:[1-9][0-9]*$/.test(record.version)) throw new Error("TASK_VERSION");
+  if (typeof record.expiresAt !== "string") throw new Error("TASK_EXPIRY");
+  const expiry = Date.parse(record.expiresAt);
+  if (!Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now() + 600_000) throw new Error("TASK_EXPIRED");
+  return record as unknown as BrowserTask;
+}

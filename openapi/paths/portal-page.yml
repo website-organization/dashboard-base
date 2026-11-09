@@ -1,0 +1,11 @@
+get:
+  tags: [PortalPages]
+  operationId: showCustomerPortal
+  responses:
+    "200":
+      description: Kundenbereich mit eigenen Änderungsaufträgen und sitzungsgebundenem Formularschutz
+      content:
+        text/html:
+          schema: {type: string}
+    "303": {description: Zur Anmeldung weiterleiten}
+    default: {$ref: ../responses/error.yml}

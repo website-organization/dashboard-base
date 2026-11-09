@@ -38,16 +38,18 @@ def preview_mail(customer):
         "terms_version": configured["version"],
         "terms_digest": configured["digest"],
         "access_identity": hashlib.sha256(customer.access_code.encode()).hexdigest(),
+        "channel": "CUSTOMER_PORTAL_V1",
     }
     text = (
-        "Guten Tag,\n\nIhre neue Website-Vorschau ist bereit:\nhttps://" + customer.slug + ".bievjucs-websites.de\n\n"
-        "Ihre Kunden-ID und zugleich das einzige Passwort für die Vorschau: " + customer.access_code + "\n"
-        "Geben Sie diese ID im Passwortfeld der Vorschau ein. Ein Benutzername ist nicht erforderlich.\n\n"
-        "Ihre persönliche Kundenseite:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.access_code + "\n\n"
-        "Auf der Kundenseite können Sie nach ausdrücklicher Bestätigung verbindlich beauftragen und eine Rechnung anfordern.\n\n"
-        "Änderungswünsche senden Sie als Antwort auf diese E-Mail. Geben Sie Ihre Kunden-ID an und beschreiben Sie die gewünschten Änderungen.\n"
-        "Bilder können Sie anhängen, wenn Sie die erforderlichen Nutzungsrechte besitzen. Bewahren Sie Ihre Kunden-ID vertraulich auf.\n\n"
-        "Angebot und Vertragsbedingungen (" + configured["version"] + "):\n" + configured["text"] + "\n\nIhr Team von Secret Webdesign"
+        "Guten Tag,\n\nIhre neue Website-Vorschau ist bereit. Öffnen Sie Ihr Kundenportal:\n"
+        "https://kunden.bievjucs-websites.de/portal\n\nIhre Kundenkennung: " + customer.access_code + "\n"
+        "Melden Sie sich mit dieser Kennung an; ein Benutzername ist nicht erforderlich. Bewahren Sie die Kennung vertraulich auf.\n\n"
+        "Im Portal öffnen Sie Ihre geschützte Vorschau und beschreiben Änderungswünsche direkt im Eingabefeld. "
+        "Sie können Bilder und PDFs mit den erforderlichen Nutzungsrechten hochladen und den Bearbeitungsstand verfolgen. "
+        "Notwendige Rückfragen beantworten Sie ebenfalls dort. Änderungsaufträge per E-Mail werden nicht verarbeitet.\n\n"
+        "Wenn die Vorschau passt, nehmen Sie genau diesen Stand im Portal an. Anschließend können Sie nach ausdrücklicher Bestätigung "
+        "verbindlich beauftragen und eine Rechnung anfordern. Weitere Änderungen nach der Bestellung setzen ein bezahltes aktives Abo voraus.\n\n"
+        "Angebot und Vertragsbedingungen (" + configured["version"] + "):\n" + configured["text"] + "\n\nIhr Team von bievjucs Websites"
     )
     return recipient, "Ihre Website-Vorschau ist bereit", text, None, context
 
@@ -66,14 +68,16 @@ def invoice_mail(customer, invoice_id):
         "document_sha256": invoice.document_sha256,
         "reference": invoice.reference,
         "access_identity": hashlib.sha256(customer.access_code.encode()).hexdigest(),
+        "channel": "CUSTOMER_PORTAL_V1",
     }
     text = (
         "Guten Tag,\n\nanbei erhalten Sie Ihre Rechnung " + invoice.reference + " über " + str(invoice.amount) + " EUR.\n\n"
-        "Ihre persönliche Kundenseite und der Rechnungsdownload:\nhttps://kunden.bievjucs-websites.de/customer/" + customer.access_code + "\n\n"
+        "Ihr Kundenportal mit Rechnungsdownload und Zahlungsstatus:\nhttps://kunden.bievjucs-websites.de/portal\n\n"
+        "Ihre Kundenkennung: " + customer.access_code + "\nBewahren Sie diese Kennung vertraulich auf.\n\n"
         "Zahlungsreferenz: " + invoice.reference + "\nBitte verwenden Sie die Zahlungsangaben und Fristen auf der beigefügten Rechnung.\n\n"
-        "Die Produktivschaltung erfolgt nach bestätigter Zahlung und erfolgreicher DNS- und HTTPS-Prüfung.\n\nIhr Team von Secret Webdesign"
-        "\n\nÄnderungswünsche senden Sie als Antwort auf diese E-Mail unter Angabe Ihrer Kunden-ID. "
-        "Beschreiben Sie die gewünschte Änderung und hängen Sie bei Bedarf Bilder mit den erforderlichen Nutzungsrechten an."
+        "Die Produktivschaltung erfolgt nach bestätigter Zahlung und erfolgreicher DNS- und HTTPS-Prüfung.\n\n"
+        "Änderungswünsche, Bilder und PDFs übermitteln Sie direkt im Portal. Dafür benötigen Sie nach der Bestellung ein bezahltes aktives Abo. "
+        "Änderungsaufträge per E-Mail werden nicht verarbeitet.\n\nIhr Team von bievjucs Websites"
     )
     return recipient, "Ihre Rechnung " + invoice.reference, text, (invoice.reference + ".pdf", invoice.document), context
 

@@ -3,6 +3,7 @@ from sqlalchemy import select
 from app.database import database
 from app.demo_access import demo_accessible
 from app.models import Customer, WebsiteBuild, WebsiteHealth
+from app.preview_address import preview_url
 from app.preview_requirements import build_review_error, manual_checks
 from app.website_health import health_record
 from app.website_publication import PublicationUnavailable, published_website
@@ -56,7 +57,7 @@ def review_context(slug):
     if customer and publication and not demo_accessible(customer, publication):
         reason = "Der Demo-Zugang ist abgelaufen oder nicht verfügbar."
     health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == "preview"))
-    checked = health_record(health, publication, "https://" + slug + ".bievjucs-websites.de")
+    checked = health_record(health, publication, preview_url(slug))
     if not reason and (checked["status"] != "PASSED" or checked["stale"]):
         reason = "Ein erfolgreicher Healthcheck für diese veröffentlichte Vorschau fehlt."
     approved = preview_ready(customer, publication, build)

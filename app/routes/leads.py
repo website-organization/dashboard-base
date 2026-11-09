@@ -5,7 +5,7 @@ from app.access import require_role
 from app.database import database
 from app.lead_assignment import assigned_target, lock_freelancer, open_lead_count
 from app.lead_changes import lead_workflow, require_revision, save_lead_decision
-from app.models import Customer, Invoice, LeadAssignment, Target
+from app.models import Customer, Invoice, LeadAssignment, MockSite, Target
 from app.requests import json_body
 from app.serialization import target_joins, target_record
 
@@ -23,6 +23,8 @@ def list_leads():
 @leads.post("/leads/reserve")
 @require_role("FREELANCER")
 def reserve_leads():
+    if database.session.scalar(select(MockSite.slug).where(MockSite.freelancer_id == g.user.id).limit(1)):
+        return jsonify(reserved=0)
     lock_freelancer()
     available = select(Target).where(
         Target.telephone_status == "NOT_CALLED", ~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists()

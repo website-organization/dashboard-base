@@ -1,0 +1,69 @@
+import hashlib
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+
+from flask import abort, current_app
+from itsdangerous import BadData, URLSafeTimedSerializer
+from sqlalchemy import delete, select
+
+from app.database import database
+from app.demo_access import demo_accessible, preview_identity
+from app.models import Customer, PreviewTicket
+from app.portal_candidate import preview_candidate
+from app.website_publication import PublicationUnavailable, published_website
+
+
+def ticket_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="portal-preview-entry-v1")
+
+
+def issue_ticket(customer):
+    candidate = preview_candidate(customer)
+    if not candidate:
+        abort(409, "Ihre aktuelle Vorschau ist noch nicht verfügbar.")
+    now = datetime.now(UTC)
+    nonce = secrets.token_hex(32)
+    database.session.execute(delete(PreviewTicket).where(PreviewTicket.expires_at <= now))
+    database.session.add(
+        PreviewTicket(
+            nonce_digest=hashlib.sha256(nonce.encode()).hexdigest(),
+            customer_id=customer.id,
+            publication=candidate["publication"],
+            expires_at=now + timedelta(seconds=60),
+        )
+    )
+    value = {"slug": customer.slug, "identity": preview_identity(customer), "nonce": nonce}
+    database.session.commit()
+    return ticket_serializer().dumps(value)
+
+
+def consume_ticket(slug, token):
+    if not isinstance(token, str) or not 1 <= len(token) <= 2000:
+        abort(403, "Bitte öffnen Sie die Vorschau erneut über Ihren Kundenbereich.")
+    try:
+        value = ticket_serializer().loads(token, max_age=60)
+    except BadData:
+        abort(403, "Die Vorschau-Anmeldung ist abgelaufen oder ungültig.")
+    if (
+        not isinstance(value, dict)
+        or set(value) != {"slug", "identity", "nonce"}
+        or value["slug"] != slug
+        or not isinstance(value["nonce"], str)
+        or not re.fullmatch(r"[0-9a-f]{64}", value["nonce"])
+    ):
+        abort(403, "Diese Anmeldung gehört nicht zu dieser Vorschau.")
+    digest = hashlib.sha256(value["nonce"].encode()).hexdigest()
+    ticket = database.session.scalar(select(PreviewTicket).where(PreviewTicket.nonce_digest == digest).with_for_update())
+    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+    if not ticket or not customer or ticket.customer_id != customer.id or ticket.expires_at <= datetime.now(UTC):
+        abort(403, "Die Vorschau-Anmeldung wurde bereits verwendet oder ist abgelaufen.")
+    try:
+        publication = published_website(slug)
+    except PublicationUnavailable:
+        publication = None
+    if value["identity"] != preview_identity(customer) or publication != ticket.publication or not demo_accessible(customer, publication):
+        abort(403, "Die Vorschau wurde geändert oder geschlossen. Bitte erneut im Kundenbereich öffnen.")
+    database.session.delete(ticket)
+    database.session.commit()
+    return customer

@@ -3,11 +3,13 @@ import { savedState, saveState } from "./table-state";
 import { offerLayout } from "./offer-layout";
 import { billingLayout } from "./billing-layout";
 import { hostingLayout } from "./hosting-layout";
+import { mockLayout } from "./mock-layout";
 
 const panels = [
   { id: "offer", label: "Angebot", content: offerLayout },
   { id: "billing", label: "Rechnungssteller", content: billingLayout },
   { id: "hosting", label: "Hosting-Server", content: hostingLayout },
+  { id: "mock", label: "Test-Websites", content: mockLayout },
 ];
 
 export const setupLayout = `

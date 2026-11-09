@@ -1,0 +1,5 @@
+type: object
+required: [id, status]
+properties:
+  id: {type: integer}
+  status: {type: string}

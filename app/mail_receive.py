@@ -7,15 +7,12 @@ from sqlalchemy import select
 
 from app.build_progress import check_job_lease
 from app.database import database
-from app.demo_access import customer_demo_expired
 from app.gmail_client import GmailClient
 from app.mail_delivery import mail_lock
 from app.mail_errors import MailContextUnavailable, MailProviderError
 from app.mail_inbox_state import provider_identifier
-from app.mail_incoming_content import MailContentRejected, incoming_content
 from app.mail_sync import account_payload
-from app.models import AuditLog, Customer, Mailbox, MailReceipt, UpdateRequest
-from app.queue import enqueue
+from app.models import AuditLog, Mailbox, MailReceipt
 
 
 def incoming_message(client, identifier):
@@ -34,41 +31,6 @@ def incoming_message(client, identifier):
         return received, set(message.get("labelIds", [])), content
     except (KeyError, ValueError, TypeError, OSError, OverflowError):
         raise MailProviderError() from None
-
-
-def accept_content(receipt, content):
-    try:
-        parsed = incoming_content(content)
-        if parsed is None:
-            receipt.status, receipt.reason = "IGNORED", "AUTOMATED"
-            return
-        sender, text, candidates = parsed
-        customers = (
-            list(database.session.scalars(select(Customer).where(Customer.access_code.in_(candidates)).with_for_update())) if candidates else []
-        )
-        if not customers:
-            receipt.status, receipt.reason = "IGNORED", "NO_CUSTOMER_ID"
-            return
-        if len(customers) != 1:
-            raise MailContentRejected("AMBIGUOUS_CUSTOMER_ID")
-        customer = customers[0]
-        if customer_demo_expired(customer):
-            receipt.status, receipt.reason = "IGNORED", "DEMO_EXPIRED"
-            return
-        request = UpdateRequest(
-            customer_id=customer.id,
-            message_id="gmail:" + hashlib.sha256((receipt.account + "\0" + receipt.provider_id).encode()).hexdigest(),
-            content=text.replace(customer.access_code, "[Kunden-ID bestätigt]"),
-        )
-        database.session.add(request)
-        database.session.flush()
-        receipt.customer_id, receipt.update_request_id = customer.id, request.id
-        receipt.authorization_digest = hashlib.sha256(customer.access_code.encode()).hexdigest()
-        receipt.status, receipt.sender = "ACCEPTED", sender
-        receipt.content = content
-        enqueue("UPDATE", f"mail-update:{request.id}", {"update_request_id": request.id})
-    except MailContentRejected as error:
-        receipt.status, receipt.reason = "REJECTED", str(error)
 
 
 def receive_mail(payload):
@@ -94,7 +56,7 @@ def receive_mail(payload):
             elif labels & {"SENT", "DRAFT", "SPAM", "TRASH"}:
                 receipt.reason = "OUTGOING_OR_EXCLUDED"
             else:
-                accept_content(receipt, content)
+                receipt.reason = "UPDATES_MOVED_TO_PORTAL"
         except MailProviderError as error:
             if error.status != 404:
                 raise

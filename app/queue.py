@@ -9,6 +9,7 @@ from app.job_action_required import JobActionRequired
 from app.models import Job, JobLog
 
 kinds = {
+    "MOCK_RUN",
     "BUILD",
     "PREVIEW",
     "MAIL",

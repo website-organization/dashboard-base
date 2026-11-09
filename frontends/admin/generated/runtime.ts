@@ -42,6 +42,10 @@ export async function request<T>(
     throw new ApiError(response.status, message);
   }
   if (response.status === 204) return undefined as T;
-  if (response.headers.get("Content-Type")?.split(";")[0] === "application/pdf") return (await response.blob()) as T;
+  const contentType = response.headers.get("Content-Type")?.split(";")[0] ?? "";
+  if (contentType.startsWith("text/")) return (await response.text()) as T;
+  if (contentType === "application/pdf" || contentType === "application/octet-stream" || contentType.startsWith("image/")) {
+    return (await response.blob()) as T;
+  }
   return response.json() as Promise<T>;
 }

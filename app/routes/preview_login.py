@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.database import database
 from app.demo_access import demo_accessible, matches_customer_password, preview_serializer, preview_session
 from app.models import Customer
+from app.preview_address import preview_hostname
 from app.website_publication import PublicationUnavailable, published_website
 
 preview_login = Blueprint("preview_login", __name__)
@@ -27,9 +28,9 @@ def valid_preview_form(slug, token):
 @preview_login.route("/preview/login", methods=["GET", "POST"])
 def login():
     slug = request.headers.get("X-Website-Slug", "")
-    if len(slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+    if len(slug) > 63 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         abort(404)
-    if request.host != slug + ".bievjucs-websites.de" or request.scheme != "https":
+    if request.host not in {slug + ".bievjucs-websites.de", preview_hostname(slug)} or request.scheme != "https":
         abort(403)
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     try:

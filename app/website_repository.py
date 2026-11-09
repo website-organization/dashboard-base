@@ -1,3 +1,4 @@
+import hashlib
 import shlex
 import shutil
 from contextlib import contextmanager
@@ -17,6 +18,7 @@ class WebsiteRepository:
         self.site = self.root / "all_websites" / self.slug
         self.environment = environment
         self.git_environment = git_environment or environment
+        self.prepared_dependencies = None
 
     def git(self, *arguments):
         timeout = 60 if arguments and arguments[0] == "push" else 120
@@ -47,7 +49,11 @@ class WebsiteRepository:
         return {"lint": "PASSED", "selective_build": "PASSED", "browser": "PENDING"}
 
     def prepare(self):
-        run_command(["just", "setup"], self.root, self.environment, timeout=300)
+        self.check_scope()
+        fingerprint = hashlib.sha256(b"\0".join((self.root / name).read_bytes() for name in ("package.json", "justfile"))).hexdigest()
+        if fingerprint != self.prepared_dependencies or not (self.root / "node_modules").is_dir() or not (self.root / ".venv/bin/ruff").is_file():
+            run_command(["just", "setup"], self.root, self.environment, timeout=300)
+            self.prepared_dependencies = fingerprint
         self.check_scope()
 
     def receive(self, workspace):

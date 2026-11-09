@@ -1,0 +1,143 @@
+.portal-shell {
+  max-width: 1180px;
+  margin: auto;
+  padding: 1.5rem;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 3rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  font-weight: 750;
+  color: #203c34;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #203c34;
+  color: #fff;
+  border-radius: 12px;
+}
+.logout {
+  padding: 0.55rem 0.9rem;
+  background: transparent;
+  border: 1px solid #ccd5c8;
+  color: #345347;
+  font-size: 0.85rem;
+}
+.welcome {
+  max-width: 760px;
+  margin-bottom: 2rem;
+}
+.welcome h1 {
+  margin-bottom: 1rem;
+}
+.portal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.card {
+  border: 1px solid #dce2d6;
+  border-radius: 24px;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  background: #fff;
+}
+.preview-card {
+  position: sticky;
+  top: 1.5rem;
+  background: #e7eddd;
+}
+.browser-sketch {
+  border-radius: 14px;
+  border: 1px solid #c9d4c0;
+  background: #f7f9f2;
+  overflow: hidden;
+  margin-bottom: 1.6rem;
+}
+.browser-bar {
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid #dce4d4;
+  color: #a6b49c;
+  letter-spacing: 0.25rem;
+  font-size: 0.7rem;
+}
+.sketch-content {
+  padding: 1.7rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.sketch-content span {
+  height: 9px;
+  width: 70%;
+  background: #d7e1cc;
+  border-radius: 20px;
+}
+.sketch-content span:first-child {
+  width: 45%;
+  height: 24px;
+  background: #6c8d75;
+}
+.sketch-content span:last-child {
+  width: 90%;
+  height: 50px;
+}
+.preview-button {
+  display: flex;
+  gap: 0.7rem;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+.preview-button[aria-disabled="true"] {
+  background: #788979;
+  cursor: default;
+}
+.preview-button.just-ready {
+  animation: ready-pulse 1.1s ease-out 3;
+}
+.progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #cddac6;
+  margin-top: 1.3rem;
+}
+.progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 30%;
+  background: #17604c;
+  animation: progress 1.5s ease-in-out infinite;
+}
+.guide {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #c9d6bf;
+}
+.guide ol {
+  padding-left: 1.2rem;
+  color: #526954;
+  font-size: 0.9rem;
+}
+.portal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

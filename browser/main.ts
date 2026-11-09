@@ -1,0 +1,97 @@
+import { lstat, mkdir, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { browserTask } from "./protocol.js";
+import { execute } from "./execute.js";
+import { chromium } from "playwright";
+
+const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
+const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
+const uid = process.getuid?.();
+if (uid === undefined) throw new Error("UNIX_USER_REQUIRED");
+
+await mkdir(responses, { recursive: true, mode: 0o770 });
+const directory = await lstat(responses);
+if (!directory.isDirectory() || directory.isSymbolicLink() || directory.uid !== uid || directory.mode & 0o007)
+  throw new Error("RESPONSE_DIRECTORY_INVALID");
+await unlink(join(responses, ".ready")).catch((error: unknown) => {
+  if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+});
+const preflight = await chromium.launch({ headless: true, chromiumSandbox: true });
+await preflight.close();
+async function heartbeat(): Promise<void> {
+  const temporary = join(responses, ".ready.partial");
+  const previous = await lstat(temporary).catch((error: unknown) => {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+    return null;
+  });
+  if (previous) {
+    if (!previous.isFile() || previous.isSymbolicLink() || previous.uid !== uid) throw new Error("READY_FILE_INVALID");
+    await unlink(temporary);
+  }
+  await writeFile(temporary, JSON.stringify({ protocol: 1, uid, at: new Date().toISOString() }), { mode: 0o640, flag: "wx" });
+  await rename(temporary, join(responses, ".ready"));
+}
+
+async function keepReady(): Promise<void> {
+  while (true) {
+    await heartbeat();
+    await setTimeout(5000);
+  }
+}
+
+const readiness = keepReady();
+void readiness.catch(() => process.exit(1));
+
+async function processRequest(name: string): Promise<void> {
+  const id = name.slice(0, -5);
+  const output = join(responses, name);
+  try {
+    await lstat(output);
+    return;
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+  }
+  const path = join(requests, name);
+  const stat = await lstat(path);
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 4096) throw new Error("TASK_FILE_INVALID");
+  const value: unknown = JSON.parse(await readFile(path, "utf8"));
+  const task = browserTask(value, id);
+  const proof = await execute(task);
+  const content = JSON.stringify(proof);
+  if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
+  const temporary = join(responses, id + ".partial");
+  try {
+    const previous = await lstat(temporary);
+    if (!previous.isFile() || previous.isSymbolicLink() || previous.uid !== uid) throw new Error("PROOF_FILE_INVALID");
+    await unlink(temporary);
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
+  }
+  await writeFile(temporary, content, { mode: 0o640, flag: "wx" });
+  await rename(temporary, output);
+}
+
+while (true) {
+  try {
+    const files = (await readdir(requests)).filter((name) => /^[a-f0-9]{32}\.json$/.test(name)).sort();
+    for (const name of files) {
+      try {
+        await processRequest(name);
+      } catch {
+        process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
+      }
+    }
+    for (const name of (await readdir(responses)).filter((name) => /^[a-f0-9]{32}\.(?:json|partial)$/.test(name))) {
+      try {
+        await lstat(join(requests, name.replace(/\.partial$/, ".json")));
+      } catch (error) {
+        if (error instanceof Error && "code" in error && error.code === "ENOENT") await unlink(join(responses, name));
+        else throw error;
+      }
+    }
+  } catch {
+    process.stderr.write("Mock-Browser-Verzeichnisse sind noch nicht verfügbar.\n");
+  }
+  await setTimeout(1000);
+}

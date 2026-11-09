@@ -13,6 +13,7 @@ from app.domain_requests import request_domain_publish
 from app.domain_state import domain_payment
 from app.domain_tokens import domain_form_token, verify_domain_form
 from app.hosting_allocation import customer_hosting_addresses, ensure_customer_hosting
+from app.mock_identity import mock_domain_token
 from app.models import AuditLog, CustomerOrder, Domain
 
 
@@ -62,6 +63,7 @@ def configure_domain(customer_id, value):
     except ValueError as error:
         abort(400, str(error))
     customer, domain = domain_context(customer_id, locked=True)
+    verification = mock_domain_token(customer, hostname)
     if value["version"] != (domain.version if domain else 0):
         abort(409, "Domain wurde inzwischen geändert; bitte neu laden")
     if domain and domain.hostname == hostname:
@@ -70,10 +72,10 @@ def configure_domain(customer_id, value):
     if database.session.scalar(select(Domain.id).where(Domain.hostname == hostname)) is not None:
         abort(409, "Domain ist bereits zugeordnet")
     if domain is None:
-        domain = Domain(customer_id=customer.id, hostname=hostname)
+        domain = Domain(customer_id=customer.id, hostname=hostname, verification_token=verification or token_urlsafe(32))
         database.session.add(domain)
     else:
-        domain.hostname, domain.verification_token = hostname, token_urlsafe(32)
+        domain.hostname, domain.verification_token = hostname, verification or token_urlsafe(32)
         domain.version += 1
         domain.dns_ready, domain.tls_ready, domain.dns_checked_at, domain.dns_result = False, False, None, None
         domain.tls_checked_at = None

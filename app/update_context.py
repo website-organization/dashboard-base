@@ -14,6 +14,13 @@ class UpdateAuthorizationError(JobActionRequired):
 
 
 def authorized_update(request):
+    if request.message_id.startswith("portal:"):
+        from app.portal_updates import authorized_portal_update
+
+        try:
+            return authorized_portal_update(request)
+        except ValueError:
+            raise UpdateAuthorizationError("Unveränderter autorisierter Portalauftrag fehlt") from None
     receipt = database.session.scalar(select(MailReceipt).where(MailReceipt.update_request_id == request.id))
     if (
         not receipt
@@ -46,10 +53,18 @@ def update_brief(build, customer):
         raise UpdateAuthorizationError("Änderungsauftrag gehört nicht zu dieser Website")
     receipt = authorized_update(request)
     slug = website_slug(customer.slug)
-    return {
+    brief = {
         "slug": slug,
         "update_request_id": request.id,
         "requested_changes": request.content,
         "message_sha256": receipt.content_sha256,
         "allowed_directory": f"all_websites/{slug}/",
     }
+    if request.message_id.startswith("portal:"):
+        from app.portal_updates import stored_uploads
+
+        brief["portal_request"] = True
+        brief["documents"] = [
+            {"name": value["filename"], "text": value["extracted_text"]} for value in stored_uploads(receipt) if value["extracted_text"] is not None
+        ]
+    return brief

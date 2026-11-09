@@ -1,0 +1,21 @@
+post:
+  tags: [PortalAcceptance]
+  operationId: acceptCustomerPortalPreview
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: [csrf_token, confirmation_token, confirmed]
+          properties:
+            csrf_token: {type: string, maxLength: 100}
+            confirmation_token: {type: string, maxLength: 12000}
+            confirmed: {type: boolean}
+  responses:
+    "200":
+      description: Genau diese geprüfte Version angenommen; Vorschau geschlossen
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PortalAccepted.yml}
+    default: {$ref: ../responses/error.yml}

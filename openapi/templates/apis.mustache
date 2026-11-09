@@ -29,7 +29,18 @@ export class {{classname}} {
 {{#hasFormParams}}
     const form = new FormData();
 {{#formParams}}
-    form.set("{{baseName}}", parameters.{{paramName}});
+{{#isArray}}
+    for (const value of parameters.{{paramName}} ?? []) form.append("{{baseName}}", value);
+{{/isArray}}
+{{^isArray}}
+{{#required}}
+    form.set("{{baseName}}", {{#isBoolean}}String({{/isBoolean}}parameters.{{paramName}}{{#isBoolean}}){{/isBoolean}});
+{{/required}}
+{{^required}}
+    if (parameters.{{paramName}} !== undefined)
+      form.set("{{baseName}}", {{#isBoolean}}String({{/isBoolean}}parameters.{{paramName}}{{#isBoolean}}){{/isBoolean}});
+{{/required}}
+{{/isArray}}
 {{/formParams}}
 {{/hasFormParams}}
 {{#bodyParam}}

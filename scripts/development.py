@@ -21,6 +21,8 @@ def private_file(path, value):
 
 
 def initialize():
+    for name in ("website-previews", "website-artifacts"):
+        (local / name).mkdir(mode=0o755, exist_ok=True)
     if not (local / "master-key").exists():
         private_file(local / "master-key", secrets.token_urlsafe(32))
     if not (local / "database-password").exists():

@@ -3,6 +3,8 @@ import re
 
 import idna
 
+from app.mock_catalog import mock_live_hostnames
+
 
 def domain_hostname(value):
     if not isinstance(value, str) or not value or value != value.strip() or any(ord(character) < 33 for character in value):
@@ -20,6 +22,7 @@ def domain_hostname(value):
         or labels[-1] in {"localhost", "local", "internal", "invalid", "test", "example", "onion"}
         or hostname == "bievjucs-websites.de"
         or hostname.endswith(".bievjucs-websites.de")
+        and hostname not in mock_live_hostnames
     ):
         raise ValueError("Öffentliche Kundendomain außerhalb der Dashboard- und Vorschau-Domain erforderlich")
     try:

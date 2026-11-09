@@ -8,29 +8,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.access import protect_request
 from app.database import database
-from app.routes.admin_customers import admin_customers
-from app.routes.authentication import authentication
-from app.routes.billing_settings import billing_settings
-from app.routes.customer_domains import customer_domains
-from app.routes.customer_pages import customer_pages
-from app.routes.customers import customers
-from app.routes.demo_cleanup import demo_cleanup as demo_cleanup_routes
-from app.routes.hosting import hosting
-from app.routes.hosting_authorization import hosting_authorization
-from app.routes.imports import imports
-from app.routes.jobs import jobs
-from app.routes.lead_workflow import lead_workflow_routes
-from app.routes.leads import leads
-from app.routes.mail import mail
-from app.routes.offer_settings import offer_settings
-from app.routes.payments import payments
-from app.routes.preview_login import preview_login
-from app.routes.public_pages import public_pages
-from app.routes.targets import targets
-from app.routes.website_access import website_access
-from app.routes.website_approval import website_approval
-from app.routes.website_health import website_health
-from app.routes.websites import websites
+from app.mock_browser_settings import mock_browser_settings
+from app.publisher_settings import publisher_settings
+from app.route_registration import register_routes
 from app.security import derive_key, load_master_key
 
 
@@ -51,6 +31,7 @@ def create_app(overrides=None):
         MAX_CONTENT_LENGTH=10 * 1024 * 1024,
         GMAIL_CREDENTIALS_FILE=os.environ.get("GMAIL_CREDENTIALS_FILE"),
         BANK_CONFIG_FILE=os.environ.get("BANK_CONFIG_FILE"),
+        **mock_browser_settings(),
         AQBANKING_BINARY=os.environ.get("AQBANKING_BINARY", "/opt/banking/bin/aqbanking-cli"),
         BANK_TIMEOUT=int(os.environ.get("BANK_TIMEOUT", "90")),
         WEBSITE_RUNNER_DIRECTORY=os.environ.get("WEBSITE_RUNNER_DIRECTORY"),
@@ -71,6 +52,7 @@ def create_app(overrides=None):
         WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
         WEBSITE_GIT_HOSTS_FILE=os.environ.get("WEBSITE_GIT_HOSTS_FILE"),
         WEBSITE_GIT_CREDENTIAL_FILE=os.environ.get("WEBSITE_GIT_CREDENTIAL_FILE"),
+        **publisher_settings(),
         CODEX_BINARY=os.environ.get("CODEX_BINARY", "codex"),
         CODEX_HOME=os.environ.get("CODEX_HOME"),
         CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "240")),
@@ -88,29 +70,7 @@ def create_app(overrides=None):
     application.wsgi_app = ProxyFix(application.wsgi_app, x_for=1, x_proto=1, x_host=1)
     database.init_app(application)
     application.before_request(protect_request)
-    application.register_blueprint(authentication)
-    application.register_blueprint(admin_customers)
-    application.register_blueprint(billing_settings)
-    application.register_blueprint(customer_pages)
-    application.register_blueprint(customer_domains)
-    application.register_blueprint(customers)
-    application.register_blueprint(demo_cleanup_routes)
-    application.register_blueprint(imports)
-    application.register_blueprint(hosting)
-    application.register_blueprint(hosting_authorization)
-    application.register_blueprint(jobs)
-    application.register_blueprint(leads)
-    application.register_blueprint(lead_workflow_routes)
-    application.register_blueprint(mail)
-    application.register_blueprint(offer_settings)
-    application.register_blueprint(payments)
-    application.register_blueprint(public_pages)
-    application.register_blueprint(preview_login)
-    application.register_blueprint(targets)
-    application.register_blueprint(website_access)
-    application.register_blueprint(website_approval)
-    application.register_blueprint(website_health)
-    application.register_blueprint(websites)
+    register_routes(application)
 
     @application.errorhandler(HTTPException)
     def request_error(error):
@@ -132,7 +92,8 @@ def create_app(overrides=None):
     def response_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin" if request.blueprint == "customer_pages" else "no-referrer"
+        form_pages = {"customer_pages", "customer_portal", "portal_api"}
+        response.headers["Referrer-Policy"] = "same-origin" if request.blueprint in form_pages else "no-referrer"
         return response
 
     return application

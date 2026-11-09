@@ -25,7 +25,11 @@ def demo_accessible(customer, publication, now=None):
         _, expires = demo_window(customer, publication)
     except PublicationUnavailable:
         return False
-    return bool(expires and ((now or datetime.now(UTC)) < expires or domain_payment(customer)))
+    if not expires or not ((now or datetime.now(UTC)) < expires or domain_payment(customer)):
+        return False
+    from app.portal_acceptance_state import preview_closed
+
+    return not preview_closed(customer, publication)
 
 
 def customer_demo_expired(customer):

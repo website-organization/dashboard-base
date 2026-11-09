@@ -11,6 +11,7 @@ from app.demo_access import demo_accessible
 from app.domain_publication import live_publication
 from app.models import AuditLog, Customer, Domain, Invoice, WebsiteHealth
 from app.payment_coverage import domain_payment
+from app.preview_address import preview_url
 from app.site_health_process import collect_site_health
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -88,7 +89,7 @@ def perform_health(slug, mode="preview", actor_id=None):
         if not publication:
             raise PublicationUnavailable("Website ist noch nicht veröffentlicht")
         authorization = None
-        url = "https://" + slug + ".bievjucs-websites.de"
+        url = preview_url(slug)
         if mode == "production":
             url = production_address(slug)
             if not url:

@@ -1,0 +1,12 @@
+type: object
+required: [id, prompt, status, question, created_at, reply_to_id, uploads]
+properties:
+  id: {type: integer}
+  prompt: {type: string}
+  status: {type: string, enum: [PENDING, BUILDING, PUSHED, UNCHANGED, FAILED, WAITING_REPLY, ANSWERED]}
+  question: {type: string, nullable: true}
+  created_at: {type: string, format: date-time}
+  reply_to_id: {type: integer, nullable: true}
+  uploads:
+    type: array
+    items: {$ref: ./PortalUploadRecord.yml}
