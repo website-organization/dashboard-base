@@ -1,11 +1,12 @@
 FROM node:22.22.1-bookworm-slim AS javascript
 FROM python:3.13.8-slim-bookworm AS banking
 WORKDIR /build
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext patch \
     libgcrypt20-dev libgnutls28-dev libgmp-dev libxml2-dev libssl-dev zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 COPY banking-tools.json .
 COPY scripts/prepare_banking_tools.py scripts/prepare_banking_tools.py
+COPY patches patches
 RUN python scripts/prepare_banking_tools.py /opt/banking
 FROM python:3.13.8-slim-bookworm
 WORKDIR /application
