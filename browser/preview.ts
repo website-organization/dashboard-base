@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { currentVersion } from "./portal.js";
+import { checkReadableLayout } from "./layout.js";
+import { inspectUpdateContent } from "./update-content.js";
 import { checkedPage, login, screenshot, taskContext } from "./session.js";
 
 export async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
@@ -58,6 +60,7 @@ export async function websiteFunctions(page: Page, task: BrowserTask): Promise<v
       await contact.getByRole("button").click();
       await page.getByText(/Kontrollierter Test.*lokal/).waitFor();
     }
+    await checkReadableLayout(page);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "PAGE_OVERFLOW");
   }
   assert.ok(Object.values(found).every(Boolean), "ORIGINAL_FUNCTION_MISSING");
@@ -78,8 +81,7 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
       const [preview] = await Promise.all([context.waitForEvent("page"), button.click()]);
       await preview.waitForURL(`https://vorschau.${task.slug}.bievjucs-websites.de/`);
       await preview.waitForLoadState("networkidle");
-      if (task.operation === "updated-preview")
-        await preview.getByText(`Mock-Update ${task.slug.slice(-2)} ${task.runId.slice(0, 6)}`, { exact: true }).waitFor();
+      if (task.operation === "updated-preview") await inspectUpdateContent(preview, task);
       await screenshot(preview, proof, mobile ? "preview-mobile" : "preview-desktop");
       await websiteFunctions(preview, task);
       assert.deepEqual(errors, [], "BROWSER_ERRORS");
@@ -88,4 +90,5 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
       await context.close();
     }
   }
+  if (task.operation === "updated-preview") proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
 }

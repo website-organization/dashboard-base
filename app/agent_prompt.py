@@ -8,6 +8,8 @@ def agent_instructions(brief):
         "Jede Textdatei hat höchstens 150 Zeilen und 150 Zeichen pro Zeile. "
         "Verwende TypeScript statt JavaScript, zentrale Build-Konfigurationen und separate CSS-Dateien. "
         "Formatiere HTML mit Prettier: zwei Leerzeichen, doppelte Attribut-Anführungszeichen und Void-Elemente wie <meta ... />. "
+        "Escape kaufmännische Und-Zeichen in HTML als &amp;; Telefonnummern in tel-Links mit geschützten Leerzeichen setzen. "
+        "Die gerenderten Texte bleiben dabei unverändert. "
         "Erstelle keine Paketkonfigurationen, Kommentare, Docstrings oder READMEs. "
         "Dateinamen mit .config. oder beginnend mit tsconfig. sind nicht erlaubt; reine Website-Daten z. B. in site-data.ts speichern. "
         "Bewahre vorhandene Inhalte und Funktionen; erfinde keine Kontaktdaten oder rechtlichen Texte. "
@@ -24,6 +26,12 @@ def agent_instructions(brief):
         "Erhalte bei Korrekturen den Medienplan, sofern kein Medienfehler vorliegt. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
     )
+    if not brief.get("update_request_id"):
+        instructions += (
+            " Prüfe das Layout ab 320 Pixeln bis Desktopbreite: Überschriften und Bedienelemente dürfen nicht abgeschnitten werden. "
+            "Verhindere intrinsische Mindestbreiten in Grid/Flex mit min-width: 0 und minmax(0, 1fr), falls erforderlich. "
+            "Lange Wörter müssen umbrechen können; overflow: hidden darf unpassenden Text niemals nur verdecken. "
+        )
     if brief.get("update_request_id"):
         instructions += (
             " Dies ist eine Kundenänderung an der bestehenden Website, keine Neuerstellung aus einer fremden Quelle. "

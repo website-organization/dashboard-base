@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { portal, screenshot } from "./session.js";
+import { updateImage, updateImageName, updateJobText, updateMarker } from "./update-content.js";
 
 export async function currentVersion(page: Page, task: BrowserTask): Promise<void> {
   const response = await page.request.get(portal + "/portal/state");
@@ -80,11 +81,19 @@ export async function configureDomain(page: Page, task: BrowserTask, proof: Brow
 }
 
 export async function requestUpdate(page: Page, task: BrowserTask, proof: BrowserProof): Promise<void> {
-  const marker = `Mock-Update ${task.slug.slice(-2)} ${task.runId.slice(0, 6)}`;
+  const marker = updateMarker(task);
   const prompt =
-    `Ergänze auf der Startseite unter der Hauptüberschrift den sichtbaren Satz „${marker}“. ` + "Erhalte alle anderen Inhalte und Funktionen.";
+    `Ergänze auf der Startseite unter der Hauptüberschrift den sichtbaren Satz „${marker}“. ` +
+    `Füge das angehängte Bild unverändert mit dem Alternativtext „${marker} Grafik“ als sichtbares Bild hinzu. ` +
+    `Ergänze einen Bereich Stellenangebot mit dem wörtlichen Text „${updateJobText(task)}“. ` +
+    "Erhalte alle anderen Inhalte und Funktionen.";
   if (!(await page.locator("#portal-requests").getByText(prompt, { exact: true }).count())) {
     await page.locator("#prompt").fill(prompt);
+    await page.locator('#composer [name="attachments"]').setInputFiles({
+      name: updateImageName(task),
+      mimeType: "image/png",
+      buffer: await updateImage(page, task),
+    });
     const [response] = await Promise.all([
       page.waitForResponse((response) => response.url() === portal + "/portal/updates" && response.request().method() === "POST"),
       page.locator("#composer").getByRole("button", { name: "Änderung beauftragen ↗" }).click(),
@@ -92,6 +101,13 @@ export async function requestUpdate(page: Page, task: BrowserTask, proof: Browse
     assert.equal(response.status(), 202, "PORTAL_UPDATE_FAILED");
   }
   await page.locator("#portal-requests").getByText(prompt).waitFor();
-  proof.checks.push("actual_portal_update_submitted");
+  const attachment = page.locator("#portal-requests").getByRole("link", { name: updateImageName(task), exact: true });
+  await attachment.waitFor();
+  const address = new URL((await attachment.getAttribute("href")) ?? "", portal);
+  assert.equal(address.origin, portal, "PORTAL_ATTACHMENT_ORIGIN");
+  const response = await page.request.get(address.href);
+  assert.equal(response.status(), 200, "PORTAL_ATTACHMENT_FAILED");
+  assert.deepEqual(await response.body(), await updateImage(page, task), "PORTAL_ATTACHMENT_CHANGED");
+  proof.checks.push("actual_portal_update_submitted", "actual_portal_image_uploaded");
   await screenshot(page, proof, "portal-update-requested");
 }
