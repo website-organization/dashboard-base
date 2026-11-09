@@ -20,8 +20,9 @@ def pdf_text(content):
         except (OSError, subprocess.TimeoutExpired):
             raise ValueError("Die PDF konnte nicht rechtzeitig gelesen werden. Bitte eine kleinere PDF hochladen.") from None
         if result.returncode or not destination.is_file() or destination.stat().st_size > 131072:
-            raise ValueError("Die PDF konnte nicht gelesen werden. Bitte eine unverschlüsselte PDF mit Text hochladen.")
-        return destination.read_text(encoding="utf-8")[:32000]
+            raise ValueError("Die PDF konnte nicht gelesen werden. Bitte eine gültige unverschlüsselte PDF hochladen.")
+        text = destination.read_text(encoding="utf-8")
+        return text[:32000] + ("\n[Textauszug gekürzt; vollständige Seitenbilder sind beigefügt.]" if len(text) > 32000 else "")
 
 
 def uploaded_files(files):

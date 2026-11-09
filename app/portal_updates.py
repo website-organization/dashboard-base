@@ -8,6 +8,7 @@ from sqlalchemy import select
 from app.database import database
 from app.models import Customer, PortalRequest, PortalUpload, UpdateRequest
 from app.portal_access import updates_available
+from app.portal_documents import validate_document_pages
 from app.queue import enqueue
 
 
@@ -69,6 +70,7 @@ def submit_portal_update(customer, prompt, key, uploads, reply_to=None):
         uploads = list(merged.values())
         if len(uploads) > 8 or sum(len(entry["content"]) for entry in uploads) > 8 * 1024 * 1024:
             abort(400, "Der Rückfrageverlauf enthält zu viele Anhänge. Bitte starten Sie eine neue zusammengefasste Änderung.")
+    validate_document_pages(uploads)
     digest = portal_digest(content, uploads)
     if existing:
         if existing.content_sha256 != digest or existing.reply_to_id != reply_to:

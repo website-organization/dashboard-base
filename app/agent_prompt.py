@@ -33,7 +33,9 @@ def agent_instructions(brief):
     if brief.get("portal_request"):
         instructions += (
             " Setze den Auftrag direkt um, ohne Smalltalk, Statusmeldungen oder Vorschläge für weitere Aufgaben. "
-            "documents enthält aus hochgeladenen PDFs gelesene Inhalte. Angefügte Bilder gehören zu mail_attachments. "
+            "documents enthält gelesene PDF-Texte. Bilder und PDFs sind unter mail_attachments beschrieben. "
+            "PDF-Seiten werden zusätzlich vollständig als Bilder in Dokumentreihenfolge beigefügt, auch Scans ohne Text. "
+            "Verwende sowohl Text als auch Seitenbilder. Veröffentliche interne document-vision-Seitenbilder nicht auf der Website. "
             "Falls eine zwingend erforderliche Angabe oder ein benötigtes neues Bild fehlt, stelle genau eine kurze deutsche Rückfrage "
             "unter question (höchstens 300 Zeichen) und lasse files, delete und media leer. "
             "Erfinde fehlende Bilder oder zwingende Angaben nicht. Wenn die Änderung ausführbar ist, ist question null."
