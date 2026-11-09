@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": false,
+    "outDir": "dist/mock-browser",
+    "rootDir": "browser",
+    "allowImportingTsExtensions": false
+  },
+  "include": ["browser/**/*.ts"]
+}

@@ -4,7 +4,7 @@ from sqlalchemy import or_, select
 
 from app.database import database
 from app.demo_retirement import retirement_reason
-from app.models import Customer, Job, JobLog, UpdateRequest, WebsiteBuild
+from app.models import Customer, Job, JobLog, MockRun, MockRunSite, UpdateRequest, WebsiteBuild
 from app.queue import enqueue
 from app.website_publication import publication_slugs, published_website
 
@@ -29,6 +29,9 @@ def schedule_demo_cleanup():
         return
     query = select(Customer).where(Customer.slug.in_(slugs)).order_by(Customer.id).with_for_update(skip_locked=True)
     for customer in database.session.scalars(query):
+        controlled = select(MockRunSite.id).join(MockRun).where(MockRunSite.customer_id == customer.id, MockRun.active_slot == 1)
+        if database.session.scalar(controlled.limit(1)):
+            continue
         publication = published_website(customer.slug)
         reason = retirement_reason(customer, publication)
         if not reason:

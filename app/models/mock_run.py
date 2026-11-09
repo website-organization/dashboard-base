@@ -42,3 +42,16 @@ class MockRunSite(database.Model):
     invoice_message_sha256: Mapped[str | None] = mapped_column(String(64))
     stage: Mapped[str] = mapped_column(String(40), default="PREPARE")
     report: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class MockBrowserTask(database.Model):
+    __tablename__ = "mock_browser_tasks"
+    __table_args__ = (UniqueConstraint("case_id", "operation", "version", name="mock_browser_tasks_step"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("mock_run_sites.id"), index=True)
+    operation: Mapped[str] = mapped_column(String(30))
+    version: Mapped[str] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(20), default="PENDING")
+    proof: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

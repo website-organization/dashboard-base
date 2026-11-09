@@ -9,6 +9,7 @@ from app.build_progress import check_job_lease
 from app.database import database
 from app.mock_setup import verify_mock_setup
 from app.models import AuditLog, Customer, MockRun, MockRunSite, MockSite, Target, User
+from app.queue import enqueue
 
 
 def begin_mock_run(actor_id, request_key):
@@ -37,6 +38,7 @@ def begin_mock_run(actor_id, request_key):
     for site in sites:
         database.session.add(MockRunSite(run_id=run.id, slug=site.slug))
     database.session.add(AuditLog(actor_id=actor.id, action="MOCK_RUN_REQUESTED", entity="mock-run:" + run.id))
+    enqueue("MOCK_RUN", "mock-run:" + run.id, {"run_id": run.id})
     database.session.commit()
     return run
 
@@ -72,5 +74,6 @@ def save_mock_step(case, stage, **proof):
     owned.stage = stage
     owned.report = {**owned.report, **proof}
     run.status, run.updated_at = "RUNNING", datetime.now(UTC)
+    run.stage = stage
     check_job_lease(lock=True)
     database.session.commit()

@@ -1,0 +1,15 @@
+type: object
+required: [id, status, stage, error, reset_error, created_at, updated_at, completed_at, cases]
+properties:
+  id: {type: string, pattern: '^[a-f0-9]{32}$'}
+  status: {type: string, enum: [QUEUED, RUNNING, RESETTING, PASSED, FAILED]}
+  stage: {type: string}
+  error: {type: string, nullable: true}
+  reset_error: {type: string, nullable: true}
+  created_at: {type: string, format: date-time}
+  updated_at: {type: string, format: date-time}
+  completed_at: {type: string, format: date-time, nullable: true}
+  cases:
+    type: array
+    maxItems: 2
+    items: {$ref: ./MockRunSiteRecord.yml}

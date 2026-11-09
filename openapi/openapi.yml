@@ -18,6 +18,9 @@ paths:
   /portal/preview: {$ref: ./paths/portal-preview.yml}
   /api/mock-websites: {$ref: ./paths/mock-websites.yml}
   /api/mock-websites/setup: {$ref: ./paths/mock-website-setup.yml}
+  /api/mock-websites/runs: {$ref: ./paths/mock-runs.yml}
+  /api/mock-websites/runs/{run_id}/cancel: {$ref: ./paths/mock-run-cancel.yml}
+  /api/mock-websites/browser-tasks/{task_id}/images/{index}: {$ref: ./paths/mock-screenshot.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -81,6 +84,12 @@ components:
   schemas:
     MockWebsite: {$ref: ./schemas/MockWebsite.yml}
     MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml}
+    MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}
+    MockRunRecord: {$ref: ./schemas/MockRunRecord.yml}
+    MockRunSiteRecord: {$ref: ./schemas/MockRunSiteRecord.yml}
+    MockRunRequest: {$ref: ./schemas/MockRunRequest.yml}
+    MockBrowserCheck: {$ref: ./schemas/MockBrowserCheck.yml}
+    MockScreenshot: {$ref: ./schemas/MockScreenshot.yml}
     PortalState: {$ref: ./schemas/PortalState.yml}
     PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml}
     PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}
@@ -110,12 +119,9 @@ components:
     MailRecovery: {$ref: ./schemas/MailRecovery.yml}
     MailResumeRequest: {$ref: ./schemas/MailResumeRequest.yml}
     MailDeliveryRecord: {$ref: ./schemas/MailDeliveryRecord.yml}
-    MailDeliveryPage:
-      $ref: ./schemas/MailDeliveryPage.yml
-    WebsiteApproval:
-      $ref: ./schemas/WebsiteApproval.yml
-    WebsiteApprovalRequest:
-      $ref: ./schemas/WebsiteApprovalRequest.yml
+    MailDeliveryPage: {$ref: ./schemas/MailDeliveryPage.yml}
+    WebsiteApproval: {$ref: ./schemas/WebsiteApproval.yml}
+    WebsiteApprovalRequest: {$ref: ./schemas/WebsiteApprovalRequest.yml}
     WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml}
     WebsiteRecord: {$ref: ./schemas/WebsiteRecord.yml}
     WebsitePage: {$ref: ./schemas/WebsitePage.yml}
@@ -123,16 +129,11 @@ components:
     BillingDetails: {$ref: ./schemas/BillingDetails.yml}
     CustomerOffer: {$ref: ./schemas/CustomerOffer.yml}
     CustomerOrderRequest: {$ref: ./schemas/CustomerOrderRequest.yml}
-    ApiProblem:
-      $ref: ./schemas/ApiProblem.yml
-    Health:
-      $ref: ./schemas/Health.yml
-    LoginRequest:
-      $ref: ./schemas/LoginRequest.yml
-    UserSession:
-      $ref: ./schemas/UserSession.yml
-    FreelancerCredentials:
-      $ref: ./schemas/FreelancerCredentials.yml
+    ApiProblem: {$ref: ./schemas/ApiProblem.yml}
+    Health: {$ref: ./schemas/Health.yml}
+    LoginRequest: {$ref: ./schemas/LoginRequest.yml}
+    UserSession: {$ref: ./schemas/UserSession.yml}
+    FreelancerCredentials: {$ref: ./schemas/FreelancerCredentials.yml}
     TargetRecord: {$ref: ./schemas/TargetRecord.yml}
     ImportResult: {$ref: ./schemas/ImportResult.yml}
     ReserveResult: {$ref: ./schemas/ReserveResult.yml}

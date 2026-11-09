@@ -1,0 +1,83 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+
+from app.build_progress import check_job_lease
+from app.database import database
+from app.mock_browser_files import browser_directories
+from app.mock_reset_artifacts import remove_mock_archives
+from app.mock_reset_ci import wait_mock_publication_ci
+from app.mock_reset_database import reset_case_database
+from app.mock_reset_source import purge_mock_preview, remove_mock_source
+from app.mock_reset_state import prepare_case_reset, reset_domain, reset_guard
+from app.mock_setup import verify_mock_setup
+from app.models import Customer, MockBrowserTask, MockRun, MockRunSite, MockSite
+
+
+def begin_reset(run_id, error=None):
+    run = database.session.scalar(select(MockRun).where(MockRun.id == run_id).with_for_update())
+    if not run or run.active_slot != 1:
+        return
+    run.status, run.stage = "RESETTING", "RESETTING"
+    if error and run.error is None:
+        run.error = error[:160]
+    run.updated_at = datetime.now(UTC)
+    check_job_lease(lock=True)
+    database.session.commit()
+
+
+def close_browser_tasks(case_id):
+    requests, _ = browser_directories()
+    tasks = database.session.scalars(select(MockBrowserTask).where(MockBrowserTask.case_id == case_id)).all()
+    for task in tasks:
+        (requests / (task.id + ".json")).unlink(missing_ok=True)
+        if task.status == "PENDING":
+            task.status = "FAILED"
+    check_job_lease(lock=True)
+    database.session.commit()
+
+
+def reset_case(case):
+    if not case.stage.startswith("RESET_"):
+        prepare_case_reset(case.id)
+        close_browser_tasks(case.id)
+    elif case.stage == "RESET_DOMAIN":
+        reset_domain(case.id)
+    elif case.stage == "RESET_FILES":
+        result = remove_mock_source(case.id)
+        with reset_guard(case.id) as (current, _, _):
+            current.report = {**current.report, "reset_source": result}
+            current.stage = "RESET_CI"
+    elif case.stage == "RESET_CI":
+        wait_mock_publication_ci(case.id)
+        with reset_guard(case.id) as (current, _, _):
+            current.stage = "RESET_PREVIEW"
+    elif case.stage == "RESET_PREVIEW":
+        purge_mock_preview(case.id)
+        remove_mock_archives(case.id)
+        with reset_guard(case.id) as (current, _, _):
+            current.stage = "RESET_DATABASE"
+    elif case.stage == "RESET_DATABASE":
+        reset_case_database(case.id)
+    elif case.stage != "RESET_COMPLETE":
+        raise ValueError("Unbekannter Mock-Reset-Schritt")
+
+
+def reset_mock_run(run_id):
+    run = database.session.get(MockRun, run_id)
+    cases = database.session.scalars(select(MockRunSite).where(MockRunSite.run_id == run_id).order_by(MockRunSite.id)).all()
+    if not run or run.status != "RESETTING" or len(cases) != 2:
+        raise ValueError("Eindeutiger aktiver Mock-Reset fehlt")
+    case = next((case for case in cases if case.stage != "RESET_COMPLETE"), None)
+    if case:
+        reset_case(case)
+        return
+    sites = database.session.scalars(select(MockSite).order_by(MockSite.slug)).all()
+    verify_mock_setup(sites)
+    if database.session.scalar(select(Customer.id).where(Customer.target_id.in_([site.target_id for site in sites]))):
+        raise ValueError("Mock-Kundenzuordnung wurde nicht vollständig zurückgesetzt")
+    run.status = "PASSED" if run.error is None and all(case.report.get("complete") is True for case in cases) else "FAILED"
+    run.active_slot, run.stage, run.completed_at = None, "COMPLETE", datetime.now(UTC)
+    run.updated_at = run.completed_at
+    check_job_lease(lock=True)
+    database.session.commit()

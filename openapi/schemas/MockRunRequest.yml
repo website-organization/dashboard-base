@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [request_key, confirmed]
+properties:
+  request_key: {type: string, pattern: '^[a-f0-9]{32}$'}
+  confirmed: {type: boolean, enum: [true]}

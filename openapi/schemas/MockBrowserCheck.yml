@@ -1,0 +1,10 @@
+type: object
+required: [operation, status, checked_at, checks, error]
+properties:
+  operation: {type: string}
+  status: {type: string, enum: [PENDING, PASSED, FAILED]}
+  checked_at: {type: string, format: date-time, nullable: true}
+  checks:
+    type: array
+    items: {type: string}
+  error: {type: string, nullable: true}

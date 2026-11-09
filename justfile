@@ -33,6 +33,12 @@ build-frontends:
 build-portal:
     npm run build:portal
 
+build-mock-browser:
+    npm run build:mock-browser
+
+mock-browser-image:
+    docker build -t dashboard-mock-browser:local .
+
 format-source *files:
     node_modules/.bin/prettier --write "$@"
 

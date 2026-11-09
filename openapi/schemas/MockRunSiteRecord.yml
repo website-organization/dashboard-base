@@ -1,0 +1,19 @@
+type: object
+required:
+  [slug, stage, complete, invoice_generated, invoice_delivery, payment, initial_live, updated_live, reset_complete, screenshots, browser_checks]
+properties:
+  slug: {type: string, enum: [target-mock-site-01, target-mock-site-02]}
+  stage: {type: string}
+  complete: {type: boolean}
+  invoice_generated: {type: boolean}
+  invoice_delivery: {type: string, nullable: true}
+  payment: {type: string, nullable: true}
+  initial_live: {type: boolean}
+  updated_live: {type: boolean}
+  reset_complete: {type: boolean}
+  screenshots:
+    type: array
+    items: {$ref: ./MockScreenshot.yml}
+  browser_checks:
+    type: array
+    items: {$ref: ./MockBrowserCheck.yml}

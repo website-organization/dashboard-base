@@ -1,0 +1,26 @@
+get:
+  tags: [MockRuns]
+  operationId: getMockRuns
+  responses:
+    "200":
+      description: Letzte zehn dauerhafte Gesamttests mit Browsernachweisen und Bereitschaft des Prüfers; nur Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MockRunStatus.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [MockRuns]
+  operationId: startMockRun
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/MockRunRequest.yml}
+  responses:
+    "202":
+      description: Eindeutiger Gesamttest für die zwei eigenen Mock-Kunden eingeplant; nur ein aktiver Lauf
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MockRunRecord.yml}
+    default: {$ref: ../responses/error.yml}

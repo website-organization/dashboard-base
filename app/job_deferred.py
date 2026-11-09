@@ -1,6 +1,8 @@
 class JobDeferred(RuntimeError):
     def __init__(self, reason, delay=30):
         reasons = {
+            "MOCK_BROWSER_PENDING",
+            "MOCK_SCENARIO_PENDING",
             "PUBLICATION_PENDING",
             "HEALTH_BUSY",
             "PAYMENT_BUSY",

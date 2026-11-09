@@ -1,0 +1,13 @@
+parameters:
+  - {name: task_id, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+  - {name: index, in: path, required: true, schema: {type: integer, minimum: 0, maximum: 3}}
+get:
+  tags: [MockArtifacts]
+  operationId: getMockScreenshot
+  responses:
+    "200":
+      description: Gesicherter Desktop- oder Mobilnachweis des eigenen Testlaufs; nur Admin
+      content:
+        image/jpeg:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

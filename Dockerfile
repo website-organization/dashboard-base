@@ -7,6 +7,9 @@ COPY frontends/customer frontends/customer
 COPY frontends/admin/generated frontends/admin/generated
 COPY vite.portal.config.ts .
 RUN npm run build:portal
+COPY browser browser
+COPY tsconfig.json tsconfig.mock-browser.json ./
+RUN npm run build:mock-browser
 FROM python:3.13.8-slim-bookworm AS banking
 WORKDIR /build
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext patch \
@@ -18,7 +21,7 @@ COPY patches patches
 RUN python scripts/prepare_banking_tools.py /opt/banking
 FROM python:3.13.8-slim-bookworm
 WORKDIR /application
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client libstdc++6 poppler-utils \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client libstdc++6 poppler-utils tini \
     libgcrypt20 libgnutls30 libgmp10 libxml2 libssl3 zlib1g \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=banking /opt/banking /opt/banking
@@ -26,6 +29,11 @@ COPY --from=javascript /usr/local/bin/node /usr/local/bin/node
 COPY --from=javascript /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+COPY --from=portal-assets /web/node_modules/playwright node_modules/playwright
+COPY --from=portal-assets /web/node_modules/playwright-core node_modules/playwright-core
+ENV PLAYWRIGHT_BROWSERS_PATH="/opt/mock-browser"
+RUN node node_modules/playwright/cli.js install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/*
 RUN python -m venv /opt/venv
 ENV PATH="/opt/banking/bin:/opt/runner/bin:/opt/venv/bin:${PATH}"
 ENV LD_LIBRARY_PATH="/opt/banking/lib"
@@ -37,9 +45,12 @@ RUN python scripts/prepare_agent_tools.py /opt/runner
 ARG DASHBOARD_USER_ID=10001
 ARG DASHBOARD_GROUP_ID=10001
 RUN groupadd --gid "${DASHBOARD_GROUP_ID}" dashboard \
-    && useradd --uid "${DASHBOARD_USER_ID}" --gid dashboard --create-home dashboard
+    && useradd --uid "${DASHBOARD_USER_ID}" --gid dashboard --create-home dashboard \
+    && useradd --uid 10002 --gid dashboard --no-create-home mock-browser
+COPY package.json .
 COPY app app
 COPY --from=portal-assets /web/dist/portal app/static/portal
+COPY --from=portal-assets /web/dist/mock-browser browser
 COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .

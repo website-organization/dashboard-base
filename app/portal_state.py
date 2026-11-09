@@ -15,6 +15,9 @@ def customer_state(customer):
     candidate = preview_candidate(customer)
     ready = candidate is not None
     accepted = latest_acceptance(customer)
+    accepted_version = None
+    if valid_acceptance(accepted):
+        accepted_version = f"{accepted.build_id}:{accepted.publication['commit']}:{accepted.publication['sequence']}"
     build = latest_build(customer)
     try:
         publication = published_website(customer.slug)
@@ -37,6 +40,7 @@ def customer_state(customer):
         "acceptance_token": candidate_token(candidate),
         "preview_accepted": bool(closed),
         "accepted_at": accepted.accepted_at.isoformat() if valid_acceptance(accepted) else None,
+        "accepted_version": accepted_version,
         "active_request": bool(active),
         "requests": records,
     }

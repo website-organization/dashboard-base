@@ -11,6 +11,7 @@ export interface PortalState {
   acceptance_token: string | null;
   preview_accepted: boolean;
   accepted_at: string | null;
+  accepted_version: string | null;
   active_request: boolean;
   requests: Array<PortalRequestRecord>;
 }

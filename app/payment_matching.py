@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from app.database import database
+from app.mock_payment_boundary import mock_payment_allowed
 from app.models import BankTransaction, CustomerOrder, Invoice, Payment
 from app.payment_lock import PaymentDataError
 
@@ -40,6 +41,8 @@ def matching_invoice(payment, transaction):
     problem = invoice_problem(invoice)
     if problem:
         return None, problem
+    if not mock_payment_allowed(invoice, transaction):
+        return None, "MOCK_PAYMENT_BOUNDARY"
     if transaction.booking_date < invoice.created_at.astimezone(ZoneInfo("Europe/Berlin")).date():
         return None, "BEFORE_INVOICE"
     return invoice.id, None

@@ -16,7 +16,7 @@ result = subprocess.check_output(["kubectl", "kustomize", str(repository)], text
 objects = list(yaml.safe_load_all(result))
 assert not any(resource["kind"] == "Secret" for resource in objects)
 deployments = [resource for resource in objects if resource["kind"] == "Deployment"]
-assert len(deployments) == 3
+assert {resource["metadata"]["name"] for resource in deployments} == {"flask", "admin", "freelancer", "mock-browser"}
 images, secrets = set(), set()
 for deployment in deployments:
     specification = deployment["spec"]["template"]["spec"]
@@ -28,4 +28,31 @@ assert len(images) == 3 and all(
     re.fullmatch(r"ghcr.io/website-organization/dashboard-(backend|admin|freelancer):sha-[0-9a-f]{40}", image) for image in images
 )
 assert len({image.rsplit(":", 1)[1] for image in images}) == 1
-print("Kustomize rendert drei versionierte Deployments mit genau einer manuell verwalteten App-Secret-Referenz.")
+browser = next(resource for resource in deployments if resource["metadata"]["name"] == "mock-browser")
+specification = browser["spec"]["template"]["spec"]
+assert specification["automountServiceAccountToken"] is False
+assert specification["securityContext"] == {"runAsUser": 10002, "runAsGroup": 10001, "runAsNonRoot": True}
+assert len(specification["containers"]) == 1 and not specification.get("initContainers")
+container = specification["containers"][0]
+assert not container.get("envFrom")
+assert {value["name"] for value in container["env"]} == {"HOME", "MOCK_BROWSER_REQUESTS", "MOCK_BROWSER_RESPONSES"}
+assert container["securityContext"] == {
+    "allowPrivilegeEscalation": False,
+    "readOnlyRootFilesystem": True,
+    "capabilities": {"drop": ["ALL"]},
+    "seccompProfile": {"type": "Localhost", "localhostProfile": "website-project/mock-browser.json"},
+}
+assert {entry["mountPath"] for entry in container["volumeMounts"]} == {
+    "/run/mock-browser/requests",
+    "/run/mock-browser/responses",
+    "/tmp",
+    "/dev/shm",
+}
+assert next(entry for entry in container["volumeMounts"] if entry["name"] == "mock-requests")["readOnly"] is True
+policy = next(resource for resource in objects if resource["kind"] == "NetworkPolicy" and resource["metadata"]["name"] == "mock-browser")
+assert policy["spec"]["ingress"] == [] and set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
+assert policy["spec"]["egress"][1] == {
+    "to": [{"ipBlock": {"cidr": "31.70.152.194/32"}}, {"ipBlock": {"cidr": "213.165.93.96/32"}}],
+    "ports": [{"protocol": "TCP", "port": 443}],
+}
+print("Drei Image-Versionen, drei App-Deployments und isolierter Mock-Browser ohne Secrets; genau eine App-Secret-Referenz geprüft.")

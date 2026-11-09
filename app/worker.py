@@ -64,12 +64,22 @@ def start_worker(application):
         from app.demo_schedule import schedule_demo_windows
         from app.hosting_schedule import schedule_hosting_sync
         from app.mail_schedule import schedule_mail_sync
+        from app.mock_run_schedule import schedule_mock_recovery
 
         next_sync = 0
         next_bank_sync = 0
         next_demo_sync = 0
         next_hosting_sync = 0
+        next_mock_sync = 0
         while True:
+            if application.config.get("MOCK_BROWSER_REQUESTS") and time.monotonic() >= next_mock_sync:
+                next_mock_sync = time.monotonic() + 2
+                try:
+                    with application.app_context():
+                        schedule_mock_recovery()
+                except Exception as error:
+                    next_mock_sync = time.monotonic() + 30
+                    logger.error("Mock-Test-Wiederherstellung nicht verfügbar: %s", type(error).__name__)
             if application.config.get("WEBSITE_HOSTING_DIRECTORY") and time.monotonic() >= next_hosting_sync:
                 next_hosting_sync = time.monotonic() + 2
                 try:

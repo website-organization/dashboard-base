@@ -1,0 +1,23 @@
+parameters:
+  - {name: run_id, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+post:
+  tags: [MockRuns]
+  operationId: cancelMockRun
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [confirmed]
+          properties:
+            confirmed: {type: boolean, enum: [true]}
+  responses:
+    "200":
+      description: Abbruch und vollständiges Zurücksetzen ausschließlich der eigenen Testdaten angefordert
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MockRunRecord.yml}
+    default: {$ref: ../responses/error.yml}

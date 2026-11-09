@@ -13,6 +13,7 @@ required:
   - acceptance_token
   - preview_accepted
   - accepted_at
+  - accepted_version
 properties:
   customer_label: {type: string}
   slug: {type: string}
@@ -25,6 +26,7 @@ properties:
   acceptance_token: {type: string, nullable: true}
   preview_accepted: {type: boolean}
   accepted_at: {type: string, format: date-time, nullable: true}
+  accepted_version: {type: string, nullable: true}
   active_request: {type: boolean}
   requests:
     type: array
