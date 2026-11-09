@@ -1,0 +1,16 @@
+post:
+  tags: [MockWebsites]
+  operationId: setupMockWebsites
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {type: object, additionalProperties: false}
+  responses:
+    "200":
+      description: Zwei feste Mock-Targets und ein ausschließlich zugeordneter Freelancer eingerichtet oder unverändert vorhanden
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MockWebsiteCatalog.yml}
+    default: {$ref: ../responses/error.yml}

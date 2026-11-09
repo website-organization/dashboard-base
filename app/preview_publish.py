@@ -53,7 +53,7 @@ def publish_checked_preview(progress, repository, commit):
         raise PublicationUnavailable("Ungeprüfte Website darf nicht als Vorschau veröffentlicht werden")
     if repository.git("merge-base", commit, "origin/main") != commit:
         raise PublicationUnavailable("Vorschau-Commit ist nicht auf dem Hauptbranch verfügbar")
-    sequence = run_command(["just", "release-sequence", commit], repository.root, repository.environment).strip()
+    sequence = repository.git("rev-list", "--count", commit)
     if not re.fullmatch(r"[1-9][0-9]{0,11}", sequence):
         raise PublicationUnavailable("Eindeutige Vorschau-Veröffentlichungsfolge fehlt")
     active = published_website(repository.slug)
@@ -61,7 +61,10 @@ def publish_checked_preview(progress, repository, commit):
         raise PublicationUnavailable("Eine neuere Vorschau oder eine widersprüchliche Version ist bereits aktiv")
     if repository.git("rev-parse", "HEAD") != commit:
         repository.git("checkout", "--detach", commit)
-        repository.prepare()
+    repository.prepare()
+    checked_sequence = run_command(["just", "release-sequence", commit], repository.root, repository.environment).strip()
+    if checked_sequence != sequence:
+        raise PublicationUnavailable("Vollständige Git-Historie und gemeinsame Veröffentlichungsfolge stimmen nicht überein")
     source = repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}")
     release_environment = {**repository.environment, "SITE_RELEASE_COMMIT": commit, "SITE_RELEASE_SEQUENCE": sequence}
     started = monotonic()
@@ -76,7 +79,18 @@ def publish_checked_preview(progress, repository, commit):
     publication = published_website(repository.slug)
     if not publication or any(publication.get(key) != expected[key] for key in ["slug", "commit", "sequence", "source_tree"]):
         raise PublicationUnavailable("Atomare Vorschau-Veröffentlichung ist noch nicht bestätigt")
+    confirmed = datetime.now(UTC)
+    generated = progress.state.get("generated_at")
+    try:
+        elapsed = (confirmed - datetime.fromisoformat(generated)).total_seconds() if isinstance(generated, str) else None
+    except (TypeError, ValueError):
+        elapsed = None
     progress.save(
         "PREVIEW_PUBLISHED",
-        fast_publication={**publication, "confirmed_at": datetime.now(UTC).isoformat(), "duration_seconds": round(monotonic() - started, 3)},
+        fast_publication={
+            **publication,
+            "confirmed_at": confirmed.isoformat(),
+            "duration_seconds": round(monotonic() - started, 3),
+            "seconds_from_generated": round(elapsed, 3) if elapsed is not None and elapsed >= 0 else None,
+        },
     )

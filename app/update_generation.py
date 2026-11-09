@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from flask import current_app
 
 from app.agent_cli import generate_changes
@@ -64,6 +66,7 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
         repair_round=progress.state.get("repair_round", 0) + bool(feedback),
         feedback=None,
         validation_error=None,
+        generated_at=datetime.now(UTC).isoformat(),
     )
 
 
@@ -88,6 +91,7 @@ def generate_update(progress, repository, directory):
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
         if "response" not in progress.state or progress.state.get("feedback"):
+            repository.prepare()
             generate_update_changes(progress, workspace, attachments, progress.state.get("feedback"))
         prepared = False
         while True:

@@ -16,6 +16,8 @@ paths:
   /portal/updates: {$ref: ./paths/portal-updates.yml}
   /portal/accept: {$ref: ./paths/portal-accept.yml}
   /portal/preview: {$ref: ./paths/portal-preview.yml}
+  /api/mock-websites: {$ref: ./paths/mock-websites.yml}
+  /api/mock-websites/setup: {$ref: ./paths/mock-website-setup.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -77,6 +79,8 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    MockWebsite: {$ref: ./schemas/MockWebsite.yml}
+    MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml}
     PortalState: {$ref: ./schemas/PortalState.yml}
     PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml}
     PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}

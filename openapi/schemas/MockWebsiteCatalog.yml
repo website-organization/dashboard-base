@@ -1,0 +1,8 @@
+type: object
+required: [configured, sites]
+properties:
+  configured: {type: boolean}
+  sites:
+    type: array
+    maxItems: 2
+    items: {$ref: ./MockWebsite.yml}

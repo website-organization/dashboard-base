@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.lead_jobs import initial_build, resume_lead_build
+from app.mock_identity import mock_customer_slug
 from app.models import Customer, WebsiteBuild
 from app.queue import enqueue
 
@@ -15,7 +16,7 @@ def request_build(target):
             customer_id = secrets.token_urlsafe(6)
             if database.session.get(Customer, customer_id) is None:
                 break
-        customer = Customer(id=customer_id, target_id=target.id, slug=f"site-{target.id}")
+        customer = Customer(id=customer_id, target_id=target.id, slug=mock_customer_slug(target))
         database.session.add(customer)
         database.session.flush()
     build = initial_build(customer)

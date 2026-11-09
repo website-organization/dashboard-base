@@ -24,6 +24,7 @@ from app.routes.jobs import jobs
 from app.routes.lead_workflow import lead_workflow_routes
 from app.routes.leads import leads
 from app.routes.mail import mail
+from app.routes.mock_websites import mock_websites
 from app.routes.offer_settings import offer_settings
 from app.routes.payments import payments
 from app.routes.portal_api import portal_api
@@ -108,6 +109,7 @@ def create_app(overrides=None):
     application.register_blueprint(leads)
     application.register_blueprint(lead_workflow_routes)
     application.register_blueprint(mail)
+    application.register_blueprint(mock_websites)
     application.register_blueprint(offer_settings)
     application.register_blueprint(payments)
     application.register_blueprint(portal_api)

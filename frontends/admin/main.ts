@@ -13,6 +13,7 @@ import { OfferSettingsApi } from "./generated/apis/OfferSettingsApi";
 import { BillingSettingsApi } from "./generated/apis/BillingSettingsApi";
 import { HostingApi } from "./generated/apis/HostingApi";
 import { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
+import { MockWebsitesApi } from "./generated/apis/MockWebsitesApi";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -31,6 +32,7 @@ import { configureTableState } from "./table-state";
 import { adminNavigation } from "./navigation";
 import { customerTable } from "./customers";
 import { setupNavigation } from "./setup";
+import { mockWebsites } from "./mock-websites";
 import "../shared/style.css";
 import "./style.css";
 
@@ -65,6 +67,7 @@ startLogin(
     const refreshOffer = offerSettings(new OfferSettingsApi(options));
     const refreshBilling = billingSettings(new BillingSettingsApi(options), refreshOffer);
     const refreshHosting = hostingSettings(new HostingApi(options));
+    const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
     const refreshCustomers = customerTable(new AdminCustomersApi(options), async () => {
       await Promise.all([refreshWebsites(), refreshTargets(), refreshJobs(), refreshMail()]);
     });
@@ -90,6 +93,7 @@ startLogin(
       refreshBilling(),
       refreshHosting(),
       refreshCustomers(),
+      refreshMockWebsites(),
     ]);
   },
   (value) => {

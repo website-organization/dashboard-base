@@ -5,6 +5,8 @@ from pathlib import Path
 
 from flask import current_app
 
+from app.mock_catalog import mock_original_slugs
+
 
 class PublicationUnavailable(RuntimeError):
     pass
@@ -24,6 +26,8 @@ def publication_slugs():
     names = []
     try:
         for path in publication_root().iterdir():
+            if path.name in mock_original_slugs:
+                continue
             if len(path.name) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", path.name):
                 continue
             current = path / "current"

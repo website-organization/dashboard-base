@@ -1,0 +1,10 @@
+get:
+  tags: [MockWebsites]
+  operationId: getMockWebsites
+  responses:
+    "200":
+      description: Gesicherte Zuordnung der zwei kontrollierten Mock-Websites
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MockWebsiteCatalog.yml}
+    default: {$ref: ../responses/error.yml}
