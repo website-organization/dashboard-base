@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   RESET_COMPLETE: "Testkontakt wiederhergestellt",
   ADMIN_CANCELLED: "Vom Admin beendet",
   WORKER_INTERRUPTED: "Nach unterbrochener Verarbeitung sicher zurücksetzen",
+  MOCK_WEBSITE_CI_FAILED: "Website-CI fehlgeschlagen; eigene Testdaten zurückgesetzt",
 };
 
 export function mockLabel(value: string): string {

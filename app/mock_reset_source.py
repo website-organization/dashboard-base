@@ -63,9 +63,11 @@ def purge_mock_preview(case_id):
     with reset_guard(case_id) as (case, _, customer):
         publication = published_website(case.slug)
         slug, customer_id = case.slug, customer.id
-    if publication is None:
-        return
     with website_repository(slug, **runner_options()) as repository:
+        if repository.git("ls-tree", "origin/main", "--", "all_websites/" + slug):
+            raise ValueError("Mock-Quelle ist vor der Vorschau-Bereinigung wieder vorhanden")
+        if publication is None:
+            return
         trees, _ = own_source_versions(repository, customer_id)
         if publication["source_tree"] not in trees:
             raise ValueError("Aktive Vorschau gehört nicht zu einem eigenen Mock-Testbuild")
