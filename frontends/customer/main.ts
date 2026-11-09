@@ -1,6 +1,7 @@
 import { PortalStatusApi } from "../admin/generated/apis/PortalStatusApi";
 import { PortalUpdatesApi } from "../admin/generated/apis/PortalUpdatesApi";
 import { ApiError } from "../admin/generated/runtime";
+import { submitAcceptance } from "./acceptance";
 import { node, requestKey, setText } from "./dom";
 import { renderState } from "./state";
 import { renderFiles, selectedFiles, validateFiles } from "./uploads";
@@ -8,6 +9,7 @@ import "./base.css";
 import "./layout.css";
 import "./thread.css";
 import "./responsive.css";
+import "./acceptance.css";
 
 let csrf = node<HTMLInputElement>('#composer [name="csrf_token"]').value;
 const options = { csrfToken: () => csrf };
@@ -83,6 +85,10 @@ async function submit(form: HTMLFormElement): Promise<void> {
 }
 
 document.addEventListener("submit", (event) => {
+  if (event.target instanceof HTMLFormElement && event.target.id === "accept-preview") {
+    event.preventDefault();
+    void submitAcceptance(event.target, csrf, notice, refresh);
+  }
   if (event.target instanceof HTMLFormElement && event.target.matches("[data-request-form]")) {
     event.preventDefault();
     void submit(event.target);

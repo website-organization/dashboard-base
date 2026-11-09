@@ -1,0 +1,10 @@
+<form id="accept-preview" action="/portal/accept" method="post" enctype="multipart/form-data" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  <input type="hidden" name="confirmation_token" value="" />
+  <label class="acceptance-choice">
+    <input name="confirmed" type="checkbox" value="true" required />
+    <span>Ich habe diese Vorschau geprüft und möchte genau diesen Stand übernehmen.</span>
+  </label>
+  <p class="hint">Nach der Annahme wird die Vorschau geschlossen. Eine neue Änderung erhalten Sie wieder als Vorschau.</p>
+  <button type="submit">Diese Version annehmen</button>
+</form>

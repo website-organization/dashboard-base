@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 from app.domain_publication import pinned_publication
 from app.hosting_allocation import hosting_version
 from app.payment_coverage import domain_payment
-from app.preview_approval_state import preview_ready
-from app.website_publication import PublicationUnavailable, published_website
+from app.portal_acceptance_state import accepted_publication
+from app.website_publication import PublicationUnavailable
 
 
 def current_domain_dns(domain):
@@ -21,8 +21,8 @@ def current_domain_dns(domain):
 
 def domain_candidate(customer, domain):
     try:
-        publication = published_website(customer.slug)
-        if publication and preview_ready(customer, publication):
+        publication = accepted_publication(customer)
+        if publication:
             return publication
     except PublicationUnavailable:
         pass

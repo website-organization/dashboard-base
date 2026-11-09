@@ -7,6 +7,10 @@ export interface PortalState {
   subscription_until: string | null;
   preview_available: boolean;
   preview_url: string | null;
+  preview_version: string | null;
+  acceptance_token: string | null;
+  preview_accepted: boolean;
+  accepted_at: string | null;
   active_request: boolean;
   requests: Array<PortalRequestRecord>;
 }

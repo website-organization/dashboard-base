@@ -10,6 +10,8 @@ from app.customer_identity import valid_customer_code
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
 from app.offer_terms import terms
+from app.portal_acceptance_state import latest_acceptance, ordering_ready
+from app.portal_candidate import preview_candidate
 from app.preview_approval_state import preview_ready, previously_approved
 
 
@@ -23,6 +25,7 @@ def load_customer(customer_id, locked=False):
     if (
         not preview_ready(customer)
         and not previously_approved(customer)
+        and latest_acceptance(customer) is None
         and not database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
         and not database.session.scalar(select(Invoice.id).where(Invoice.customer_id == customer.id))
     ):
@@ -63,7 +66,8 @@ def customer_details(customer_id):
     annual = order.annual_amount if order else Decimal(configured["annual_amount"]) if configured else Decimal("100.00")
     total = order.invoice_amount if order else setup + annual
     quote = (order.offer_settings or {}) if order else configured or {}
-    preview_available = preview_ready(customer)
+    preview_available = preview_candidate(customer) is not None
+    can_order = ordering_ready(customer)
     return {
         "customer_id": customer.access_code,
         "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
@@ -83,8 +87,8 @@ def customer_details(customer_id):
         "invoice_download_url": f"/customer/{customer.access_code}/invoice.pdf" if invoice and invoice.document is not None else None,
         "terms_version": order.terms_version if order else configured["version"] if configured else None,
         "terms_text": order.terms_text if order else configured["text"] if configured else "",
-        "confirmation_token": confirmation(customer.access_code, configured) if configured and not order and preview_available else None,
-        "ordering_available": bool(configured and not order and preview_available),
+        "confirmation_token": confirmation(customer.access_code, configured) if configured and not order and can_order else None,
+        "ordering_available": bool(configured and not order and can_order),
         "billing": order.billing if order else None,
         "domain": domain.hostname if domain else None,
         "dns_ready": bool(domain and domain.dns_ready),

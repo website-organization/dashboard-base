@@ -11,7 +11,7 @@ from app.customer_offer import load_customer, verify_confirmation
 from app.database import database
 from app.models import AuditLog, CustomerOrder
 from app.offer_terms import price_fields, terms, text_fields
-from app.preview_approval_state import preview_ready
+from app.portal_acceptance_state import ordering_ready
 from app.queue import enqueue
 
 billing_fields = {"company_name": 200, "street": 200, "postal_code": 20, "city": 120, "country_code": 2, "email": 254}
@@ -51,8 +51,8 @@ def confirm_order(customer_id, body):
         order_id = existing.id
         database.session.rollback()
         return order_id
-    if not preview_ready(customer):
-        abort(409, "Die aktuelle Vorschau ist noch nicht zur Bestellung freigegeben.")
+    if not ordering_ready(customer):
+        abort(409, "Bitte nehmen Sie zuerst die geprüfte Vorschau im Kundenbereich an.")
     configured = terms(locked=True)
     if not configured:
         abort(503, "Bestellungen sind derzeit nicht verfügbar")

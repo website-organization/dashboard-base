@@ -1,0 +1,5 @@
+type: object
+required: [id, accepted_at]
+properties:
+  id: {type: integer}
+  accepted_at: {type: string, format: date-time}

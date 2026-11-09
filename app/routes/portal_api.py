@@ -1,8 +1,10 @@
-from flask import Blueprint, abort, jsonify
+from flask import Blueprint, abort, jsonify, request
 
+from app.build_progress import BuildAlreadyRunning
 from app.database import database
 from app.models import UpdateRequest
-from app.portal_access import portal_customer
+from app.portal_acceptance import accept_preview
+from app.portal_access import portal_customer, verify_portal_csrf
 from app.portal_state import customer_state
 from app.portal_submission import submit_from_form
 
@@ -22,3 +24,14 @@ def create_update():
         abort(400, str(error))
     update = database.session.get(UpdateRequest, record.update_request_id)
     return jsonify(id=record.id, status=update.status), 202
+
+
+@portal_api.post("/accept")
+def accept_candidate():
+    customer = portal_customer()
+    verify_portal_csrf()
+    try:
+        record = accept_preview(customer, request.form.get("confirmation_token"), request.form.get("confirmed") == "true")
+    except BuildAlreadyRunning:
+        abort(409, "Die Vorschau wird bereits bearbeitet. Bitte laden Sie den aktuellen Stand neu.")
+    return jsonify(id=record.id, accepted_at=record.accepted_at.isoformat())

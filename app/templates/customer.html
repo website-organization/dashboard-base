@@ -12,7 +12,7 @@
       <header>
         <p class="eyebrow">Secret Webdesign</p>
         <h1>Ihre neue Website</h1>
-        <p>Prüfen Sie Ihre Vorschau und beauftragen Sie anschließend die Freischaltung.</p>
+        <p>Nehmen Sie Ihre Vorschau im Kundenbereich an und beauftragen Sie anschließend die Freischaltung.</p>
       </header>
       {% if error %}
       <p class="notice" role="alert">{{ error }}</p>
@@ -21,11 +21,10 @@
         <h2 id="preview-title">Vorschau</h2>
         {% if view.preview_available %}
         <p><a href="{{ view.preview_url }}" target="_blank" rel="noopener noreferrer">Ihre Website ansehen</a></p>
-        <p>Das Passwort für die Vorschau ist Ihre Kunden-ID: <code>{{ view.customer_id }}</code></p>
-        <p>Die Vorschau ist passwortgeschützt. Sie können beim Öffnen einen beliebigen Benutzernamen eingeben.</p>
         {% else %}
-        <p>Die aktuelle Vorschau wird geprüft. Vorhandene Bestellungen und Rechnungen bleiben verfügbar.</p>
+        <p>Nach Ihrer Annahme ist die Vorschau geschlossen, bis eine neue Änderung bereitsteht. Bestellungen und Rechnungen bleiben verfügbar.</p>
         {% endif %}
+        <p><a href="/portal">Zum Kundenbereich und zu Ihren Änderungen</a></p>
       </section>
       <section aria-labelledby="price-title">
         <h2 id="price-title">Leistung und Preis</h2>

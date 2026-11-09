@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.access import protect_request
 from app.database import database
+from app.publisher_settings import publisher_settings
 from app.routes.admin_customers import admin_customers
 from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
@@ -73,6 +74,7 @@ def create_app(overrides=None):
         WEBSITE_GIT_KEY_FILE=os.environ.get("WEBSITE_GIT_KEY_FILE"),
         WEBSITE_GIT_HOSTS_FILE=os.environ.get("WEBSITE_GIT_HOSTS_FILE"),
         WEBSITE_GIT_CREDENTIAL_FILE=os.environ.get("WEBSITE_GIT_CREDENTIAL_FILE"),
+        **publisher_settings(),
         CODEX_BINARY=os.environ.get("CODEX_BINARY", "codex"),
         CODEX_HOME=os.environ.get("CODEX_HOME"),
         CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "240")),

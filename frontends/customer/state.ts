@@ -1,8 +1,9 @@
 import type { PortalState } from "../admin/generated/models/PortalState";
+import { renderAcceptance } from "./acceptance";
 import { germanDate, node, setText } from "./dom";
 import { renderRequests } from "./requests";
 
-let wasReady = false;
+let lastVersion: string | null = null;
 
 export function renderState(state: PortalState): void {
   setText(node("#customer-label"), state.customer_label);
@@ -15,7 +16,7 @@ export function renderState(state: PortalState): void {
     preview.target = "_blank";
     preview.rel = "noopener noreferrer";
     setText(node("span", preview), "Vorschau ansehen");
-    if (!wasReady) {
+    if (lastVersion !== state.preview_version) {
       preview.classList.add("just-ready");
       window.setTimeout(() => preview.classList.remove("just-ready"), 4000);
     }
@@ -23,16 +24,21 @@ export function renderState(state: PortalState): void {
     preview.removeAttribute("href");
     preview.removeAttribute("target");
     preview.removeAttribute("rel");
-    setText(node("span", preview), state.active_request ? "Neue Vorschau entsteht" : "Vorschau wird vorbereitet");
+    setText(
+      node("span", preview),
+      state.active_request ? "Neue Vorschau entsteht" : state.preview_accepted ? "Vorschau angenommen" : "Vorschau wird vorbereitet",
+    );
   }
-  wasReady = state.preview_available;
+  lastVersion = state.preview_version;
   setText(
     node("#preview-status"),
     state.preview_available
       ? "Ihre aktuelle Vorschau ist bereit."
       : state.active_request
         ? "Wir setzen Ihre Änderung um. Die neue Vorschau erscheint hier automatisch."
-        : "Sobald Ihre Vorschau bereit ist, können Sie sie hier öffnen.",
+        : state.preview_accepted
+          ? "Diesen Stand haben Sie angenommen. Bei einer neuen Änderung erhalten Sie wieder eine Vorschau."
+          : "Sobald Ihre Vorschau bereit ist, können Sie sie hier öffnen.",
   );
   node("#preview-progress").hidden = !state.active_request;
   const composer = node<HTMLFieldSetElement>("#composer-fields");
@@ -40,4 +46,5 @@ export function renderState(state: PortalState): void {
   node("#subscription-warning").hidden = state.updates_available;
   setText(node("#composer-state"), state.active_request ? "Ihre Änderung wird gerade umgesetzt." : "");
   renderRequests(state.requests, state.csrf_token, state.updates_available && !state.active_request);
+  renderAcceptance(state);
 }

@@ -5,6 +5,7 @@ from flask import current_app
 from app.agent_context import build_context
 from app.build_fencing import build_publication_guard
 from app.build_progress import BuildProgress, build_lock
+from app.preview_publish import publish_checked_preview
 from app.repository_publish import publish_build, published_build
 from app.update_rebase import restore_published_update
 from app.website_generation import generate_website
@@ -52,4 +53,5 @@ def create_website(payload):
                     lambda: build_publication_guard(progress),
                 )
             restore_published_update(progress, commit)
+            publish_checked_preview(progress, repository, commit)
             progress.complete(commit, repository.git("rev-parse", f"{commit}:all_websites/{progress.brief['slug']}"))

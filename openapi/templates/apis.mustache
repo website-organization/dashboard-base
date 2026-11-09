@@ -34,10 +34,11 @@ export class {{classname}} {
 {{/isArray}}
 {{^isArray}}
 {{#required}}
-    form.set("{{baseName}}", parameters.{{paramName}});
+    form.set("{{baseName}}", {{#isBoolean}}String({{/isBoolean}}parameters.{{paramName}}{{#isBoolean}}){{/isBoolean}});
 {{/required}}
 {{^required}}
-    if (parameters.{{paramName}} !== undefined) form.set("{{baseName}}", parameters.{{paramName}});
+    if (parameters.{{paramName}} !== undefined)
+      form.set("{{baseName}}", {{#isBoolean}}String({{/isBoolean}}parameters.{{paramName}}{{#isBoolean}}){{/isBoolean}});
 {{/required}}
 {{/isArray}}
 {{/formParams}}
