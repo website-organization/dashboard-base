@@ -23,6 +23,10 @@ def prepare_banking_tools(destination):
             with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
                 archive.extractall(temporary, filter="data")
             source = Path(temporary) / f"{name}-{package['version']}"
+            patches = Path(__file__).resolve().parents[1] / "patches"
+            for patch_name in package.get("patches", []):
+                patch = patches / patch_name
+                subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-i", str(patch)], cwd=source, check=True, timeout=30)
             subprocess.run(["./configure", f"--prefix={destination}", *package["options"]], cwd=source, env=environment, check=True, timeout=180)
             subprocess.run(["make", "-j2"], cwd=source, env=environment, check=True, timeout=900)
             subprocess.run(["make", "install"], cwd=source, env=environment, check=True, timeout=180)

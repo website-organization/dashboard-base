@@ -1,0 +1,90 @@
+--- a/src/libs/plugins/backends/aqhbci/banking/provider_online.c
++++ b/src/libs/plugins/backends/aqhbci/banking/provider_online.c
+@@ -579,86 +579,87 @@
+ int AH_Provider_SendUserKeys2(AB_PROVIDER *pro, AB_USER *u,
+                               AB_IMEXPORTER_CONTEXT *ctx,
+                               int withAuthKey,
+                               int withProgress, int nounmount, int doLock)
+ {
+   AB_BANKING *ab;
+   AH_HBCI *h;
+   AH_JOB *job;
+   AH_OUTBOX *ob;
+   int rv;
+   GWEN_CRYPT_TOKEN *ct;
+   uint32_t kid;
+   const GWEN_CRYPT_TOKEN_CONTEXT *cctx;
+   GWEN_CRYPT_TOKEN_KEYINFO *signKeyInfo=NULL;
+   GWEN_CRYPT_TOKEN_KEYINFO *cryptKeyInfo=NULL;
+   GWEN_CRYPT_TOKEN_KEYINFO *authKeyInfo=NULL;
+   int mounted=0;
+ 
+   assert(pro);
+   assert(u);
+ 
+   ab=AB_Provider_GetBanking(pro);
+   assert(ab);
+ 
+   h=AH_Provider_GetHbci(pro);
+   assert(h);
+ 
+   /* get crypt token */
+   rv=AB_Banking_GetCryptToken(AH_HBCI_GetBankingApi(h),
+                               AH_User_GetTokenType(u),
+                               AH_User_GetTokenName(u),
+                               &ct);
+   if (rv) {
+     DBG_ERROR(AQHBCI_LOGDOMAIN, "Could not get crypt token (%d)", rv);
+     GWEN_Gui_ProgressLog(0,
+                          GWEN_LoggerLevel_Error,
+                          I18N("Error getting crypt token"));
+     if (!nounmount)
+       AB_Banking_ClearCryptTokenList(AH_HBCI_GetBankingApi(h));
+     return rv;
+   }
+ 
+   /* open crypt token */
++  GWEN_Crypt_Token_AddModes(ct, GWEN_CRYPT_TOKEN_MODE_DIRECT_SIGN);
+   rv=GWEN_Crypt_Token_Open(ct, 1, 0);
+   if (rv) {
+     DBG_ERROR(AQHBCI_LOGDOMAIN, "Could not open crypt token (%d)", rv);
+     GWEN_Gui_ProgressLog(0,
+                          GWEN_LoggerLevel_Error,
+                          I18N("Error opening crypt token"));
+     if (!nounmount)
+       AB_Banking_ClearCryptTokenList(AH_HBCI_GetBankingApi(h));
+     return rv;
+   }
+ 
+   /* get context */
+   cctx=GWEN_Crypt_Token_GetContext(ct, AH_User_GetTokenContextId(u), 0);
+   if (!cctx) {
+     DBG_ERROR(AQHBCI_LOGDOMAIN, "User context not found on crypt token");
+     GWEN_Gui_ProgressLog(0,
+                          GWEN_LoggerLevel_Error,
+                          I18N("User context not found on crypt token"));
+     if (!nounmount)
+       AB_Banking_ClearCryptTokenList(AH_HBCI_GetBankingApi(h));
+     return GWEN_ERROR_NOT_FOUND;
+   }
+ 
+   /* get sign key info */
+   kid=GWEN_Crypt_Token_Context_GetSignKeyId(cctx);
+   if (kid) {
+     uint32_t ctxSignKeyNum=GWEN_Crypt_Token_Context_GetSignKeyNum(cctx);
+     const GWEN_CRYPT_TOKEN_KEYINFO *signKeyInfoCT=GWEN_Crypt_Token_GetKeyInfo(ct, kid,
+                                                                               GWEN_CRYPT_TOKEN_KEYFLAGS_HASMODULUS |
+                                                                               GWEN_CRYPT_TOKEN_KEYFLAGS_HASEXPONENT |
+                                                                               GWEN_CRYPT_TOKEN_KEYFLAGS_HASKEYVERSION |
+                                                                               GWEN_CRYPT_TOKEN_KEYFLAGS_HASKEYNUMBER,
+                                                                               0);
+     if (signKeyInfoCT==NULL) {
+       DBG_ERROR(AQHBCI_LOGDOMAIN, "Sign key info not found on crypt token");
+       GWEN_Gui_ProgressLog(0,
+                            GWEN_LoggerLevel_Error,
+                            I18N("Sign key info not found on crypt token"));
+       if (!nounmount)
+         AB_Banking_ClearCryptTokenList(AH_HBCI_GetBankingApi(h));
+       return GWEN_ERROR_NOT_FOUND;
+     }
+     signKeyInfo=GWEN_Crypt_Token_KeyInfo_dup(signKeyInfoCT);
