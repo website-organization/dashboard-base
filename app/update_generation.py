@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from app.agent_apply import apply_agent_response
 from app.agent_files import AgentFileError
 from app.agent_generation import requested_changes
 from app.agent_media import source_media_plan
@@ -48,8 +49,7 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
     if feedback:
         brief["validation_feedback"] = feedback
     response = requested_changes(progress, workspace, brief, feedback)
-    plan = source_media_plan(response.pop("media", []), progress.state["source"], response)
-    workspace.apply(response)
+    plan = apply_agent_response(workspace, progress.state["source"], response)
     progress.save(
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
