@@ -12,6 +12,7 @@ from app.mail_errors import MailContextUnavailable, MailDeliveryUncertain, MailP
 from app.mail_message import mail_fingerprint
 from app.mail_prepare import prepare_delivery, prepare_draft, refresh_delivery
 from app.mail_state import mark_sent, reconcile_sent, save_delivery
+from app.mock_run_mail import mock_invoice_delivery
 from app.models import MailDelivery
 
 
@@ -80,6 +81,8 @@ def dispatch_delivery(client, delivery, payload, customer):
 def deliver_mail(payload):
     key, customer = mail_identity(payload)
     with mail_lock(key):
+        if mock_invoice_delivery(payload, customer):
+            return
         existing = database.session.scalar(select(MailDelivery).where(MailDelivery.business_key == key))
         if existing and existing.status == "SENT":
             return

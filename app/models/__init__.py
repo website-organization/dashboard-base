@@ -8,6 +8,7 @@ from app.models.inbox import Mailbox, MailReceipt
 from app.models.jobs import Job, JobLog
 from app.models.lead_decisions import LeadDecision
 from app.models.mail import MailDelivery
+from app.models.mock_run import MockRun, MockRunSite
 from app.models.mock_site import MockSite
 from app.models.offer_settings import OfferSettings
 from app.models.orders import CustomerOrder
@@ -40,6 +41,8 @@ __all__ = [
     "LeadDecision",
     "MailDelivery",
     "MockSite",
+    "MockRun",
+    "MockRunSite",
     "OfferSettings",
     "Mailbox",
     "MailReceipt",

@@ -9,6 +9,12 @@ class AgentFileError(ValueError):
     pass
 
 
+class AgentFileLimitError(AgentFileError):
+    def __init__(self, path="index.html"):
+        super().__init__("Website-Dateigrenze überschritten")
+        self.path = path
+
+
 def website_slug(value):
     if not isinstance(value, str) or len(value) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value):
         raise AgentFileError("Ungültiger Website-Slug")
@@ -39,7 +45,7 @@ def website_text(value):
         raise AgentFileError("Ungültiger UTF-8-Inhalt") from None
     lines = value.splitlines()
     if len(encoded) > 131072 or len(lines) > 150 or any(len(line) > 150 for line in lines):
-        raise AgentFileError("Website-Dateigrenze überschritten")
+        raise AgentFileLimitError()
     return encoded
 
 
@@ -55,7 +61,10 @@ def change_set(value):
         path = website_path(entry["path"])
         if path in files:
             raise AgentFileError("Doppelte Dateiänderung")
-        files[path] = website_text(entry["content"])
+        try:
+            files[path] = website_text(entry["content"])
+        except AgentFileLimitError:
+            raise AgentFileLimitError(path) from None
     for entry in value["delete"]:
         path = website_path(entry, media=True)
         if path in deleted or path in files:

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from app.billing_profile import billing_profile
 from app.database import database
 from app.invoice_pdf import render_invoice
+from app.mock_run_mail import capture_mock_invoice
 from app.models import AuditLog, CustomerOrder, Invoice
 from app.queue import enqueue
 
@@ -60,6 +61,8 @@ def create_invoice(payload):
         database.session.add(AuditLog(action="INVOICE_CREATED", entity=f"invoice:{invoice.id}"))
     elif invoice.document_sha256 != hashlib.sha256(invoice.document).hexdigest():
         raise ValueError("Gespeicherte Rechnung ist inkonsistent")
+    mocked = capture_mock_invoice(invoice)
     enqueue("MAIL", f"invoice-mail:{invoice.id}", {"template": "INVOICE", "invoice_id": invoice.id})
-    enqueue("PAYMENT_MATCH", f"invoice-payments:{invoice.id}", {"invoice_id": invoice.id})
+    if not mocked:
+        enqueue("PAYMENT_MATCH", f"invoice-payments:{invoice.id}", {"invoice_id": invoice.id})
     database.session.commit()

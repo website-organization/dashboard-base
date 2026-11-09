@@ -1,9 +1,7 @@
 from datetime import UTC, datetime
 
-from flask import current_app
-
-from app.agent_cli import generate_changes
 from app.agent_files import AgentFileError
+from app.agent_generation import requested_changes
 from app.agent_media import source_media_plan
 from app.agent_workspace import agent_workspace
 from app.database import database
@@ -49,13 +47,7 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
     brief = {**progress.brief, "current_website": progress.state["source"], "mail_attachments": attachments}
     if feedback:
         brief["validation_feedback"] = feedback
-    response = generate_changes(
-        workspace,
-        brief,
-        binary=current_app.config["CODEX_BINARY"],
-        authentication_directory=current_app.config.get("CODEX_HOME"),
-        timeout=current_app.config["CODEX_TIMEOUT"],
-    )
+    response = requested_changes(progress, workspace, brief, feedback)
     plan = source_media_plan(response.pop("media", []), progress.state["source"], response)
     workspace.apply(response)
     progress.save(
@@ -63,7 +55,6 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
         response=saved_response(workspace, progress.state["base_names"]),
         media_plan=plan,
         no_changes=not response["files"] and not response["delete"] and not plan,
-        repair_round=progress.state.get("repair_round", 0) + bool(feedback),
         feedback=None,
         validation_error=None,
         generated_at=datetime.now(UTC).isoformat(),
@@ -90,12 +81,12 @@ def generate_update(progress, repository, directory):
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
-        if "response" not in progress.state or progress.state.get("feedback"):
-            repository.prepare()
-            generate_update_changes(progress, workspace, attachments, progress.state.get("feedback"))
         prepared = False
         while True:
             try:
+                if "response" not in progress.state or progress.state.get("feedback"):
+                    repository.prepare()
+                    generate_update_changes(progress, workspace, attachments, progress.state.get("feedback"))
                 if progress.state.get("no_changes"):
                     return False
                 media_checks = media_assets(progress, workspace)
@@ -115,7 +106,6 @@ def generate_update(progress, repository, directory):
                     progress.save("VALIDATION_FAILED", validation_error=error.feedback)
                     raise
                 progress.save("REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback)
-                generate_update_changes(progress, workspace, attachments, error.feedback)
                 continue
             progress.save("VALIDATED", checks={**checks, **content_checks, **media_checks, "formatting": "PASSED"})
             return True
