@@ -9,8 +9,9 @@ public_pages = Blueprint("public_pages", __name__)
 @public_pages.get("/")
 def home():
     public = request.host.split(":", 1)[0] in {"bievjucs-websites.de", "www.bievjucs-websites.de"}
-    endpoint = "public_pages.information" if public else "customer_portal.index"
-    return redirect(url_for(endpoint), code=303)
+    if public:
+        return render_template("public-home.html", operator=operator_details())
+    return redirect(url_for("customer_portal.index"), code=303)
 
 
 def operator_details():
@@ -31,8 +32,15 @@ def privacy():
     return render_template("public-privacy.html", operator=operator_details())
 
 
+@public_pages.get("/kontakt")
+def contact():
+    return render_template("public-contact.html", operator=operator_details())
+
+
 @public_pages.after_request
 def protect_page(response):
-    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+    )
     response.headers["X-Frame-Options"] = "DENY"
     return response

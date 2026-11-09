@@ -1,0 +1,135 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+}
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #163e36;
+  color: #f7f5e9;
+}
+header,
+footer {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  top: 35px;
+  height: 50px;
+  font-size: 20px;
+}
+.brand {
+  width: 49px;
+  height: 49px;
+  background: #dbe9af;
+  color: #183c33;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 36px;
+}
+.film-label {
+  margin-left: auto;
+  font-size: 14px;
+  color: #c6d1b8;
+}
+main {
+  position: absolute;
+  inset: 125px 64px 110px;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+  opacity: 0;
+}
+.scene:first-child {
+  opacity: 1;
+}
+.copy {
+  align-self: center;
+}
+.step {
+  color: #cddd9f;
+  font-size: 16px;
+  letter-spacing: 0.15em;
+  font-weight: 650;
+}
+h1 {
+  font-weight: 500;
+  font-size: 63px;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  margin: 25px 0;
+}
+.copy p {
+  font-size: 23px;
+  line-height: 1.5;
+  color: #d8e1d0;
+  max-width: 520px;
+  margin: 0;
+}
+.visual {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+footer {
+  bottom: 34px;
+  justify-content: space-between;
+  font-size: 15px;
+  color: #bbccae;
+  border-top: 1px solid #456357;
+  padding-top: 20px;
+}
+html[data-play="true"] .scene {
+  animation: scene 8s ease both;
+}
+html[data-play="true"] .scene:nth-child(2) {
+  animation-delay: 8s;
+}
+html[data-play="true"] .scene:nth-child(3) {
+  animation-delay: 16s;
+}
+html[data-play="true"] .scene:nth-child(4) {
+  animation-delay: 24s;
+}
+html[data-play="true"] .scene:nth-child(5) {
+  animation-delay: 32s;
+}
+html[data-play="true"] .scene:nth-child(6) {
+  animation-name: final-scene;
+  animation-delay: 40s;
+}
+html[data-play="true"] .floating {
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes scene {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  7%,
+  94% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

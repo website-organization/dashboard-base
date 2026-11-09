@@ -4,121 +4,129 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Datenschutz · Bievjucs Websites Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('customer_pages.static', filename='style.css') }}" />
+    {% include 'public-styles.html' %}
   </head>
-  <body>
-    <main>
-      <header>
-        <p class="eyebrow">Bievjucs Websites Dashboard</p>
-        <h1>Datenschutzerklärung</h1>
-        <p>Stand: 28. Oktober 2026</p>
-      </header>
-      <section aria-labelledby="operator-title">
-        <h2 id="operator-title">Verantwortlicher und Kontakt</h2>
-        <p>
-          {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
-          {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
-        </p>
-        <p>Datenschutzkontakt: <a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
-      </section>
-      <section aria-labelledby="purposes-title">
-        <h2 id="purposes-title">Zwecke und betroffene Daten</h2>
-        <p>
-          Das Dashboard verarbeitet Kontakt- und Unternehmensdaten, dokumentierte Freigaben, Website-Dateien, Auftrags- und Rechnungsdaten sowie
-          Status- und Fehlerprotokolle zur Bearbeitung von Website-Aufträgen und zum Betrieb der zugehörigen Dienste.
-        </p>
-        <p>
-          Beim Seitenabruf werden technisch erforderliche Verbindungsdaten wie IP-Adresse, Zeitpunkt und angeforderte Adresse verarbeitet. Angemeldete
-          Verwaltungsnutzer verwenden ein Sitzungscookie. Diese Informationsseiten benötigen keine Anmeldung und setzen selbst keine Analyse- oder
-          Werbecookies. Sie binden keine externen Schriftarten, Trackingdienste oder Social-Media-Elemente ein.
-        </p>
-      </section>
-      <section aria-labelledby="gmail-title">
-        <h2 id="gmail-title">Zugriff auf Google-Gmail-Daten</h2>
-        <p>
-          Der Postfachinhaber erlaubt den Zugriff über Google OAuth. Die Anwendung fordert gmail.readonly und gmail.compose an. Diese Berechtigungen
-          ermöglichen das Lesen des Postfachs sowie das Verwalten und Versenden von Entwürfen. Sie sind technisch weiter gefasst als die für einen
-          einzelnen Website-Auftrag benötigten Nachrichten. Das Google-Passwort wird vom Dashboard nicht angefordert.
-        </p>
-        <p>
-          Die Anwendung liest Nachrichtenkennungen, Versand- und Verlaufsinformationen sowie Nachrichteninhalte einschließlich Absender, Betreff, Text
-          und Anhängen. Sie prüft neue Nachrichten seit der Aktivierung und gleicht versendete Nachrichten ab. Ausgehende Nachrichten, Entwürfe, Spam
-          und Papierkorb werden nicht als Website-Änderungsaufträge übernommen.
-        </p>
-        <p>
-          Bei akzeptierten Änderungsaufträgen speichert das Dashboard die Originalnachricht einschließlich Anhängen sowie Zuordnung und
-          Bearbeitungsstatus. Für ausgehende Nachrichten werden Empfänger, Inhalt, gegebenenfalls Rechnungsanhänge und Versandnachweise gespeichert.
-          OAuth-Zugangsdaten liegen in geschützten Konfigurationsdateien. Der Zugriff dient der Auftragskommunikation und Website-Bearbeitung; das
-          Dashboard nutzt diese Daten nicht für Werbung, den Verkauf von Daten oder die Erstellung personenbezogener Werbeprofile.
-        </p>
-        <p>
-          Für die Verarbeitung von Google-Daten gelten die Anforderungen der
-          <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>
-          einschließlich der Limited-Use-Beschränkungen. Die Freigabe erfolgt für das Projektpostfach, nicht für private Postfächer der Kunden.
-        </p>
-      </section>
-      <section aria-labelledby="recipients-title">
-        <h2 id="recipients-title">Empfänger und KI-gestützte Website-Änderungen</h2>
-        <p>
-          Die Anwendung wird auf einem IONOS-Server in der EU betrieben. Google verarbeitet Daten des angebundenen Gmail-Postfachs. Berechtigte
-          Verwaltungsnutzer erhalten Zugriff entsprechend ihren Aufgaben.
-        </p>
-        <p>
-          Für zugeordnete Website-Änderungen werden Änderungsanweisungen, vorhandene Website-Inhalte und übernommene Medien im Agenten-Workspace
-          verarbeitet. Dabei können diese Daten durch den eingesetzten OpenAI-Dienst verarbeitet werden. Die Kunden-ID wird im Auftragstext ersetzt;
-          eine vollständige Anonymisierung weiterer personenbezogener Angaben im Nachrichtentext ist damit nicht gewährleistet.
-        </p>
-        <p>
-          Erzeugte Website-Dateien und freigegebene Medien werden in privaten GitHub-Repositories versioniert. Nach Veröffentlichung sind vorgesehene
-          Website-Inhalte entsprechend der jeweiligen Vorschau- oder Produktivfreigabe erreichbar. Bitte senden Sie keine für die Website-Bearbeitung
-          unnötigen Geheimnisse, Bankzugangsdaten oder besonders sensiblen personenbezogenen Angaben.
-        </p>
-        <p>
-          Bei Google, OpenAI und GitHub können Verarbeitungen außerhalb des Europäischen Wirtschaftsraums stattfinden. Die Informationsseiten selbst
-          übermitteln beim Abruf keine Daten an diese Dienste. Angaben zur Verarbeitung und zu den Schutzmaßnahmen der Anbieter finden Sie bei
-          <a href="https://policies.google.com/privacy?hl=de">Google</a>, <a href="https://openai.com/policies/eu-privacy-policy/">OpenAI</a> und
-          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. Fragen zum konkreten
-          Datenfluss richten Sie bitte an den genannten Datenschutzkontakt.
-        </p>
-      </section>
-      <section aria-labelledby="basis-title">
-        <h2 id="basis-title">Rechtsgrundlagen</h2>
-        <p>
-          Die Verarbeitung zur Anbahnung und Erfüllung eines Vertrags mit einer natürlichen Person beruht auf Art. 6 Abs. 1 Buchst. b DSGVO. Die
-          Kommunikation mit Ansprechpartnern von Unternehmen und der sichere technische Betrieb beruhen auf Art. 6 Abs. 1 Buchst. f DSGVO; berechtigte
-          Interessen sind die Bearbeitung geschäftlicher Anfragen, Auftragsabwicklung und der Schutz des Dienstes.
-        </p>
-        <p>
-          Gesetzliche Aufbewahrungspflichten werden auf Grundlage von Art. 6 Abs. 1 Buchst. c DSGVO erfüllt. Soweit für einen Verarbeitungsschritt
-          eine Einwilligung eingeholt wird, gilt Art. 6 Abs. 1 Buchst. a DSGVO. Die technische OAuth-Freigabe ersetzt keine erforderliche Einwilligung
-          anderer betroffener Personen. Eine rein automatisierte Entscheidung mit rechtlicher Wirkung über Personen ist nicht vorgesehen.
-        </p>
-      </section>
-      <section aria-labelledby="retention-title">
-        <h2 id="retention-title">Speicherung, Widerruf und Löschung</h2>
-        <p>
-          Die Speicherdauer richtet sich nach dem Bearbeitungszweck, der Vertragsabwicklung sowie gesetzlichen Aufbewahrungs- und Nachweispflichten.
-          Eine automatische fristgesteuerte Löschung von Nachrichtenkopien und Git-Versionen ist derzeit nicht eingerichtet. Eine Prüfung der
-          Erforderlichkeit und eine Löschung können über den Datenschutzkontakt angefordert werden; Sicherungen und Versionsstände sind dabei
-          gesondert zu berücksichtigen. Gesetzlich aufzubewahrende Daten werden bis zum Ablauf der jeweiligen Pflicht aufbewahrt.
-        </p>
-        <p>
-          Der Postfachinhaber kann die Verbindung unter
-          <a href="https://myaccount.google.com/connections">Verbindungen im Google-Konto</a> widerrufen. Damit endet der autorisierte Gmail-Zugriff.
-          Ein Widerruf löscht bereits gespeicherte Daten nicht automatisch. Er berührt weder die bisherige Verarbeitung noch eine andere
-          fortbestehende Rechtsgrundlage. Die Anmeldung und der Zugriff auf andere Dashboard-Funktionen sind von dieser Gmail-Freigabe getrennt.
-        </p>
-      </section>
-      <section aria-labelledby="rights-title">
-        <h2 id="rights-title">Ihre Rechte</h2>
-        <p>
-          Nach Maßgabe der DSGVO bestehen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit sowie gegebenenfalls
-          Widerspruch und Widerruf einer Einwilligung. Soweit die Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen Ihrer
-          besonderen Situation widersprechen. Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere der
-          <a href="https://www.datenschutz.sachsen.de/">Sächsischen Datenschutz- und Transparenzbeauftragten</a>.
-        </p>
-      </section>
-      <p><a href="{{ url_for('public_pages.information') }}">Zur App-Beschreibung und den Anbieterangaben</a></p>
-    </main>
+  <body class="public-page">
+    <div class="public-shell">
+      {% include 'public-navigation.html' %}
+      <main class="public-document">
+        <header>
+          <p class="eyebrow">Bievjucs Websites Dashboard</p>
+          <h1>Datenschutzerklärung</h1>
+          <p>Stand: 28. Oktober 2026</p>
+        </header>
+        <section aria-labelledby="operator-title">
+          <h2 id="operator-title">Verantwortlicher und Kontakt</h2>
+          <p>
+            {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
+            {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
+          </p>
+          <p>Datenschutzkontakt: <a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
+        </section>
+        <section aria-labelledby="purposes-title">
+          <h2 id="purposes-title">Zwecke und betroffene Daten</h2>
+          <p>
+            Das Dashboard verarbeitet Kontakt- und Unternehmensdaten, dokumentierte Freigaben, Website-Dateien, Auftrags- und Rechnungsdaten sowie
+            Status- und Fehlerprotokolle zur Bearbeitung von Website-Aufträgen und zum Betrieb der zugehörigen Dienste.
+          </p>
+          <p>
+            Beim Seitenabruf werden technisch erforderliche Verbindungsdaten wie IP-Adresse, Zeitpunkt und angeforderte Adresse verarbeitet.
+            Angemeldete Verwaltungsnutzer verwenden ein Sitzungscookie. Diese Informationsseiten benötigen keine Anmeldung und setzen selbst keine
+            Analyse- oder Werbecookies. Sie binden keine externen Schriftarten, Trackingdienste oder Social-Media-Elemente ein.
+          </p>
+        </section>
+        <section aria-labelledby="gmail-title">
+          <h2 id="gmail-title">Zugriff auf Google-Gmail-Daten</h2>
+          <p>
+            Der Postfachinhaber erlaubt den Zugriff über Google OAuth. Die Anwendung fordert gmail.readonly und gmail.compose an. Diese Berechtigungen
+            ermöglichen das Lesen des Postfachs sowie das Verwalten und Versenden von Entwürfen. Sie sind technisch weiter gefasst als die für einen
+            einzelnen Website-Auftrag benötigten Nachrichten. Das Google-Passwort wird vom Dashboard nicht angefordert.
+          </p>
+          <p>
+            Die Anwendung liest Nachrichtenkennungen, Versand- und Verlaufsinformationen sowie Nachrichteninhalte einschließlich Absender, Betreff,
+            Text und Anhängen. Sie prüft neue Nachrichten seit der Aktivierung und gleicht versendete Nachrichten ab. Ausgehende Nachrichten,
+            Entwürfe, Spam und Papierkorb werden nicht als Website-Änderungsaufträge übernommen. Neue Änderungsaufträge werden ausschließlich im
+            Kundenportal mit persönlicher Kundenkennung beauftragt; E-Mail-Antworten erzeugen keine neuen Website-Aufträge.
+          </p>
+          <p>
+            Bereits früher zugeordnete E-Mail-Änderungsaufträge behalten ihre Originalnachricht, Anhänge und Bearbeitungsnachweise. Im Kundenportal
+            werden neue Änderungswünsche, hochgeladene Bilder und PDFs, Rückfragen und Antworten sowie versionsgebundene Annahmen gespeichert. Für
+            ausgehende Nachrichten werden Empfänger, Inhalt, gegebenenfalls Rechnungsanhänge und Versandnachweise gespeichert. OAuth-Zugangsdaten
+            liegen in geschützten Konfigurationsdateien. Der Zugriff dient der Auftragskommunikation und Website-Bearbeitung; das Dashboard nutzt
+            diese Daten nicht für Werbung, den Verkauf von Daten oder die Erstellung personenbezogener Werbeprofile.
+          </p>
+          <p>
+            Für die Verarbeitung von Google-Daten gelten die Anforderungen der
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>
+            einschließlich der Limited-Use-Beschränkungen. Die Freigabe erfolgt für das Projektpostfach, nicht für private Postfächer der Kunden.
+          </p>
+        </section>
+        <section aria-labelledby="recipients-title">
+          <h2 id="recipients-title">Empfänger und KI-gestützte Website-Änderungen</h2>
+          <p>
+            Die Anwendung wird auf einem IONOS-Server in der EU betrieben. Google verarbeitet Daten des angebundenen Gmail-Postfachs. Berechtigte
+            Verwaltungsnutzer erhalten Zugriff entsprechend ihren Aufgaben.
+          </p>
+          <p>
+            Für zugeordnete Website-Änderungen werden Änderungsanweisungen, vorhandene Website-Inhalte und übernommene Medien im Agenten-Workspace
+            verarbeitet. Dabei können diese Daten durch den eingesetzten OpenAI-Dienst verarbeitet werden. Die Kunden-ID wird im Auftragstext ersetzt;
+            eine vollständige Anonymisierung weiterer personenbezogener Angaben im Nachrichtentext ist damit nicht gewährleistet.
+          </p>
+          <p>
+            Erzeugte Website-Dateien und freigegebene Medien werden in privaten GitHub-Repositories versioniert. Nach Veröffentlichung sind
+            vorgesehene Website-Inhalte entsprechend der jeweiligen Vorschau- oder Produktivfreigabe erreichbar. Bitte senden Sie keine für die
+            Website-Bearbeitung unnötigen Geheimnisse, Bankzugangsdaten oder besonders sensiblen personenbezogenen Angaben.
+          </p>
+          <p>
+            Bei Google, OpenAI und GitHub können Verarbeitungen außerhalb des Europäischen Wirtschaftsraums stattfinden. Die Informationsseiten selbst
+            übermitteln beim Abruf keine Daten an diese Dienste. Angaben zur Verarbeitung und zu den Schutzmaßnahmen der Anbieter finden Sie bei
+            <a href="https://policies.google.com/privacy?hl=de">Google</a>, <a href="https://openai.com/policies/eu-privacy-policy/">OpenAI</a> und
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. Fragen zum konkreten
+            Datenfluss richten Sie bitte an den genannten Datenschutzkontakt.
+          </p>
+        </section>
+        <section aria-labelledby="basis-title">
+          <h2 id="basis-title">Rechtsgrundlagen</h2>
+          <p>
+            Die Verarbeitung zur Anbahnung und Erfüllung eines Vertrags mit einer natürlichen Person beruht auf Art. 6 Abs. 1 Buchst. b DSGVO. Die
+            Kommunikation mit Ansprechpartnern von Unternehmen und der sichere technische Betrieb beruhen auf Art. 6 Abs. 1 Buchst. f DSGVO;
+            berechtigte Interessen sind die Bearbeitung geschäftlicher Anfragen, Auftragsabwicklung und der Schutz des Dienstes.
+          </p>
+          <p>
+            Gesetzliche Aufbewahrungspflichten werden auf Grundlage von Art. 6 Abs. 1 Buchst. c DSGVO erfüllt. Soweit für einen Verarbeitungsschritt
+            eine Einwilligung eingeholt wird, gilt Art. 6 Abs. 1 Buchst. a DSGVO. Die technische OAuth-Freigabe ersetzt keine erforderliche
+            Einwilligung anderer betroffener Personen. Eine rein automatisierte Entscheidung mit rechtlicher Wirkung über Personen ist nicht
+            vorgesehen.
+          </p>
+        </section>
+        <section aria-labelledby="retention-title">
+          <h2 id="retention-title">Speicherung, Widerruf und Löschung</h2>
+          <p>
+            Die Speicherdauer richtet sich nach dem Bearbeitungszweck, der Vertragsabwicklung sowie gesetzlichen Aufbewahrungs- und Nachweispflichten.
+            Eine automatische fristgesteuerte Löschung von Nachrichtenkopien und Git-Versionen ist derzeit nicht eingerichtet. Eine Prüfung der
+            Erforderlichkeit und eine Löschung können über den Datenschutzkontakt angefordert werden; Sicherungen und Versionsstände sind dabei
+            gesondert zu berücksichtigen. Gesetzlich aufzubewahrende Daten werden bis zum Ablauf der jeweiligen Pflicht aufbewahrt.
+          </p>
+          <p>
+            Der Postfachinhaber kann die Verbindung unter
+            <a href="https://myaccount.google.com/connections">Verbindungen im Google-Konto</a> widerrufen. Damit endet der autorisierte
+            Gmail-Zugriff. Ein Widerruf löscht bereits gespeicherte Daten nicht automatisch. Er berührt weder die bisherige Verarbeitung noch eine
+            andere fortbestehende Rechtsgrundlage. Die Anmeldung und der Zugriff auf andere Dashboard-Funktionen sind von dieser Gmail-Freigabe
+            getrennt.
+          </p>
+        </section>
+        <section aria-labelledby="rights-title">
+          <h2 id="rights-title">Ihre Rechte</h2>
+          <p>
+            Nach Maßgabe der DSGVO bestehen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung und Datenübertragbarkeit sowie gegebenenfalls
+            Widerspruch und Widerruf einer Einwilligung. Soweit die Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen Ihrer
+            besonderen Situation widersprechen. Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere der
+            <a href="https://www.datenschutz.sachsen.de/">Sächsischen Datenschutz- und Transparenzbeauftragten</a>.
+          </p>
+        </section>
+        <p><a href="{{ url_for('public_pages.information') }}">Zur App-Beschreibung und den Anbieterangaben</a></p>
+      </main>
+      {% include 'public-footer.html' %}
+    </div>
   </body>
 </html>

@@ -1,0 +1,133 @@
+.public-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 48px;
+  padding: 84px 0 100px;
+}
+.public-illustration {
+  position: relative;
+  min-height: 375px;
+  padding-top: 42px;
+}
+.website-sketch {
+  border: 1px solid #bac6ae;
+  border-radius: 17px;
+  background: #fffef7;
+  box-shadow: 0 30px 60px #243f2715;
+  overflow: hidden;
+}
+.sketch-bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 18px;
+  font-size: 10px;
+  color: #617257;
+  border-bottom: 1px solid #d8decd;
+}
+.sketch-main {
+  padding: 25px 26px;
+  background: #dce8bc;
+  min-height: 220px;
+}
+.sketch-badge {
+  display: inline-block;
+  border: 1px solid #9cae7c;
+  border-radius: 22px;
+  padding: 5px 12px;
+  font-size: 10px;
+  margin-bottom: 16px;
+}
+.sketch-main strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 52px;
+  line-height: 1.03;
+  font-weight: 400;
+}
+.sketch-bottom {
+  display: flex;
+  gap: 10px;
+  padding: 20px 26px;
+}
+.sketch-bottom span {
+  flex: 1;
+  height: 35px;
+  background: #f0f1e5;
+  border-radius: 7px;
+}
+.idea-note {
+  position: absolute;
+  z-index: 1;
+  right: -13px;
+  top: -16px;
+  width: 235px;
+  padding: 19px 23px;
+  background: #faedcb;
+  border-radius: 15px;
+  transform: rotate(4deg);
+  box-shadow: 0 12px 30px #463b1810;
+}
+.idea-note span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.idea-note p {
+  font-size: 14px;
+  margin: 9px 0 0;
+  line-height: 1.4;
+}
+.ready-note {
+  position: absolute;
+  bottom: -18px;
+  left: -18px;
+  background: #244c40;
+  color: #fff;
+  padding: 12px 19px;
+  border-radius: 30px;
+  font-size: 12px;
+}
+.public-process {
+  padding: 45px 0 75px;
+  border-top: 1px solid #d7ddce;
+}
+.section-heading {
+  max-width: 560px;
+}
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 38px;
+  list-style: none;
+  padding: 14px 0 0;
+}
+.process-grid li > span {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  background: #e5eccf;
+  border-radius: 50%;
+  font-size: 12px;
+  margin-bottom: 23px;
+}
+.process-grid p {
+  color: #58685e;
+  font-size: 14px;
+}
+.public-explainer {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 50px;
+  align-items: center;
+  padding: 40px 0 80px;
+}
+.public-explainer p {
+  color: #58685e;
+  font-size: 15px;
+}
+.website-explainer {
+  min-width: 0;
+}

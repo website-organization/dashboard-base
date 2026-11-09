@@ -1,0 +1,27 @@
+.portal-explainer {
+  border-top: 1px solid #d8dfd3;
+  margin-top: 24px;
+  padding-top: 18px;
+}
+.portal-explainer summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.website-explainer {
+  min-width: 0;
+}
+.website-explainer video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #163e36;
+}
+.website-explainer details {
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}

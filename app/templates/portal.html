@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Ihre Website · Kundenbereich</title>
+    <link rel="icon" href="/static/public/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/portal/portal.css" />
     <script type="module" src="/static/portal/portal.js"></script>
   </head>
@@ -47,6 +48,10 @@
             </ol>
             <a href="/customer/{{customer.access_code}}">Bestellung &amp; Rechnung</a>
           </div>
+          <details class="portal-explainer">
+            <summary>Kurzanleitung als Video</summary>
+            {% include 'website-explainer.html' %}
+          </details>
         </aside>
         <div class="workspace">
           <section class="card composer-card" aria-labelledby="request-title">

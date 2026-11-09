@@ -1,0 +1,89 @@
+.website-explainer video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #183b35;
+  border-radius: 17px;
+}
+.website-explainer details {
+  padding-top: 14px;
+  color: #55675f;
+  font-size: 13px;
+}
+.website-explainer summary {
+  cursor: pointer;
+  padding: 5px 0 12px;
+}
+.public-contact-card {
+  background: #e7edda;
+  border: 1px solid #d2dcc1;
+  border-radius: 24px;
+  padding: 48px;
+}
+.public-contact-card h2,
+.public-contact-card p {
+  max-width: 680px;
+}
+.public-contact-card p:last-child {
+  margin: 25px 0 0;
+}
+@media (max-width: 900px) {
+  .public-hero {
+    gap: 24px;
+    padding-top: 55px;
+  }
+  .sketch-main strong {
+    font-size: 43px;
+  }
+  .idea-note {
+    right: 0;
+    width: 205px;
+  }
+  .public-explainer {
+    gap: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .public-hero,
+  .public-explainer {
+    grid-template-columns: 1fr;
+  }
+  .public-hero {
+    padding: 45px 0 70px;
+    gap: 65px;
+  }
+  .public-illustration {
+    min-height: 350px;
+    padding-top: 30px;
+    max-width: 460px;
+  }
+  .ready-note {
+    left: 8px;
+  }
+  .process-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .process-grid li {
+    position: relative;
+    padding-left: 56px;
+  }
+  .process-grid li > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .process-grid h3 {
+    padding-top: 8px;
+  }
+  .public-process {
+    padding-bottom: 30px;
+  }
+  .public-explainer {
+    padding-bottom: 45px;
+  }
+  .public-contact-card {
+    padding: 29px 24px;
+  }
+}

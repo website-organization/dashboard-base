@@ -1,0 +1,140 @@
+:root {
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #183b35;
+  background: #f6f6ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+a:hover {
+  color: #576c28;
+}
+a:focus-visible,
+summary:focus-visible,
+video:focus-visible {
+  outline: 3px solid #8f5825;
+  outline-offset: 5px;
+}
+.public-shell {
+  width: min(1200px, calc(100% - 80px));
+  margin: 0 auto;
+}
+.public-nav,
+.public-nav > div,
+.public-footer,
+.public-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.public-nav {
+  justify-content: space-between;
+  padding: 28px 0;
+}
+.public-nav a {
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.public-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.public-brand span {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+  background: #dce8bc;
+  font-size: 26px;
+}
+.public-login {
+  padding: 12px 17px;
+  border: 1px solid #c8d0bd;
+  border-radius: 30px;
+}
+.public-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #586c50;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1 {
+  font-size: clamp(44px, 5.5vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  font-weight: 550;
+  margin-bottom: 26px;
+}
+h1 em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+h2 {
+  font-size: clamp(28px, 3.2vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 550;
+}
+h3 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+p {
+  line-height: 1.65;
+}
+.public-intro {
+  color: #55675f;
+  max-width: 490px;
+  font-size: 18px;
+}
+.public-button {
+  display: inline-block;
+  background: #244c40;
+  color: #fff;
+  border-radius: 30px;
+  padding: 15px 22px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.public-button:hover {
+  background: #173d32;
+  color: #fff;
+}
+.public-actions {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 30px;
+}
+.public-actions > a:not(.public-button) {
+  font-size: 13px;
+}
+.public-footer {
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 32px 0;
+  color: #53655c;
+  font-size: 12px;
+}

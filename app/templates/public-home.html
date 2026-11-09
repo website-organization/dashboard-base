@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Eine neue Website, die mit Ihrem Unternehmen mitgeht. Vorschau prüfen, Änderungen beauftragen und online gehen."
+    />
+    <title>bievjucs websites · Ihre Website. Einen Wunsch weiter.</title>
+    {% include 'public-styles.html' %}
+  </head>
+  <body class="public-page">
+    <div class="public-shell">
+      {% include 'public-navigation.html' %}
+      <main id="main">
+        <header class="public-hero">
+          <div>
+            <p class="public-eyebrow">Websites für Unternehmen, die etwas vorhaben</p>
+            <h1>Ihre Website.<br />Einen Wunsch <em>weiter.</em></h1>
+            <p class="public-intro">
+              Ein klarer Auftritt. Ein einfacher Weg zu Änderungen. Und immer erst eine Vorschau, bevor Ihre Website live geht.
+            </p>
+            <div class="public-actions">
+              <a class="public-button" href="mailto:{{ operator.email }}">Über Ihre Website sprechen ↗</a>
+              <a href="https://kunden.bievjucs-websites.de/portal/login">Schon Kunde? Zum Projektbereich</a>
+            </div>
+          </div>
+          <div class="public-illustration" role="img" aria-label="Vom Änderungswunsch zur geprüften Website">
+            <div class="idea-note">
+              <span>Ihre Idee</span>
+              <p>„Unsere neuen Öffnungszeiten sollen auf die Website.“</p>
+            </div>
+            <div class="website-sketch" aria-hidden="true">
+              <div class="sketch-bar"><span>● ● ●</span><span>Ihre nächste Website</span></div>
+              <div class="sketch-main">
+                <div class="sketch-badge">Ein guter erster Eindruck.</div>
+                <strong>Platz für<br />Ihre Ideen.</strong>
+              </div>
+              <div class="sketch-bottom"><span></span><span></span><span></span></div>
+            </div>
+            <p class="ready-note">✓ Vorschau ansehen. Selbst entscheiden.</p>
+          </div>
+        </header>
+        <section class="public-process" aria-labelledby="process-title">
+          <div class="section-heading">
+            <p class="public-eyebrow">Einfach von Anfang an</p>
+            <h2 id="process-title">Von der Idee ins Internet.</h2>
+          </div>
+          <ol class="process-grid">
+            <li>
+              <span>01</span>
+              <h3>Erst kennenlernen.</h3>
+              <p>Wir besprechen Ihre Website. Nach Ihrer Freigabe erhalten Sie den Link und Ihre persönliche Kundenkennung per E-Mail.</p>
+            </li>
+            <li>
+              <span>02</span>
+              <h3>In Ruhe ansehen.</h3>
+              <p>
+                Öffnen Sie Ihren Kundenbereich, prüfen Sie die neue Vorschau und beschreiben Sie Ihre Änderungswünsche. Bilder und PDFs können Sie
+                anhängen.
+              </p>
+            </li>
+            <li>
+              <span>03</span>
+              <h3>Gemeinsam live gehen.</h3>
+              <p>
+                Nehmen Sie den passenden Stand an. Nach Bestellung, Zahlung und erfolgreicher Domain- und HTTPS-Prüfung wird diese Version
+                veröffentlicht.
+              </p>
+            </li>
+          </ol>
+        </section>
+        <section class="public-explainer" aria-labelledby="video-title">
+          <div>
+            <p class="public-eyebrow">Kurz erklärt</p>
+            <h2 id="video-title">So bleibt Ihre Website in Bewegung.</h2>
+            <p>Die wichtigsten Schritte in einem kurzen Erklärvideo. Ohne externe Videoplattform und ohne Tracking.</p>
+            <p>Auch später können Sie mit einem aktiven bezahlten Abonnement neue Änderungen in Ihrem Kundenbereich beauftragen und zuerst prüfen.</p>
+          </div>
+          {% include 'website-explainer.html' %}
+        </section>
+        <section class="public-contact-card" aria-labelledby="contact-title">
+          <p class="public-eyebrow">Lassen Sie uns anfangen</p>
+          <h2 id="contact-title">Was soll Ihre Website können?</h2>
+          <p>Schreiben Sie uns kurz, was Sie vorhaben. Bestehende Kunden erreichen ihren persönlichen Projektbereich direkt über ihre Kennung.</p>
+          <a class="public-button" href="mailto:{{ operator.email }}">{{ operator.email }} ↗</a>
+        </section>
+      </main>
+      {% include 'public-footer.html' %}
+    </div>
+  </body>
+</html>

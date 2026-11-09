@@ -3,50 +3,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Bievjucs Websites Dashboard: Website-Vorschauen, Kundenaufträge und Kommunikation über Gmail." />
+    <meta name="description" content="Bievjucs Websites: Website-Vorschauen, Kundenaufträge und Änderungen im persönlichen Kundenbereich." />
     <title>Bievjucs Websites Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('customer_pages.static', filename='style.css') }}" />
+    {% include 'public-styles.html' %}
   </head>
-  <body>
-    <main>
-      <header>
-        <p class="eyebrow">Bievjucs Websites</p>
-        <h1>Bievjucs Websites Dashboard</h1>
-        <p>Website-Vorschauen, Kundenaufträge, Rechnungen und Website-Änderungen an einem Ort verwalten.</p>
-      </header>
-      <section aria-labelledby="function-title">
-        <h2 id="function-title">Was die Anwendung macht</h2>
-        <p>
-          Das Dashboard unterstützt die Erstellung und Prüfung von Unternehmenswebsites. Berechtigte Mitarbeiter verwalten Kontakte, dokumentieren
-          Freigaben und prüfen Website-Vorschauen. Kunden erhalten Zugang zu ihrer geschützten Vorschau und ihren Auftragsdaten.
-        </p>
-        <p>Die Verwaltung ist für den Betreiber und berechtigte Mitarbeiter bestimmt. Kunden erhalten ihre persönlichen Links separat.</p>
-      </section>
-      <section aria-labelledby="gmail-title">
-        <h2 id="gmail-title">Wofür Gmail verwendet wird</h2>
-        <p>
-          Nach Freigabe durch den Postfachinhaber verwendet die Anwendung das Projektpostfach für Angebots-, Vorschau- und Rechnungsnachrichten. Sie
-          erstellt und versendet Entwürfe und gleicht den Versandstatus ab, um doppelte Nachrichten zu vermeiden.
-        </p>
-        <p>
-          Eingehende Nachrichten werden auf Website-Änderungsanfragen geprüft. Eine passende Kunden-ID ordnet einen Auftrag der Website zu.
-          Zugeordnete Änderungsanweisungen und freigegebene Medien können mithilfe eines OpenAI-Agenten in Website-Änderungen umgesetzt werden. Daraus
-          erzeugte Website-Dateien werden in privaten GitHub-Repositories versioniert und nach Prüfung veröffentlicht.
-        </p>
-        <p>
-          Die Gmail-Verbindung wird ausschließlich vom Postfachinhaber autorisiert. Kunden müssen dafür kein Google-Konto mit dem Dashboard verbinden.
-          Die Einzelheiten des Datenzugriffs und der Speicherung beschreibt die Datenschutzerklärung.
-        </p>
-      </section>
-      <section aria-labelledby="contact-title">
-        <h2 id="contact-title">Anbieter und Kontakt</h2>
-        <p>
-          {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
-          {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
-        </p>
-        <p><a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
-        <p><a href="{{ url_for('public_pages.privacy') }}">Datenschutzerklärung</a></p>
-      </section>
-    </main>
+  <body class="public-page">
+    <div class="public-shell">
+      {% include 'public-navigation.html' %}
+      <main class="public-document">
+        <header>
+          <p class="eyebrow">Bievjucs Websites</p>
+          <h1>Bievjucs Websites Dashboard</h1>
+          <p>Website-Vorschauen, Kundenaufträge, Rechnungen und Website-Änderungen an einem Ort verwalten.</p>
+        </header>
+        <section aria-labelledby="function-title">
+          <h2 id="function-title">Was die Anwendung macht</h2>
+          <p>
+            Das Dashboard unterstützt die Erstellung und Prüfung von Unternehmenswebsites. Berechtigte Mitarbeiter verwalten Kontakte, dokumentieren
+            Freigaben und prüfen Website-Vorschauen. Kunden erhalten Zugang zu ihrer geschützten Vorschau und ihren Auftragsdaten.
+          </p>
+          <p>Die Verwaltung ist für den Betreiber und berechtigte Mitarbeiter bestimmt. Kunden erhalten ihre persönlichen Links separat.</p>
+        </section>
+        <section aria-labelledby="gmail-title">
+          <h2 id="gmail-title">Wofür Gmail verwendet wird</h2>
+          <p>
+            Nach Freigabe durch den Postfachinhaber verwendet die Anwendung das Projektpostfach für Angebots-, Vorschau- und Rechnungsnachrichten. Sie
+            erstellt und versendet Entwürfe und gleicht den Versandstatus ab, um doppelte Nachrichten zu vermeiden.
+          </p>
+          <p>
+            Neue Änderungswünsche werden im persönlichen Kundenbereich beauftragt, einschließlich Bildern und PDFs. Antworten auf E-Mails erzeugen
+            keine neuen Website-Aufträge. Zugeordnete Änderungsanweisungen und freigegebene Medien können mithilfe eines OpenAI-Agenten in
+            Website-Änderungen umgesetzt werden. Daraus erzeugte Website-Dateien werden in privaten GitHub-Repositories versioniert und nach Prüfung
+            und versionsgebundener Kundenannahme veröffentlicht.
+          </p>
+          <p>
+            Die Gmail-Verbindung wird ausschließlich vom Postfachinhaber autorisiert. Kunden müssen dafür kein Google-Konto mit dem Dashboard
+            verbinden. Die Einzelheiten des Datenzugriffs und der Speicherung beschreibt die Datenschutzerklärung.
+          </p>
+        </section>
+        <section aria-labelledby="contact-title">
+          <h2 id="contact-title">Anbieter und Kontakt</h2>
+          <p>
+            {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
+            {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
+          </p>
+          <p><a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
+          <p>
+            <a href="https://bievjucs-websites.de/">Zur Hauptseite</a> ·
+            <a href="https://kunden.bievjucs-websites.de/portal/login">Zum Kundenbereich</a>
+          </p>
+          <p><a href="{{ url_for('public_pages.privacy') }}">Datenschutzerklärung</a></p>
+        </section>
+      </main>
+      {% include 'public-footer.html' %}
+    </div>
   </body>
 </html>
