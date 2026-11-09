@@ -6,7 +6,8 @@
     "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5173 --strictPort",
     "dev:freelancer": "vite --mode freelancer --host 127.0.0.1 --port 5174 --strictPort",
     "build:admin": "vite build --mode admin",
-    "build:freelancer": "vite build --mode freelancer"
+    "build:freelancer": "vite build --mode freelancer",
+    "build:portal": "vite build --config vite.portal.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",

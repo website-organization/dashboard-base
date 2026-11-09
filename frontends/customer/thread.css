@@ -1,0 +1,119 @@
+.workspace {
+  min-width: 0;
+}
+.composer-card {
+  margin-bottom: 2.5rem;
+}
+.composer-card h2 {
+  margin-bottom: 0.5rem;
+}
+.composer-card textarea {
+  background: #fafbf7;
+}
+.composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.file-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+input[type="file"] {
+  font-size: 0.8rem;
+  padding: 0.6rem;
+}
+.selected-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  border-radius: 8px;
+  background: #edf1e7;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+}
+.file-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-remove {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  color: #244e3d;
+  background: transparent;
+}
+.thread-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.thread-heading h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+.request-entry {
+  padding: 1.4rem;
+  margin-top: 1rem;
+  border: 1px solid #dce2d6;
+  border-radius: 18px;
+  background: #fff;
+}
+.entry-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.entry-status {
+  font-weight: 650;
+  color: #486c55;
+}
+.entry-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+.entry-uploads {
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.entry-uploads a {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+}
+.entry-question {
+  border-top: 1px solid #e0e6da;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.entry-question p {
+  padding: 0.8rem;
+  border-radius: 10px;
+  background: #f1f4e9;
+}
+.request-entry[data-status="WAITING_REPLY"] {
+  border-color: #94ae83;
+}
+.request-entry[data-status="FAILED"] .entry-status {
+  color: #9b3d27;
+}
+.request-entry[data-status="BUILDING"] .entry-status {
+  color: #9b7027;
+}

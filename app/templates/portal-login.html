@@ -5,29 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Anmelden · Ihr Website-Bereich</title>
-    <link rel="stylesheet" href="/static/customer/style.css" />
+    <link rel="stylesheet" href="/static/portal/portal.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <p class="eyebrow">bievjucs websites</p>
-        <h1>Ihre Website. Ihr Bereich.</h1>
-        <p>Vorschau ansehen, Änderungen beauftragen und Ihre Website freigeben.</p>
-      </header>
-      <section aria-labelledby="login-title">
-        <h2 id="login-title">Willkommen zurück</h2>
-        <p>Ihre persönliche Kundenkennung finden Sie in unserer E-Mail.</p>
-        {% if error %}
-        <p class="notice" role="alert">{{ error }}</p>
-        {% endif %}
-        <form action="/portal/login" method="post">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-          <label for="customer-code">Kundenkennung</label>
-          <input id="customer-code" name="customer_code" type="password" minlength="10" maxlength="10" autocomplete="current-password" required />
-          <p><button type="submit">Meinen Bereich öffnen</button></p>
-        </form>
-      </section>
-      <footer><a href="/info">Anbieter &amp; Kontakt</a> · <a href="/datenschutz">Datenschutz</a></footer>
+    <main class="login-shell">
+      <a class="brand" href="/"><span class="brand-mark">b.</span><span>bievjucs websites</span></a>
+      <div class="login-grid">
+        <header class="login-intro">
+          <p class="eyebrow">Ihre Website bleibt in Bewegung</p>
+          <h1>Gute Ideen?<br />Direkt umsetzen.</h1>
+          <p>Ihre Vorschau, Ihre Änderungswünsche und alle Aufträge an einem Ort. Melden Sie sich mit Ihrer persönlichen Kundenkennung an.</p>
+        </header>
+        <section class="card login-card" aria-labelledby="login-title">
+          <p class="eyebrow">Ihr Kundenbereich</p>
+          <h2 id="login-title">Willkommen zurück.</h2>
+          <p class="muted">Die Kundenkennung finden Sie in unserer E-Mail.</p>
+          {% if error %}
+          <p class="notice" role="alert">{{ error }}</p>
+          {% endif %}
+          <form action="/portal/login" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <label for="customer-code">Kundenkennung</label>
+            <input id="customer-code" name="customer_code" type="password" minlength="10" maxlength="10" autocomplete="current-password" required />
+            <p><button type="submit">Meinen Bereich öffnen ↗</button></p>
+          </form>
+          <p class="hint">Ihre Kennung ist persönlich. Geben Sie sie nur an berechtigte Personen weiter.</p>
+        </section>
+      </div>
+      <footer class="portal-footer">
+        <span>bievjucs websites</span> <span><a href="/info">Anbieter &amp; Kontakt</a> · <a href="/datenschutz">Datenschutz</a></span>
+      </footer>
     </main>
   </body>
 </html>

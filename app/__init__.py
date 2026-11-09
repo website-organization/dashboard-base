@@ -25,6 +25,7 @@ from app.routes.leads import leads
 from app.routes.mail import mail
 from app.routes.offer_settings import offer_settings
 from app.routes.payments import payments
+from app.routes.portal_api import portal_api
 from app.routes.preview_login import preview_login
 from app.routes.public_pages import public_pages
 from app.routes.targets import targets
@@ -106,6 +107,7 @@ def create_app(overrides=None):
     application.register_blueprint(mail)
     application.register_blueprint(offer_settings)
     application.register_blueprint(payments)
+    application.register_blueprint(portal_api)
     application.register_blueprint(public_pages)
     application.register_blueprint(preview_login)
     application.register_blueprint(targets)
@@ -134,7 +136,8 @@ def create_app(overrides=None):
     def response_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin" if request.blueprint == "customer_pages" else "no-referrer"
+        form_pages = {"customer_pages", "customer_portal", "portal_api"}
+        response.headers["Referrer-Policy"] = "same-origin" if request.blueprint in form_pages else "no-referrer"
         return response
 
     return application

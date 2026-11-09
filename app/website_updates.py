@@ -1,6 +1,7 @@
 from flask import g
 from sqlalchemy import select
 
+from app.agent_clarification import AgentClarification
 from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
 from app.job_action_required import JobActionRequired
@@ -53,6 +54,10 @@ def update_website(payload):
             database.session.commit()
     except JobDeferred:
         raise
+    except AgentClarification as error:
+        from app.portal_questions import wait_for_customer
+
+        wait_for_customer(payload, error.question)
     except Exception as error:
         update_problem(payload, error)
         raise

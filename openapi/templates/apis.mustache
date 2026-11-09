@@ -33,7 +33,12 @@ export class {{classname}} {
     for (const value of parameters.{{paramName}} ?? []) form.append("{{baseName}}", value);
 {{/isArray}}
 {{^isArray}}
+{{#required}}
     form.set("{{baseName}}", parameters.{{paramName}});
+{{/required}}
+{{^required}}
+    if (parameters.{{paramName}} !== undefined) form.set("{{baseName}}", parameters.{{paramName}});
+{{/required}}
 {{/isArray}}
 {{/formParams}}
 {{/hasFormParams}}

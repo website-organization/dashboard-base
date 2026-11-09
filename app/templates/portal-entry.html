@@ -1,0 +1,22 @@
+<template id="portal-entry">
+  <article class="request-entry">
+    <header class="entry-header"><time></time><span class="entry-status" data-entry-status=""></span></header>
+    <p class="entry-prompt" data-entry-prompt=""></p>
+    <ul class="entry-uploads" data-entry-uploads=""></ul>
+    <div class="entry-question" data-entry-question="" hidden>
+      <p data-question-text=""></p>
+      <form action="/portal/requests" method="post" enctype="multipart/form-data" data-request-form="" hidden>
+        <input type="hidden" name="csrf_token" value="" />
+        <input type="hidden" name="request_key" value="" />
+        <input type="hidden" name="reply_to" value="" />
+        <label>Ihre Antwort<textarea name="prompt" rows="3" maxlength="12000"></textarea></label>
+        <label class="file-label"
+          >Benötigtes Bild oder PDF
+          <input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" />
+        </label>
+        <div class="selected-files" data-selected-files=""></div>
+        <p><button type="submit">Antwort senden ↗</button></p>
+      </form>
+    </div>
+  </article>
+</template>

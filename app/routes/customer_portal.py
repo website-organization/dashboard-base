@@ -9,8 +9,7 @@ from werkzeug.exceptions import HTTPException
 from app.database import database
 from app.models import PortalRequest, PortalUpload, Target, UpdateRequest
 from app.portal_access import login_customer, portal_csrf, portal_customer, updates_available, verify_portal_csrf
-from app.portal_updates import submit_portal_update
-from app.portal_uploads import uploaded_files
+from app.portal_submission import submit_from_form
 
 customer_portal = Blueprint("customer_portal", __name__, url_prefix="/portal")
 
@@ -66,11 +65,8 @@ def logout():
 
 @customer_portal.post("/requests")
 def submit_request():
-    customer = portal_customer()
-    verify_portal_csrf()
     try:
-        uploads = uploaded_files(request.files.getlist("attachments"))
-        submit_portal_update(customer, request.form.get("prompt"), request.form.get("request_key"), uploads)
+        submit_from_form()
     except ValueError as error:
         database.session.rollback()
         return portal_page(str(error), 400)
@@ -97,6 +93,9 @@ def download_upload(identifier):
 
 @customer_portal.after_request
 def protect(response):
-    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; media-src 'self'; "
+        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    )
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response

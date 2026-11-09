@@ -1,4 +1,12 @@
 FROM node:22.22.1-bookworm-slim AS javascript
+FROM javascript AS portal-assets
+WORKDIR /web
+COPY package.json .
+RUN npm install --package-lock=false --no-audit --no-fund
+COPY frontends/customer frontends/customer
+COPY frontends/admin/generated frontends/admin/generated
+COPY vite.portal.config.ts .
+RUN npm run build:portal
 FROM python:3.13.8-slim-bookworm AS banking
 WORKDIR /build
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext patch \
@@ -31,6 +39,7 @@ ARG DASHBOARD_GROUP_ID=10001
 RUN groupadd --gid "${DASHBOARD_GROUP_ID}" dashboard \
     && useradd --uid "${DASHBOARD_USER_ID}" --gid dashboard --create-home dashboard
 COPY app app
+COPY --from=portal-assets /web/dist/portal app/static/portal
 COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .

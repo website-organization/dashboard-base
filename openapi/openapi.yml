@@ -12,6 +12,8 @@ paths:
   /portal/logout: {$ref: ./paths/portal-logout.yml}
   /portal/requests: {$ref: ./paths/portal-requests.yml}
   /portal/uploads/{identifier}: {$ref: ./paths/portal-upload.yml}
+  /portal/state: {$ref: ./paths/portal-state.yml}
+  /portal/updates: {$ref: ./paths/portal-updates.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -36,39 +38,24 @@ paths:
   /api/websites/{slug}/health: {$ref: ./paths/website-health.yml}
   /api/customers/{customer_id}: {$ref: ./paths/customer.yml}
   /api/customers/{customer_id}/orders: {$ref: ./paths/customer-orders.yml}
-  /api/website/authorize:
-    $ref: ./paths/website-authorize.yml
-  /api/health:
-    $ref: ./paths/health.yml
-  /api/login:
-    $ref: ./paths/login.yml
-  /api/session:
-    $ref: ./paths/session.yml
-  /api/logout:
-    $ref: ./paths/logout.yml
-  /api/freelancers:
-    $ref: ./paths/freelancers.yml
-  /api/freelancers/progress:
-    $ref: ./paths/progress.yml
-  /api/targets:
-    $ref: ./paths/targets.yml
-  /api/targets/import:
-    $ref: ./paths/import.yml
-  /api/leads:
-    $ref: ./paths/leads.yml
+  /api/website/authorize: {$ref: ./paths/website-authorize.yml}
+  /api/health: {$ref: ./paths/health.yml}
+  /api/login: {$ref: ./paths/login.yml}
+  /api/session: {$ref: ./paths/session.yml}
+  /api/logout: {$ref: ./paths/logout.yml}
+  /api/freelancers: {$ref: ./paths/freelancers.yml}
+  /api/freelancers/progress: {$ref: ./paths/progress.yml}
+  /api/targets: {$ref: ./paths/targets.yml}
+  /api/targets/import: {$ref: ./paths/import.yml}
+  /api/leads: {$ref: ./paths/leads.yml}
   /api/leads/workflow: {$ref: ./paths/lead-workflow.yml}
   /api/leads/undo: {$ref: ./paths/lead-undo.yml}
   /api/leads/decisions: {$ref: ./paths/lead-decisions.yml}
-  /api/leads/reserve:
-    $ref: ./paths/reserve.yml
-  /api/leads/{target_id}/status:
-    $ref: ./paths/lead-status.yml
-  /api/jobs:
-    $ref: ./paths/jobs.yml
-  /api/jobs/{job_id}/logs:
-    $ref: ./paths/job-logs.yml
-  /api/jobs/{job_id}/retry:
-    $ref: ./paths/job-retry.yml
+  /api/leads/reserve: {$ref: ./paths/reserve.yml}
+  /api/leads/{target_id}/status: {$ref: ./paths/lead-status.yml}
+  /api/jobs: {$ref: ./paths/jobs.yml}
+  /api/jobs/{job_id}/logs: {$ref: ./paths/job-logs.yml}
+  /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
 components:
   securitySchemes:
     previewPassword:
@@ -87,6 +74,10 @@ components:
       in: header
       name: X-CSRF-Token
   schemas:
+    PortalState: {$ref: ./schemas/PortalState.yml}
+    PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml}
+    PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}
+    PortalSubmission: {$ref: ./schemas/PortalSubmission.yml}
     AdminCustomer: {$ref: ./schemas/AdminCustomer.yml}
     AdminCustomerPage: {$ref: ./schemas/AdminCustomerPage.yml}
     CustomerDocument: {$ref: ./schemas/CustomerDocument.yml}

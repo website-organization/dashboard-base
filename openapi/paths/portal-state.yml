@@ -1,0 +1,10 @@
+get:
+  tags: [PortalStatus]
+  operationId: getCustomerPortalState
+  responses:
+    "200":
+      description: Eigene Aufträge, öffentliche Anhangmetadaten, Vorschau- und Abonnementstatus; keine Anhangbytes
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PortalState.yml}
+    default: {$ref: ../responses/error.yml}

@@ -1,0 +1,21 @@
+{% for entry, update in entries %}
+<article class="request-entry">
+  <p class="entry-prompt">{{ entry.prompt }}</p>
+  <p>{{ update.status }}</p>
+  {% if entry.question %}
+  <p>{{ entry.question }}</p>
+  {% endif %} {% if entry.question and update.status == 'WAITING_REPLY' %}
+  <form action="/portal/requests" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="request_key" value="{{ request_key }}" />
+    <input type="hidden" name="reply_to" value="{{ entry.id }}" />
+    <label>Ihre Antwort<textarea name="prompt" rows="3" maxlength="12000"></textarea></label>
+    <label
+      >Benötigtes Bild oder PDF
+      <input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" />
+    </label>
+    <p><button type="submit">Antwort senden</button></p>
+  </form>
+  {% endif %}
+</article>
+{% endfor %}

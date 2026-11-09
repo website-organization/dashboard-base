@@ -63,6 +63,10 @@ def prepare_update(payload):
         select(UpdateRequest).where(UpdateRequest.id == request.id).with_for_update().execution_options(populate_existing=True)
     )
     authorized_update(request)
+    if request.status in {"WAITING_REPLY", "ANSWERED"}:
+        check_job_lease(lock=True)
+        database.session.commit()
+        return None
     build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.update_request_id == request.id))
     if build and build.status in {"PUSHED", "UNCHANGED"}:
         request.status, request.last_error = build.status, None
