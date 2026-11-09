@@ -49,10 +49,12 @@ def bank_amount(value):
     return f"{Decimal(cents.numerator) / 100:.2f}", currency
 
 
-def verify_account(fields, iban, parent=False):
+def verify_account(fields, iban, parent=False, currency=None):
     local = single(fields, "iban" if parent else "localIban")
     bank = single(fields, "bankCode" if parent else "localBankCode")
     number = single(fields, "accountNumber" if parent else "localAccountNumber")
+    if not parent and currency and bank == iban[4:12] and number == iban[12:] + currency:
+        number = number[:-3]
     if local and local != iban or bank and bank != iban[4:12] or number and number.lstrip("0") != iban[12:].lstrip("0"):
         raise BankDataError("Bankabruf enthält ein anderes Konto")
     if parent and not local and not (bank and number):
@@ -69,12 +71,12 @@ def transaction_record(node, iban, first_date, last_date):
         return None
     if single(fields, "status") not in {"", "unknown", "none", "accepted", "autoReconciled", "manuallyReconciled"}:
         raise BankDataError("Bankabruf enthält einen unbekannten Buchungszustand")
-    verify_account(fields, iban)
+    amount, currency = bank_amount(single(fields, "value"))
+    verify_account(fields, iban, currency=currency)
     booked = bank_date(single(fields, "date"))
     if not first_date.isoformat() <= booked <= last_date.isoformat():
         raise BankDataError("Buchung liegt außerhalb des angeforderten Zeitraums")
     value_date = single(fields, "valutaDate")
-    amount, currency = bank_amount(single(fields, "value"))
     names = [
         "fiId",
         "bankReference",
