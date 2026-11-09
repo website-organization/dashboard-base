@@ -15,6 +15,7 @@ paths:
   /portal/state: {$ref: ./paths/portal-state.yml}
   /portal/updates: {$ref: ./paths/portal-updates.yml}
   /portal/accept: {$ref: ./paths/portal-accept.yml}
+  /portal/preview: {$ref: ./paths/portal-preview.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -24,6 +25,7 @@ paths:
   /api/hosting-servers/refresh: {$ref: ./paths/hosting-refresh.yml}
   /api/demo-retirements/{operation}/authorize: {$ref: ./paths/demo-retirement-authorize.yml}
   /preview/login: {$ref: ./paths/preview-login.yml}
+  /preview/enter: {$ref: ./paths/preview-enter.yml}
   /api/billing-settings: {$ref: ./paths/billing-settings.yml}
   /api/offer-settings: {$ref: ./paths/offer-settings.yml}
   /api/customers/{customer_id}/domain: {$ref: ./paths/customer-domain.yml}

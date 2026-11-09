@@ -70,7 +70,7 @@ def customer_details(customer_id):
     can_order = ordering_ready(customer)
     return {
         "customer_id": customer.access_code,
-        "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
+        "preview_url": "https://kunden.bievjucs-websites.de/portal/preview",
         "preview_available": preview_available,
         "setup_amount": f"{setup:.2f}",
         "annual_amount": f"{annual:.2f}",

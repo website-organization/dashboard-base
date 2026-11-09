@@ -85,7 +85,7 @@ def website_inventory():
             elif status in {"READY", "REVIEW_PENDING", "PUBLISHED"}:
                 status = "LIVE"
         health_mode = "production" if live else "preview"
-        preview = "https://" + slug + ".bievjucs-websites.de"
+        preview = "https://vorschau." + slug + ".bievjucs-websites.de"
         latest_health = health.get(slug)
         ready = preview_ready(customer, publication, build)
         displayed = live_version if live else publication

@@ -1,0 +1,6 @@
+get:
+  tags: [PortalPages]
+  operationId: launchCustomerPreview
+  responses:
+    "303": {description: Einmalige kurzlebige Anmeldung zur eigenen aktuellen HTTPS-Vorschau}
+    default: {$ref: ../responses/error.yml}

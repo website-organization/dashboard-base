@@ -1,0 +1,10 @@
+get:
+  tags: [PreviewAccess]
+  operationId: enterPreviewFromPortal
+  security: []
+  parameters:
+    - {name: X-Website-Slug, in: header, required: true, schema: {type: string, maxLength: 63}}
+    - {name: ticket, in: query, required: true, schema: {type: string, maxLength: 2000}}
+  responses:
+    "303": {description: Einmalige Anmeldung eingelöst; sichere hostgebundene Vorschau-Sitzung und Weiterleitung ohne Token}
+    default: {$ref: ../responses/error.yml}

@@ -35,6 +35,7 @@ async function refresh(): Promise<void> {
     if (networkError) notice("");
     networkError = false;
     csrf = state.csrf_token;
+    for (const field of document.querySelectorAll<HTMLInputElement>('input[name="csrf_token"]')) field.value = csrf;
     renderState(state);
     delay = state.active_request ? 1000 : 3000;
   } catch (error) {

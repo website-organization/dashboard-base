@@ -6,6 +6,7 @@ from app.database import database
 from app.demo_access import demo_accessible, preview_identity
 from app.models import WebsiteHealth
 from app.portal_access import updates_available
+from app.preview_address import preview_url
 from app.preview_approval_state import latest_build
 from app.preview_requirements import build_review_error
 from app.website_artifact import export_publication
@@ -26,7 +27,7 @@ def preview_candidate(customer):
         if not updates_available(customer):
             return None
         health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == customer.slug, WebsiteHealth.mode == "preview"))
-        checked = health_record(health, publication)
+        checked = health_record(health, publication, preview_url(customer.slug))
         if checked["status"] != "PASSED" or checked["stale"]:
             return None
         artifact = export_publication(publication)

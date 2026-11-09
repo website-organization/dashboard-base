@@ -32,7 +32,7 @@ def customer_state(customer):
         "updates_available": updates_available(customer),
         "subscription_until": subscription.paid_until.isoformat() if subscription else None,
         "preview_available": ready,
-        "preview_url": "https://" + customer.slug + ".bievjucs-websites.de" if ready else None,
+        "preview_url": "/portal/preview" if ready else None,
         "preview_version": f"{candidate['build_id']}:{candidate['publication']['commit']}:{candidate['publication']['sequence']}" if ready else None,
         "acceptance_token": candidate_token(candidate),
         "preview_accepted": bool(closed),
