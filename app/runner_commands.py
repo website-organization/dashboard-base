@@ -45,6 +45,7 @@ def run_command(arguments, directory, environment, timeout=120):
                 stdout=output,
                 stderr=diagnostics,
                 start_new_session=True,
+                umask=0o077,
             )
         except OSError:
             raise RunnerCommandError("Runner-Werkzeug nicht verfügbar") from None

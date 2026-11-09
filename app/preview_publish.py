@@ -1,4 +1,3 @@
-import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,6 +8,7 @@ from flask import current_app
 from app.build_fencing import build_publication_guard
 from app.database import database
 from app.models import WebsiteBuild
+from app.preview_release import prepare_checked_release
 from app.preview_requirements import required_build_checks
 from app.runner_commands import run_command
 from app.website_publication import PublicationUnavailable, published_website
@@ -53,27 +53,14 @@ def publish_checked_preview(progress, repository, commit):
         raise PublicationUnavailable("Ungeprüfte Website darf nicht als Vorschau veröffentlicht werden")
     if repository.git("merge-base", commit, "origin/main") != commit:
         raise PublicationUnavailable("Vorschau-Commit ist nicht auf dem Hauptbranch verfügbar")
-    sequence = repository.git("rev-list", "--count", commit)
-    if not re.fullmatch(r"[1-9][0-9]{0,11}", sequence):
-        raise PublicationUnavailable("Eindeutige Vorschau-Veröffentlichungsfolge fehlt")
+    if repository.git("rev-parse", "HEAD") != commit:
+        repository.git("checkout", "--detach", commit)
+    started = monotonic()
+    expected = prepare_checked_release(progress, repository, commit)
+    sequence = str(expected["sequence"])
     active = published_website(repository.slug)
     if active and (active["sequence"] > int(sequence) or active["sequence"] == int(sequence) and active["commit"] != commit):
         raise PublicationUnavailable("Eine neuere Vorschau oder eine widersprüchliche Version ist bereits aktiv")
-    if repository.git("rev-parse", "HEAD") != commit:
-        repository.git("checkout", "--detach", commit)
-    repository.prepare()
-    checked_sequence = run_command(["just", "release-sequence", commit], repository.root, repository.environment).strip()
-    if checked_sequence != sequence:
-        raise PublicationUnavailable("Vollständige Git-Historie und gemeinsame Veröffentlichungsfolge stimmen nicht überein")
-    source = repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}")
-    release_environment = {**repository.environment, "SITE_RELEASE_COMMIT": commit, "SITE_RELEASE_SEQUENCE": sequence}
-    started = monotonic()
-    run_command(["just", "build-site", repository.slug], repository.root, release_environment)
-    artifact = repository.root / "dist" / repository.slug / ".website-release.json"
-    expected = {"version": 1, "slug": repository.slug, "commit": commit, "sequence": int(sequence), "source_tree": source}
-    if artifact.is_symlink() or not artifact.is_file() or artifact.stat().st_size > 4096 or json.loads(artifact.read_text()) != expected:
-        raise PublicationUnavailable("Versionierter Vorschau-Build gehört nicht zum geprüften Commit")
-    repository.check_scope()
     with build_publication_guard(progress):
         run_command(["just", "publish-site", repository.slug, commit, sequence], repository.root, environment, timeout=120)
     publication = published_website(repository.slug)
