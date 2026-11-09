@@ -124,6 +124,9 @@ update-deployment repository commit:
 check-workflows:
     .venv/bin/python scripts/check_workflows.py
 
+inspect-registry:
+    .venv/bin/python scripts/inspect_registry_access.py
+
 check-devops repository:
     .venv/bin/python scripts/check_devops.py "$1"
 
