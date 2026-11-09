@@ -11,8 +11,9 @@ section { background: white; padding: clamp(1rem, 2vw, 2rem); border: 1px solid 
 .login { max-width: 30rem; margin: 8vh auto; }
 form, .filters { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
 .login form { display: grid; }
-label { display: grid; gap: .4rem; font-size: .85rem; }
+label { display: grid; gap: .4rem; font-size: .85rem; min-width: 0; max-width: 100%; }
 input, select, textarea { padding: .7rem; border: 1px solid #b7c3bd; border-radius: .4rem; font: inherit; max-width: 100%; }
+input, select, textarea { min-width: 0; }
 input[type="checkbox"] { width: 1.1rem; height: 1.1rem; }
 button { background: #255c46; color: white; border: none; padding: .8rem 1.2rem; border-radius: .4rem; font: inherit; cursor: pointer; }
 button:disabled { opacity: .55; cursor: wait; }
