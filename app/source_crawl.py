@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import time
@@ -6,6 +7,7 @@ from urllib.parse import urldefrag, urlsplit
 
 from app.source_document import SourceDocument
 from app.source_http import SourceUnavailable, fetch_public
+from app.source_scripts import collect_scripts
 from app.source_styles import collect_styles
 
 
@@ -34,7 +36,7 @@ def source_document(url, timeout=20):
 def collect_source(url):
     deadline = time.monotonic() + 90
     pages, pending, requested, collected = [], [url], {url}, set()
-    origin, stylesheets = None, {}
+    origin, stylesheets, scripts, documents = None, {}, {}, {}
     while pending:
         if len(pages) >= 20 or time.monotonic() > deadline:
             raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
@@ -47,13 +49,21 @@ def collect_source(url):
             raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
         canonical = urldefrag(page["url"])[0]
         if canonical in collected:
-            existing = next(value for value in pages if urldefrag(value["url"])[0] == canonical)
+            existing = next(value for value in pages if urldefrag(value["url"])[0] == canonical or canonical in value["aliases"])
             existing["aliases"] = sorted(set([*existing["aliases"], urldefrag(requested_url)[0]]))
+            continue
+        fingerprint = hashlib.sha256(json.dumps({key: value for key, value in page.items() if key != "url"}, sort_keys=True).encode()).hexdigest()
+        if fingerprint in documents:
+            existing = documents[fingerprint]
+            existing["aliases"] = sorted(set([*existing["aliases"], canonical, urldefrag(requested_url)[0]]))
+            collected.add(canonical)
             continue
         page["aliases"] = [urldefrag(requested_url)[0]]
         collect_styles(page, deadline, stylesheets)
+        collect_scripts(page, deadline, scripts)
         collected.add(canonical)
         pages.append(page)
+        documents[fingerprint] = page
         for link in page["links"]:
             address = urldefrag(link["url"])[0]
             parsed = urlsplit(address)

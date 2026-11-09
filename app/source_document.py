@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from app.media_document import MediaDocument
+from app.source_behavior import SourceBehavior
 from app.source_forms import SourceForms
 from app.source_visibility import SourceVisibility
 
@@ -20,16 +21,19 @@ class SourceDocument(HTMLParser):
         self.links = []
         self.resources = MediaDocument(url)
         self.controls = SourceForms(url)
+        self.behavior = SourceBehavior(url)
         self.anchor = None
         self.anchors = set()
         self.viewport = False
 
     def feed(self, content):
         self.resources.feed(content)
+        self.behavior.feed(content)
         super().feed(content)
 
     def close(self):
         self.resources.close()
+        self.behavior.close()
         super().close()
 
     def address(self, value):
@@ -107,4 +111,6 @@ class SourceDocument(HTMLParser):
             "forms": self.controls.forms,
             "anchors": sorted(self.anchors),
             "viewport": self.viewport,
+            "interactive_elements": self.behavior.elements,
+            "scripts": self.behavior.scripts,
         }

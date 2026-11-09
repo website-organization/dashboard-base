@@ -4,19 +4,42 @@ import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { currentVersion } from "./portal.js";
 import { checkedPage, login, screenshot, taskContext } from "./session.js";
 
-async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
+export async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
   const origin = new URL(page.url()).origin;
   const links = await page.locator("nav a").evaluateAll((items) => items.map((item) => (item as HTMLAnchorElement).href));
   assert.ok(links.length >= 4, "NAVIGATION_MISSING");
   const destinations = [...new Set(links)].filter((url) => new URL(url).origin === origin);
   assert.ok(destinations.length >= 4, "INTERNAL_PAGES_MISSING");
+  const found = { filter: false, calculator: false, contact: false, details: false };
   for (const destination of destinations) {
     const response = await page.goto(destination);
     assert.equal(response?.status(), 200, "NAVIGATION_FAILED");
     assert.ok(await page.locator("h1").count(), "PAGE_HEADING_MISSING");
     assert.ok(await page.evaluate(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0)), "IMAGE_FAILED");
+    const filter = page.locator("#service-filter");
+    if (await filter.count()) {
+      found.filter = true;
+      for (const [category, count] of [
+        ["special", 1],
+        ["standard", 2],
+        ["all", 3],
+      ] as const) {
+        await filter.selectOption(category);
+        assert.equal(await page.locator("[data-service]:visible").count(), count, "FILTER_FAILED");
+      }
+    }
+    const details = page.locator("details").first();
+    if (await details.count()) {
+      found.details = true;
+      const wasOpen = (await details.getAttribute("open")) !== null;
+      await details.locator("summary").click();
+      assert.equal((await details.getAttribute("open")) !== null, !wasOpen, "DETAILS_FAILED");
+      await details.locator("summary").click();
+      assert.equal((await details.getAttribute("open")) !== null, wasOpen, "DETAILS_FAILED");
+    }
     const calculator = page.locator('form:has(input[name="hours"])');
     if (await calculator.count()) {
+      found.calculator = true;
       await calculator.locator('[name="hours"]').fill("3");
       await calculator.locator('[name="extra"]').check();
       await calculator.getByRole("button").click();
@@ -28,6 +51,7 @@ async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
     }
     const contact = page.locator('form:has(textarea[name="message"])');
     if (await contact.count()) {
+      found.contact = true;
       await contact.locator('[name="name"]').fill("Kontrollierter Test");
       await contact.locator('[name="email"]').fill("test@example.invalid");
       await contact.locator('[name="message"]').fill("Lokale Funktionsprüfung ohne Versand.");
@@ -36,6 +60,7 @@ async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "PAGE_OVERFLOW");
   }
+  assert.ok(Object.values(found).every(Boolean), "ORIGINAL_FUNCTION_MISSING");
   await page.goto(origin + "/");
 }
 

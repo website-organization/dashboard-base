@@ -9,6 +9,10 @@ class AgentFileError(ValueError):
     pass
 
 
+class AgentResponseError(AgentFileError):
+    pass
+
+
 class AgentFileLimitError(AgentFileError):
     def __init__(self, path="index.html"):
         super().__init__("Website-Dateigrenze überschritten")

@@ -1,5 +1,5 @@
 from app.agent_clarification import AgentClarification
-from app.agent_files import AgentFileError, scoped_changes
+from app.agent_files import AgentFileError, AgentFileLimitError, AgentResponseError, scoped_changes
 
 change_schema = {
     "type": "object",
@@ -41,7 +41,7 @@ def response_schema(portal=False):
     }
 
 
-def parse_response(response, slug, portal=False):
+def validated_response(response, slug, portal=False):
     if not portal:
         return scoped_changes(response, slug)
     if not isinstance(response, dict) or set(response) != {"files", "delete", "media", "question"}:
@@ -54,3 +54,12 @@ def parse_response(response, slug, portal=False):
             raise AgentFileError("Eine Rückfrage darf keine unbestätigten Dateiänderungen enthalten")
         raise AgentClarification(question.strip())
     return scoped_changes({name: value for name, value in response.items() if name != "question"}, slug)
+
+
+def parse_response(response, slug, portal=False):
+    try:
+        return validated_response(response, slug, portal)
+    except AgentFileLimitError:
+        raise
+    except AgentFileError as error:
+        raise AgentResponseError(str(error)) from None
