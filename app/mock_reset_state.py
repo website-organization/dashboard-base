@@ -8,6 +8,7 @@ from app.customer_identity import new_customer_code
 from app.database import database
 from app.domain_completion import completed_domain
 from app.domain_requests import request_domain_publish
+from app.mock_reset_evidence import build_reset_evidence
 from app.mock_reset_jobs import cancel_case_jobs
 from app.mock_run_checks import waiting
 from app.mock_run_state import owned_run_site
@@ -36,6 +37,7 @@ def prepare_case_reset(case_id):
                 raise ValueError("Nicht zugeordneter Kunde darf durch Mock-Reset nicht übernommen werden")
             case.stage = "RESET_DATABASE"
             return
+        case.report = {**case.report, "build_diagnostics": build_reset_evidence(customer.id)}
         cancel_case_jobs(customer.id)
         customer.access_code = new_customer_code()
         invoice = database.session.get(Invoice, case.invoice_id) if case.invoice_id else None

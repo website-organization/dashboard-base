@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 
+from app.agent_apply import apply_agent_response
 from app.agent_files import change_set
 from app.agent_generation import requested_changes
-from app.agent_media import source_media_plan
 from app.agent_workspace import agent_workspace
 from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
@@ -36,9 +36,7 @@ def request_generation(progress, workspace, feedback=None):
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     response = requested_changes(progress, workspace, brief, feedback)
-    plan = response.pop("media", [])
-    plan = source_media_plan(plan, progress.state["source"], response)
-    workspace.apply(response)
+    plan = apply_agent_response(workspace, progress.state["source"], response)
     progress.save(
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
