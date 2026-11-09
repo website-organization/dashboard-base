@@ -7,6 +7,11 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /portal: {$ref: ./paths/portal-page.yml}
+  /portal/login: {$ref: ./paths/portal-login.yml}
+  /portal/logout: {$ref: ./paths/portal-logout.yml}
+  /portal/requests: {$ref: ./paths/portal-requests.yml}
+  /portal/uploads/{identifier}: {$ref: ./paths/portal-upload.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
@@ -26,16 +31,11 @@ paths:
   /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
   /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
   /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
-  /api/websites/{slug}/approval:
-    $ref: ./paths/website-approval.yml
-  /api/websites:
-    $ref: ./paths/websites.yml
-  /api/websites/{slug}/health:
-    $ref: ./paths/website-health.yml
-  /api/customers/{customer_id}:
-    $ref: ./paths/customer.yml
-  /api/customers/{customer_id}/orders:
-    $ref: ./paths/customer-orders.yml
+  /api/websites/{slug}/approval: {$ref: ./paths/website-approval.yml}
+  /api/websites: {$ref: ./paths/websites.yml}
+  /api/websites/{slug}/health: {$ref: ./paths/website-health.yml}
+  /api/customers/{customer_id}: {$ref: ./paths/customer.yml}
+  /api/customers/{customer_id}/orders: {$ref: ./paths/customer-orders.yml}
   /api/website/authorize:
     $ref: ./paths/website-authorize.yml
   /api/health:

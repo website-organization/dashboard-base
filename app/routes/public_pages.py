@@ -1,9 +1,16 @@
-from flask import Blueprint, abort, render_template
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app.database import database
 from app.models import BillingSettings
 
 public_pages = Blueprint("public_pages", __name__)
+
+
+@public_pages.get("/")
+def home():
+    public = request.host.split(":", 1)[0] in {"bievjucs-websites.de", "www.bievjucs-websites.de"}
+    endpoint = "public_pages.information" if public else "customer_portal.index"
+    return redirect(url_for(endpoint), code=303)
 
 
 def operator_details():

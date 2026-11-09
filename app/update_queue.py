@@ -2,13 +2,13 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
 from flask import g
-from sqlalchemy import String, cast, literal, select, text
+from sqlalchemy import select, text
 
 from app.build_progress import check_job_lease
 from app.database import database
 from app.job_action_required import JobActionRequired
 from app.job_deferred import JobDeferred
-from app.models import Customer, Job, JobLog, MailReceipt, UpdateRequest, WebsiteBuild
+from app.models import Customer, JobLog, UpdateRequest, WebsiteBuild
 from app.update_context import UpdateAuthorizationError, authorized_update
 
 
@@ -74,16 +74,10 @@ def prepare_update(payload):
     if datetime.now(UTC) - started > timedelta(hours=2):
         raise UpdateUnavailable("Änderungsauftrag hat sein Bearbeitungszeitlimit überschritten")
     previous = database.session.scalar(
-        select(UpdateRequest.id)
-        .join(MailReceipt, MailReceipt.update_request_id == UpdateRequest.id)
-        .join(Job, Job.deduplication_key == literal("mail-update:") + cast(UpdateRequest.id, String))
-        .where(
+        select(UpdateRequest.id).where(
             UpdateRequest.customer_id == customer.id,
             UpdateRequest.id < request.id,
             UpdateRequest.status.in_(["PENDING", "BUILDING"]),
-            MailReceipt.status == "ACCEPTED",
-            Job.kind == "UPDATE",
-            Job.status.in_(["PENDING", "RUNNING"]),
         )
     )
     if previous:

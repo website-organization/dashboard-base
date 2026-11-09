@@ -2,7 +2,7 @@ import re
 from pathlib import PurePosixPath
 
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
-media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3"}
+media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3", ".pdf"}
 
 
 class AgentFileError(ValueError):

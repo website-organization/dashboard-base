@@ -10,7 +10,7 @@ COPY patches patches
 RUN python scripts/prepare_banking_tools.py /opt/banking
 FROM python:3.13.8-slim-bookworm
 WORKDIR /application
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client libstdc++6 \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client libstdc++6 poppler-utils \
     libgcrypt20 libgnutls30 libgmp10 libxml2 libssl3 zlib1g \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=banking /opt/banking /opt/banking

@@ -1,0 +1,15 @@
+post:
+  tags: [PortalSession]
+  operationId: logoutCustomerPortal
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [csrf_token]
+          properties:
+            csrf_token: {type: string, maxLength: 100}
+  responses:
+    "303": {description: Sitzung entfernt; zur Anmeldung weitergeleitet}
+    "403": {description: Formularschutz ungültig}

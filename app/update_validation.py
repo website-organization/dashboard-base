@@ -1,6 +1,8 @@
 import re
+from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
+from app.agent_files import media_extensions
 from app.source_document import SourceDocument
 from app.source_preservation import form_signature
 from app.website_validation import SiteValidationError
@@ -33,6 +35,7 @@ def update_source(workspace, request):
 
 def check_updated_website(workspace, source):
     documents = website_documents(workspace)
+    files = workspace.files()
     issues = []
     allowed = set(source["request_urls"]) | {link["url"] for page in source["documents"].values() for link in page["links"]}
     original_forms = {form_signature(form) for page in source["documents"].values() for form in page["forms"]}
@@ -51,7 +54,9 @@ def check_updated_website(workspace, source):
                 target += "index.html" if target.endswith("/") else ""
                 destination = documents.get(target)
                 fragment = unquote(address.fragment)
-                if link.get("absolute") or destination is None or fragment and fragment.lower() != "top" and fragment not in destination["anchors"]:
+                asset = target in files and PurePosixPath(target).suffix.lower() in media_extensions
+                fragment_valid = not fragment or bool(destination and (fragment.lower() == "top" or fragment in destination["anchors"]))
+                if link.get("absolute") or destination is None and not asset or not fragment_valid:
                     issues.append({"path": path, "code": "local-link-broken"})
             elif link["url"] not in allowed:
                 issues.append({"path": path, "code": "unrequested-external-link"})

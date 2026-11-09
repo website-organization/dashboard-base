@@ -1,0 +1,17 @@
+get:
+  tags: [PortalUploads]
+  operationId: downloadCustomerPortalUpload
+  parameters:
+    - name: identifier
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1, maximum: 2147483647}
+  responses:
+    "200":
+      description: Ausschließlich eigener, unveränderter Bild-/PDF-Anhang als Download
+      content:
+        application/octet-stream:
+          schema: {type: string, format: binary}
+    "401": {description: Kundenanmeldung erforderlich}
+    "404": {description: Anhang unbekannt oder einem anderen Kunden zugeordnet}
+    "503": {description: Integritätsprüfung fehlgeschlagen}

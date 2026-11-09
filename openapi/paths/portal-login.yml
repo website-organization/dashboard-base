@@ -1,0 +1,29 @@
+get:
+  tags: [PortalLogin]
+  operationId: showCustomerPortalLogin
+  security: []
+  responses:
+    "200":
+      description: Kennungsformular mit sitzungsgebundenem CSRF-Token
+      content:
+        text/html:
+          schema: {type: string}
+post:
+  tags: [PortalLogin]
+  operationId: loginCustomerPortal
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [customer_code, csrf_token]
+          properties:
+            customer_code: {type: string, pattern: "^[A-Za-z0-9_-]{10}$"}
+            csrf_token: {type: string, maxLength: 100}
+  responses:
+    "303": {description: Kundenkennung bestätigt; eigene hostgebundene Sitzung angelegt}
+    "401": {description: Kennung ungültig; Formular mit Fehlermeldung}
+    "403": {description: Formularschutz ungültig}
+    "429": {description: Zu viele Anmeldeversuche; 15 Minuten warten}

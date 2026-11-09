@@ -9,6 +9,7 @@ from app.mail_media_process import message_media
 from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.models import Customer, UpdateRequest
+from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
 from app.update_context import authorized_update
 from app.update_rebase import restart_update
@@ -20,7 +21,8 @@ from app.website_validation import SiteValidationError
 
 def update_attachments(progress, workspace):
     request = database.session.get(UpdateRequest, progress.brief["update_request_id"])
-    entries = message_media(authorized_update(request).content)
+    record = authorized_update(request)
+    entries = portal_media(record) if request.message_id.startswith("portal:") else message_media(record.content)
     if entries:
         plan = [{"path": entry["path"], "url": "https://attachments.invalid/" + entry["sha256"]} for entry in entries]
         source = {"pages": [{"media": plan}]}

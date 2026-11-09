@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Ihre Website · Kundenbereich</title>
+    <link rel="stylesheet" href="/static/customer/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">bievjucs websites · Kundenbereich</p>
+        <h1>Ihre Website, weitergedacht.</h1>
+        <p>{{ target.contact_person }}</p>
+        <form action="/portal/logout" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button type="submit">Abmelden</button>
+        </form>
+      </header>
+      {% if error %}
+      <p class="notice" role="alert">{{ error }}</p>
+      {% endif %}
+      <section aria-labelledby="website-title">
+        <h2 id="website-title">Ihre Website</h2>
+        <p><a href="/customer/{{customer.access_code}}">Vorschau, Bestellung und Rechnung öffnen</a></p>
+      </section>
+      <section aria-labelledby="request-title">
+        <h2 id="request-title">Was möchten Sie ändern?</h2>
+        <p>Beschreiben Sie die Änderung möglichst konkret. Wir setzen sie um und stellen Ihnen eine neue Vorschau bereit.</p>
+        {% if updates_available %}
+        <form action="/portal/requests" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="request_key" value="{{ request_key }}" />
+          <label for="prompt">Ihre Änderungswünsche</label>
+          <textarea id="prompt" name="prompt" rows="5" maxlength="12000" required></textarea>
+          <label for="attachments">Bilder oder PDF-Dateien</label>
+          <input id="attachments" name="attachments" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" multiple />
+          <p>Bis zu 8 Dateien, je 6 MB und insgesamt 8 MB. PDF-Texte und Bilder werden bei Ihrem Auftrag berücksichtigt.</p>
+          <button type="submit">Änderung beauftragen</button>
+        </form>
+        {% else %}
+        <p>Neue Änderungen sind mit einer aktiven Vorschau oder einem bezahlten laufenden Abonnement möglich.</p>
+        {% endif %}
+      </section>
+      <section aria-labelledby="history-title">
+        <h2 id="history-title">Ihre Aufträge</h2>
+        {% for entry, update in entries %}
+        <article>
+          <p><time datetime="{{ entry.created_at.isoformat() }}">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</time></p>
+          <p class="terms">{{ entry.prompt }}</p>
+          <p role="status">{{ update.status }}</p>
+          {% if entry.question %}
+          <p>{{ entry.question }}</p>
+          {% endif %}
+        </article>
+        {% else %}
+        <p>Noch keine Änderungsaufträge. Ihre erste Idee kann direkt hier starten.</p>
+        {% endfor %}
+      </section>
+      <footer><a href="/info">Anbieter &amp; Kontakt</a> · <a href="/datenschutz">Datenschutz</a></footer>
+    </main>
+  </body>
+</html>

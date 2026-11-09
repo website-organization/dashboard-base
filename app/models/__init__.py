@@ -10,6 +10,7 @@ from app.models.lead_decisions import LeadDecision
 from app.models.mail import MailDelivery
 from app.models.offer_settings import OfferSettings
 from app.models.orders import CustomerOrder
+from app.models.portal import CustomerSubscription, PortalLoginLimit, PortalRequest, PortalUpload
 from app.models.system_mail import HostingAlert, SystemMail
 from app.models.targets import Customer, LeadAssignment, Target
 from app.models.website_health import WebsiteHealth
@@ -39,6 +40,10 @@ __all__ = [
     "Mailbox",
     "MailReceipt",
     "CustomerOrder",
+    "CustomerSubscription",
+    "PortalLoginLimit",
+    "PortalRequest",
+    "PortalUpload",
     "Customer",
     "LeadAssignment",
     "Target",

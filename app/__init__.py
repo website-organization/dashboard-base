@@ -13,6 +13,7 @@ from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
 from app.routes.customer_domains import customer_domains
 from app.routes.customer_pages import customer_pages
+from app.routes.customer_portal import customer_portal
 from app.routes.customers import customers
 from app.routes.demo_cleanup import demo_cleanup as demo_cleanup_routes
 from app.routes.hosting import hosting
@@ -92,6 +93,7 @@ def create_app(overrides=None):
     application.register_blueprint(admin_customers)
     application.register_blueprint(billing_settings)
     application.register_blueprint(customer_pages)
+    application.register_blueprint(customer_portal)
     application.register_blueprint(customer_domains)
     application.register_blueprint(customers)
     application.register_blueprint(demo_cleanup_routes)

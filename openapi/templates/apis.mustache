@@ -29,7 +29,12 @@ export class {{classname}} {
 {{#hasFormParams}}
     const form = new FormData();
 {{#formParams}}
+{{#isArray}}
+    for (const value of parameters.{{paramName}} ?? []) form.append("{{baseName}}", value);
+{{/isArray}}
+{{^isArray}}
     form.set("{{baseName}}", parameters.{{paramName}});
+{{/isArray}}
 {{/formParams}}
 {{/hasFormParams}}
 {{#bodyParam}}
