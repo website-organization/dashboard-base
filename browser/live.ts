@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { Browser } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { checkedPage, screenshot, taskContext } from "./session.js";
+import { inspectUpdateContent } from "./update-content.js";
 
 export async function inspectLive(browser: Browser, task: BrowserTask, proof: BrowserProof): Promise<void> {
   for (const mobile of [false, true]) {
@@ -11,8 +12,7 @@ export async function inspectLive(browser: Browser, task: BrowserTask, proof: Br
       const page = await checkedPage(context, errors);
       const response = await page.goto(`https://live-${task.slug}.bievjucs-websites.de/`);
       assert.equal(response?.status(), 200, "LIVE_PAGE_FAILED");
-      if (task.operation === "updated-live")
-        await page.getByText(`Mock-Update ${task.slug.slice(-2)} ${task.runId.slice(0, 6)}`, { exact: true }).waitFor();
+      if (task.operation === "updated-live") await inspectUpdateContent(page, task);
       await screenshot(page, proof, mobile ? "live-mobile" : "live-desktop");
       assert.deepEqual(errors, [], "BROWSER_ERRORS");
     } finally {
@@ -20,4 +20,5 @@ export async function inspectLive(browser: Browser, task: BrowserTask, proof: Br
     }
   }
   proof.checks.push("live_page_desktop_mobile");
+  if (task.operation === "updated-live") proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
 }

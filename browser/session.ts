@@ -1,12 +1,13 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
+import { checkReadableLayout } from "./layout.js";
 
 export const portal = "https://kunden.bievjucs-websites.de";
 
 export async function taskContext(browser: Browser, task: BrowserTask, mobile: boolean): Promise<BrowserContext> {
   const hosts = new Set([new URL(portal).hostname, `vorschau.${task.slug}.bievjucs-websites.de`, `live-${task.slug}.bievjucs-websites.de`]);
   const context = await browser.newContext({
-    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+    viewport: mobile ? { width: 320, height: 844 } : { width: 1440, height: 1000 },
     isMobile: mobile,
     hasTouch: mobile,
     deviceScaleFactor: 1,
@@ -41,6 +42,7 @@ export async function screenshot(page: Page, proof: BrowserProof, name: string):
   const content = await page.screenshot({ type: "jpeg", quality: 75, fullPage: true });
   if (content.byteLength > 1_048_576) throw new Error("SCREENSHOT_LIMIT");
   proof.images.push({ name, content: content.toString("base64") });
+  await checkReadableLayout(page);
 }
 
 export async function checkedPage(context: BrowserContext, errors: string[]): Promise<Page> {

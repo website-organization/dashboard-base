@@ -10,10 +10,12 @@ expected_checks = {
     "accept": {"exact_customer_version_accepted", "accepted_preview_closed"},
     "order": {"confirmed_order_submitted"},
     "domain": {"real_dns_checked"},
-    "update": {"actual_portal_update_submitted"},
+    "update": {"actual_portal_update_submitted", "actual_portal_image_uploaded"},
     "live": {"live_page_desktop_mobile"},
 }
-expected_checks["updated-preview"], expected_checks["updated-live"] = expected_checks["preview"], expected_checks["live"]
+update_content_checks = {"uploaded_image_preserved", "job_offer_rendered"}
+expected_checks["updated-preview"] = expected_checks["preview"] | update_content_checks
+expected_checks["updated-live"] = expected_checks["live"] | update_content_checks
 expected_images = {
     "preview": {"preview-desktop", "preview-mobile"},
     "accept": {"portal-accepted"},
@@ -65,7 +67,7 @@ def browser_proof(value, task, run_id):
             if not 0 < len(content) <= 1024 * 1024:
                 raise ValueError()
             with Image.open(BytesIO(content)) as image:
-                width = 390 if screenshot["name"].endswith("-mobile") else 1440
+                width = 320 if screenshot["name"].endswith("-mobile") else 1440
                 if image.format != "JPEG" or image.width != width or not 600 <= image.height <= 12000:
                     raise ValueError()
                 image.verify()
