@@ -49,8 +49,12 @@ def reset_case(case):
             current.report = {**current.report, "reset_source": result}
             current.stage = "RESET_CI"
     elif case.stage == "RESET_CI":
-        wait_mock_publication_ci(case.id)
+        failures = wait_mock_publication_ci(case.id)
         with reset_guard(case.id) as (current, _, _):
+            current.report = {**current.report, "reset_ci": {"failed_commits": failures, "checked_at": datetime.now(UTC).isoformat()}}
+            if failures:
+                run = database.session.get(MockRun, current.run_id)
+                run.error = run.error or "MOCK_WEBSITE_CI_FAILED"
             current.stage = "RESET_PREVIEW"
     elif case.stage == "RESET_PREVIEW":
         purge_mock_preview(case.id)

@@ -13,7 +13,7 @@ def wait_mock_publication_ci(case_id):
     if case.report["reset_source"]["commit"]:
         required.add(case.report["reset_source"]["commit"])
     database.session.rollback()
-    found, active = set(), False
+    found, failed, active = set(), set(), False
     for page in range(1, 11):
         query = urlencode(
             {
@@ -35,10 +35,11 @@ def wait_mock_publication_ci(case_id):
             if workflow.get("head_sha") in required and workflow.get("status") == "completed":
                 found.add(workflow["head_sha"])
                 if workflow.get("conclusion") != "success":
-                    raise ValueError("Website-CI für eigenen Mock-Build oder Reset ist fehlgeschlagen")
+                    failed.add(workflow["head_sha"])
         if len(response["workflow_runs"]) < 100:
             break
     else:
         raise WorkflowUnavailable()
     if active or found != required:
         raise JobDeferred("MOCK_SCENARIO_PENDING", 15)
+    return sorted(failed)
