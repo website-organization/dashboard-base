@@ -24,7 +24,7 @@ def published_build(repository, marker):
     return commit
 
 
-def publish_build(repository, marker, before_push, save_commit, push_guard=nullcontext):
+def publish_build(repository, marker, before_push, save_commit, validate_commit, push_guard=nullcontext):
     repository.check_scope()
     existing = published_build(repository, marker)
     if existing:
@@ -53,8 +53,9 @@ def publish_build(repository, marker, before_push, save_commit, push_guard=nullc
             repository.git("rebase", "origin/main")
             base = remote
             repository.prepare()
-            repository.check_build(base)
+            repository.check_lint(base)
         commit = repository.git("rev-parse", "HEAD")
+        validate_commit(commit)
         save_commit(commit)
         before_push()
         try:

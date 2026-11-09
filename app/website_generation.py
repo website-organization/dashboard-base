@@ -94,7 +94,7 @@ def generate_website(progress, repository, directory):
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
                 content_checks = check_source_preservation(workspace, progress.state["source"])
-                checks = repository.check_build()
+                checks = repository.check_lint()
             except SiteValidationError as error:
                 if progress.state.get("repair_round", 0) >= 2:
                     progress.save("VALIDATION_FAILED", validation_error=error.feedback)
@@ -104,5 +104,5 @@ def generate_website(progress, repository, directory):
             checks["formatting"] = "PASSED"
             checks.update(content_checks)
             checks.update(media_checks)
-            progress.save("VALIDATED", checks=checks)
+            progress.save("PREPARED", checks=checks)
             return

@@ -19,6 +19,7 @@ class WebsiteRepository:
         self.environment = environment
         self.git_environment = git_environment or environment
         self.prepared_dependencies = None
+        self.validated_release = None
 
     def git(self, *arguments):
         timeout = 60 if arguments and arguments[0] == "push" else 120
@@ -30,18 +31,26 @@ class WebsiteRepository:
         if any(name and not name.startswith(f"all_websites/{self.slug}/") for name in changed):
             raise AgentFileError("Runner hat Dateien außerhalb der zugeordneten Website verändert")
 
-    def check_build(self, base=None):
+    def check_command(self, step, arguments, environment=None):
+        try:
+            run_command(arguments, self.root, environment or self.environment)
+        except RunnerCommandTimeout:
+            raise
+        except RunnerCommandError as error:
+            feedback = validation_feedback(error.diagnostics, self.root, self.slug, step)
+            if feedback["issues"]:
+                raise SiteValidationError(feedback) from None
+            raise
+
+    def check_lint(self, base=None):
         environment = dict(self.environment, LINT_BASE_SHA=base) if base else self.environment
-        for step, arguments in [("lint", ["just", "lint-changed"]), ("build", ["just", "build-site", self.slug])]:
-            try:
-                run_command(arguments, self.root, environment)
-            except RunnerCommandTimeout:
-                raise
-            except RunnerCommandError as error:
-                feedback = validation_feedback(error.diagnostics, self.root, self.slug, step)
-                if feedback["issues"]:
-                    raise SiteValidationError(feedback) from None
-                raise
+        self.check_command("lint", ["just", "lint-changed"], environment)
+        self.check_scope()
+        return {"lint": "PASSED", "selective_build": "PENDING", "browser": "PENDING"}
+
+    def check_build(self, base=None):
+        self.check_lint(base)
+        self.check_command("build", ["just", "build-site", self.slug])
         self.check_scope()
         entry = self.root / "dist" / self.slug / "index.html"
         if not entry.is_file() or entry.is_symlink() or not entry.stat().st_size:

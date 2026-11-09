@@ -6,10 +6,12 @@ from app.agent_context import build_context
 from app.build_fencing import build_publication_guard
 from app.build_progress import BuildProgress, build_lock
 from app.preview_publish import publish_checked_preview
+from app.preview_release import prepare_checked_release
 from app.repository_publish import publish_build, published_build
 from app.update_rebase import restore_published_update
 from app.website_generation import generate_website
 from app.website_repository import website_repository
+from app.website_validation import SiteValidationError
 from app.worker import IntegrationUnavailable
 
 
@@ -39,19 +41,28 @@ def create_website(payload):
         progress = BuildProgress(payload)
         with website_repository(progress.brief["slug"], **options) as repository:
             commit = published_build(repository, progress.marker)
-            if not commit:
-                if generate_website(progress, repository, options["directory"]) is False:
-                    from app.website_updates import unchanged_update
+            while not commit:
+                try:
+                    if generate_website(progress, repository, options["directory"]) is False:
+                        from app.website_updates import unchanged_update
 
-                    unchanged_update(progress)
-                    return
-                commit = publish_build(
-                    repository,
-                    progress.marker,
-                    progress.verify,
-                    lambda value: progress.save("COMMITTED", commit_sha=value),
-                    lambda: build_publication_guard(progress),
-                )
+                        unchanged_update(progress)
+                        return
+                    commit = publish_build(
+                        repository,
+                        progress.marker,
+                        progress.verify,
+                        lambda value: progress.save("COMMITTED", commit_sha=value),
+                        lambda value: prepare_checked_release(progress, repository, value),
+                        lambda: build_publication_guard(progress),
+                    )
+                except SiteValidationError as error:
+                    if progress.state.get("repair_round", 0) >= 2:
+                        progress.save("VALIDATION_FAILED", validation_error=error.feedback)
+                        raise
+                    progress.save("REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback)
+                    repository.git("reset", "--hard", "origin/main")
+                    repository.validated_release = None
             restore_published_update(progress, commit)
             publish_checked_preview(progress, repository, commit)
             progress.complete(commit, repository.git("rev-parse", f"{commit}:all_websites/{progress.brief['slug']}"))
