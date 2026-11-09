@@ -52,6 +52,15 @@ assert next(entry for entry in container["volumeMounts"] if entry["name"] == "mo
 policy = next(resource for resource in objects if resource["kind"] == "NetworkPolicy" and resource["metadata"]["name"] == "mock-browser")
 assert policy["spec"]["ingress"] == [] and set(policy["spec"]["policyTypes"]) == {"Ingress", "Egress"}
 assert policy["spec"]["egress"][1] == {
+    "to": [
+        {
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "traefik"}},
+        }
+    ],
+    "ports": [{"protocol": "TCP", "port": 8443}],
+}
+assert policy["spec"]["egress"][2] == {
     "to": [{"ipBlock": {"cidr": "31.70.152.194/32"}}, {"ipBlock": {"cidr": "213.165.93.96/32"}}],
     "ports": [{"protocol": "TCP", "port": 443}],
 }

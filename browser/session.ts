@@ -28,7 +28,7 @@ export async function taskContext(browser: Browser, task: BrowserTask, mobile: b
 export async function login(page: Page, task: BrowserTask): Promise<void> {
   await page.goto(portal + "/portal/login");
   await page.locator('[name="customer_code"]').fill(task.customerCode);
-  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await page.getByRole("button", { name: "Meinen Bereich öffnen ↗", exact: true }).click();
   await page.waitForURL(portal + "/portal");
 }
 
