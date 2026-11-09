@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from flask import current_app
 
 from app.domain_records import valid_domain_record
-from app.domain_requests import domain_object, domain_record_text
+from app.domain_requests import domain_object
 from app.git_authentication import https_git_environment
 from app.job_action_required import JobActionRequired
 from app.runner_commands import RunnerCommandError, command_environment, run_command
@@ -50,7 +50,7 @@ class DomainRepository:
                     with before_push():
                         return self.git("log", "-1", "--format=%H", "--", filename)
             target.parent.mkdir(mode=0o700, exist_ok=True)
-            target.write_text(domain_record_text(record) + "\n")
+            target.write_text(json.dumps(record, sort_keys=True, indent=2, ensure_ascii=True) + "\n")
             self.git("add", "--", filename)
             changed = [name for name in self.git("diff", "--cached", "--name-only", "-z").split("\0") if name]
             if changed != [filename]:
@@ -65,7 +65,7 @@ class DomainRepository:
                 continue
         self.git("fetch", "--quiet", "origin", "main")
         value = self.git("show", "origin/main:" + filename)
-        if value == domain_record_text(record):
+        if json.loads(value, object_pairs_hook=domain_object) == record:
             with before_push():
                 return self.git("log", "origin/main", "-1", "--format=%H", "--", filename)
         raise RunnerCommandError("Domain-Push nach begrenzten Wiederholungen fehlgeschlagen")

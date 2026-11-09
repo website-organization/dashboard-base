@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Kontakt zu bievjucs websites. Sprechen wir über Ihre Website und Ihre Ideen." />
+    <title>Kontakt · bievjucs websites</title>
+    {% include 'public-styles.html' %}
+  </head>
+  <body class="public-page">
+    <div class="public-shell">
+      {% include 'public-navigation.html' %}
+      <main class="contact-main">
+        <header>
+          <p class="public-eyebrow">Ein guter Anfang ist ein Gespräch</p>
+          <h1>Hallo.<br />Was haben Sie vor?</h1>
+        </header>
+        <section class="public-contact-card" aria-labelledby="email-title">
+          <h2 id="email-title">Schreiben Sie uns.</h2>
+          <p>Für eine neue Website, Fragen zum Ablauf oder alles rund um Ihr Projekt.</p>
+          <a class="public-button" href="mailto:{{ operator.email }}">{{ operator.email }} ↗</a>
+          <p>Bereits Kunde? <a href="https://kunden.bievjucs-websites.de/portal/login">Änderungen direkt im Kundenbereich beauftragen.</a></p>
+        </section>
+        <section aria-labelledby="address-title">
+          <h2 id="address-title">Anbieter und Anschrift</h2>
+          <address>
+            {{ operator.company_name }}<br />{{ operator.street_name }} {{ operator.house_number }}<br />
+            {{ operator.postal_code }} {{ operator.city }}<br />{{ operator.country_name }}
+          </address>
+          <p><a href="{{ url_for('public_pages.information') }}">Mehr zur Anwendung und den Anbieterangaben</a></p>
+        </section>
+      </main>
+      {% include 'public-footer.html' %}
+    </div>
+  </body>
+</html>

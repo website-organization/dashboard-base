@@ -10,6 +10,7 @@ import "./layout.css";
 import "./thread.css";
 import "./responsive.css";
 import "./acceptance.css";
+import "./explainer.css";
 
 let csrf = node<HTMLInputElement>('#composer [name="csrf_token"]').value;
 const options = { csrfToken: () => csrf };

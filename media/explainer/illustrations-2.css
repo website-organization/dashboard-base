@@ -1,0 +1,98 @@
+.check {
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dbeaaf;
+  color: #2b4d36;
+  font-size: 55px;
+  margin: 0 auto 22px;
+}
+.confirmation p {
+  font-size: 18px;
+  color: #d1dfc6;
+}
+.pill {
+  margin-top: 25px;
+  border: 1px solid #8da580;
+  border-radius: 24px;
+  padding: 12px;
+  font-size: 16px;
+}
+.publication {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+.paper {
+  background: #f2f1e4;
+  color: #2d4b36;
+  border-radius: 14px;
+  padding: 25px;
+  width: 210px;
+}
+.paper > span {
+  display: block;
+  font-size: 65px;
+  margin-bottom: 20px;
+  color: #708b51;
+}
+.paper strong,
+.online strong {
+  display: block;
+  font-size: 20px;
+}
+.paper p {
+  font-size: 14px;
+}
+.arrow {
+  color: #c3d88e;
+  font-size: 40px;
+}
+.online {
+  background: #2d5742;
+  border: 1px solid #72945f;
+  border-radius: 20px;
+  padding: 25px 20px;
+  text-align: center;
+  width: 220px;
+}
+.online > span {
+  display: block;
+  font-size: 14px;
+  color: #d5e2c8;
+  margin-top: 12px;
+}
+.cycle {
+  display: grid;
+  justify-items: center;
+  width: 440px;
+  gap: 7px;
+}
+.cycle span {
+  display: block;
+  width: 100%;
+  border: 1px solid #7d9670;
+  padding: 17px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 24px;
+  background: #315640;
+}
+.cycle b {
+  color: #a9c381;
+  font-size: 23px;
+  font-weight: 400;
+}
+.cycle .live {
+  background: #dbeaaf;
+  color: #284a32;
+}
+.scene:nth-child(3) .floating {
+  left: -16px;
+  right: auto;
+  bottom: -18px;
+  z-index: 2;
+}
