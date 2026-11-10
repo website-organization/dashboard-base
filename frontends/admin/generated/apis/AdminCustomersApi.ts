@@ -39,7 +39,7 @@ export class AdminCustomersApi {
   async listAdminCustomers(
     parameters: {
       search?: string;
-      category?: "EMAIL_APPROVED" | "INVOICE_REQUESTED" | "PAID_WAITING_APPROVAL" | "PAID_IN_PROGRESS" | "PAID_LIVE" | "NO_CONSENT";
+      category?: "DEMO_REVIEW" | "MAIL_SENT" | "INVOICE_REQUESTED" | "PAID_DNS_PENDING" | "LIVE_PREPARING" | "LIVE";
       page?: number;
       pageSize?: 10 | 20 | 50;
     } = {},

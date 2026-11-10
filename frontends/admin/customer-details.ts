@@ -1,5 +1,5 @@
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
-import { customerCategories } from "./customer-row";
+import { customerCategories, livePreparationStatus } from "./customer-stages";
 import { objectDialog } from "./object-dialog";
 import { objectFields } from "./object-fields";
 
@@ -21,7 +21,7 @@ export async function customerDetails(client: AdminCustomersApi, identifier: str
         ["Telefonnummer", record.phone_number],
         ["Website", record.slug],
         ["Domain", record.domain],
-        ["Domainstatus", record.domain_status],
+        ["Domainstatus", livePreparationStatus(record.domain_status)],
         ["Rechnungsstatus", record.invoice_status],
         ["Live seit", record.live_published_at ? new Date(record.live_published_at).toLocaleString("de-DE") : null],
       ]),

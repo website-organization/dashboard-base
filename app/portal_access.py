@@ -7,6 +7,7 @@ from flask import abort, current_app, request, session
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.customer_access import customer_access_allowed
 from app.database import database
 from app.demo_access import customer_demo_expired, matches_customer_password, preview_identity
 from app.models import Customer, CustomerOrder, CustomerSubscription, PortalLoginLimit
@@ -30,7 +31,7 @@ def portal_customer(locked=False):
         abort(401, "Bitte melden Sie sich mit Ihrer Kundenkennung an.")
     query = select(Customer).where(Customer.id == value["id"])
     customer = database.session.scalar(query.with_for_update() if locked else query)
-    if customer is None or value["identity"] != preview_identity(customer):
+    if customer is None or value["identity"] != preview_identity(customer) or not customer_access_allowed(customer):
         session.pop("portal_customer", None)
         abort(401, "Bitte melden Sie sich erneut an.")
     return customer

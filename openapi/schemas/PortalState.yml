@@ -1,5 +1,6 @@
 type: object
 required:
+  - ordering_url
   - customer_label
   - slug
   - csrf_token
@@ -15,6 +16,7 @@ required:
   - accepted_at
   - accepted_version
 properties:
+  ordering_url: {type: string, nullable: true}
   customer_label: {type: string}
   slug: {type: string}
   csrf_token: {type: string}

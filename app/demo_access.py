@@ -5,8 +5,11 @@ from datetime import UTC, datetime, timedelta
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
+from app.customer_access import customer_access_allowed
 from app.customer_identity import valid_customer_code
+from app.database import database
 from app.demo_publication import first_demo_publication
+from app.models import User
 from app.payment_coverage import domain_payment
 from app.website_publication import PublicationUnavailable
 
@@ -40,8 +43,11 @@ def preview_serializer():
     return URLSafeTimedSerializer(current_app.secret_key, salt="customer-preview-session-v2")
 
 
-def preview_session(customer):
-    return preview_serializer().dumps({"slug": customer.slug, "identity": preview_identity(customer)})
+def preview_session(customer, reviewer_id=None):
+    value = {"slug": customer.slug, "identity": preview_identity(customer)}
+    if reviewer_id is not None:
+        value["reviewer"] = reviewer_id
+    return preview_serializer().dumps(value)
 
 
 def preview_identity(customer):
@@ -56,8 +62,15 @@ def valid_preview_session(customer, token):
     except BadSignature:
         return False
     expected = {"slug": customer.slug, "identity": preview_identity(customer)}
-    return values == expected
+    if isinstance(values, dict) and type(values.get("reviewer")) is int:
+        try:
+            preview_serializer().loads(token, max_age=3600)
+        except BadSignature:
+            return False
+        reviewer = database.session.get(User, values["reviewer"])
+        return bool(reviewer and reviewer.role == "ADMIN" and values == {**expected, "reviewer": reviewer.id})
+    return values == expected and customer_access_allowed(customer)
 
 
 def matches_customer_password(customer, value):
-    return valid_customer_code(value) and hmac.compare_digest(value.encode(), customer.access_code.encode())
+    return valid_customer_code(value) and hmac.compare_digest(value.encode(), customer.access_code.encode()) and customer_access_allowed(customer)

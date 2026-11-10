@@ -1,0 +1,13 @@
+parameters:
+  - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+get:
+  tags: [PortalReview]
+  operationId: showAdminPreviewReview
+  security: []
+  responses:
+    "200":
+      description: Admin-Anmeldeformular oder authentifizierte versionsgebundene Vorschau-Abnahme
+      content:
+        text/html:
+          schema: {type: string}
+    default: {$ref: ../responses/error.yml}

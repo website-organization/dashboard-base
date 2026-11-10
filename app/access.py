@@ -32,7 +32,7 @@ def protect_request():
         abort(403, "Fremde Herkunft")
     if (
         session.get("user_id")
-        and request.blueprint != "customer_pages"
+        and request.blueprint not in {"customer_pages", "portal_review"}
         and not hmac.compare_digest(request.headers.get("X-CSRF-Token", ""), session.get("csrf_token", ""))
     ):
         abort(403, "Ungültiger CSRF-Token")
