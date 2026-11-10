@@ -1,6 +1,18 @@
 type: object
 additionalProperties: false
 required:
+  - source_preserved_on_delete
+  - preview_delete_job_id
+  - preview_delete_status
+  - target_id
+  - source_url
+  - preview_available
+  - production_available
+  - preview_health
+  - production_health
+  - preview_commit
+  - preview_sequence
+  - subscription_until
   - slug
   - name
   - mode
@@ -27,6 +39,18 @@ required:
   - last_health_mode
   - health
 properties:
+  source_preserved_on_delete: {type: boolean}
+  preview_delete_job_id: {type: integer, nullable: true}
+  preview_delete_status: {type: string, nullable: true}
+  target_id: {type: integer, nullable: true}
+  source_url: {type: string, nullable: true}
+  preview_available: {type: boolean}
+  production_available: {type: boolean}
+  preview_health: {$ref: ./WebsiteHealthRecord.yml}
+  production_health: {$ref: ./WebsiteHealthRecord.yml}
+  preview_commit: {type: string, nullable: true}
+  preview_sequence: {type: integer, nullable: true}
+  subscription_until: {type: string, format: date-time, nullable: true}
   slug: {type: string}
   name: {type: string}
   mode: {type: string, enum: [DEMO, PREVIEW, LIVE, UNPUBLISHED]}

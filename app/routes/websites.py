@@ -13,6 +13,9 @@ websites = Blueprint("websites", __name__, url_prefix="/api")
 @require_role("ADMIN")
 def list_websites():
     mode, state = request.args.get("mode"), request.args.get("publication_status")
+    view = request.args.get("view")
+    if view not in {None, "preview", "live"}:
+        abort(400, "Ungültige Website-Ansicht")
     if mode and mode not in website_modes or state and state not in publication_states:
         abort(400, "Ungültiger Website-Statusfilter")
     search = request.args.get("search", "")
@@ -37,10 +40,20 @@ def list_websites():
         record
         for record in records
         if (not mode or record["mode"] == mode)
+        and (view != "preview" or record["preview_available"])
+        and (view != "live" or record["production_available"])
         and (slug is None or record["slug"] == slug)
         and (not state or record["publication_status"] == state)
-        and (not search or search.casefold() in " ".join(str(record[field] or "") for field in ["slug", "name", "domain", "customer_id"]).casefold())
+        and (
+            not search
+            or search.casefold() in " ".join(str(record[field] or "") for field in ["slug", "name", "source_url", "domain", "customer_id"]).casefold()
+        )
     ]
+    if view is not None:
+        for record in filtered:
+            record["health"] = record["preview_health"] if view == "preview" else record["production_health"]
+            record["health_mode"] = "preview" if view == "preview" else "production"
+            record["last_health_mode"] = record["health_mode"] if record["health"]["checked_at"] else None
 
     def sorting(record):
         value = record["health"]["status" if sort == "health_status" else "checked_at"] if sort.startswith("health_") else record[sort]

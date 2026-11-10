@@ -1,6 +1,6 @@
 import hashlib
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -71,6 +71,8 @@ def health_record(record, publication, expected_url=None):
         return {"status": "NEVER", "checked_at": None, "url": None, "commit": None, "sequence": None, "stale": False, "failures": []}
     stale = not publication or record.commit_sha != publication["commit"] or record.release_sequence != publication["sequence"]
     stale = stale or expected_url is not None and record.url != expected_url
+    now = datetime.now(UTC)
+    stale = stale or not now - timedelta(hours=24) <= record.checked_at <= now
     return {
         "status": record.status,
         "checked_at": record.checked_at.astimezone(UTC).isoformat(),

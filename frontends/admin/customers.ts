@@ -1,7 +1,6 @@
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import type { MailApi } from "./generated/apis/MailApi";
-import type { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 import { element, onAction, showError } from "../shared/elements";
 import { customerRow } from "./customer-row";
@@ -10,7 +9,12 @@ import { customerPanels } from "./customer-layout";
 import { sectionNavigation } from "./section-navigation";
 import { tablePageSize, tableState } from "./table-state";
 
-export function customerTable(client: AdminCustomersApi, targets: TargetsApi, mail: MailApi, websites: WebsiteInventoryApi): () => Promise<void> {
+export function customerTable(
+  client: AdminCustomersApi,
+  targets: TargetsApi,
+  mail: MailApi,
+  website: (slug: string) => Promise<void>,
+): () => Promise<void> {
   const saved = tableState("customers", ["#customer-search", "#customer-size"]);
   let page = saved.page;
   let category: AdminCustomer["category"] = "DEMO_REVIEW";
@@ -44,7 +48,7 @@ export function customerTable(client: AdminCustomersApi, targets: TargetsApi, ma
     }
     const body = element<HTMLTableSectionElement>("#customers");
     body.replaceChildren();
-    for (const customer of response.items) customerRow(body.insertRow(), customer, targets, mail, websites);
+    for (const customer of response.items) customerRow(body.insertRow(), customer, targets, mail, website);
     element("#customer-empty").hidden = total !== 0;
     element("#customer-page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Kunden`;
     element<HTMLButtonElement>("#customer-previous").disabled = page === 1;

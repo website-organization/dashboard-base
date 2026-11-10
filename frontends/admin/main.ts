@@ -4,9 +4,8 @@ import { ImportsApi } from "./generated/apis/ImportsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
 import { JobsApi } from "./generated/apis/JobsApi";
-import { WebsiteHealthApi } from "./generated/apis/WebsiteHealthApi";
 import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
-import { WebsiteApprovalApi } from "./generated/apis/WebsiteApprovalApi";
+import { PreviewDeletionApi } from "./generated/apis/PreviewDeletionApi";
 import { MailApi } from "./generated/apis/MailApi";
 import { PaymentsApi } from "./generated/apis/PaymentsApi";
 import { OfferSettingsApi } from "./generated/apis/OfferSettingsApi";
@@ -20,7 +19,7 @@ import { startLogin } from "../shared/login";
 import { layout } from "./layout";
 import { targetTable } from "./targets";
 import { jobTable } from "./jobs";
-import { previewReview } from "./review";
+import { websiteDetails } from "./website-object";
 import { websiteTable } from "./websites";
 import { mailTable } from "./mail";
 import { freelancerTable } from "./freelancers";
@@ -52,10 +51,13 @@ startLogin(
     adminNavigation();
     setupNavigation();
     let refreshWebsites = (): Promise<void> => Promise.resolve();
-    const review = previewReview(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), new WebsiteApprovalApi(options), () =>
-      refreshWebsites(),
-    );
-    refreshWebsites = websiteTable(new WebsiteInventoryApi(options), new WebsiteHealthApi(options), review);
+    const inventory = new WebsiteInventoryApi(options);
+    const targets = new TargetsApi(options);
+    const customers = new AdminCustomersApi(options);
+    const deletion = new PreviewDeletionApi(options);
+    const details = (slug: string): Promise<void> =>
+      websiteDetails({ inventory, targets, customers, deletion, changed: () => refreshWebsites() }, slug);
+    refreshWebsites = websiteTable(inventory, targets, customers, details);
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
     const refreshJobs = jobTable(new JobsApi(options));
@@ -66,12 +68,7 @@ startLogin(
     const refreshHosting = hostingSettings(new HostingApi(options));
     const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
     const refreshMockRuns = mockRuns(new MockRunsApi(options));
-    const refreshCustomers = customerTable(
-      new AdminCustomersApi(options),
-      new TargetsApi(options),
-      new MailApi(options),
-      new WebsiteInventoryApi(options),
-    );
+    const refreshCustomers = customerTable(new AdminCustomersApi(options), new TargetsApi(options), new MailApi(options), details);
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
       const file = element<HTMLInputElement>("#csv").files?.[0];

@@ -27,7 +27,7 @@ def delete_expired_source(payload):
             paths = repository.git("diff", "--cached", "--name-only", "-z").split("\0")
             if not any(paths) or any(name and not name.startswith(directory + "/") for name in paths):
                 raise ValueError("Quellbereinigung würde fremde Website-Dateien verändern")
-            repository.git("commit", "--quiet", "-m", f"Remove expired demo {slug}\n\nDemo-Retirement: {operation}")
+            repository.git("commit", "--quiet", "-m", f"Remove demo {slug}\n\nDemo-Retirement: {operation}")
             commit = repository.git("rev-parse", "HEAD")
             try:
                 with retirement_guard(payload, source=True):

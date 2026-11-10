@@ -2,6 +2,10 @@ get:
   tags: [WebsiteInventory]
   operationId: listWebsites
   parameters:
+    - name: view
+      in: query
+      description: Ausschließlich aktuell verfügbare Vorschauen oder aktive Liveseiten
+      schema: {type: string, enum: [preview, live]}
     - {name: slug, in: query, description: Exakter Website-Slug, schema: {type: string, maxLength: 80}}
     - {name: search, in: query, schema: {type: string, maxLength: 200}}
     - {name: mode, in: query, schema: {type: string, enum: [DEMO, PREVIEW, LIVE, UNPUBLISHED]}}

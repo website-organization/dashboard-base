@@ -1,14 +1,12 @@
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import type { MailApi } from "./generated/apis/MailApi";
-import type { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { cell } from "../shared/elements";
 import { actionLink } from "./action-link";
 import { openLead } from "./lead-details";
 import { mailDetails } from "./mail-details";
 import { mailHistory } from "./mail-history";
 import { copyIdentifier } from "./website-copy";
-import { websiteDetails } from "./website-object";
 import { livePreparationStatus } from "./customer-stages";
 
 export function customerRow(
@@ -16,7 +14,7 @@ export function customerRow(
   customer: AdminCustomer,
   targets: TargetsApi,
   mail: MailApi,
-  websites: WebsiteInventoryApi,
+  website: (slug: string) => Promise<void>,
 ): void {
   row.insertCell().append(actionLink(customer.contact_person || customer.customer_id, () => openLead(targets, customer.target_id)));
   if (customer.category === "PAID_DNS_PENDING") cell(row, customer.phone_number);
@@ -42,5 +40,5 @@ export function customerRow(
   link.textContent = "Kundenseite öffnen";
   row.insertCell().append(link);
   if (customer.category === "LIVE_PREPARING") cell(row, livePreparationStatus(customer.domain_status));
-  if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => websiteDetails(websites, customer.slug)));
+  if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => website(customer.slug)));
 }

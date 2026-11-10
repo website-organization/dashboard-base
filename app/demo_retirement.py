@@ -7,8 +7,9 @@ from sqlalchemy import select
 
 from app.build_progress import check_job_lease
 from app.database import database
+from app.demo_access import preview_deadline
 from app.domain_publication import live_publication
-from app.models import Customer, Domain, Job, JobLog, Target, WebsiteHealth
+from app.models import Customer, Domain, Job, JobLog, Target, User, WebsiteHealth
 from app.payment_coverage import domain_payment
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -20,8 +21,11 @@ class DemoRetirementChanged(RuntimeError):
 def retirement_reason(customer, publication):
     if not customer or not publication:
         return None
+    deadline = preview_deadline(customer, publication)
+    if deadline and datetime.now(UTC) >= deadline:
+        return "EXPIRED"
     if not domain_payment(customer):
-        return "EXPIRED" if customer.demo_expires_at and datetime.now(UTC) >= customer.demo_expires_at else None
+        return None
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id))
     if not (customer.live and domain and domain.tls_ready and domain.dns_ready and domain.publish_state == "LIVE"):
         return None
@@ -43,7 +47,7 @@ def retirement_payload(payload):
         raise ValueError("Interne Kundenzuordnung fehlt")
     if not isinstance(payload["operation"], str) or not re.fullmatch(r"[0-9a-f]{32}", payload["operation"]):
         raise ValueError("Persistente Bereinigungskennung fehlt")
-    if not isinstance(payload["reason"], str) or payload["reason"] not in {"EXPIRED", "LIVE"} or not isinstance(payload["state"], dict):
+    if not isinstance(payload["reason"], str) or payload["reason"] not in {"EXPIRED", "LIVE", "ADMIN"} or not isinstance(payload["state"], dict):
         raise ValueError("Ungültiger Bereinigungszustand")
     version = payload["publication"]
     if not isinstance(version, dict) or set(version) != {"slug", "commit", "sequence", "source_tree", "published_at"}:
@@ -69,7 +73,12 @@ def retirement_context(payload):
     current = published_website(customer.slug)
     if current and any(current[field] != payload["publication"][field] for field in ["slug", "commit", "sequence", "source_tree"]):
         raise DemoRetirementChanged()
-    if retirement_reason(customer, payload["publication"]) != payload["reason"]:
+    if payload["reason"] == "ADMIN":
+        identifier = payload["state"].get("requested_by")
+        actor = database.session.get(User, identifier) if type(identifier) is int else None
+        if not actor or actor.role != "ADMIN":
+            raise DemoRetirementChanged()
+    elif retirement_reason(customer, payload["publication"]) != payload["reason"]:
         raise DemoRetirementChanged()
     return customer
 
@@ -94,7 +103,7 @@ def retirement_guard(payload, source=False):
         database.session.expire_all()
         customer = retirement_context(payload)
         domain = database.session.scalar(select(Domain).where(Domain.customer_id == customer.id))
-        if source and (payload["reason"] != "EXPIRED" or customer.live or domain and domain.active_publication):
+        if source and (payload["reason"] not in {"EXPIRED", "ADMIN"} or customer.live or domain and domain.active_publication):
             raise DemoRetirementChanged()
         check_job_lease(lock=True)
         yield customer

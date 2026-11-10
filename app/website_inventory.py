@@ -6,8 +6,10 @@ from app.demo_inventory import demo_inventory_fields
 from app.domain_publication import live_publication
 from app.hosting_inventory import hosting_inventory_fields
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
+from app.preview_address import preview_url
 from app.preview_approval_state import preview_ready, previously_approved
-from app.website_health import health_record, production_url
+from app.website_health import production_url
+from app.website_inventory_details import website_inventory_details
 from app.website_inventory_state import publication_status
 from app.website_publication import PublicationUnavailable, publication_slugs, published_website
 
@@ -39,10 +41,7 @@ def website_inventory():
         if not customers:
             raise
         slugs = set(customers)
-    health = {}
-    for record in database.session.scalars(select(WebsiteHealth)):
-        if record.slug not in health or (record.checked_at, record.id) > (health[record.slug].checked_at, health[record.slug].id):
-            health[record.slug] = record
+    health = {(record.slug, record.mode): record for record in database.session.scalars(select(WebsiteHealth))}
     failures = {
         job.payload.get("build_id")
         for job in database.session.scalars(select(Job).where(Job.kind.in_(["BUILD", "PREVIEW"]), Job.status == "FAILED"))
@@ -87,14 +86,9 @@ def website_inventory():
                 status, error = "LIVE", None
             elif status in {"READY", "REVIEW_PENDING", "PUBLISHED"}:
                 status = "LIVE"
-        health_mode = "production" if live else "preview"
-        preview = "https://vorschau." + slug + ".bievjucs-websites.de"
-        latest_health = health.get(slug)
+        preview = preview_url(slug)
         ready = preview_ready(customer, publication, build)
         displayed = live_version if live else publication
-        result = health_record(latest_health, displayed, live or preview)
-        if latest_health and latest_health.mode != health_mode:
-            result["stale"] = True
         records.append(
             {
                 "slug": slug,
@@ -120,9 +114,7 @@ def website_inventory():
                 "live_published_at": domain.live_published_at.isoformat() if domain and domain.live_published_at else None,
                 "build_status": build.status if build else None,
                 "error": error,
-                "health_mode": health_mode,
-                "last_health_mode": latest_health.mode if latest_health else None,
-                "health": result,
+                **website_inventory_details(slug, customer, target, domain, publication, live_version, health, live),
             }
         )
     return records

@@ -5,6 +5,7 @@ from app.access import require_role
 from app.database import database
 from app.domain_publication import live_publication
 from app.models import Customer, WebsiteHealth
+from app.preview_address import preview_url
 from app.website_health import HealthAlreadyRunning, health_record, perform_health, production_address
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -29,7 +30,7 @@ def website_check(slug):
                 publication = None
         else:
             record = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == mode))
-        expected_url = production_address(slug) or "" if mode == "production" else "https://" + slug + ".bievjucs-websites.de"
+        expected_url = production_address(slug) or "" if mode == "production" else preview_url(slug)
         return jsonify(health_record(record, publication, expected_url))
     except PublicationUnavailable as error:
         abort(503, str(error))

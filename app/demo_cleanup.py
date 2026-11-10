@@ -52,5 +52,5 @@ def retire_demo(payload):
     retired = datetime.fromisoformat(payload["state"]["retired_at"]) if payload["state"].get("retired_at") else datetime.now(UTC)
     customer.demo_retired_at = max(customer.demo_retired_at or retired, retired)
     if not published_website(slug):
-        customer.preview_status = "RETIRED" if preserve else "EXPIRED"
+        customer.preview_status = "RETIRED" if preserve or payload["reason"] == "ADMIN" else "EXPIRED"
     save_retirement("RETIRED", source_preserved=preserve, retired_at=retired.isoformat())
