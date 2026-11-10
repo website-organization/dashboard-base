@@ -51,6 +51,7 @@ def inspect_case_live(case, updated=False):
     )
     proof = run_browser_step(case.id, "updated-live" if updated else "live", publication_version(selected["build_id"], selected["publication"]))
     if updated:
-        save_mock_step(case, "COMPLETE", complete=True, updated_live_task_id=proof["id"])
+        stage = "RETIRE_PREVIEW" if case.slug == "target-mock-site-01" else "COMPLETE"
+        save_mock_step(case, stage, complete=stage == "COMPLETE", updated_live_task_id=proof["id"])
     else:
         save_mock_step(case, "UPDATE", initial_live_task_id=proof["id"])

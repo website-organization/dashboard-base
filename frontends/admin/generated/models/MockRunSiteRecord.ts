@@ -10,6 +10,8 @@ export interface MockRunSiteRecord {
   initial_live: boolean;
   updated_live: boolean;
   reset_complete: boolean;
+  preview_retired: boolean;
+  retirement_source_preserved: boolean | null;
   screenshots: Array<MockScreenshot>;
   browser_checks: Array<MockBrowserCheck>;
 }

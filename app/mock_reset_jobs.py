@@ -1,10 +1,11 @@
 from sqlalchemy import or_, select
 
 from app.database import database
-from app.models import CustomerOrder, Domain, Invoice, Job, JobLog, UpdateRequest, WebsiteBuild
+from app.models import Customer, CustomerOrder, Domain, Invoice, Job, JobLog, UpdateRequest, WebsiteBuild
 
 
 def case_jobs(customer_id):
+    slug = database.session.scalar(select(Customer.slug).where(Customer.id == customer_id))
     builds = [str(value) for value in database.session.scalars(select(WebsiteBuild.id).where(WebsiteBuild.customer_id == customer_id))]
     updates = [str(value) for value in database.session.scalars(select(UpdateRequest.id).where(UpdateRequest.customer_id == customer_id))]
     orders = [str(value) for value in database.session.scalars(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer_id))]
@@ -17,6 +18,7 @@ def case_jobs(customer_id):
             (Job.kind == "INVOICE") & Job.payload["order_id"].astext.in_(orders),
             (Job.kind == "PAYMENT_MATCH") & Job.payload["invoice_id"].astext.in_(invoices),
             (Job.kind == "PUBLISH") & Job.payload["domain_id"].astext.in_(domains),
+            (Job.kind == "WEBSITE_HEALTH") & (Job.payload["slug"].astext == slug),
             (Job.kind == "DEMO_CLEANUP") & (Job.payload["customer_id"].astext == customer_id),
             (Job.kind == "MAIL")
             & (
