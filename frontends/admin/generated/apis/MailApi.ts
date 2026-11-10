@@ -1,5 +1,7 @@
 import type { ApiProblem } from "../models/ApiProblem";
 export type { ApiProblem };
+import type { MailDeliveryDetail } from "../models/MailDeliveryDetail";
+export type { MailDeliveryDetail };
 import type { MailDeliveryPage } from "../models/MailDeliveryPage";
 export type { MailDeliveryPage };
 import type { MailRecovery } from "../models/MailRecovery";
@@ -17,8 +19,16 @@ export class MailApi {
     const body = parameters.body;
     return request(this.options, path, "POST", query, body, headers);
   }
+  async getMailDelivery(parameters: { deliveryId: number }): Promise<MailDeliveryDetail> {
+    const path = "/api/mail-deliveries/{delivery_id}".replace("{" + "delivery_id" + "}", encodeURIComponent(String(parameters.deliveryId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
   async listMailDeliveries(
     parameters: {
+      customerId?: string;
       page?: number;
       pageSize?: number;
       status?: "PREPARED" | "SENDING" | "UNCERTAIN" | "SENT";
@@ -27,6 +37,7 @@ export class MailApi {
     const path = "/api/mail-deliveries";
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.customerId !== undefined) query.set("customer_id", String(parameters.customerId));
     if (parameters.page !== undefined) query.set("page", String(parameters.page));
     if (parameters.pageSize !== undefined) query.set("page_size", String(parameters.pageSize));
     if (parameters.status !== undefined) query.set("status", String(parameters.status));

@@ -1,3 +1,5 @@
+import type { AdminCustomer } from "../models/AdminCustomer";
+export type { AdminCustomer };
 import type { AdminCustomerPage } from "../models/AdminCustomerPage";
 export type { AdminCustomerPage };
 import type { ApiProblem } from "../models/ApiProblem";
@@ -22,6 +24,13 @@ export class AdminCustomersApi {
       .replace("{" + "customer_id" + "}", encodeURIComponent(String(parameters.customerId)))
       .replace("{" + "delivery_id" + "}", encodeURIComponent(String(parameters.deliveryId)))
       .replace("{" + "part_id" + "}", encodeURIComponent(String(parameters.partId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async getAdminCustomer(parameters: { customerId: string }): Promise<AdminCustomer> {
+    const path = "/api/admin/customers/{customer_id}".replace("{" + "customer_id" + "}", encodeURIComponent(String(parameters.customerId)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
     const body = undefined;

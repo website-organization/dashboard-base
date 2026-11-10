@@ -1,14 +1,14 @@
-from datetime import UTC
-
 from flask import Blueprint, abort, jsonify, request
 from sqlalchemy import func, select
 from sqlalchemy.orm import defer
 
 from app.access import require_role
 from app.database import database
+from app.mail_detail import mail_detail
 from app.mail_errors import MailConfigurationError, MailContextUnavailable, MailProviderError
+from app.mail_inventory import mail_record
 from app.mail_recovery import recover_delivery
-from app.models import Customer, Job, MailDelivery
+from app.models import Customer, MailDelivery
 from app.requests import json_body
 
 mail = Blueprint("mail", __name__, url_prefix="/api")
@@ -27,33 +27,26 @@ def list_mail_deliveries():
     if page < 1 or not 1 <= size <= 100:
         abort(400, "Ungültige Mailseitengröße")
     query = select(MailDelivery).options(defer(MailDelivery.content))
+    customer_id = request.args.get("customer_id", "").strip()
+    if len(customer_id) > 10:
+        abort(400, "Ungültige Kundenkennung")
+    if customer_id:
+        query = query.join(Customer).where(Customer.access_code == customer_id)
     if status:
         query = query.where(MailDelivery.status == status)
     total = database.session.scalar(select(func.count()).select_from(query.subquery()))
-    records = []
-    for delivery in database.session.scalars(query.order_by(MailDelivery.id.desc()).offset((page - 1) * size).limit(size)):
-        payload = (
-            {"template": "PREVIEW", "customer_id": delivery.customer_id}
-            if delivery.template == "PREVIEW"
-            else {"template": "INVOICE", "invoice_id": delivery.context["invoice_id"]}
-        )
-        job = database.session.scalar(select(Job).where(Job.kind == "MAIL", Job.payload == payload).order_by(Job.id).limit(1))
-        records.append(
-            {
-                "id": delivery.id,
-                "customer_id": database.session.get(Customer, delivery.customer_id).access_code,
-                "template": delivery.template,
-                "recipient": delivery.recipient,
-                "status": delivery.status,
-                "message_id": delivery.message_id,
-                "created_at": delivery.created_at.astimezone(UTC).isoformat(),
-                "sent_at": delivery.sent_at.astimezone(UTC).isoformat() if delivery.sent_at else None,
-                "last_error": delivery.last_error,
-                "job_id": job.id if job else None,
-                "job_status": job.status if job else None,
-            }
-        )
+    deliveries = database.session.scalars(query.order_by(MailDelivery.id.desc()).offset((page - 1) * size).limit(size))
+    records = [mail_record(delivery) for delivery in deliveries]
     return jsonify(items=records, total=total)
+
+
+@mail.get("/mail-deliveries/<int:delivery_id>")
+@require_role("ADMIN")
+def get_mail_delivery(delivery_id):
+    delivery = database.session.get(MailDelivery, delivery_id)
+    if delivery is None:
+        abort(404, "Nachricht nicht gefunden")
+    return jsonify(mail_detail(delivery))
 
 
 def recovery_response(delivery_id, token=None):
