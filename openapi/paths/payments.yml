@@ -1,7 +1,7 @@
 get:
   operationId: listPayments
   tags: [Payments]
-  summary: Bankbuchungen und Zahlungszuordnungen für ADMIN
+  summary: Buchungen mit genau einer bekannten Rechnungsnummer für ADMIN
   parameters:
     - {name: status, in: query, schema: {type: string, enum: [UNMATCHED, MATCHED, REFUND, IGNORED]}}
     - {name: needs_review, in: query, schema: {type: boolean}}

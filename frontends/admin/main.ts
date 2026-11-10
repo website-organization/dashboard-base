@@ -25,7 +25,6 @@ import { websiteTable } from "./websites";
 import { mailTable } from "./mail";
 import { freelancerTable } from "./freelancers";
 import { paymentTable } from "./payments";
-import { paymentReview } from "./payment-review";
 import { offerSettings } from "./offer-settings";
 import { billingSettings } from "./billing-settings";
 import { hostingSettings } from "./hosting-settings";
@@ -61,12 +60,7 @@ startLogin(
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
     const refreshJobs = jobTable(new JobsApi(options));
     const refreshMail = mailTable(new MailApi(options), new AdminCustomersApi(options));
-    let refreshPayments = (): Promise<void> => Promise.resolve();
-    const payments = new PaymentsApi(options);
-    const reviewPayment = paymentReview(payments, async () => {
-      await Promise.all([refreshPayments(), refreshFreelancers(), refreshJobs()]);
-    });
-    refreshPayments = paymentTable(payments, reviewPayment);
+    const refreshPayments = paymentTable(new PaymentsApi(options), new AdminCustomersApi(options), new MailApi(options));
     const refreshOffer = offerSettings(new OfferSettingsApi(options));
     const refreshBilling = billingSettings(new BillingSettingsApi(options), refreshOffer);
     const refreshHosting = hostingSettings(new HostingApi(options));

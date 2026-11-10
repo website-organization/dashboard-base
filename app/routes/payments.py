@@ -7,6 +7,7 @@ from sqlalchemy.orm import aliased
 from app.access import require_role
 from app.database import database
 from app.models import Invoice, Payment, PaymentReview, User
+from app.payment_inventory import payment_inventory_query
 from app.payment_lock import PaymentBusy, PaymentDataError
 from app.payment_records import payment_record
 from app.payment_review import review_payment
@@ -28,7 +29,7 @@ def list_payments():
         abort(400, "Ungültige Zahlungsseite")
     if page < 1 or not 1 <= size <= 100:
         abort(400, "Ungültige Zahlungsseitengröße")
-    query = select(Payment).outerjoin(Invoice, Invoice.id == Payment.invoice_id)
+    query = payment_inventory_query()
     if status:
         query = query.where(Payment.status == status)
     if review is not None:
