@@ -9,6 +9,7 @@ from app.job_action_required import JobActionRequired
 from app.models import Job, JobLog
 
 kinds = {
+    "WEBSITE_HEALTH",
     "MOCK_RUN",
     "BUILD",
     "PREVIEW",

@@ -1,0 +1,25 @@
+parameters:
+  - {name: slug, in: path, required: true, schema: {type: string, maxLength: 80}}
+post:
+  tags: [PreviewDeletion]
+  operationId: deleteWebsitePreview
+  summary: Konkrete Vorschau entfernen; Quellordner nur ohne produktive Website löschen
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [commit, sequence, confirmed]
+          properties:
+            commit: {type: string, pattern: "^[0-9a-f]{40}$"}
+            sequence: {type: integer, minimum: 0, maximum: 999999999999}
+            confirmed: {type: boolean, enum: [true]}
+  responses:
+    "202":
+      description: Dauerhafter versionsgebundener Löschauftrag; bestehende Produktivseite bleibt erhalten
+      content:
+        application/json:
+          schema: {$ref: ../schemas/JobRecord.yml}
+    default: {$ref: ../responses/error.yml}

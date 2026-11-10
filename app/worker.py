@@ -65,13 +65,23 @@ def start_worker(application):
         from app.hosting_schedule import schedule_hosting_sync
         from app.mail_schedule import schedule_mail_sync
         from app.mock_run_schedule import schedule_mock_recovery
+        from app.website_health_schedule import schedule_website_health
 
         next_sync = 0
         next_bank_sync = 0
         next_demo_sync = 0
         next_hosting_sync = 0
         next_mock_sync = 0
+        next_health_sync = 0
         while True:
+            if application.config.get("WEBSITE_STORAGE_DIRECTORY") and time.monotonic() >= next_health_sync:
+                next_health_sync = time.monotonic() + 30
+                try:
+                    with application.app_context():
+                        schedule_website_health()
+                except Exception as error:
+                    next_health_sync = time.monotonic() + 60
+                    logger.error("Website-Prüfplan nicht verfügbar: %s", type(error).__name__)
             if application.config.get("MOCK_BROWSER_REQUESTS") and time.monotonic() >= next_mock_sync:
                 next_mock_sync = time.monotonic() + 2
                 try:

@@ -40,10 +40,4 @@ export function adminNavigation(): void {
   const restored = typeof savedTab === "string" && adminPanels.some((panel) => panel.id === savedTab) ? savedTab : "leads";
   select(adminPanels.some((panel) => panel.id === requested) ? requested : restored);
   window.addEventListener("hashchange", () => select(location.hash === "#targets" ? "leads" : location.hash.slice(1)));
-  for (const name of ["website"]) {
-    const details = element<HTMLDetailsElement>(`#${name}-collapse`);
-    const state = savedState(`${name}-collapse`);
-    if (typeof state.open === "boolean") details.open = state.open;
-    details.addEventListener("toggle", () => saveState(`${name}-collapse`, { open: details.open }));
-  }
 }

@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
 
-from app.demo_access import demo_window
-from app.payment_coverage import domain_payment
+from app.demo_access import demo_window, preview_deadline
 
 
 def demo_inventory_fields(customer, publication):
     first, expires = demo_window(customer, publication) if customer else (None, None)
+    expires = preview_deadline(customer, publication) if customer else expires
     retired = customer.demo_retired_at if customer else None
     if not customer:
         status = "UNASSIGNED"
@@ -14,7 +14,7 @@ def demo_inventory_fields(customer, publication):
     elif not first:
         status = "NOT_PUBLISHED"
     elif expires <= datetime.now(UTC):
-        status = "PAID_PENDING_LIVE" if domain_payment(customer) else "EXPIRED"
+        status = "EXPIRED"
     else:
         status = "ACTIVE"
     return {

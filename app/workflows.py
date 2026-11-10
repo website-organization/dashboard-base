@@ -10,10 +10,12 @@ from app.mock_run_dispatch import advance_mock_run
 from app.payment_reconciliation import match_payments
 from app.system_mail import deliver_system_mail
 from app.website_build import create_website
+from app.website_health_schedule import scheduled_website_health
 from app.website_preview import check_preview
 from app.website_updates import update_website
 
 handlers = {
+    "WEBSITE_HEALTH": scheduled_website_health,
     "MOCK_RUN": advance_mock_run,
     "SYSTEM_MAIL": deliver_system_mail,
     "HOSTING_SYNC": sync_hosting,

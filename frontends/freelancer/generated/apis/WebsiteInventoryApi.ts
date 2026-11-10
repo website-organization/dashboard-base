@@ -8,6 +8,7 @@ export class WebsiteInventoryApi {
   constructor(private readonly options: ClientOptions = {}) {}
   async listWebsites(
     parameters: {
+      view?: "preview" | "live";
       slug?: string;
       search?: string;
       mode?: "DEMO" | "PREVIEW" | "LIVE" | "UNPUBLISHED";
@@ -31,6 +32,7 @@ export class WebsiteInventoryApi {
     const path = "/api/websites";
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.view !== undefined) query.set("view", String(parameters.view));
     if (parameters.slug !== undefined) query.set("slug", String(parameters.slug));
     if (parameters.search !== undefined) query.set("search", String(parameters.search));
     if (parameters.mode !== undefined) query.set("mode", String(parameters.mode));

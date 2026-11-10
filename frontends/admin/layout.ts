@@ -1,5 +1,4 @@
 import { websiteLayout } from "./website-layout";
-import { reviewLayout } from "./review-layout";
 import { targetLayout } from "./target-layout";
 import { freelancerLayout } from "./freelancer-layout";
 import { jobLayout } from "./job-layout";
@@ -12,7 +11,7 @@ import { mockLayout } from "./mock-layout";
 
 export const adminPanels = [
   { id: "leads", label: "Leads", content: targetLayout },
-  { id: "websites", label: "Websites", content: websiteLayout + reviewLayout },
+  { id: "websites", label: "Websites", content: websiteLayout },
   { id: "customers", label: "Kunden", content: customerLayout },
   { id: "email", label: "E-Mail-Versand", content: mailLayout },
   { id: "freelancers", label: "Freelancer", content: freelancerLayout },

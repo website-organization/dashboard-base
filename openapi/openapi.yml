@@ -49,6 +49,7 @@ paths:
   /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
   /api/websites/{slug}/approval: {$ref: ./paths/website-approval.yml}
   /api/websites: {$ref: ./paths/websites.yml}
+  /api/websites/{slug}/preview/delete: {$ref: ./paths/preview-delete.yml}
   /api/websites/{slug}/health: {$ref: ./paths/website-health.yml}
   /api/customers/{customer_id}: {$ref: ./paths/customer.yml}
   /api/customers/{customer_id}/orders: {$ref: ./paths/customer-orders.yml}

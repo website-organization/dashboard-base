@@ -9,7 +9,23 @@ from app.queue import enqueue
 from app.website_publication import publication_slugs, published_website
 
 
-def cancel_expired_demo_jobs(customer):
+def stop_preview_work(job):
+    if job.kind == "UPDATE":
+        request = database.session.get(UpdateRequest, job.payload.get("update_request_id"))
+        if request and request.status in {"PENDING", "BUILDING"}:
+            request.status, request.last_error = "FAILED", "PREVIEW_REMOVED"
+        builds = select(WebsiteBuild).where(WebsiteBuild.update_request_id == job.payload.get("update_request_id"))
+    elif job.kind == "BUILD":
+        builds = select(WebsiteBuild).where(WebsiteBuild.id == job.payload.get("build_id"))
+    else:
+        return
+    for build in database.session.scalars(builds.with_for_update()):
+        if build.status not in {"PUSHED", "UNCHANGED", "FAILED", "SOURCE_REVIEW", "VALIDATION_FAILED"}:
+            build.status = "FAILED"
+            build.review = {**(build.review or {}), "cancelled": "PREVIEW_REMOVED"}
+
+
+def cancel_expired_demo_jobs(customer, reason="DEMO_EXPIRED"):
     builds = [str(value) for value in database.session.scalars(select(WebsiteBuild.id).where(WebsiteBuild.customer_id == customer.id))]
     updates = [str(value) for value in database.session.scalars(select(UpdateRequest.id).where(UpdateRequest.customer_id == customer.id))]
     affected = or_(
@@ -18,9 +34,11 @@ def cancel_expired_demo_jobs(customer):
         (Job.kind == "MAIL") & (Job.payload == {"template": "PREVIEW", "customer_id": customer.id}),
     )
     for job in database.session.scalars(select(Job).where(affected, Job.status.in_(["PENDING", "RUNNING", "FAILED"])).with_for_update()):
-        job.status, job.last_error = "CANCELLED", "DEMO_EXPIRED"
+        if reason == "PREVIEW_REMOVED":
+            stop_preview_work(job)
+        job.status, job.last_error = "CANCELLED", reason
         job.lease_token, job.lease_until = None, None
-        database.session.add(JobLog(job_id=job.id, event="CANCELLED:DEMO_EXPIRED"))
+        database.session.add(JobLog(job_id=job.id, event="CANCELLED:" + reason))
 
 
 def schedule_demo_cleanup():

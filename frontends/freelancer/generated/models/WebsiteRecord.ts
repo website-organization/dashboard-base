@@ -1,5 +1,17 @@
 import type { WebsiteHealthRecord } from "./WebsiteHealthRecord";
 export interface WebsiteRecord {
+  source_preserved_on_delete: boolean;
+  preview_delete_job_id: number | null;
+  preview_delete_status: string | null;
+  target_id: number | null;
+  source_url: string | null;
+  preview_available: boolean;
+  production_available: boolean;
+  preview_health: WebsiteHealthRecord;
+  production_health: WebsiteHealthRecord;
+  preview_commit: string | null;
+  preview_sequence: number | null;
+  subscription_until: string | null;
   slug: string;
   name: string;
   mode: "DEMO" | "PREVIEW" | "LIVE" | "UNPUBLISHED";
