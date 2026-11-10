@@ -93,7 +93,7 @@ def create_app(overrides=None):
     def response_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        form_pages = {"customer_pages", "customer_portal", "portal_api", "portal_review"}
+        form_pages = {"customer_pages", "customer_portal", "portal_api", "portal_review", "preview_login"}
         response.headers["Referrer-Policy"] = "same-origin" if request.blueprint in form_pages else "no-referrer"
         return response
 
