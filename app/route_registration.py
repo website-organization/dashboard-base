@@ -1,4 +1,5 @@
 from app.routes.admin_customers import admin_customers
+from app.routes.admin_preview import admin_preview
 from app.routes.admin_tests import admin_tests
 from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
@@ -34,6 +35,7 @@ def register_routes(application):
     for route in (
         authentication,
         admin_customers,
+        admin_preview,
         admin_tests,
         billing_settings,
         customer_pages,

@@ -52,14 +52,14 @@
     <main>
       <h1>Website-Vorschau</h1>
       {% if available %}
-      <p>Geben Sie Ihre Kunden-ID aus der E-Mail als Passwort ein.</p>
+      <p>Geben Sie Ihre Kunden-ID aus der E-Mail oder das Admin-Vorschaupasswort ein.</p>
       {% if error %}
       <p role="alert">{{ error }}</p>
       {% endif %}
       <form action="/__preview/login" method="post">
         <input type="hidden" name="confirmation" value="{{ confirmation }}" />
         <label for="password">Passwort</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="10" required />
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="12" required />
         <button type="submit">Vorschau öffnen</button>
       </form>
       {% else %}

@@ -14,6 +14,8 @@ import { HostingApi } from "./generated/apis/HostingApi";
 import { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import { MockWebsitesApi } from "./generated/apis/MockWebsitesApi";
 import { MockRunsApi } from "./generated/apis/MockRunsApi";
+import { AdminPreviewApi } from "./generated/apis/AdminPreviewApi";
+import { previewPasswordSettings } from "./preview-password";
 import { AdminTestsApi } from "./generated/apis/AdminTestsApi";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
@@ -70,6 +72,7 @@ startLogin(
     const refreshHosting = hostingSettings(new HostingApi(options));
     const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
     const refreshMockRuns = mockRuns(new MockRunsApi(options));
+    const refreshPreviewPassword = previewPasswordSettings(new AdminPreviewApi(options));
     const refreshTests = adminTests(new AdminTestsApi(options));
     const refreshCustomers = customerTable(new AdminCustomersApi(options), new TargetsApi(options), new MailApi(options), details);
     onAction("#refresh-targets", refreshFreelancers);
@@ -98,6 +101,7 @@ startLogin(
       refreshMockWebsites(),
       refreshMockRuns(),
       refreshTests(),
+      refreshPreviewPassword(),
     ]);
   },
   (value) => {

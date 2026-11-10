@@ -46,7 +46,7 @@ def show(code):
 def login(code):
     verify_portal_csrf()
     try:
-        login_reviewer(request.form.get("username", ""), request.form.get("password", ""))
+        login_reviewer(request.form.get("password", ""))
     except HTTPException as error:
         return review_page(code, error.description, error.code)
     return redirect(url_for("portal_review.show", code=code), code=303)

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
+from app.admin_preview_settings import preview_settings_version
 from app.customer_access import customer_access_allowed
 from app.customer_identity import valid_customer_code
 from app.database import database
@@ -56,7 +57,7 @@ def preview_serializer():
 def preview_session(customer, reviewer_id=None):
     value = {"slug": customer.slug, "identity": preview_identity(customer)}
     if reviewer_id is not None:
-        value["reviewer"] = reviewer_id
+        value.update(reviewer=reviewer_id, reviewer_version=preview_settings_version())
     return preview_serializer().dumps(value)
 
 
@@ -78,7 +79,9 @@ def valid_preview_session(customer, token):
         except BadSignature:
             return False
         reviewer = database.session.get(User, values["reviewer"])
-        return bool(reviewer and reviewer.role == "ADMIN" and values == {**expected, "reviewer": reviewer.id})
+        return bool(
+            reviewer and reviewer.role == "ADMIN" and values == {**expected, "reviewer": reviewer.id, "reviewer_version": preview_settings_version()}
+        )
     return values == expected and customer_access_allowed(customer)
 
 
