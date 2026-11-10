@@ -1,0 +1,8 @@
+parameters:
+  - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+get:
+  tags: [PortalReview]
+  operationId: launchAdminPreviewReview
+  responses:
+    "303": {description: "Einmalige kurzlebige Vorschau-Anmeldung, an aktuellen Stand und bestehende Admin-Rolle gebunden"}
+    default: {$ref: ../responses/error.yml}

@@ -66,9 +66,12 @@ startLogin(
     const refreshHosting = hostingSettings(new HostingApi(options));
     const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
     const refreshMockRuns = mockRuns(new MockRunsApi(options));
-    const refreshCustomers = customerTable(new AdminCustomersApi(options), async () => {
-      await Promise.all([refreshWebsites(), refreshTargets(), refreshJobs(), refreshMail()]);
-    });
+    const refreshCustomers = customerTable(
+      new AdminCustomersApi(options),
+      new TargetsApi(options),
+      new MailApi(options),
+      new WebsiteInventoryApi(options),
+    );
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
       const file = element<HTMLInputElement>("#csv").files?.[0];

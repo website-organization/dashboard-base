@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 
+from app.customer_access import customer_access_allowed
 from app.database import database
 from app.demo_inventory import demo_inventory_fields
 from app.domain_publication import live_publication
@@ -56,6 +57,8 @@ def website_inventory():
     records = []
     for slug in sorted(slugs):
         customer, target, domain, invoice, build = customers.get(slug, (None,) * 5)
+        if customer and not customer_access_allowed(customer):
+            continue
         error, publication = None, None
         try:
             publication = published_website(slug)

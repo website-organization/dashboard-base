@@ -1,0 +1,23 @@
+parameters:
+  - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+post:
+  tags: [PortalReview]
+  operationId: loginAdminPreviewReview
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [username, password, csrf_token]
+          properties:
+            username: {type: string, maxLength: 80}
+            password: {type: string, minLength: 10, maxLength: 256}
+            csrf_token: {type: string}
+  responses:
+    "303": {description: Admin-Kennung bestätigt; getrennte hostgebundene Prüfersitzung angelegt}
+    "401": {description: Anmeldedaten ungültig; Formular mit Fehlermeldung}
+    "403": {description: Ungültiger Formularschutz}
+    "429": {description: Anmeldeversuche begrenzt; 15 Minuten warten}
+    default: {$ref: ../responses/error.yml}

@@ -1,6 +1,7 @@
 type: object
 additionalProperties: false
-required: [items, total]
+required: [items, total, counts]
 properties:
+  counts: {type: object, additionalProperties: {type: integer, minimum: 0}}
   items: {type: array, items: {$ref: ./AdminCustomer.yml}}
   total: {type: integer, minimum: 0}

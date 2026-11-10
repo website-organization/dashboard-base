@@ -12,6 +12,7 @@ from app.domain_publication import live_publication
 from app.models import AuditLog, Customer, Domain, Invoice, WebsiteHealth
 from app.payment_coverage import domain_payment
 from app.preview_address import preview_url
+from app.preview_health_access import health_authorization
 from app.site_health_process import collect_site_health
 from app.website_publication import PublicationUnavailable, published_website
 
@@ -98,7 +99,7 @@ def perform_health(slug, mode="preview", actor_id=None):
             customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
             if not demo_accessible(customer, publication):
                 raise PublicationUnavailable("Kundenzuordnung oder aktiver Demo-Zugang fehlt")
-            authorization = "Bearer " + customer.access_code
+            authorization = health_authorization(customer, publication)
         database.session.rollback()
         result = collect_site_health(url, authorization)
         check_job_lease(lock=True)

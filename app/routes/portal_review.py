@@ -1,0 +1,96 @@
+from urllib.parse import urlencode
+
+from flask import Blueprint, abort, redirect, render_template, request, url_for
+from werkzeug.exceptions import HTTPException
+
+from app.build_progress import BuildAlreadyRunning
+from app.database import database
+from app.models import Target
+from app.portal_access import portal_csrf, verify_portal_csrf
+from app.portal_review_access import login_reviewer, require_reviewer, review_customer, reviewer
+from app.preview_address import preview_url
+from app.preview_approval import approve_preview
+from app.preview_approval_state import review_context
+from app.preview_handoff import issue_ticket
+from app.preview_requirements import manual_checks
+from app.website_health import HealthAlreadyRunning
+from app.website_publication import PublicationUnavailable
+
+portal_review = Blueprint("portal_review", __name__, url_prefix="/portal/review")
+
+
+def review_page(code, error=None, status=200):
+    if reviewer() is None:
+        return render_template("portal-review-login.html", code=code, csrf_token=portal_csrf(), error=error), status
+    customer = review_customer(code)
+    try:
+        state = review_context(customer.slug)[0]
+    except PublicationUnavailable:
+        state = {"can_approve": False, "status": "UNAVAILABLE", "reason": "Die Vorschau wird noch vorbereitet."}
+    return render_template(
+        "portal-review.html",
+        customer=customer,
+        target=database.session.get(Target, customer.target_id),
+        state=state,
+        csrf_token=portal_csrf(),
+        error=error,
+    ), status
+
+
+@portal_review.get("/<code>")
+def show(code):
+    return review_page(code)
+
+
+@portal_review.post("/<code>/login")
+def login(code):
+    verify_portal_csrf()
+    try:
+        login_reviewer(request.form.get("username", ""), request.form.get("password", ""))
+    except HTTPException as error:
+        return review_page(code, error.description, error.code)
+    return redirect(url_for("portal_review.show", code=code), code=303)
+
+
+@portal_review.get("/<code>/preview")
+def preview(code):
+    user = require_reviewer()
+    customer = review_customer(code)
+    ticket = issue_ticket(customer, user.id)
+    return redirect(preview_url(customer.slug) + "/__preview/enter?" + urlencode({"ticket": ticket}), code=303)
+
+
+@portal_review.post("/<code>/approve")
+def approve(code):
+    user = require_reviewer()
+    verify_portal_csrf()
+    customer = review_customer(code)
+    try:
+        try:
+            build_id, sequence = int(request.form.get("build_id", "")), int(request.form.get("sequence", ""))
+        except ValueError:
+            abort(400, "Bitte die aktuelle Vorschau erneut laden.")
+        body = {
+            "build_id": build_id,
+            "sequence": sequence,
+            "commit": request.form.get("commit"),
+            "confirmed": request.form.get("confirmed") == "yes",
+            "checks": {name: request.form.get(name) == "yes" for name in manual_checks},
+        }
+        approve_preview(customer.slug, body, user.id)
+    except HTTPException as error:
+        database.session.rollback()
+        return review_page(code, error.description, error.code)
+    except (BuildAlreadyRunning, HealthAlreadyRunning, PublicationUnavailable):
+        database.session.rollback()
+        return review_page(code, "Der Vorschau-Stand wird gerade aktualisiert. Bitte erneut prüfen.", 409)
+    return redirect(url_for("portal_review.show", code=code), code=303)
+
+
+@portal_review.after_request
+def protect(response):
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    )
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response

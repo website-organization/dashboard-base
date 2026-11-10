@@ -1,4 +1,5 @@
 .section-tabs { margin-top: 1.5rem; }
+.tab-count { display: inline-block; min-width: 1.4rem; padding: .1rem .35rem; border-radius: 1rem; background: #ffffff33; font-size: .8rem; }
 .object-dialog { width: min(56rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; }
 .object-dialog { border: 1px solid #b7c3bd; border-radius: 1rem; color: #203044; }
 .object-dialog::backdrop { background: #20304499; }

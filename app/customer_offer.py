@@ -6,13 +6,13 @@ from flask import abort, current_app, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import select
 
+from app.customer_access import customer_access_allowed
 from app.customer_identity import valid_customer_code
 from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
 from app.offer_terms import terms
-from app.portal_acceptance_state import latest_acceptance, ordering_ready
+from app.portal_acceptance_state import ordering_ready
 from app.portal_candidate import preview_candidate
-from app.preview_approval_state import preview_ready, previously_approved
 
 
 def load_customer(customer_id, locked=False):
@@ -22,13 +22,7 @@ def load_customer(customer_id, locked=False):
     customer = database.session.scalar(query.with_for_update() if locked else query)
     if not customer or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", customer.slug):
         abort(404, "Kundenseite nicht verfügbar")
-    if (
-        not preview_ready(customer)
-        and not previously_approved(customer)
-        and latest_acceptance(customer) is None
-        and not database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
-        and not database.session.scalar(select(Invoice.id).where(Invoice.customer_id == customer.id))
-    ):
+    if not customer_access_allowed(customer):
         abort(404, "Kundenseite nicht verfügbar")
     return customer
 

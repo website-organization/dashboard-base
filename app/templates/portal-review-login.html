@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin-Abnahme · Website-Vorschau</title>
+    <link rel="icon" href="/static/public/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/portal/portal.css" />
+  </head>
+  <body>
+    <main class="login-shell">
+      <a class="brand" href="/"><span class="brand-mark">b.</span><span>bievjucs websites</span></a>
+      <div class="login-grid">
+        <header class="login-intro">
+          <p class="eyebrow">Website-Vorschau</p>
+          <h1>Prüfen.<br />Dann freigeben.</h1>
+          <p>Diese Vorschau wartet auf die Admin-Abnahme. Die persönliche Kundenkennung wird erst mit der Freigabe freigeschaltet.</p>
+        </header>
+        <section class="card login-card" aria-labelledby="login-title">
+          <h2 id="login-title">Mit Admin-Kennung anmelden</h2>
+          {% if error %}
+          <p class="notice" role="alert">{{ error }}</p>
+          {% endif %}
+          <form action="/portal/review/{{code}}/login" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <label for="username">Admin-Benutzername</label>
+            <input id="username" name="username" type="text" maxlength="80" autocomplete="username" required />
+            <label for="password">Admin-Passwort</label>
+            <input id="password" name="password" type="password" minlength="10" maxlength="256" autocomplete="current-password" required />
+            <p><button type="submit">Zur Admin-Abnahme</button></p>
+          </form>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

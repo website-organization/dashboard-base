@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin-Abnahme · {{ target.contact_person }}</title>
+    <link rel="icon" href="/static/public/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/portal/portal.css" />
+  </head>
+  <body>
+    <main class="portal-shell review-shell">
+      <nav class="topbar" aria-label="Admin-Abnahme">
+        <a class="brand" href="https://admin.bievjucs-websites.de"><span class="brand-mark">b.</span><span>Zur Administration</span></a>
+        <form action="/portal/logout" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button type="submit">Abmelden</button>
+        </form>
+      </nav>
+      <header class="welcome">
+        <p class="eyebrow">Vorschau prüfen</p>
+        <h1>{{ target.contact_person }}</h1>
+      </header>
+      {% if error %}
+      <p class="notice" role="alert">{{ error }}</p>
+      {% endif %}
+      <section class="card">
+        {% if state.status == 'APPROVED' %}
+        <h2>Demo freigegeben</h2>
+        <p>Die Kundenkennung ist freigeschaltet. Der Versand der Vorschau-E-Mail ist beauftragt.</p>
+        {% elif state.can_approve %}
+        <h2>Desktop und Mobil prüfen</h2>
+        <p>Öffne die Vorschau und prüfe beide Ansichten. Die Freigabe gilt ausschließlich für den angezeigten Stand.</p>
+        <p><a class="primary" href="/portal/review/{{customer.access_code}}/preview" target="_blank" rel="noopener">Vorschau öffnen ↗</a></p>
+        <p>Version {{ state.commit[:8] }} · Veröffentlichung {{ state.sequence }}</p>
+        <form action="/portal/review/{{customer.access_code}}/approve" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="build_id" value="{{ state.build_id }}" />
+          <input type="hidden" name="sequence" value="{{ state.sequence }}" />
+          <input type="hidden" name="commit" value="{{ state.commit }}" />
+          {% for mode, label in [('desktop', 'Desktop'), ('mobile', 'Mobil')] %}
+          <fieldset>
+            <legend>{{ label }}</legend>
+            {% for name, title in [('navigation', 'Navigation'), ('layout', 'Darstellung'), ('media', 'Medien'), ('functions', 'Funktionen')] %}
+            <label><input type="checkbox" name="{{ mode }}_{{ name }}" value="yes" required /> {{ title }} geprüft</label>
+            {% endfor %}
+          </fieldset>
+          {% endfor %}
+          <label
+            ><input type="checkbox" name="confirmed" value="yes" required /> Diesen Stand für den Kunden freigeben und die Vorschau-E-Mail
+            senden.</label
+          >
+          <p><button type="submit">Demo passt – E-Mail an Kunden</button></p>
+        </form>
+        {% else %}
+        <h2>Demo wird vorbereitet</h2>
+        <p>{{ state.reason }}</p>
+        <p>Bitte später erneut laden.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

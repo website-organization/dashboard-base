@@ -1,5 +1,7 @@
+from sqlalchemy import select
+
 from app.database import database
-from app.models import CustomerSubscription, Target
+from app.models import CustomerOrder, CustomerSubscription, Target
 from app.portal_acceptance_state import latest_acceptance, preview_closed, valid_acceptance
 from app.portal_access import portal_csrf, updates_available
 from app.portal_candidate import candidate_token, preview_candidate
@@ -11,6 +13,7 @@ from app.website_publication import PublicationUnavailable, published_website
 def customer_state(customer):
     target = database.session.get(Target, customer.target_id)
     subscription = database.session.get(CustomerSubscription, customer.id)
+    ordered = database.session.scalar(select(CustomerOrder.id).where(CustomerOrder.customer_id == customer.id))
     records = customer_requests(customer)
     candidate = preview_candidate(customer)
     ready = candidate is not None
@@ -29,6 +32,7 @@ def customer_state(customer):
     if not records and build and build.status not in {"PUSHED", "UNCHANGED", "WAITING_REPLY", "FAILED", "SOURCE_REVIEW", "VALIDATION_FAILED"}:
         active = True
     return {
+        "ordering_url": None if ordered is not None else f"/customer/{customer.access_code}#order-title",
         "customer_label": target.contact_person or customer.slug,
         "slug": customer.slug,
         "csrf_token": portal_csrf(),

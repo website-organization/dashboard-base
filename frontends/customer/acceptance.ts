@@ -7,10 +7,12 @@ export function renderAcceptance(state: PortalState): void {
   const version = state.preview_version ?? "";
   if (form.dataset.version !== version) form.reset();
   form.dataset.version = version;
+  form.dataset.orderingUrl = state.ordering_url ?? "";
   form.hidden = !state.preview_available || !state.acceptance_token;
   node<HTMLInputElement>('[name="confirmation_token"]', form).value = state.acceptance_token ?? "";
   node<HTMLInputElement>('[name="csrf_token"]', form).value = state.csrf_token;
   const button = node<HTMLButtonElement>('button[type="submit"]', form);
+  button.textContent = state.ordering_url ? "Vorschau akzeptieren und Rechnung anfordern" : "Diese Version annehmen";
   button.disabled = button.dataset.busy === "true" || form.hidden;
 }
 
@@ -34,6 +36,10 @@ export async function submitAcceptance(
       confirmed,
     });
     await refresh();
+    if (form.dataset.orderingUrl) {
+      location.assign(form.dataset.orderingUrl);
+      return;
+    }
     notice("Ihre Vorschau wurde angenommen. Diesen Stand verwenden wir für die Freischaltung Ihrer Website.");
   } catch (error) {
     notice(error instanceof Error ? error.message : "Die Vorschau konnte nicht angenommen werden.");
