@@ -1,6 +1,7 @@
 import type { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction } from "../shared/elements";
 import { mailError } from "./mail-errors";
+import { objectDialog } from "./object-dialog";
 
 export function jobTable(client: JobsApi): () => Promise<void> {
   let revision = 0;
@@ -23,9 +24,21 @@ export function jobTable(client: JobsApi): () => Promise<void> {
       actions.append(logs);
       onAction(`#${logs.id}`, async () => {
         const requested = ++logRevision;
-        const entries = await client.getJobLogs({ jobId: job.id });
-        if (requested !== logRevision) return;
-        element("#job-log").textContent = `Auftrag ${job.id}\n` + entries.map((entry) => `${entry.created_at}  ${entry.event}`).join("\n");
+        const content = document.createElement("pre");
+        content.textContent = "Protokoll wird geladen …";
+        const dialog = objectDialog(`Protokoll · Auftrag ${job.id}`, content);
+        try {
+          const entries = await client.getJobLogs({ jobId: job.id });
+          if (requested !== logRevision || !dialog.isConnected) return;
+          content.textContent = entries.length
+            ? entries
+                .map((entry) => `${new Date(entry.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}  ${entry.event}`)
+                .join("\n")
+            : "Für diesen Auftrag liegen noch keine Protokolleinträge vor.";
+        } catch (error) {
+          if (dialog.isConnected) content.textContent = "Protokoll konnte nicht geladen werden. Bitte erneut öffnen.";
+          throw error;
+        }
       });
       if (job.status === "FAILED") {
         const retry = document.createElement("button");
