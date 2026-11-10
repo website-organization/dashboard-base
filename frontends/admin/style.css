@@ -1,4 +1,9 @@
-.setup-tabs { margin-top: 1.5rem; }
+.section-tabs { margin-top: 1.5rem; }
+.object-dialog { width: min(56rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; }
+.object-dialog { border: 1px solid #b7c3bd; border-radius: 1rem; color: #203044; }
+.object-dialog::backdrop { background: #20304499; }
+.object-dialog header { position: sticky; top: -1.5rem; background: white; padding: .5rem 0; }
+.object-dialog pre { max-width: 100%; }
 .website-table { table-layout: fixed; min-width: 74rem; }
 .website-table th:nth-child(1) { width: 15%; }
 .website-table th:nth-child(2) { width: 16%; }
