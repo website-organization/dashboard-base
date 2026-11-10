@@ -1,6 +1,8 @@
 import type { FreelancersApi } from "./generated/apis/FreelancersApi";
 import type { ProgressApi } from "./generated/apis/ProgressApi";
 import { cell, element, onAction } from "../shared/elements";
+import { actionLink } from "./action-link";
+import { freelancerStatistics } from "./freelancer-statistics";
 
 export function freelancerTable(client: FreelancersApi, progress: ProgressApi, changed: () => Promise<void>): () => Promise<void> {
   let revision = 0;
@@ -18,8 +20,8 @@ export function freelancerTable(client: FreelancersApi, progress: ProgressApi, c
       selector.add(new Option(freelancer.username, String(freelancer.id)));
       const counts = statistics.find((entry) => entry.id === freelancer.id);
       const row = body.insertRow();
+      row.insertCell().append(actionLink(freelancer.username, () => freelancerStatistics(progress, freelancer.id, freelancer.username)));
       for (const value of [
-        freelancer.username,
         freelancer.password,
         counts?.assigned,
         counts?.processed,

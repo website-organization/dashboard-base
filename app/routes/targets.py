@@ -3,6 +3,7 @@ from sqlalchemy import String, cast, func, or_, select
 
 from app.access import require_role
 from app.database import database
+from app.freelancer_statistics import freelancer_statistics
 from app.models import Customer, Invoice, LeadAssignment, Target, User
 from app.pagination import requested_page
 from app.serialization import target_joins, target_record
@@ -94,27 +95,6 @@ def list_targets():
 
 
 @targets.get("/freelancers/progress")
-@require_role("ADMIN")
+@require_role("ADMIN", "FREELANCER")
 def freelancer_progress():
-    users = database.session.scalars(select(User).where(User.role == "FREELANCER")).all()
-    records = []
-    for user in users:
-        query = target_joins(select(Target, LeadAssignment, Customer, Invoice)).where(LeadAssignment.freelancer_id == user.id)
-        rows = database.session.execute(query).all()
-        processed = sum(target.telephone_status != "NOT_CALLED" for target, *_ in rows)
-        contacted = sum(target.telephone_status in {"EMAIL_APPROVED", "REJECTED", "NOT_SUITABLE"} for target, *_ in rows)
-        approved = sum(target.email_approved for target, *_ in rows)
-        paid = sum(bool(invoice and invoice.status == "PAID") for *_, invoice in rows)
-        records.append(
-            {
-                "id": user.id,
-                "username": user.username,
-                "assigned": len(rows),
-                "processed": processed,
-                "contacted": contacted,
-                "approved": approved,
-                "paid": paid,
-                "commission_eur": paid * 50,
-            }
-        )
-    return jsonify(records)
+    return jsonify(freelancer_statistics())

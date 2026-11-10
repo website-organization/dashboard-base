@@ -2,6 +2,7 @@ import type { LeadsApi } from "./generated/apis/LeadsApi";
 import type { LeadDecisionChange } from "./generated/models/LeadDecisionChange";
 import type { LeadWorkflow } from "./generated/models/LeadWorkflow";
 import type { TargetRecord } from "./generated/models/TargetRecord";
+import type { ProgressApi } from "./generated/apis/ProgressApi";
 import { leadMetrics } from "./lead-metrics";
 import { mobileLead } from "./lead-mobile";
 import { leadTable } from "./lead-table";
@@ -9,12 +10,12 @@ import { leadStatistics } from "./lead-statistics";
 import { leadDialog } from "./lead-dialog";
 import { element, onAction, showError } from "../shared/elements";
 
-export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
+export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): Promise<void> {
   let records: TargetRecord[] = [];
   let workflow: LeadWorkflow = { revision: 0, undo_target_id: null, focus_target_id: null };
   let busy = true;
   const drafts = new Map<number, LeadDecisionChange>();
-  const statistics = leadStatistics();
+  const statistics = leadStatistics(progress);
   const dialog = leadDialog();
 
   function notice(message: string): void {
@@ -78,7 +79,7 @@ export async function startLeadWorkspace(api: LeadsApi): Promise<void> {
 
   function draw(): void {
     leadMetrics(records);
-    statistics(records);
+    statistics();
     element("#desktop-leads").replaceChildren(leadTable(records, drafts, draftChanged));
     element("#mobile-leads").replaceChildren(
       mobileLead(

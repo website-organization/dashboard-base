@@ -56,3 +56,15 @@ input[role="switch"] { appearance: none; padding: 0; width: 2.8rem; height: 1.6r
 input[role="switch"]::before { content: ""; display: block; width: 1.1rem; height: 1.1rem; margin: .18rem; border-radius: 50%; background: white; }
 input[role="switch"]:checked { background: #255c46; }
 input[role="switch"]:checked::before { transform: translateX(1.15rem); }
+.statistics-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; }
+.statistics-content svg { width: 100%; max-height: 24rem; }
+.statistics-content h3 { font-size: 1.6rem; margin: .5rem 0; }
+.statistics-content .statistics-legend { font-size: .85rem; color: #526158; }
+.statistics-navigation { justify-content: space-between; }
+.statistics-period [role="status"] { width: 100%; color: #a02b26; }
+@media (max-width: 767px) {
+  .statistics-content { grid-template-columns: minmax(0, 1fr); gap: 0; text-align: center; }
+  .statistics-content svg { height: min(30dvh, 16rem); }
+  .statistics-content h3 { font-size: 1.25rem; }
+  .statistics-period { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
