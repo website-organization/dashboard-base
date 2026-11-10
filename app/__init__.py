@@ -63,6 +63,7 @@ def create_app(overrides=None):
         SECRET_KEY=derive_key(master_key, "session-signing-v1"),
         PASSWORD_PEPPER=derive_key(master_key, "admin-password-pepper-v1"),
         FREELANCER_KEY=derive_key(master_key, "freelancer-aes-gcm-v1"),
+        PREVIEW_PASSWORD_KEY=derive_key(master_key, "admin-preview-password-v1"),
         DOMAIN_DEPLOYMENT_KEY=derive_key(master_key, "domain-deployment-v1"),
     )
     if not application.config["SQLALCHEMY_DATABASE_URI"]:

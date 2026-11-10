@@ -7,6 +7,7 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/admin/preview-password: {$ref: ./paths/admin-preview-password.yml}
   /api/tests: {$ref: ./paths/admin-tests.yml}
   /api/tests/runs: {$ref: ./paths/admin-test-runs.yml}
   /api/tests/runs/{identifier}/cancel: {$ref: ./paths/admin-test-cancel.yml}
@@ -99,6 +100,7 @@ components:
       in: header
       name: X-CSRF-Token
   schemas: {
+    AdminPreviewSettings: {$ref: ./schemas/AdminPreviewSettings.yml}, AdminPreviewGenerate: {$ref: ./schemas/AdminPreviewGenerate.yml},
     AdminTestScreenshot: {$ref: ./schemas/AdminTestScreenshot.yml},
     TestCancellationRequest: {$ref: ./schemas/TestCancellationRequest.yml},
     AdminTestCatalog: {$ref: ./schemas/AdminTestCatalog.yml}, AdminTestDefinition: {$ref: ./schemas/AdminTestDefinition.yml},

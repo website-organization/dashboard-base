@@ -7,16 +7,16 @@ from flask import abort, current_app, request, session
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.admin_preview_settings import password_reviewer, preview_settings_version
 from app.customer_identity import valid_customer_code
 from app.database import database
 from app.models import Customer, PortalLoginLimit, Target, User
-from app.security import verify_admin
 
 
 def reviewer():
     identifier = session.get("portal_reviewer_id")
     user = database.session.get(User, identifier) if type(identifier) is int else None
-    if not user or user.role != "ADMIN":
+    if not user or user.role != "ADMIN" or session.get("portal_reviewer_version") != preview_settings_version():
         session.pop("portal_reviewer_id", None)
         return None
     return user
@@ -25,7 +25,7 @@ def reviewer():
 def require_reviewer():
     user = reviewer()
     if user is None:
-        abort(401, "Bitte mit der Admin-Kennung anmelden.")
+        abort(401, "Bitte mit dem Admin-Vorschaupasswort anmelden.")
     return user
 
 
@@ -44,7 +44,7 @@ def review_customer(code):
     return customer
 
 
-def login_reviewer(username, password):
+def login_reviewer(password):
     now = datetime.now(UTC)
     key = hmac.new(current_app.secret_key, ("portal-review:" + (request.remote_addr or "unknown")).encode(), hashlib.sha256).hexdigest()
     database.session.execute(insert(PortalLoginLimit).values(key=key, window_started_at=now, attempts=0).on_conflict_do_nothing())
@@ -55,14 +55,14 @@ def login_reviewer(username, password):
         database.session.commit()
         abort(429, "Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.")
     limit.attempts += 1
-    user = database.session.scalar(select(User).where(User.username == username, User.role == "ADMIN")) if len(username) <= 80 else None
-    valid = bool(user and user.password_hash and 10 <= len(password) <= 256 and verify_admin(password, user.password_hash))
+    user = password_reviewer(password)
+    valid = user is not None
     if valid:
         limit.attempts = 0
     database.session.commit()
     if not valid:
         abort(401, "Admin-Anmeldung fehlgeschlagen.")
     session.clear()
-    session.update(portal_reviewer_id=user.id, portal_csrf=secrets.token_urlsafe(32))
+    session.update(portal_reviewer_id=user.id, portal_reviewer_version=preview_settings_version(), portal_csrf=secrets.token_urlsafe(32))
     session.permanent = True
     return user

@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [confirmed, version]
+properties:
+  confirmed: {type: boolean, enum: [true]}
+  version: {type: integer, minimum: 0}

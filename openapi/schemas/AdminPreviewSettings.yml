@@ -1,0 +1,6 @@
+type: object
+required: [password, version, updated_at]
+properties:
+  password: {type: string, nullable: true, minLength: 12, maxLength: 12}
+  version: {type: integer, minimum: 0}
+  updated_at: {type: string, format: date-time, nullable: true}

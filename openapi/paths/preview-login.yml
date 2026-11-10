@@ -25,9 +25,10 @@ post:
           type: object
           required: [password, confirmation]
           properties:
-            password: {type: string, pattern: "^[A-Za-z0-9_-]{10}$"}
+            password: {type: string, pattern: "^(?:[A-Za-z0-9_-]{10}|[A-Za-z0-9+/]{12})$"}
             confirmation: {type: string, maxLength: 2000}
   responses:
     "303": {description: Geschützte hostgebundene Sitzung angelegt; Weiterleitung zur Vorschau}
     "401": {description: Passwort ungültig; Passwortformular erneut anzeigen}
+    "429": {description: Zu viele Admin-Vorschau-Anmeldeversuche; 15 Minuten warten}
     "403": {description: "Formular ungültig, fremde Herkunft oder Demo nicht verfügbar"}

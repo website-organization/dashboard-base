@@ -47,12 +47,11 @@ export class PortalReviewApi {
     const body = undefined;
     return request(this.options, path, "GET", query, body, headers);
   }
-  async loginAdminPreviewReview(parameters: { code: string; username: string; password: string; csrfToken: string }): Promise<ApiProblem> {
+  async loginAdminPreviewReview(parameters: { code: string; password: string; csrfToken: string }): Promise<ApiProblem> {
     const path = "/portal/review/{code}/login".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
     const form = new FormData();
-    form.set("username", parameters.username);
     form.set("password", parameters.password);
     form.set("csrf_token", parameters.csrfToken);
     const body = form;
