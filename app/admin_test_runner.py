@@ -15,7 +15,10 @@ def save_test_report(report):
     job = database.session.get(Job, g.job_envelope["id"])
     if job.kind != "ADMIN_TEST":
         raise ValueError("Testbericht gehört zu einem anderen Auftrag")
-    job.payload = {**job.payload, "report": report}
+    payload = {**job.payload, "report": report}
+    if report.get("completed_at"):
+        payload.pop("pending_result", None)
+    job.payload = payload
     database.session.add(JobLog(job_id=job.id, event="ADMIN_TEST:" + report["status"]))
     database.session.commit()
 

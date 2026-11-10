@@ -8,6 +8,7 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
+from app.mock_preview_retirement import retire_case_preview
 from app.mock_run_business import configure_case_domain, inspect_case_invoice, inspect_case_live, order_case, pay_case
 from app.mock_run_prepare import prepare_case
 from app.mock_run_preview import accept_case_version, inspect_case_preview, request_case_update, wait_initial_mail
@@ -16,6 +17,7 @@ from app.models import MockRun, MockRunSite
 
 steps = {
     "PREPARE": prepare_case,
+    "RETIRE_PREVIEW": retire_case_preview,
     "INITIAL_BUILD": inspect_case_preview,
     "INITIAL_MAIL": wait_initial_mail,
     "INITIAL_ACCEPT": accept_case_version,

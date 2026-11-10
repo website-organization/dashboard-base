@@ -17,6 +17,7 @@ const labels: Record<string, string> = {
   UPDATED_BUILD: "Neue Vorschau erstellen und prüfen",
   UPDATED_ACCEPT: "Änderung annehmen",
   UPDATED_LIVE: "Veröffentlichte Änderung prüfen",
+  RETIRE_PREVIEW: "Vorschau entfernen und Livewebsite erhalten",
   COMPLETE: "Geschäftsablauf abgeschlossen",
   RESET_DOMAIN: "Test-Livedomain abschalten",
   RESET_FILES: "Eigene Website-Dateien zurücksetzen",
@@ -26,6 +27,7 @@ const labels: Record<string, string> = {
   RESET_COMPLETE: "Testkontakt wiederhergestellt",
   ADMIN_CANCELLED: "Vom Admin beendet",
   WORKER_INTERRUPTED: "Nach unterbrochener Verarbeitung sicher zurücksetzen",
+  MOCK_PREVIEW_RETIREMENT_FAILED: "Vorschau-Löschprüfung fehlgeschlagen; eigene Testdaten werden zurückgesetzt",
   MOCK_WEBSITE_CI_FAILED: "Website-CI fehlgeschlagen; eigene Testdaten zurückgesetzt",
 };
 

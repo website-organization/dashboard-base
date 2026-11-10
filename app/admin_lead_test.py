@@ -1,5 +1,4 @@
 import json
-import os
 from datetime import UTC, datetime
 
 from flask import current_app, g
@@ -7,7 +6,7 @@ from sqlalchemy import select
 
 from app.admin_lead_fixture import lead_browser_request, prepare_lead_fixture
 from app.admin_lead_proof import lead_checks, validate_lead_proof
-from app.admin_lead_recovery import cleanup_or_wait, lead_browser_directories
+from app.admin_lead_recovery import finish_lead_result, lead_browser_directories
 from app.admin_test_runner import save_test_report
 from app.build_progress import check_job_lease
 from app.database import database
@@ -29,6 +28,9 @@ def advance_lead_test():
         return
     requests, responses = directories
     state = prepare_lead_fixture()
+    if job.payload.get("pending_result"):
+        finish_lead_result(state, requests, job.payload["pending_result"])
+        return
     response = responses / (state["task_id"] + ".json")
     proof = None
     error = None
@@ -63,23 +65,14 @@ def advance_lead_test():
         passed, error = False, "LEAD_BUSINESS_STATE_INVALID"
     if passed:
         checks.append({"id": "no_customer", "name": "Ablehnung erzeugt keinen Kunden", "status": "PASSED", "duration_ms": None, "message": None})
-    cleanup_or_wait(state)
-    for directory in [requests, responses]:
-        for suffix in [".json", ".pending", ".partial"]:
-            path = directory / (state["task_id"] + suffix)
-            if path.is_symlink() or path.exists() and path.stat().st_uid not in {os.geteuid(), current_app.config["MOCK_BROWSER_UID"]}:
-                raise ValueError("Fremde Browserdatei darf nicht bereinigt werden")
-            path.unlink(missing_ok=True)
-    checks.append({"id": "cleanup", "name": "Eigene Testkontakte und Zugänge entfernt", "status": "PASSED", "duration_ms": None, "message": None})
-    database.session.expire_all()
+    result = {
+        "status": "PASSED" if passed else "FAILED",
+        "checks": checks,
+        "images": proof["images"] if proof else [],
+        "error": error or (proof["error"] if proof else "LEAD_BROWSER_FAILED") if not passed else None,
+    }
+    check_job_lease(lock=True)
     job = database.session.get(Job, g.job_envelope["id"])
-    status = "CANCELLED" if job.payload.get("cancel_requested") else "PASSED" if passed else "FAILED"
-    save_test_report(
-        {
-            "status": status,
-            "checks": checks,
-            "completed_at": datetime.now(UTC).isoformat(),
-            "images": proof["images"] if proof else [],
-            "error": error or (proof["error"] if proof else "LEAD_BROWSER_FAILED") if not passed else None,
-        }
-    )
+    job.payload = {**job.payload, "pending_result": result}
+    database.session.commit()
+    finish_lead_result(state, requests, result)

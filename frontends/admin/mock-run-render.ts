@@ -18,6 +18,10 @@ function caseDetails(site: MockRunSiteRecord): HTMLElement {
     ["Testzahlung verarbeitet", site.payment === "MOCKED"],
     ["Erste Live-Version geprüft", site.initial_live],
     ["Portal-Änderung live geprüft", site.updated_live],
+    [
+      site.retirement_source_preserved ? "Vorschau entfernt; Livewebsite und Quelle erhalten" : "Vorschau und Quellordner entfernt",
+      site.preview_retired,
+    ],
     ["Ausgangszustand wiederhergestellt", site.reset_complete],
   ] as const;
   for (const [label, passed] of results) checks.append(text("li", `${passed ? "✓" : "○"} ${label}`));

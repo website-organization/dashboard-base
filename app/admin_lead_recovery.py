@@ -1,11 +1,15 @@
+import os
 from datetime import UTC, datetime
+
+from flask import g
 
 from app.admin_lead_fixture import cleanup_lead_fixture
 from app.admin_test_runner import save_test_report
-from app.build_progress import JobLeaseLost
+from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories
+from app.models import Job
 
 
 def cleanup_or_wait(state):
@@ -37,3 +41,26 @@ def lead_browser_directories(state):
             }
         )
         return None
+
+
+def finish_lead_result(state, requests, result):
+    cleanup_or_wait(state)
+    for suffix in [".json", ".pending"]:
+        path = requests / (state["task_id"] + suffix)
+        if path.is_symlink() or path.exists() and path.stat().st_uid != os.geteuid():
+            raise ValueError("Fremder Browserauftrag darf nicht bereinigt werden")
+        path.unlink(missing_ok=True)
+    check_job_lease(lock=True)
+    job = database.session.get(Job, g.job_envelope["id"])
+    checks = [
+        *result["checks"],
+        {"id": "cleanup", "name": "Eigene Testkontakte und Zugänge entfernt", "status": "PASSED", "duration_ms": None, "message": None},
+    ]
+    save_test_report(
+        {
+            **result,
+            "checks": checks,
+            "status": "CANCELLED" if job.payload.get("cancel_requested") else result["status"],
+            "completed_at": datetime.now(UTC).isoformat(),
+        }
+    )

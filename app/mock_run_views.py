@@ -60,6 +60,8 @@ def case_record(case):
         "initial_live": bool(case.report.get("initial_live_task_id")),
         "updated_live": bool(case.report.get("updated_live_task_id")),
         "reset_complete": case.stage == "RESET_COMPLETE",
+        "preview_retired": case.report.get("preview_retirement", {}).get("status") == "PASSED",
+        "retirement_source_preserved": case.report.get("preview_retirement", {}).get("source_preserved"),
         "screenshots": images,
         "browser_checks": checks,
     }

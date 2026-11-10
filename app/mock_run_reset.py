@@ -2,9 +2,11 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from app.build_progress import check_job_lease
+from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
+from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories
+from app.mock_preview_retirement import verify_preview_retirement
 from app.mock_reset_artifacts import remove_mock_archives
 from app.mock_reset_ci import wait_mock_publication_ci
 from app.mock_reset_database import reset_case_database
@@ -44,7 +46,21 @@ def reset_case(case):
     elif case.stage == "RESET_DOMAIN":
         reset_domain(case.id)
     elif case.stage == "RESET_FILES":
+        retirement = None
+        if case.slug == "target-mock-site-02" and case.report.get("complete") is True:
+            try:
+                retirement = verify_preview_retirement(case.id, False)
+            except (JobDeferred, JobLeaseLost):
+                raise
+            except Exception:
+                database.session.rollback()
+                with reset_guard(case.id) as (current, _, _):
+                    run = database.session.get(MockRun, current.run_id)
+                    run.error = run.error or "MOCK_PREVIEW_RETIREMENT_FAILED"
+                    current.report = {**current.report, "complete": False}
         result = remove_mock_source(case.id)
+        if retirement:
+            result["commit"] = retirement["source_commit"]
         with reset_guard(case.id) as (current, _, _):
             current.report = {**current.report, "reset_source": result}
             current.stage = "RESET_CI"
