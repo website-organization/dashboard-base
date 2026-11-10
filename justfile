@@ -10,6 +10,9 @@ setup: prepare-python
 lint-changed:
     .venv/bin/python scripts/lint_changed.py
 
+unit-tests:
+    .venv/bin/python -m unittest app.test_cases.billing app.test_cases.websites
+
 dev-up:
     docker compose -f compose.dev.yml up --build --wait -d
 

@@ -2,10 +2,11 @@ import base64
 import re
 from io import BytesIO
 
-from flask import Blueprint, abort, g, jsonify, send_file
+from flask import Blueprint, abort, g, jsonify, request, send_file
 
 from app.access import require_role
 from app.database import database
+from app.mock_preview_entry import mock_preview_entry
 from app.mock_run_reset import begin_reset
 from app.mock_run_state import begin_mock_run
 from app.mock_run_views import browser_ready, run_record, run_status
@@ -14,6 +15,12 @@ from app.models import MockBrowserTask, MockRun
 from app.requests import json_body
 
 mock_websites = Blueprint("mock_websites", __name__, url_prefix="/api/mock-websites")
+
+
+@mock_websites.post("/browser-tasks/<task_id>/preview-entry")
+def preview_entry(task_id):
+    json_body(set())
+    return jsonify(url=mock_preview_entry(task_id, request.headers.get("Authorization")))
 
 
 @mock_websites.get("")

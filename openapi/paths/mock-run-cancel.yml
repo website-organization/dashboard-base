@@ -8,12 +8,7 @@ post:
     required: true
     content:
       application/json:
-        schema:
-          type: object
-          additionalProperties: false
-          required: [confirmed]
-          properties:
-            confirmed: {type: boolean, enum: [true]}
+        schema: {$ref: ../schemas/TestCancellationRequest.yml}
   responses:
     "200":
       description: Abbruch und vollständiges Zurücksetzen ausschließlich der eigenen Testdaten angefordert

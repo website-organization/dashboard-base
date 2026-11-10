@@ -1,0 +1,16 @@
+post:
+  tags: [AdminTests]
+  operationId: startAdminTest
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/AdminTestRunRequest.yml}
+  responses:
+    "202":
+      description: Bestätigter Testauftrag persistent eingeplant; keine frei wählbaren Befehle oder Testdateien
+      content:
+        application/json:
+          schema: {$ref: ../schemas/AdminTestRun.yml}
+    default: {$ref: ../responses/error.yml}

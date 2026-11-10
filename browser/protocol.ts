@@ -8,6 +8,7 @@ export interface BrowserTask {
   slug: (typeof slugs)[number];
   operation: (typeof operations)[number];
   customerCode: string;
+  reviewToken: string | null;
   version: string;
   expiresAt: string;
 }
@@ -28,12 +29,19 @@ export interface BrowserProof {
 export function browserTask(value: unknown, id: string): BrowserTask {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("TASK_INVALID");
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).sort().join() !== "caseId,customerCode,expiresAt,id,operation,runId,slug,version") throw new Error("TASK_FIELDS");
+  if (Object.keys(record).sort().join() !== "caseId,customerCode,expiresAt,id,operation,reviewToken,runId,slug,version")
+    throw new Error("TASK_FIELDS");
   if (record.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("TASK_ID");
   if (typeof record.runId !== "string" || !/^[a-f0-9]{32}$/.test(record.runId)) throw new Error("TASK_RUN");
   if (typeof record.caseId !== "number" || !Number.isSafeInteger(record.caseId) || record.caseId < 1) throw new Error("TASK_CASE");
   if (!slugs.some((slug) => slug === record.slug) || !operations.some((operation) => operation === record.operation)) throw new Error("TASK_SCOPE");
   if (typeof record.customerCode !== "string" || !/^[A-Za-z0-9_-]{10}$/.test(record.customerCode)) throw new Error("TASK_CUSTOMER");
+  if (
+    record.operation === "preview"
+      ? typeof record.reviewToken !== "string" || !/^[a-f0-9]{64}$/.test(record.reviewToken)
+      : record.reviewToken !== null
+  )
+    throw new Error("TASK_REVIEW_SCOPE");
   if (typeof record.version !== "string" || !/^[1-9][0-9]*:[a-f0-9]{40}:[1-9][0-9]*$/.test(record.version)) throw new Error("TASK_VERSION");
   if (typeof record.expiresAt !== "string") throw new Error("TASK_EXPIRY");
   const expiry = Date.parse(record.expiresAt);

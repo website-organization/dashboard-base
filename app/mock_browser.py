@@ -11,6 +11,7 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
 from app.mock_browser_proof import browser_proof, expected_checks
+from app.mock_preview_entry import mock_preview_token
 from app.mock_run_state import owned_run_site
 from app.models import MockBrowserTask
 
@@ -68,6 +69,7 @@ def run_browser_step(case_id, operation, version):
         "slug": case.slug,
         "operation": operation,
         "customerCode": customer.access_code,
+        "reviewToken": mock_preview_token(task, run) if operation == "preview" else None,
         "version": version,
         "expiresAt": task.expires_at.isoformat(),
     }

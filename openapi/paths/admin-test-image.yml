@@ -1,0 +1,13 @@
+parameters:
+- {name: identifier, in: path, required: true, schema: {type: integer, minimum: 1}}
+- {name: index, in: path, required: true, schema: {type: integer, minimum: 0, maximum: 2}}
+get:
+  tags: [AdminTestEvidence]
+  operationId: getAdminTestScreenshot
+  responses:
+    "200":
+      description: Begrenzter Screenshot des eigenen E2E-Ablaufs; ausschließlich angemeldeter Admin
+      content:
+        image/jpeg:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

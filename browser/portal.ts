@@ -23,11 +23,22 @@ export async function acceptVersion(page: Page, task: BrowserTask, proof: Browse
     await form.locator('[name="confirmed"]').check();
     const [response] = await Promise.all([
       page.waitForResponse((response) => response.url() === portal + "/portal/accept" && response.request().method() === "POST"),
-      form.getByRole("button", { name: "Diese Version annehmen" }).click(),
+      form.locator('button[type="submit"]').click(),
     ]);
     assert.equal(response.status(), 200, "ACCEPTANCE_FAILED");
   }
-  await page.getByText("Diesen Stand haben Sie angenommen.", { exact: false }).waitFor();
+  const state = (await (await page.request.get(portal + "/portal/state")).json()) as unknown;
+  assert.ok(
+    typeof state === "object" && state !== null && "accepted_version" in state && state.accepted_version === task.version,
+    "ACCEPTED_VERSION_NOT_SAVED",
+  );
+  if ("ordering_url" in state && typeof state.ordering_url === "string") {
+    const destination = new URL(state.ordering_url, portal);
+    assert.equal(destination.origin, portal, "ORDER_HANDOFF_ORIGIN");
+    if (accepted) await page.goto(destination.href);
+    await page.waitForURL(destination.href);
+    await page.locator('form[action$="/orders"]').waitFor();
+  } else await page.getByText("Diesen Stand haben Sie angenommen.", { exact: false }).waitFor();
   const direct = await page.request.get(`https://vorschau.${task.slug}.bievjucs-websites.de/`, {
     headers: { Authorization: "Bearer " + task.customerCode },
     maxRedirects: 0,

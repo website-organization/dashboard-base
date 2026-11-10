@@ -1,0 +1,16 @@
+type: object
+required: [id, suite, status, requested_at, completed_at, checks, error, total, screenshots]
+properties:
+  id: {type: integer, minimum: 1}
+  suite: {type: string, enum: [unit, lead-flow]}
+  status: {type: string, enum: [PENDING, QUEUED, RUNNING, CANCELLING, CANCELLED, PASSED, FAILED]}
+  requested_at: {type: string, format: date-time}
+  completed_at: {type: string, format: date-time, nullable: true}
+  error: {type: string, nullable: true}
+  total: {type: integer, minimum: 1}
+  screenshots:
+    type: array
+    items: {$ref: ./AdminTestScreenshot.yml}
+  checks:
+    type: array
+    items: {$ref: ./AdminTestCheck.yml}

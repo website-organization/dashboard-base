@@ -1,0 +1,11 @@
+type: object
+required: [unit_tests, runs, e2e_ready]
+properties:
+  e2e_ready: {type: boolean}
+  unit_tests:
+    type: array
+    items: {$ref: ./AdminTestDefinition.yml}
+  runs:
+    type: array
+    maxItems: 20
+    items: {$ref: ./AdminTestRun.yml}

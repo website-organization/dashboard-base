@@ -1,0 +1,21 @@
+parameters:
+- name: identifier
+  in: path
+  required: true
+  schema: {type: integer, minimum: 1}
+post:
+  tags: [AdminTests]
+  operationId: cancelAdminTest
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/TestCancellationRequest.yml}
+  responses:
+    "200":
+      description: Testabbruch angefordert; ein begonnener E2E-Lauf wird anschließend kontrolliert bereinigt
+      content:
+        application/json:
+          schema: {$ref: ../schemas/AdminTestRun.yml}
+    default: {$ref: ../responses/error.yml}

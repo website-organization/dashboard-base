@@ -4,6 +4,8 @@ import { setTimeout } from "node:timers/promises";
 import { browserTask } from "./protocol.js";
 import { execute } from "./execute.js";
 import { chromium } from "playwright";
+import { leadTask } from "./lead-protocol.js";
+import { executeLead } from "./lead-execute.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -56,8 +58,8 @@ async function processRequest(name: string): Promise<void> {
   const stat = await lstat(path);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 4096) throw new Error("TASK_FILE_INVALID");
   const value: unknown = JSON.parse(await readFile(path, "utf8"));
-  const task = browserTask(value, id);
-  const proof = await execute(task);
+  const lead = typeof value === "object" && value !== null && "kind" in value && value.kind === "lead-flow";
+  const proof = lead ? await executeLead(leadTask(value, id)) : await execute(browserTask(value, id));
   const content = JSON.stringify(proof);
   if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
   const temporary = join(responses, id + ".partial");
