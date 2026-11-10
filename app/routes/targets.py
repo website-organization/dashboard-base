@@ -14,14 +14,23 @@ targets = Blueprint("targets", __name__, url_prefix="/api")
 @require_role("ADMIN")
 def list_targets():
     query = target_joins(select(Target, LeadAssignment, Customer, Invoice)).outerjoin(User, User.id == LeadAssignment.freelancer_id)
+    workflow = request.args.get("workflow")
+    if workflow:
+        if workflow not in {"UNASSIGNED", "ASSIGNED", "PROCESSED"}:
+            abort(400, "Ungültiger Lead-Bereich")
+        if workflow == "PROCESSED":
+            query = query.where(Target.telephone_status != "NOT_CALLED")
+        else:
+            assignment = LeadAssignment.id.is_(None) if workflow == "UNASSIGNED" else LeadAssignment.id.is_not(None)
+            query = query.where(assignment, Target.telephone_status == "NOT_CALLED")
     identifier = request.args.get("target_id")
     if identifier is not None:
         try:
             identifier = int(identifier)
         except ValueError:
-            abort(400, "Ungültige Target-ID")
+            abort(400, "Ungültige Lead-ID")
         if identifier < 1:
-            abort(400, "Ungültige Target-ID")
+            abort(400, "Ungültige Lead-ID")
         query = query.where(Target.id == identifier)
     search = request.args.get("search", "")
     if search:

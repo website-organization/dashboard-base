@@ -35,10 +35,12 @@ export function adminNavigation(): void {
       element<HTMLButtonElement>(`#tab-${target}`).focus();
     });
   }
-  const requested = location.hash.slice(1);
-  const restored = typeof saved.tab === "string" && adminPanels.some((panel) => panel.id === saved.tab) ? saved.tab : "targets";
+  const requested = location.hash === "#targets" ? "leads" : location.hash.slice(1);
+  const savedTab = saved.tab === "targets" ? "leads" : saved.tab;
+  const restored = typeof savedTab === "string" && adminPanels.some((panel) => panel.id === savedTab) ? savedTab : "leads";
   select(adminPanels.some((panel) => panel.id === requested) ? requested : restored);
-  for (const name of ["targets", "website"]) {
+  window.addEventListener("hashchange", () => select(location.hash === "#targets" ? "leads" : location.hash.slice(1)));
+  for (const name of ["website"]) {
     const details = element<HTMLDetailsElement>(`#${name}-collapse`);
     const state = savedState(`${name}-collapse`);
     if (typeof state.open === "boolean") details.open = state.open;

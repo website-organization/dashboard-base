@@ -17,7 +17,7 @@ export function mockWebsites(client: MockWebsitesApi, contactsChanged: () => Pro
       original.rel = "noopener noreferrer";
       original.textContent = "Originalseite öffnen";
       const contact = document.createElement("p");
-      contact.textContent = `Target ${site.target_id} · Freelancer ${site.freelancer_username}`;
+      contact.textContent = `Lead ${site.target_id} · Freelancer ${site.freelancer_username}`;
       const domain = document.createElement("p");
       domain.textContent = `Vorgesehene Test-Livedomain: ${site.live_hostname}`;
       item.append(name, original, contact, domain);

@@ -37,7 +37,7 @@ def verify_mock_setup(records):
         abort(409, "Der zugeordnete Mock-Freelancer fehlt oder wurde verändert.")
     assigned = set(database.session.scalars(select(LeadAssignment.target_id).where(LeadAssignment.freelancer_id == user.id)))
     if assigned != identifiers:
-        abort(409, "Der Mock-Freelancer muss ausschließlich die zwei Mock-Targets besitzen.")
+        abort(409, "Der Mock-Freelancer muss ausschließlich die zwei Mock-Leads besitzen.")
     for record in records:
         target = database.session.get(Target, record.target_id)
         definition = mock_definitions[record.slug]
@@ -46,7 +46,7 @@ def verify_mock_setup(records):
             or target.url != mock_original_url(record.slug)
             or any(getattr(target, key) != definition[key] for key in ("contact_person", "email", "phone_number"))
         ):
-            abort(409, "Ein Mock-Target stimmt nicht mehr mit seiner festen Zuordnung überein.")
+            abort(409, "Ein Mock-Lead stimmt nicht mehr mit seiner festen Zuordnung überein.")
 
 
 def ensure_mock_sites(actor_id):
