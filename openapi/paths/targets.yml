@@ -12,6 +12,10 @@ get:
     default:
       $ref: ../responses/error.yml
   parameters:
+  - name: workflow
+    in: query
+    description: Disjunkte Lead-Bereiche; bearbeitet bedeutet Anrufstatus ungleich NOT_CALLED.
+    schema: {type: string, enum: [UNASSIGNED, ASSIGNED, PROCESSED]}
   - name: target_id
     in: query
     schema: {type: integer, minimum: 1}

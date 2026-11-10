@@ -35,6 +35,7 @@ import { customerTable } from "./customers";
 import { setupNavigation } from "./setup";
 import { mockWebsites } from "./mock-websites";
 import { mockRuns } from "./mock-runs";
+import { importConfirmation } from "./import-toast";
 import "../shared/style.css";
 import "./style.css";
 
@@ -79,7 +80,8 @@ startLogin(
       const file = element<HTMLInputElement>("#csv").files?.[0];
       if (!file) throw new Error("Bitte eine CSV-Datei auswählen.");
       const result = await imports.importTargets({ file });
-      element("#import-result").textContent = `${result.imported} Kontakte importiert.`;
+      importConfirmation(result.imported);
+      element<HTMLInputElement>("#csv").value = "";
       await Promise.all([refreshFreelancers(), refreshJobs()]);
     });
     onAction("#logout", async () => {

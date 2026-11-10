@@ -15,7 +15,7 @@ def prepare_case(case):
     target = database.session.scalar(select(Target).where(Target.id == site.target_id).with_for_update())
     assigned = database.session.scalar(select(LeadAssignment).where(LeadAssignment.target_id == target.id).with_for_update())
     if not assigned or assigned.freelancer_id != site.freelancer_id or target.telephone_status != "NOT_CALLED":
-        raise ValueError("Mock-Target besitzt nicht seinen ursprünglichen zugeordneten Zustand")
+        raise ValueError("Mock-Lead besitzt nicht seinen ursprünglichen zugeordneten Zustand")
     user = g.get("user")
     previous_case = g.get("mock_case_id")
     try:

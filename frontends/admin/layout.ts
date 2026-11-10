@@ -11,7 +11,7 @@ import { hostingLayout } from "./hosting-layout";
 import { mockLayout } from "./mock-layout";
 
 export const adminPanels = [
-  { id: "targets", label: "Targets", content: targetLayout },
+  { id: "leads", label: "Leads", content: targetLayout },
   { id: "websites", label: "Websites", content: websiteLayout + reviewLayout },
   { id: "customers", label: "Kunden", content: customerLayout },
   { id: "email", label: "E-Mail-Versand", content: mailLayout },

@@ -8,6 +8,7 @@ export class TargetsApi {
   constructor(private readonly options: ClientOptions = {}) {}
   async listTargets(
     parameters: {
+      workflow?: "UNASSIGNED" | "ASSIGNED" | "PROCESSED";
       targetId?: number;
       search?: string;
       freelancerId?: string;
@@ -37,6 +38,7 @@ export class TargetsApi {
     const path = "/api/targets";
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.workflow !== undefined) query.set("workflow", String(parameters.workflow));
     if (parameters.targetId !== undefined) query.set("target_id", String(parameters.targetId));
     if (parameters.search !== undefined) query.set("search", String(parameters.search));
     if (parameters.freelancerId !== undefined) query.set("freelancer_id", String(parameters.freelancerId));

@@ -1,12 +1,15 @@
 import type { TargetsApi } from "./generated/apis/TargetsApi";
-import { cell, element, onAction } from "../shared/elements";
+import { element, onAction, showError } from "../shared/elements";
 import { tablePageSize, tableState } from "./table-state";
+import { sectionNavigation } from "./section-navigation";
+import { leadPanels } from "./target-layout";
+import { leadColumns, leadRow, type LeadWorkflow } from "./lead-row";
 
 type TargetSort = NonNullable<NonNullable<Parameters<TargetsApi["listTargets"]>[0]>["sort"]>;
 
 export function targetTable(client: TargetsApi): () => Promise<void> {
-  const sorts: Record<TargetSort, string> = {
-    id: "Target-ID",
+  const sorts: Partial<Record<TargetSort, string>> = {
+    id: "Lead-ID",
     url: "Website",
     contact_person: "Kontaktperson",
     email: "E-Mail",
@@ -14,7 +17,6 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
     freelancer_id: "Bearbeiter-ID",
     freelancer_username: "Bearbeitername",
     telephone_status: "Anrufstatus",
-    email_approved: "E-Mail-Freigabe",
     invoice_status: "Rechnungsstatus",
     paid: "Bezahlt",
     live: "Live",
@@ -26,7 +28,6 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
     "#search",
     "#freelancer-filter",
     "#telephone-status",
-    "#approved",
     "#invoice",
     "#paid",
     "#live",
@@ -37,6 +38,7 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
   let page = saved.page;
   let total = 0;
   let revision = 0;
+  let workflow: LeadWorkflow = "UNASSIGNED";
   const select = (id: string): string => element<HTMLSelectElement>(id).value;
   const boolean = (id: string): boolean | undefined => (select(id) ? select(id) === "true" : undefined);
   async function refresh(): Promise<void> {
@@ -44,14 +46,14 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
     const size = tablePageSize("#target-size");
     const identifier = element<HTMLInputElement>("#target-id").value.trim();
     const targetId = identifier ? Number(identifier) : undefined;
-    if (targetId !== undefined && (!Number.isSafeInteger(targetId) || targetId < 1)) throw new Error("Bitte eine gültige Target-ID angeben.");
+    if (targetId !== undefined && (!Number.isSafeInteger(targetId) || targetId < 1)) throw new Error("Bitte eine gültige Lead-ID angeben.");
     const response = await client.listTargets({
       targetId,
+      workflow,
       search: element<HTMLInputElement>("#search").value,
       freelancerId: select("#freelancer-filter") || undefined,
       telephoneStatus: select("#telephone-status") || undefined,
       invoiceStatus: select("#invoice") || undefined,
-      emailApproved: boolean("#approved"),
       paid: boolean("#paid"),
       live: boolean("#live"),
       sort: Object.keys(sorts).find((value): value is TargetSort => value === select("#sort")) ?? "id",
@@ -73,23 +75,10 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
       const owner = Array.from(element<HTMLSelectElement>("#freelancer-filter").options).find(
         (option) => option.value === String(target.freelancer_id),
       );
-      for (const value of [
-        target.id,
-        target.url,
-        target.contact_person,
-        target.email,
-        target.phone_number,
-        target.freelancer_id === null ? null : (owner?.textContent ?? String(target.freelancer_id)),
-        target.telephone_status,
-        target.email_approved ? "Ja" : "Nein",
-        target.invoice_status,
-        target.paid ? "Ja" : "Nein",
-        target.live ? "Ja" : "Nein",
-      ])
-        cell(row, value);
+      leadRow(row, target, workflow, owner?.textContent ?? undefined);
     }
     element("#targets-empty").hidden = total !== 0;
-    element("#page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Kontakte`;
+    element("#page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Leads`;
     element<HTMLButtonElement>("#previous").disabled = page === 1;
     element<HTMLButtonElement>("#next").disabled = page * size >= total;
     saved.save(page);
@@ -106,5 +95,24 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
     if (page * tablePageSize("#target-size") < total) page++;
     await refresh();
   });
+  let ready = false;
+  sectionNavigation("leads", leadPanels, (id) => {
+    if (id !== "UNASSIGNED" && id !== "ASSIGNED" && id !== "PROCESSED") return;
+    workflow = id;
+    element(`#leads-panel-${id}`).append(element("#lead-list"));
+    element("#lead-section-title").textContent = leadPanels.find((panel) => panel.id === id)?.label ?? "Leads";
+    const headings = leadColumns(workflow).map((label) => {
+      const heading = document.createElement("th");
+      heading.scope = "col";
+      heading.textContent = label;
+      return heading;
+    });
+    element("#lead-columns").replaceChildren(...headings);
+    if (ready) {
+      page = 1;
+      void refresh().catch(showError);
+    }
+  });
+  ready = true;
   return refresh;
 }

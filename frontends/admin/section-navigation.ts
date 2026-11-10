@@ -24,7 +24,7 @@ aria-selected="false" tabindex="-1">${title}</button>`,
   return `<div class="admin-tabs section-tabs" role="tablist" aria-label="${label}">${tabs}</div>${content}`;
 }
 
-export function sectionNavigation(identifier: string, panels: SectionPanel[]): void {
+export function sectionNavigation(identifier: string, panels: SectionPanel[], changed?: (id: string) => void): void {
   function select(id: string): void {
     for (const panel of panels) {
       const selected = panel.id === id;
@@ -34,6 +34,7 @@ export function sectionNavigation(identifier: string, panels: SectionPanel[]): v
       element(`#${identifier}-panel-${panel.id}`).hidden = !selected;
     }
     saveState(`${identifier}-navigation`, { tab: id });
+    changed?.(id);
   }
   for (const panel of panels) {
     const button = element<HTMLButtonElement>(`#${identifier}-tab-${panel.id}`);
