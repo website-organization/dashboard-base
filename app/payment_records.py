@@ -1,8 +1,11 @@
 from datetime import UTC
 from decimal import Decimal
 
+from sqlalchemy import select
+
 from app.database import database
-from app.models import BankTransaction, Invoice
+from app.models import BankTransaction, Customer, Invoice, MailDelivery
+from app.payment_inventory import referenced_invoice
 
 
 def payment_record(payment):
@@ -10,7 +13,26 @@ def payment_record(payment):
     invoice = database.session.get(Invoice, payment.invoice_id) if payment.invoice_id else None
     excess = max(invoice.received_amount - invoice.amount, Decimal("0")) if invoice else Decimal("0")
     review = payment.status == "UNMATCHED" or payment.status == "REFUND" and not payment.reverses_id or bool(excess)
+    reference = referenced_invoice(payment)
+    customer = database.session.get(Customer, reference.customer_id) if reference else None
+    delivery = (
+        database.session.scalar(
+            select(MailDelivery.id)
+            .where(
+                MailDelivery.customer_id == reference.customer_id,
+                MailDelivery.template == "INVOICE",
+                MailDelivery.status == "SENT",
+                MailDelivery.context["invoice_id"].as_integer() == reference.id,
+            )
+            .order_by(MailDelivery.sent_at.desc(), MailDelivery.id.desc())
+            .limit(1)
+        )
+        if reference
+        else None
+    )
     return {
+        "customer_id": customer.access_code if customer else None,
+        "invoice_delivery_id": delivery,
         "id": payment.id,
         "version": payment.version,
         "amount": f"{payment.amount:.2f}",

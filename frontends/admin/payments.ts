@@ -1,11 +1,14 @@
 import type { PaymentsApi } from "./generated/apis/PaymentsApi";
-import type { PaymentRecord } from "./generated/models/PaymentRecord";
+import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
+import type { MailApi } from "./generated/apis/MailApi";
 import { cell, element, onAction } from "../shared/elements";
-import { paymentLabels } from "./payment-labels";
+import { actionLink } from "./action-link";
+import { customerDetails } from "./customer-details";
+import { mailDetails } from "./mail-details";
 
 type PaymentStatus = NonNullable<NonNullable<Parameters<PaymentsApi["listPayments"]>[0]>["status"]>;
 
-export function paymentTable(client: PaymentsApi, review: (record: PaymentRecord) => Promise<void>): () => Promise<void> {
+export function paymentTable(client: PaymentsApi, customers: AdminCustomersApi, mail: MailApi): () => Promise<void> {
   let page = 1;
   let total = 0;
   let revision = 0;
@@ -29,24 +32,19 @@ export function paymentTable(client: PaymentsApi, review: (record: PaymentRecord
     const body = element<HTMLTableSectionElement>("#payments");
     body.replaceChildren();
     for (const record of response.items) {
-      const labels = paymentLabels(record);
       const row = body.insertRow();
       for (const value of [
         `${record.id} · ${new Date(record.booking_date).toLocaleDateString("de-DE", { timeZone: "UTC" })}`,
         `${record.amount.replace(".", ",")} ${record.currency}`,
         record.reference,
-        labels.status,
-        labels.invoice,
-        labels.reason,
       ])
         cell(row, value);
-      const action = document.createElement("button");
-      action.type = "button";
-      action.className = "secondary";
-      action.id = `payment-review-${record.id}`;
-      action.textContent = "Prüfen";
-      row.insertCell().append(action);
-      onAction(`#${action.id}`, () => review(record));
+      const identifier = record.customer_id;
+      const delivery = record.invoice_delivery_id;
+      if (identifier) row.insertCell().append(actionLink(identifier, () => customerDetails(customers, identifier)));
+      else cell(row, "—");
+      if (delivery) row.insertCell().append(actionLink("anzeigen", () => mailDetails(mail, delivery)));
+      else cell(row, "Noch keine Rechnung versendet");
     }
     element("#payments-empty").hidden = total !== 0;
     element("#payment-page").textContent = `Seite ${page} · ${total} Buchungen`;
