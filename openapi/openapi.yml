@@ -22,6 +22,7 @@ paths:
   /api/mock-websites/runs/{run_id}/cancel: {$ref: ./paths/mock-run-cancel.yml}
   /api/mock-websites/browser-tasks/{task_id}/images/{index}: {$ref: ./paths/mock-screenshot.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
+  /api/admin/customers/{customer_id}: {$ref: ./paths/admin-customer.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
   /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
   /api/hosting-reservations/{reservation_id}/authorize: {$ref: ./paths/hosting-authorize.yml}
@@ -39,6 +40,7 @@ paths:
   /api/payments/{payment_id}/assignment: {$ref: ./paths/payment-assignment.yml}
   /api/payments/{payment_id}/reviews: {$ref: ./paths/payment-reviews.yml}
   /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
+  /api/mail-deliveries/{delivery_id}: {$ref: ./paths/mail-detail.yml}
   /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
   /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
   /api/websites/{slug}/approval: {$ref: ./paths/website-approval.yml}
@@ -81,70 +83,39 @@ components:
       type: apiKey
       in: header
       name: X-CSRF-Token
-  schemas:
-    MockWebsite: {$ref: ./schemas/MockWebsite.yml}
-    MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml}
-    MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}
-    MockRunRecord: {$ref: ./schemas/MockRunRecord.yml}
-    MockRunSiteRecord: {$ref: ./schemas/MockRunSiteRecord.yml}
-    MockRunRequest: {$ref: ./schemas/MockRunRequest.yml}
-    MockBrowserCheck: {$ref: ./schemas/MockBrowserCheck.yml}
-    MockScreenshot: {$ref: ./schemas/MockScreenshot.yml}
-    PortalState: {$ref: ./schemas/PortalState.yml}
-    PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml}
-    PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}
-    PortalSubmission: {$ref: ./schemas/PortalSubmission.yml}
-    PortalAccepted: {$ref: ./schemas/PortalAccepted.yml}
-    AdminCustomer: {$ref: ./schemas/AdminCustomer.yml}
-    AdminCustomerPage: {$ref: ./schemas/AdminCustomerPage.yml}
-    CustomerDocument: {$ref: ./schemas/CustomerDocument.yml}
-    HostingServerRequest: {$ref: ./schemas/HostingServerRequest.yml}
-    HostingServerUpdateRequest: {$ref: ./schemas/HostingServerUpdateRequest.yml}
-    HostingServerRecord: {$ref: ./schemas/HostingServerRecord.yml}
-    HostingServerList: {$ref: ./schemas/HostingServerList.yml}
-    HostingMeasurement: {$ref: ./schemas/HostingMeasurement.yml}
-    HostingCapacity: {$ref: ./schemas/HostingCapacity.yml}
-    BillingSettingsRequest: {$ref: ./schemas/BillingSettingsRequest.yml}
-    BillingSettingsRecord: {$ref: ./schemas/BillingSettingsRecord.yml}
-    OfferSettingsRequest: {$ref: ./schemas/OfferSettingsRequest.yml}
-    OfferSettingsRecord: {$ref: ./schemas/OfferSettingsRecord.yml}
-    CustomerDomain: {$ref: ./schemas/CustomerDomain.yml}
-    DomainDnsResult: {$ref: ./schemas/DomainDnsResult.yml}
-    CustomerDomainRequest: {$ref: ./schemas/CustomerDomainRequest.yml}
-    CustomerDomainCheckRequest: {$ref: ./schemas/CustomerDomainCheckRequest.yml}
-    PaymentRecord: {$ref: ./schemas/PaymentRecord.yml}
-    PaymentPage: {$ref: ./schemas/PaymentPage.yml}
-    PaymentAssignmentRequest: {$ref: ./schemas/PaymentAssignmentRequest.yml}
-    PaymentReviewRecord: {$ref: ./schemas/PaymentReviewRecord.yml}
-    MailRecovery: {$ref: ./schemas/MailRecovery.yml}
-    MailResumeRequest: {$ref: ./schemas/MailResumeRequest.yml}
-    MailDeliveryRecord: {$ref: ./schemas/MailDeliveryRecord.yml}
-    MailDeliveryPage: {$ref: ./schemas/MailDeliveryPage.yml}
-    WebsiteApproval: {$ref: ./schemas/WebsiteApproval.yml}
-    WebsiteApprovalRequest: {$ref: ./schemas/WebsiteApprovalRequest.yml}
-    WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml}
-    WebsiteRecord: {$ref: ./schemas/WebsiteRecord.yml}
-    WebsitePage: {$ref: ./schemas/WebsitePage.yml}
-    WebsiteHealthRecord: {$ref: ./schemas/WebsiteHealthRecord.yml}
-    BillingDetails: {$ref: ./schemas/BillingDetails.yml}
-    CustomerOffer: {$ref: ./schemas/CustomerOffer.yml}
-    CustomerOrderRequest: {$ref: ./schemas/CustomerOrderRequest.yml}
-    ApiProblem: {$ref: ./schemas/ApiProblem.yml}
-    Health: {$ref: ./schemas/Health.yml}
-    LoginRequest: {$ref: ./schemas/LoginRequest.yml}
-    UserSession: {$ref: ./schemas/UserSession.yml}
-    FreelancerCredentials: {$ref: ./schemas/FreelancerCredentials.yml}
-    TargetRecord: {$ref: ./schemas/TargetRecord.yml}
-    ImportResult: {$ref: ./schemas/ImportResult.yml}
-    ReserveResult: {$ref: ./schemas/ReserveResult.yml}
-    LeadStatusRequest: {$ref: ./schemas/LeadStatusRequest.yml}
-    LeadStatusResult: {$ref: ./schemas/LeadStatusResult.yml}
-    FreelancerProgress: {$ref: ./schemas/FreelancerProgress.yml}
-    TargetPage: {$ref: ./schemas/TargetPage.yml}
-    JobRecord: {$ref: ./schemas/JobRecord.yml}
-    JobLogRecord: {$ref: ./schemas/JobLogRecord.yml}
-    LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}
-    LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml}
-    LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}
-    LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml}
-    LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml}
+  schemas: {
+    MailDeliveryDetail: {$ref: ./schemas/MailDeliveryDetail.yml},
+    MockWebsite: {$ref: ./schemas/MockWebsite.yml}, MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},
+    MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}, MockRunRecord: {$ref: ./schemas/MockRunRecord.yml},
+    MockRunSiteRecord: {$ref: ./schemas/MockRunSiteRecord.yml}, MockRunRequest: {$ref: ./schemas/MockRunRequest.yml},
+    MockBrowserCheck: {$ref: ./schemas/MockBrowserCheck.yml}, MockScreenshot: {$ref: ./schemas/MockScreenshot.yml},
+    PortalState: {$ref: ./schemas/PortalState.yml}, PortalRequestRecord: {$ref: ./schemas/PortalRequestRecord.yml},
+    PortalUploadRecord: {$ref: ./schemas/PortalUploadRecord.yml}, PortalSubmission: {$ref: ./schemas/PortalSubmission.yml},
+    PortalAccepted: {$ref: ./schemas/PortalAccepted.yml}, AdminCustomer: {$ref: ./schemas/AdminCustomer.yml},
+    AdminCustomerPage: {$ref: ./schemas/AdminCustomerPage.yml}, CustomerDocument: {$ref: ./schemas/CustomerDocument.yml},
+    HostingServerRequest: {$ref: ./schemas/HostingServerRequest.yml}, HostingServerUpdateRequest: {$ref: ./schemas/HostingServerUpdateRequest.yml},
+    HostingServerRecord: {$ref: ./schemas/HostingServerRecord.yml}, HostingServerList: {$ref: ./schemas/HostingServerList.yml},
+    HostingMeasurement: {$ref: ./schemas/HostingMeasurement.yml}, HostingCapacity: {$ref: ./schemas/HostingCapacity.yml},
+    BillingSettingsRequest: {$ref: ./schemas/BillingSettingsRequest.yml}, BillingSettingsRecord: {$ref: ./schemas/BillingSettingsRecord.yml},
+    OfferSettingsRequest: {$ref: ./schemas/OfferSettingsRequest.yml}, OfferSettingsRecord: {$ref: ./schemas/OfferSettingsRecord.yml},
+    CustomerDomain: {$ref: ./schemas/CustomerDomain.yml}, DomainDnsResult: {$ref: ./schemas/DomainDnsResult.yml},
+    CustomerDomainRequest: {$ref: ./schemas/CustomerDomainRequest.yml},
+    CustomerDomainCheckRequest: {$ref: ./schemas/CustomerDomainCheckRequest.yml}, PaymentRecord: {$ref: ./schemas/PaymentRecord.yml},
+    PaymentPage: {$ref: ./schemas/PaymentPage.yml}, PaymentAssignmentRequest: {$ref: ./schemas/PaymentAssignmentRequest.yml},
+    PaymentReviewRecord: {$ref: ./schemas/PaymentReviewRecord.yml}, MailRecovery: {$ref: ./schemas/MailRecovery.yml},
+    MailResumeRequest: {$ref: ./schemas/MailResumeRequest.yml}, MailDeliveryRecord: {$ref: ./schemas/MailDeliveryRecord.yml},
+    MailDeliveryPage: {$ref: ./schemas/MailDeliveryPage.yml}, WebsiteApproval: {$ref: ./schemas/WebsiteApproval.yml},
+    WebsiteApprovalRequest: {$ref: ./schemas/WebsiteApprovalRequest.yml}, WebsiteManualChecks: {$ref: ./schemas/WebsiteManualChecks.yml},
+    WebsiteRecord: {$ref: ./schemas/WebsiteRecord.yml}, WebsitePage: {$ref: ./schemas/WebsitePage.yml},
+    WebsiteHealthRecord: {$ref: ./schemas/WebsiteHealthRecord.yml}, BillingDetails: {$ref: ./schemas/BillingDetails.yml},
+    CustomerOffer: {$ref: ./schemas/CustomerOffer.yml}, CustomerOrderRequest: {$ref: ./schemas/CustomerOrderRequest.yml},
+    ApiProblem: {$ref: ./schemas/ApiProblem.yml}, Health: {$ref: ./schemas/Health.yml}, LoginRequest: {$ref: ./schemas/LoginRequest.yml},
+    UserSession: {$ref: ./schemas/UserSession.yml}, FreelancerCredentials: {$ref: ./schemas/FreelancerCredentials.yml},
+    TargetRecord: {$ref: ./schemas/TargetRecord.yml}, ImportResult: {$ref: ./schemas/ImportResult.yml},
+    ReserveResult: {$ref: ./schemas/ReserveResult.yml}, LeadStatusRequest: {$ref: ./schemas/LeadStatusRequest.yml},
+    LeadStatusResult: {$ref: ./schemas/LeadStatusResult.yml}, FreelancerProgress: {$ref: ./schemas/FreelancerProgress.yml},
+    TargetPage: {$ref: ./schemas/TargetPage.yml}, JobRecord: {$ref: ./schemas/JobRecord.yml}, JobLogRecord: {$ref: ./schemas/JobLogRecord.yml},
+    LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
+    LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},
+    LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml},
+  }

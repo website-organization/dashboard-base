@@ -1,8 +1,10 @@
 import type { MailApi } from "./generated/apis/MailApi";
-import type { JobsApi } from "./generated/apis/JobsApi";
+import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { MailDeliveryRecord } from "./generated/models/MailDeliveryRecord";
 import { cell, element, onAction } from "../shared/elements";
-import { mailError } from "./mail-errors";
+import { actionLink } from "./action-link";
+import { customerDetails } from "./customer-details";
+import { mailDetails } from "./mail-details";
 import { mailRecovery } from "./mail-recovery";
 
 const states: Record<MailDeliveryRecord["status"], string> = {
@@ -12,7 +14,7 @@ const states: Record<MailDeliveryRecord["status"], string> = {
   SENT: "Versand bestätigt",
 };
 
-export function mailTable(client: MailApi, jobs: JobsApi): () => Promise<void> {
+export function mailTable(client: MailApi, customers: AdminCustomersApi): () => Promise<void> {
   let page = 1;
   let total = 0;
   let revision = 0;
@@ -22,6 +24,7 @@ export function mailTable(client: MailApi, jobs: JobsApi): () => Promise<void> {
     const value = element<HTMLSelectElement>("#mail-status").value;
     const response = await client.listMailDeliveries({
       page,
+      customerId: element<HTMLInputElement>("#mail-customer").value.trim() || undefined,
       pageSize: 25,
       status: Object.keys(states).find((status): status is MailDeliveryRecord["status"] => status === value),
     });
@@ -36,32 +39,12 @@ export function mailTable(client: MailApi, jobs: JobsApi): () => Promise<void> {
     body.replaceChildren();
     for (const message of response.items) {
       const row = body.insertRow();
-      cell(row, `${message.id} · ${message.customer_id}`);
-      cell(row, message.template === "PREVIEW" ? "Vorschau / Angebot" : "Rechnung");
+      row.insertCell().append(actionLink(message.customer_id, () => customerDetails(customers, message.customer_id)));
+      cell(row, message.template === "PREVIEW" ? "Vorschaulink" : message.template === "INVOICE" ? "Rechnung" : "Sonstiges");
       cell(row, message.recipient);
-      cell(row, `${states[message.status]}${message.last_error ? " · " + mailError(message.last_error) : ""}`);
       const format = (date: string): string => new Date(date).toLocaleString("de-DE", { timeZoneName: "short" });
       cell(row, message.sent_at ? `Bestätigt: ${format(message.sent_at)}` : `Vorbereitet: ${format(message.created_at)}`);
-      cell(row, message.message_id);
-      const actions = row.insertCell();
-      if (message.status === "UNCERTAIN" || message.status === "SENDING") {
-        const check = document.createElement("button");
-        check.type = "button";
-        check.id = `mail-check-${message.id}`;
-        check.textContent = "Versandstatus klären";
-        actions.append(check);
-        onAction(`#${check.id}`, () => recover(message.id));
-      } else if (message.job_status === "FAILED" && message.job_id !== null && message.status !== "SENT") {
-        const retry = document.createElement("button");
-        retry.type = "button";
-        retry.id = `mail-retry-${message.id}`;
-        retry.textContent = "Erneut verarbeiten";
-        actions.append(retry);
-        onAction(`#${retry.id}`, async () => {
-          if (message.job_id !== null) await jobs.retryJob({ jobId: message.job_id });
-          await refresh();
-        });
-      }
+      row.insertCell().append(actionLink(message.message_id, () => mailDetails(client, message.id, () => recover(message.id))));
     }
     element("#mail-empty").hidden = total !== 0;
     element("#mail-page").textContent = `Seite ${page} · ${total} Nachrichten`;

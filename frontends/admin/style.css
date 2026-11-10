@@ -5,8 +5,12 @@
 .object-dialog header { position: sticky; top: -1.5rem; background: white; padding: .5rem 0; }
 .object-dialog pre { max-width: 100%; }
 .object-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem 1rem; }
-.object-fields dt { font-weight: 600; }
+.object-fields dt { font-weight: 600; overflow-wrap: anywhere; }
 .object-fields dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .object-fields { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .object-fields dd { margin-bottom: .65rem; }
+}
 .link-button { padding: 0; background: transparent; color: #255c46; text-decoration: underline; font: inherit; text-align: left; }
 .import-toast { position: fixed; inset: auto 1rem 1rem auto; max-width: calc(100% - 2rem); padding: 1rem; }
 .import-toast { background: #255c46; color: white; border-radius: .5rem; z-index: 20; }

@@ -45,6 +45,7 @@ def customer_query():
         select(Customer, Target, CustomerOrder, Invoice, Domain, category)
         .select_from(Customer)
         .join(Target, Target.id == Customer.target_id)
+        .where(Target.email_approved.is_(True), Target.consent_at.is_not(None), Target.telephone_status == "EMAIL_APPROVED")
         .outerjoin(CustomerOrder, CustomerOrder.customer_id == Customer.id)
         .outerjoin(Invoice, Invoice.customer_id == Customer.id)
         .outerjoin(Domain, Domain.customer_id == Customer.id)
@@ -60,6 +61,7 @@ def customer_record(row):
         with suppress(PublicationUnavailable):
             approval = review_context(customer.slug)[0]
     return {
+        "target_id": target.id,
         "customer_id": customer.access_code,
         "slug": customer.slug,
         "contact_person": target.contact_person,

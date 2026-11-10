@@ -60,7 +60,7 @@ startLogin(
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
     const refreshJobs = jobTable(new JobsApi(options));
-    const refreshMail = mailTable(new MailApi(options), new JobsApi(options));
+    const refreshMail = mailTable(new MailApi(options), new AdminCustomersApi(options));
     let refreshPayments = (): Promise<void> => Promise.resolve();
     const payments = new PaymentsApi(options);
     const reviewPayment = paymentReview(payments, async () => {

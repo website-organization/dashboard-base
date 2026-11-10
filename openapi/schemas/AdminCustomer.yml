@@ -1,6 +1,7 @@
 type: object
 additionalProperties: false
 required:
+  - target_id
   - customer_id
   - slug
   - contact_person
@@ -19,6 +20,7 @@ required:
   - approval
   - documents
 properties:
+  target_id: {type: integer}
   customer_id: {type: string}
   slug: {type: string}
   contact_person: {type: string}

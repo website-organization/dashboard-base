@@ -2,6 +2,7 @@ import type { WebsiteApproval } from "./WebsiteApproval";
 import type { BillingDetails } from "./BillingDetails";
 import type { CustomerDocument } from "./CustomerDocument";
 export interface AdminCustomer {
+  target_id: number;
   customer_id: string;
   slug: string;
   contact_person: string;

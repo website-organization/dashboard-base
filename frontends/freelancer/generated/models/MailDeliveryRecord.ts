@@ -1,7 +1,7 @@
 export interface MailDeliveryRecord {
   id: number;
   customer_id: string;
-  template: "PREVIEW" | "INVOICE";
+  template: "PREVIEW" | "INVOICE" | "OTHER";
   recipient: string;
   status: "PREPARED" | "SENDING" | "UNCERTAIN" | "SENT";
   message_id: string;

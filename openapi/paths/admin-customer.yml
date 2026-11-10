@@ -1,0 +1,12 @@
+get:
+  tags: [AdminCustomers]
+  operationId: getAdminCustomer
+  parameters:
+    - {name: customer_id, in: path, required: true, schema: {type: string}}
+  responses:
+    "200":
+      description: Aktueller vollständiger Kundenstand mit nachgewiesener E-Mail-Einwilligung, nur für Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/AdminCustomer.yml}
+    default: {$ref: ../responses/error.yml}

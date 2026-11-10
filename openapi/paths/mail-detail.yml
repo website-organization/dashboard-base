@@ -1,0 +1,12 @@
+get:
+  tags: [Mail]
+  operationId: getMailDelivery
+  parameters:
+    - {name: delivery_id, in: path, required: true, schema: {type: integer, minimum: 1}}
+  responses:
+    "200":
+      description: Unverändert gespeicherte Nachricht mit lesbarem Inhalt und Anhangsmetadaten, nur für Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MailDeliveryDetail.yml}
+    default: {$ref: ../responses/error.yml}

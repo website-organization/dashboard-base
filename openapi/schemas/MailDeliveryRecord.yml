@@ -3,7 +3,7 @@ required: [id, customer_id, template, recipient, status, message_id, created_at,
 properties:
   id: {type: integer}
   customer_id: {type: string}
-  template: {type: string, enum: [PREVIEW, INVOICE]}
+  template: {type: string, enum: [PREVIEW, INVOICE, OTHER]}
   recipient: {type: string, format: email}
   status: {type: string, enum: [PREPARED, SENDING, UNCERTAIN, SENT]}
   message_id: {type: string}

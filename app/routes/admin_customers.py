@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.access import require_role
 from app.build_progress import BuildAlreadyRunning
 from app.customer_documents import delivery_pdfs
-from app.customer_inventory import list_customer_inventory
+from app.customer_inventory import customer_query, customer_record, list_customer_inventory
 from app.database import database
 from app.models import Customer, MailDelivery
 from app.payment_lock import PaymentBusy, payment_lock
@@ -21,6 +21,16 @@ admin_customers = Blueprint("admin_customers", __name__, url_prefix="/api/admin/
 @require_role("ADMIN")
 def list_customers():
     return jsonify(list_customer_inventory())
+
+
+@admin_customers.get("/<customer_id>")
+@require_role("ADMIN")
+def get_customer(customer_id):
+    query, _ = customer_query()
+    row = database.session.execute(query.where(Customer.access_code == customer_id)).first()
+    if row is None:
+        abort(404, "Kunde nicht gefunden")
+    return jsonify(customer_record(row))
 
 
 @admin_customers.post("/<customer_id>/approval")
