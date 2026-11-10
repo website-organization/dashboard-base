@@ -2,6 +2,11 @@ get:
   tags:
   - Progress
   operationId: getProgress
+  summary: Aktueller Stand der im Zeitraum zugewiesenen Leads; Freelancer sehen ausschließlich eigene Werte
+  parameters:
+    - {name: freelancer_id, in: query, schema: {type: integer, minimum: 1}}
+    - {name: from, in: query, schema: {type: string, format: date}}
+    - {name: to, in: query, schema: {type: string, format: date}}
   responses:
     '200':
       description: Erfolgreich

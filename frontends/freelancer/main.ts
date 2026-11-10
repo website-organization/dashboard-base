@@ -1,5 +1,6 @@
 import { AuthenticationApi } from "./generated/apis/AuthenticationApi";
 import { LeadsApi } from "./generated/apis/LeadsApi";
+import { ProgressApi } from "./generated/apis/ProgressApi";
 import { startLeadWorkspace } from "./lead-workspace";
 import { workspaceLayout } from "./workspace-layout";
 import { element, onAction } from "../shared/elements";
@@ -22,7 +23,7 @@ startLogin(
       await authentication.logout();
       location.reload();
     });
-    await startLeadWorkspace(leads);
+    await startLeadWorkspace(leads, new ProgressApi(options));
   },
   (value) => {
     token = value;

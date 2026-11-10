@@ -13,7 +13,4 @@ export const workspaceLayout = `
 <dialog id="lead-dialog" aria-label="Lead abarbeiten"><div id="mobile-leads"></div></dialog></div>
 <dialog id="statistics-dialog" aria-labelledby="statistics-title"><header><h2 id="statistics-title">Bearbeitete Leads</h2>
 <button id="close-statistics" class="dialog-close secondary" type="button" aria-label="Statistik schließen">×</button></header>
-<div id="statistics-chart" class="statistics-chart"></div><div class="actions statistics-navigation">
-<button id="statistics-previous" class="secondary" type="button" aria-label="Vorheriges Diagramm">Zurück</button>
-<span id="statistics-page" aria-live="polite"></span>
-<button id="statistics-next" class="secondary" type="button" aria-label="Nächstes Diagramm">Weiter</button></div></dialog>`;
+<div id="statistics-chart"></div></dialog>`;
