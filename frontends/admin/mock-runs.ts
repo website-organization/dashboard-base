@@ -50,7 +50,7 @@ export function mockRuns(client: MockRunsApi): () => Promise<void> {
   });
   onAction("#mock-run-cancel", async () => {
     if (!activeId) return;
-    await client.cancelMockRun({ runId: activeId, cancelMockRunRequest: { confirmed: true } });
+    await client.cancelMockRun({ runId: activeId, testCancellationRequest: { confirmed: true } });
     await refresh();
   });
   return refresh;

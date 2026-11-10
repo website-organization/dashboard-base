@@ -1,0 +1,5 @@
+type: object
+additionalProperties: false
+required: [confirmed]
+properties:
+  confirmed: {type: boolean, enum: [true]}

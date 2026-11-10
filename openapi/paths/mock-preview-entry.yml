@@ -1,0 +1,22 @@
+parameters:
+- {name: task_id, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+post:
+  tags: [MockPreviewReview]
+  operationId: enterMockPreview
+  security: [{mockReviewToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {type: object, additionalProperties: false}
+  responses:
+    "200":
+      description: Einmaliger 60-Sekunden-Admin-Vorschauübergang ausschließlich für den eigenen aktiven Mock-Testschritt
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [url]
+            properties:
+              url: {type: string, format: uri}
+    default: {$ref: ../responses/error.yml}

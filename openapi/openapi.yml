@@ -7,6 +7,10 @@ servers:
 security:
 - cookieAuth: []
 paths:
+  /api/tests: {$ref: ./paths/admin-tests.yml}
+  /api/tests/runs: {$ref: ./paths/admin-test-runs.yml}
+  /api/tests/runs/{identifier}/cancel: {$ref: ./paths/admin-test-cancel.yml}
+  /api/tests/runs/{identifier}/images/{index}: {$ref: ./paths/admin-test-image.yml}
   /portal: {$ref: ./paths/portal-page.yml}
   /portal/login: {$ref: ./paths/portal-login.yml}
   /portal/logout: {$ref: ./paths/portal-logout.yml}
@@ -25,6 +29,7 @@ paths:
   /api/mock-websites/runs: {$ref: ./paths/mock-runs.yml}
   /api/mock-websites/runs/{run_id}/cancel: {$ref: ./paths/mock-run-cancel.yml}
   /api/mock-websites/browser-tasks/{task_id}/images/{index}: {$ref: ./paths/mock-screenshot.yml}
+  /api/mock-websites/browser-tasks/{task_id}/preview-entry: {$ref: ./paths/mock-preview-entry.yml}
   /api/admin/customers: {$ref: ./paths/admin-customers.yml}
   /api/admin/customers/{customer_id}: {$ref: ./paths/admin-customer.yml}
   /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
@@ -73,6 +78,11 @@ paths:
   /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
 components:
   securitySchemes:
+    mockReviewToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: MockReview plus HMAC; ausschließlich aktiver eigener erster Mock-Browser-Prüfschritt und konkrete Version
     previewPassword:
       type: http
       scheme: bearer
@@ -89,6 +99,11 @@ components:
       in: header
       name: X-CSRF-Token
   schemas: {
+    AdminTestScreenshot: {$ref: ./schemas/AdminTestScreenshot.yml},
+    TestCancellationRequest: {$ref: ./schemas/TestCancellationRequest.yml},
+    AdminTestCatalog: {$ref: ./schemas/AdminTestCatalog.yml}, AdminTestDefinition: {$ref: ./schemas/AdminTestDefinition.yml},
+    AdminTestRun: {$ref: ./schemas/AdminTestRun.yml}, AdminTestCheck: {$ref: ./schemas/AdminTestCheck.yml},
+    AdminTestRunRequest: {$ref: ./schemas/AdminTestRunRequest.yml},
     MailDeliveryDetail: {$ref: ./schemas/MailDeliveryDetail.yml},
     MockWebsite: {$ref: ./schemas/MockWebsite.yml}, MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},
     MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}, MockRunRecord: {$ref: ./schemas/MockRunRecord.yml},

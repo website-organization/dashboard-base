@@ -1,0 +1,10 @@
+get:
+  tags: [AdminTests]
+  operationId: getAdminTests
+  responses:
+    "200":
+      description: Fester Testkatalog und letzte zwanzig dauerhafte Testberichte; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/AdminTestCatalog.yml}
+    default: {$ref: ../responses/error.yml}

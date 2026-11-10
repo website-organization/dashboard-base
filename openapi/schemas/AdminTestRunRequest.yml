@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [suite, request_key, test_ids, confirmed]
+properties:
+  suite: {type: string, enum: [unit, lead-flow]}
+  request_key: {type: string, pattern: '^[a-f0-9]{32}$'}
+  test_ids:
+    type: array
+    maxItems: 10
+    items: {type: string}
+  confirmed: {type: boolean, enum: [true]}

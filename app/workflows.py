@@ -1,3 +1,4 @@
+from app.admin_test_runner import run_admin_tests
 from app.bank_sync import sync_bank
 from app.demo_cleanup import retire_demo
 from app.domain_publishing import publish_domain
@@ -15,6 +16,7 @@ from app.website_preview import check_preview
 from app.website_updates import update_website
 
 handlers = {
+    "ADMIN_TEST": run_admin_tests,
     "WEBSITE_HEALTH": scheduled_website_health,
     "MOCK_RUN": advance_mock_run,
     "SYSTEM_MAIL": deliver_system_mail,

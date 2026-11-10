@@ -1,0 +1,29 @@
+import { sectionLayout } from "./section-navigation";
+import { mockLayout } from "./mock-layout";
+
+const units = `<section><header><h2>Unit-Tests</h2><div class="actions">
+<button id="unit-start" type="button">Ausgewählte Tests starten</button>
+<button id="unit-refresh" class="secondary" type="button">Testberichte aktualisieren</button></div></header>
+<p>Zehn Prüfungen der Preisberechnung, Eingabevalidierung, Kundenkennungen, Healthchecks und Vorschau-Löschung.
+Die Unit-Tests verändern keine Geschäftsdaten und benötigen keine externen Dienste.</p>
+<p id="unit-test-status" role="status" aria-live="polite"></p><ul id="unit-test-catalog" class="test-catalog"></ul>
+<h3>Testberichte</h3><div id="unit-test-reports"></div></section>`;
+
+export const testPanels = [
+  { id: "unit", label: "Unit-Tests", content: units },
+  {
+    id: "e2e",
+    label: "End-to-End-Tests",
+    content:
+      mockLayout +
+      `<section><h2>Freelancer bis Admin</h2>
+<p>Prüft Desktop-Entwürfe mit Speichern, mobiles Speichern und Rückgängig sowie die bearbeiteten Leads im Admin.
+Zwei eigene Testkontakte und zwei eigene Zugänge werden anschließend wieder entfernt. Es werden keine Kunden-Mails oder Bankabrufe ausgelöst.</p>
+<div class="actions"><button id="lead-test-start" type="button" disabled>E2E-Test starten</button>
+<button id="lead-test-refresh" class="secondary" type="button">Testberichte aktualisieren</button></div>
+<p id="lead-test-status" role="status" aria-live="polite"></p>
+<div id="lead-test-reports"></div></section>`,
+  },
+];
+
+export const testLayout = sectionLayout("tests", "Testarten", testPanels);

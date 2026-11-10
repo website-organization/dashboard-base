@@ -35,3 +35,8 @@
 .health-failed { color: #a02b26; }
 .health-stale, .health-never { color: #795600; }
 .website-scroll { margin-top: 1rem; }
+.test-catalog { list-style: none; padding: 0; }
+.test-catalog li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.test-catalog label { display: flex; align-items: center; gap: .7rem; flex: 1 1 22rem; }
+.test-catalog input { width: auto; }
+#unit-test-reports details { padding: 1rem; border: 1px solid #b7c3bd; border-radius: .5rem; margin-top: 1rem; }

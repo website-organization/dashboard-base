@@ -16,6 +16,7 @@ expected_checks = {
 update_content_checks = {"uploaded_image_preserved", "job_offer_rendered"}
 expected_checks["updated-preview"] = expected_checks["preview"] | update_content_checks
 expected_checks["updated-live"] = expected_checks["live"] | update_content_checks
+expected_checks["preview"].add("customer_blocked_before_admin")
 expected_images = {
     "preview": {"preview-desktop", "preview-mobile"},
     "accept": {"portal-accepted"},

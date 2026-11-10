@@ -7,7 +7,7 @@ import { paymentLayout } from "./payment-layout";
 import { setupLayout } from "./setup";
 import { customerLayout } from "./customer-layout";
 import { hostingLayout } from "./hosting-layout";
-import { mockLayout } from "./mock-layout";
+import { testLayout } from "./test-layout";
 
 export const adminPanels = [
   { id: "leads", label: "Leads", content: targetLayout },
@@ -19,7 +19,7 @@ export const adminPanels = [
   { id: "jobs", label: "Aufträge", content: jobLayout },
   { id: "hosting", label: "Hostingserver", content: hostingLayout },
   { id: "setup", label: "Setup", content: setupLayout },
-  { id: "tests", label: "Tests", content: mockLayout },
+  { id: "tests", label: "Tests", content: testLayout },
 ];
 
 const tabs = adminPanels

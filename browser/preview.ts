@@ -4,7 +4,7 @@ import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { currentVersion } from "./portal.js";
 import { checkReadableLayout } from "./layout.js";
 import { inspectUpdateContent } from "./update-content.js";
-import { checkedPage, login, screenshot, taskContext } from "./session.js";
+import { checkedPage, login, portal, screenshot, taskContext } from "./session.js";
 
 export async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
   const origin = new URL(page.url()).origin;
@@ -73,12 +73,33 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
     const errors: string[] = [];
     try {
       const page = await checkedPage(context, errors);
-      await login(page, task);
-      await currentVersion(page, task);
-      const button = page.locator("#preview-button");
-      await button.waitFor();
-      await page.waitForFunction(() => document.querySelector("#preview-button")?.getAttribute("aria-disabled") === "false");
-      const [preview] = await Promise.all([context.waitForEvent("page"), button.click()]);
+      let preview;
+      if (task.operation === "preview") {
+        const denied = await page.request.get(`https://vorschau.${task.slug}.bievjucs-websites.de/`, {
+          headers: { Authorization: "Bearer " + task.customerCode },
+          maxRedirects: 0,
+        });
+        assert.equal(denied.status(), 401, "CUSTOMER_ACTIVE_BEFORE_ADMIN");
+        const entry = await page.request.post(portal + `/api/mock-websites/browser-tasks/${task.id}/preview-entry`, {
+          data: {},
+          headers: { Authorization: "MockReview " + task.reviewToken },
+        });
+        assert.equal(entry.status(), 200, "ADMIN_PREVIEW_ENTRY_FAILED");
+        const value: unknown = await entry.json();
+        assert.ok(typeof value === "object" && value !== null && "url" in value && typeof value.url === "string", "ADMIN_ENTRY_INVALID");
+        const url = new URL(value.url);
+        assert.equal(url.origin, `https://vorschau.${task.slug}.bievjucs-websites.de`, "ADMIN_ENTRY_ORIGIN");
+        assert.equal(url.pathname, "/__preview/enter", "ADMIN_ENTRY_PATH");
+        preview = page;
+        await preview.goto(url.href);
+      } else {
+        await login(page, task);
+        await currentVersion(page, task);
+        const button = page.locator("#preview-button");
+        await button.waitFor();
+        await page.waitForFunction(() => document.querySelector("#preview-button")?.getAttribute("aria-disabled") === "false");
+        [preview] = await Promise.all([context.waitForEvent("page"), button.click()]);
+      }
       await preview.waitForURL(`https://vorschau.${task.slug}.bievjucs-websites.de/`);
       await preview.waitForLoadState("networkidle");
       if (task.operation === "updated-preview") await inspectUpdateContent(preview, task);
@@ -91,4 +112,5 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
     }
   }
   if (task.operation === "updated-preview") proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
+  else proof.checks.push("customer_blocked_before_admin");
 }
