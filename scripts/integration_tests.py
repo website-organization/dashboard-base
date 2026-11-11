@@ -22,6 +22,8 @@ def main():
         "integration.queue_lifecycle",
         "integration.queue_concurrency",
         "integration.queue_history",
+        "integration.hosting_reservations",
+        "integration.hosting_concurrency",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
