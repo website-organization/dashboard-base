@@ -1,0 +1,58 @@
+import re
+
+from app.site_health_result import inspection_result
+
+
+def source_result(value):
+    if not isinstance(value, dict) or set(value) != {"source_url", "pages"}:
+        return False
+    if not isinstance(value["source_url"], str) or not 0 < len(value["source_url"]) <= 4096:
+        return False
+    pages = value["pages"]
+    if not isinstance(pages, list) or not 0 < len(pages) <= 20:
+        return False
+    for page in pages:
+        if not isinstance(page, dict) or not isinstance(page.get("title"), str) or type(page.get("viewport")) is not bool:
+            return False
+        if not isinstance(page.get("url"), str) or not 0 < len(page["url"]) <= 4096:
+            return False
+        for field in ["links", "media", "forms", "interactive_elements", "scripts"]:
+            if not isinstance(page.get(field), list) or any(not isinstance(entry, dict) for entry in page[field]):
+                return False
+        for field in ["text", "anchors", "aliases"]:
+            if not isinstance(page.get(field), list) or any(not isinstance(entry, str) for entry in page[field]):
+                return False
+        if not page["text"]:
+            return False
+    return pages[0]["url"] == value["source_url"]
+
+
+def health_response(value):
+    required = {"status", "html", "location"}
+    if not isinstance(value, dict) or not required <= set(value) <= required | {"release", "content_sha256"}:
+        return False
+    if value["status"] is not None and (type(value["status"]) is not int or not 100 <= value["status"] <= 599):
+        return False
+    if type(value["html"]) is not bool or not isinstance(value["location"], str) or len(value["location"]) > 4096:
+        return False
+    if "release" in value and (not isinstance(value["release"], str) or len(value["release"]) > 4096):
+        return False
+    digest = value.get("content_sha256")
+    return digest is None or isinstance(digest, str) and bool(re.fullmatch(r"[0-9a-f]{64}", digest))
+
+
+def health_result(value, url, authorization, anonymous_status):
+    if not isinstance(value, dict) or set(value) != {"status", "failures", "responses"}:
+        return False
+    if not isinstance(value["status"], str) or value["status"] not in {"PASSED", "FAILED"}:
+        return False
+    if not isinstance(value["failures"], list) or any(not isinstance(entry, str) for entry in value["failures"]):
+        return False
+    responses = value["responses"]
+    if not isinstance(responses, dict) or set(responses) != {"http", "https_anonymous", "https"}:
+        return False
+    if not all(health_response(response) for response in responses.values()):
+        return False
+    if authorization is None and responses["https"] != responses["https_anonymous"]:
+        return False
+    return value == inspection_result(responses, url, authorization, anonymous_status)

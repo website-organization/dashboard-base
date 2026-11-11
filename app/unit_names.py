@@ -3,6 +3,7 @@ from app.unit_invoice_names import invoice_test_names
 from app.unit_measurement_names import measurement_test_names
 from app.unit_media_names import media_test_names
 from app.unit_portal_names import portal_test_names
+from app.unit_probe_names import probe_test_names
 from app.unit_resource_names import resource_test_names
 from app.unit_service_names import service_test_names
 from app.unit_source_names import source_test_names
@@ -135,6 +136,7 @@ test_names = {
     "ranking_uses_limiting_resource_then_storage": "Server nach tatsächlich begrenzender Ressource wählen",
     "operating_reserve_and_nearest_rank_percentile": "Betriebspuffer und Perzentilberechnung",
     **portal_test_names,
+    **probe_test_names,
     **source_test_names,
     **measurement_test_names,
     **transport_test_names,

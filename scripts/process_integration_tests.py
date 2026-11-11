@@ -23,6 +23,7 @@ def main():
         "integration.agent_processes",
         "integration.agent_protocol_processes",
         "integration.measurement_processes",
+        "integration.website_probe_processes",
     ]
     selected = sys.argv[1:] or catalog
     if any(module not in catalog for module in selected):
@@ -58,13 +59,19 @@ def main():
         "app/agent_images.py",
         "app/agent_workspace.py",
         "app/hosting_measurement.py",
+        "app/source_process.py",
+        "app/source_crawl.py",
+        "app/site_health_process.py",
+        "app/site_health_http.py",
+        "app/site_health_result.py",
+        "app/probe_protocol.py",
     ]
     report = {
         "status": "PASSED" if checks and all(check["status"] == "PASSED" for check in checks) else "FAILED",
         "classification": classification,
         "checks": checks,
         "actual_sources": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in source_paths},
-        "external_boundary": "Own temporary CLI executable; no real Codex account, HTTP service, database or publication",
+        "external_boundary": "Own CLI/JSON children, invalid module requests and real process groups; no external HTTP/account/database/publication",
     }
     status.write_text(json.dumps(report, ensure_ascii=True, indent=2))
     print(json.dumps({"status": report["status"], "tests": len(checks), "classification": classification}))

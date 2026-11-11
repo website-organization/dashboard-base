@@ -14,6 +14,7 @@ from test_plan.orders import behaviors as order_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
+from test_plan.probe_processes import behaviors as probe_process_behaviors
 from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
@@ -43,3 +44,4 @@ behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
 behaviors.extend(media_inventory_behaviors)
 behaviors.extend(worker_mail_services_behaviors)
+behaviors.extend(probe_process_behaviors)

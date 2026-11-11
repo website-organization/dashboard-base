@@ -20,6 +20,7 @@ from app.test_cases.git_credentials import GitCredentialCases
 from app.test_cases.gmail_client import GmailClientCases
 from app.test_cases.gmail_configuration import GmailConfigurationCases
 from app.test_cases.google_transport import GoogleTransportCases
+from app.test_cases.health_process_transport import HealthProcessTransportCases
 from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
@@ -51,6 +52,7 @@ from app.test_cases.source_crawl import SourceCrawlCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
+from app.test_cases.source_process_transport import SourceProcessTransportCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.worker_bootstrap import WorkerBootstrapCases
@@ -80,7 +82,16 @@ groups = [
     (
         "http",
         "Öffentliche Websites und Mailtransport",
-        [SourceTransportCases, SourceHttpLimitCases, SourceCrawlCases, SiteHealthTransportCases, GoogleTransportCases, OAuthTransportCases],
+        [
+            SourceTransportCases,
+            SourceHttpLimitCases,
+            SourceCrawlCases,
+            SourceProcessTransportCases,
+            SiteHealthTransportCases,
+            HealthProcessTransportCases,
+            GoogleTransportCases,
+            OAuthTransportCases,
+        ],
     ),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
