@@ -42,6 +42,7 @@
 .test-catalog input { width: auto; }
 #unit-test-reports details { padding: 1rem; border: 1px solid #b7c3bd; border-radius: .5rem; margin-top: 1rem; }
 .unit-group { border-top: 1px solid #b7c3bd; margin-top: 1.5rem; padding-top: .5rem; }
+.unit-group h3 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #unit-test-reports pre, .unit-cases li { white-space: pre-wrap; overflow-wrap: anywhere; }
 #panel-customers > .section-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
 #panel-customers > .section-tabs button { grid-column: span 2; min-width: 0; padding: .8rem .5rem; overflow-wrap: anywhere; }

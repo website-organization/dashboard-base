@@ -1,4 +1,5 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
+from test_plan.controller import behaviors as controller_behaviors
 
 behaviors = [
     {
@@ -129,3 +130,4 @@ behaviors = [
     },
 ]
 behaviors.extend(access_payment_behaviors)
+behaviors.extend(controller_behaviors)

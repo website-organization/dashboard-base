@@ -38,7 +38,7 @@ def definitions(path, repository, scope):
                 signals.append("role-route")
             results.append(
                 {
-                    "repository": repository.name,
+                    "repository": "bievjucs-websites-devops" if scope == "hosting" else repository.name,
                     "scope": scope,
                     "path": str(path.relative_to(repository)),
                     "name": ".".join((*parents, node.name)),
@@ -62,7 +62,8 @@ def definitions(path, repository, scope):
 def main():
     root = Path.cwd()
     scopes = [(root, root / "app", "backend")]
-    scopes.append((root.parent / "bievjucs-websites-devops", root.parent / "bievjucs-websites-devops/controller", "hosting"))
+    hosting = root / "test-sources/hosting"
+    scopes.append((hosting, hosting / "controller", "hosting"))
     scopes.append((root.parent / "dashboard-devops", root.parent / "dashboard-devops", "dashboard-operations"))
     functions, files = [], 0
     for repository, directory, scope in scopes:

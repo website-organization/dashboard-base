@@ -4,4 +4,5 @@
 .playwright-cli
 node_modules
 dist
+test-sources
 __pycache__
