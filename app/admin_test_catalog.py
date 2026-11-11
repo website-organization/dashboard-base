@@ -2,7 +2,8 @@ import unittest
 
 from app.test_cases.billing import BillingCases
 from app.test_cases.websites import WebsiteCases
-from app.unit_groups import groups, test_names
+from app.unit_groups import groups
+from app.unit_names import test_names
 
 unit_tests = {
     "tax-exclusive": ("Umsatzsteuer auf Nettopreise aufschlagen", BillingCases, "test_tax_exclusive"),

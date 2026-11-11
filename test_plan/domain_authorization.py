@@ -13,7 +13,7 @@ behaviors = [
         ],
         "dependencies": ["tatsächlicher itsdangerous-Signierer mit isoliertem Flask-Kontext; nur Zeit gezielt kontrolliert"],
         "state_changes": "Nur isolierter Sitzungsnonce; Domain-/Kapazitätsvorgaben bleiben unverändert",
-        "additional_required": ["Weitere tatsächliche Deploymentnachweis-/Git-/Controllerfehlerpfade gesondert prüfen"],
+        "additional_required": ["Tatsächliche externe DNS-/TLS-/Controllerkette in Karte81 abnehmen"],
     },
     {
         "id": "actual-domain-capacity-permit-and-worker-transitions",
@@ -47,8 +47,36 @@ behaviors = [
             "integration.domain_transitions.ActualDomainTransitionCases",
         ],
         "additional_required": [
-            "Git-Domainregister, reale Rückmeldungsdateien und begrenzte Fehler-/Wiederholungspfade weiter prüfen",
+            "Weitere Fehler-/Wiederholungspfade des vollständigen Veröffentlichungskoordinators prüfen",
             "Vollständige externe Domain-/TLS-/Website-Veröffentlichung in Karte81 mit tatsächlichem Browser abnehmen",
+        ],
+    },
+    {
+        "id": "deployment-receipt-filesystem-and-domain-git",
+        "catalog_group": "domain",
+        "purpose": "Nur aktuelle vertrauenswürdige Deploymentdateien übernehmen und ausschließlich eigene Domainvorgaben atomar pushen",
+        "sources": ["app/domain_receipts.py", "app/domain_repository.py", "app/domain_completion.py"],
+        "expected": "FIFO sofort ablehnen, Identitäten/Rechte/Zeitgrenzen prüfen, fremde Gitänderungen und Produktionsdateien erhalten",
+        "input_classes": [
+            "Nachweis fehlt/APPLIED/FAILED/REMOVED; falsche Identität, Version, Typen, Duplikate und ungültiges UTF-8",
+            "Zeitgrenzen -301/-300/-299 und +4/+5/+6 Sekunden; 4095/4096/4097 Bytes, schreibbare Wurzel/Datei, falscher Eigentümer",
+            "echte Symlinks, Verzeichnis, FIFO ohne Schreiber, Unix-Socket und 32 ungültige Lesevorgänge ohne Deskriptorverlust",
+            "tatsächliches eigenes Bare-Git: genau eigene Datei, Idempotenz, alte/widersprüchliche Generation, defektes Register und Symlink",
+            "echter konkurrierender Remote-Push: einmaliger Konflikt erholt sich; drei Konflikte bleiben begrenzt fehlgeschlagen",
+            "überholte Generation/Lease verhindern Push und idempotente Erfolgsmeldung",
+            "Produktionspaket/Nachweis mit echtem Serverpfad; fehlgeschlagene Healthprüfung oder verändertes Paket rollen zurück",
+            "wiederholter Live-Abschluss erzeugt nur ein Audit; entfallene Zahlung überholt alten Auftrag und bewahrt Dateien",
+        ],
+        "dependencies": [
+            "echte temporäre POSIX-Dateien und Git-Remotes; tatsächliche PostgreSQL-Transaktionen und Guard-Prüfung",
+            "Zeit für Grenzfälle kontrolliert; erfolgreicher TLS-Healthwert ist ausdrücklich gespeicherte Integrationsvoraussetzung",
+            "FIFO-Prüfung in eigenem zeitbegrenztem Kindprozess; keine echten Bank-/Mail-/Hosting-/GitHub-Aktionen",
+        ],
+        "state_changes": "Nur eigene temporäre Dateien, Gitvorgaben und Live-/Audit-/Healthobjekte; kein fremder Commitverlust",
+        "integration_cases": ["integration.domain_git.ActualDomainGitCases", "integration.domain_receipts.ActualDomainReceiptCases"],
+        "additional_required": [
+            "Git-/Dateisystem-/DNS-/TLS-/Hostingkoordination als vollständige externe E2E-Kette abnehmen",
+            "Weitere echte Transportfehler, Prozessgruppenabbruch und Zusammenwirken des Veröffentlichungskoordinators prüfen",
         ],
     },
 ]

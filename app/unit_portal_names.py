@@ -1,4 +1,11 @@
 portal_test_names = {
+    "receipt_success_absence_removed_and_failed_are_distinct": "Deploymenterfolg, fehlenden und gescheiterten Nachweis unterscheiden",
+    "receipt_binds_every_identity_and_rejects_invalid_structures": "Deploymentnachweis an vollständige eigene Domainvorgabe binden",
+    "receipt_freshness_at_exact_age_and_future_tolerance": "Deploymentnachweise an exakter Zeitgrenze prüfen",
+    "receipt_requires_trusted_root_owner_and_private_writes": "Deploymentnachweise nur aus vertrauenswürdigem Speicher lesen",
+    "receipt_byte_limit_permissions_links_and_file_types": "Nachweisgröße, Rechte und regulären Dateityp prüfen",
+    "fifo_is_rejected_without_waiting_for_a_writer": "Ungültige FIFO-Nachweise ohne blockierten Worker abweisen",
+    "socket_and_repeated_invalid_reads_leave_no_descriptors": "Ungültige Nachweise ohne verbleibende Dateideskriptoren behandeln",
     "domain_record_types_versions_and_exact_fields_fail_closed": "Ungültige Domainvorgaben ohne Ausnahme abweisen",
     "domain_generation_hostname_and_enabled_boundaries": "Domaingeneration, Adresse und Routenzustand exakt begrenzen",
     "artifact_identity_types_and_sequence_boundaries": "Produktivartefakte an vollständige Identität und Version binden",
