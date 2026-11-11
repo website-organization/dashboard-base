@@ -1,4 +1,10 @@
 portal_test_names = {
+    "domain_record_types_versions_and_exact_fields_fail_closed": "Ungültige Domainvorgaben ohne Ausnahme abweisen",
+    "domain_generation_hostname_and_enabled_boundaries": "Domaingeneration, Adresse und Routenzustand exakt begrenzen",
+    "artifact_identity_types_and_sequence_boundaries": "Produktivartefakte an vollständige Identität und Version binden",
+    "disabled_routes_and_legacy_are_explicit_and_immutable": "Deaktivierte Routen und ältere Formate ausdrücklich unterscheiden",
+    "capacity_policy_size_and_integer_limits": "Signierte Kapazitätswerte an aktuelle Regeln und exakte Grenzen binden",
+    "domain_form_confirmation_binds_customer_session_version_and_age": "Domainbestätigung an Kundensitzung, Version und Gültigkeit binden",
     "complete_success_and_genuine_failure_remain_distinct": "Medienerfolg von tatsächlichem Prüfungsfehler unterscheiden",
     "missing_duplicate_unknown_and_forged_success_are_rejected": "Fehlende Medienprüfungen und falsche Erfolgsmeldungen abweisen",
     "malformed_check_and_skipped_case_cannot_pass": "Ungültige Prozesswerte und übersprungene Medienfälle niemals grün melden",

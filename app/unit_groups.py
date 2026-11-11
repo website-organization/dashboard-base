@@ -9,6 +9,7 @@ from app.test_cases.controller_metrics import ControllerMetricCases
 from app.test_cases.controller_registry import ControllerRegistryCases
 from app.test_cases.controller_routes import ControllerRouteCases
 from app.test_cases.domain_identity import DomainIdentityCases
+from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
@@ -26,6 +27,7 @@ groups = [
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
+    ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases]),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),

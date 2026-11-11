@@ -20,15 +20,15 @@ def valid_domain_artifact(value):
 
 
 def valid_domain_record(record, *, legacy=False):
+    if not isinstance(record, dict) or type(record.get("version")) is not int:
+        return False
     fields = {"version", "generation", "hostname", "enabled"}
-    if isinstance(record, dict) and record.get("version") in {2, 3}:
+    if record["version"] in {2, 3}:
         fields |= {"artifact"}
-    if isinstance(record, dict) and record.get("version") == 3:
+    if record["version"] == 3:
         fields |= {"server_id", "capacity"}
     if (
-        not isinstance(record, dict)
-        or type(record.get("version")) is not int
-        or record["version"] not in ({1, 2, 3} if legacy else {2, 3})
+        record["version"] not in ({1, 2, 3} if legacy else {2, 3})
         or set(record) != fields
         or type(record["generation"]) is not int
         or not 1 <= record["generation"] <= 9223372036854775807

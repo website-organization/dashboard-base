@@ -6,9 +6,9 @@ from app.models import HostingSample, HostingServer
 gibibyte = 1024**3
 
 
-def measured_server(index=1, free=30 * gibibyte, cpu=0.2, preview=False):
+def measured_server(index=1, free=30 * gibibyte, cpu=0.2, preview=False, identifier=None):
     server = HostingServer(
-        id=f"own-hosting-{index}",
+        id=identifier or f"own-hosting-{index}",
         position=index,
         ipv4="31.70.152.194" if preview else f"203.0.113.{index}",
         role="PREVIEW" if preview else "PRODUCTION",

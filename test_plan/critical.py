@@ -1,5 +1,6 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
 from test_plan.controller import behaviors as controller_behaviors
+from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
 from test_plan.media import behaviors as media_behaviors
@@ -145,3 +146,4 @@ behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(media_behaviors)
 behaviors.extend(preview_acceptance_behaviors)
 behaviors.extend(retirement_behaviors)
+behaviors.extend(domain_authorization_behaviors)
