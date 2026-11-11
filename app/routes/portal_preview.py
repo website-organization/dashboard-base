@@ -28,11 +28,11 @@ def enter():
         abort(404)
     if request.scheme != "https" or request.host != host:
         abort(403)
-    customer, reviewer_id = consume_ticket(slug, request.args.get("ticket"))
+    customer, reviewer_id, reviewer_version = consume_ticket(slug, request.args.get("ticket"))
     response = redirect("/", code=303)
     response.set_cookie(
         "website_preview",
-        preview_session(customer, reviewer_id),
+        preview_session(customer, reviewer_id, reviewer_version),
         max_age=3600 if reviewer_id else 14 * 86400,
         secure=True,
         httponly=True,

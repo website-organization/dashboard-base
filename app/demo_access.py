@@ -54,10 +54,11 @@ def preview_serializer():
     return URLSafeTimedSerializer(current_app.secret_key, salt="customer-preview-session-v2")
 
 
-def preview_session(customer, reviewer_id=None):
+def preview_session(customer, reviewer_id=None, reviewer_version=None):
     value = {"slug": customer.slug, "identity": preview_identity(customer)}
     if reviewer_id is not None:
-        value.update(reviewer=reviewer_id, reviewer_version=preview_settings_version())
+        version = preview_settings_version() if reviewer_version is None else reviewer_version
+        value.update(reviewer=reviewer_id, reviewer_version=version)
     return preview_serializer().dumps(value)
 
 

@@ -58,6 +58,13 @@ def main():
         "integration.hosting_schedule",
         "integration.target_import",
         "integration.authentication",
+        "integration.system_mail_delivery",
+        "integration.system_mail_revalidation",
+        "integration.demo_sessions",
+        "integration.preview_password",
+        "integration.reviewer_access",
+        "integration.preview_handoff",
+        "integration.reviewer_races",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

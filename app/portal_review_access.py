@@ -7,7 +7,7 @@ from flask import abort, current_app, request, session
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.admin_preview_settings import password_reviewer, preview_settings_version
+from app.admin_preview_settings import preview_settings_version, reviewer_credentials
 from app.customer_identity import valid_customer_code
 from app.database import database
 from app.models import Customer, PortalLoginLimit, Target, User
@@ -55,7 +55,7 @@ def login_reviewer(password):
         database.session.commit()
         abort(429, "Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.")
     limit.attempts += 1
-    user = password_reviewer(password)
+    user, version = reviewer_credentials(password)
     valid = user is not None
     if valid:
         limit.attempts = 0
@@ -63,6 +63,6 @@ def login_reviewer(password):
     if not valid:
         abort(401, "Admin-Anmeldung fehlgeschlagen.")
     session.clear()
-    session.update(portal_reviewer_id=user.id, portal_reviewer_version=preview_settings_version(), portal_csrf=secrets.token_urlsafe(32))
+    session.update(portal_reviewer_id=user.id, portal_reviewer_version=version, portal_csrf=secrets.token_urlsafe(32))
     session.permanent = True
     return user

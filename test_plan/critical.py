@@ -11,6 +11,7 @@ from test_plan.media import behaviors as media_behaviors
 from test_plan.orders import behaviors as order_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
+from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
 from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
@@ -33,3 +34,4 @@ behaviors.extend(source_build_behaviors)
 behaviors.extend(runner_measurement_retirement_behaviors)
 behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)
+behaviors.extend(preview_warning_access_behaviors)
