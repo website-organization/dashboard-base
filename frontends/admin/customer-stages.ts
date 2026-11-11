@@ -27,7 +27,7 @@ export function livePreparationStatus(value: string | null): string {
 }
 
 export function customerColumns(category: AdminCustomer["category"]): string[] {
-  if (category === "DEMO_REVIEW") return ["Kontaktperson", "Link"];
+  if (category === "DEMO_REVIEW") return ["Kontaktperson", "Link", "Vorschau-Healthcheck"];
   return [
     "Kontaktperson",
     ...(category === "PAID_DNS_PENDING" ? ["Telefonnummer"] : []),

@@ -1,7 +1,9 @@
 import type { WebsiteApproval } from "./WebsiteApproval";
+import type { WebsiteHealthRecord } from "./WebsiteHealthRecord";
 import type { BillingDetails } from "./BillingDetails";
 import type { CustomerDocument } from "./CustomerDocument";
 export interface AdminCustomer {
+  preview_health: WebsiteHealthRecord;
   preview_delivery_id: number | null;
   target_id: number;
   customer_id: string;
