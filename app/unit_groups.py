@@ -14,11 +14,14 @@ from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.gmail_client import GmailClientCases
+from app.test_cases.hosting_measurements import HostingMeasurementCases
+from app.test_cases.hosting_resource_values import HostingResourceValueCases
 from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.mail_messages import MailMessageCases
 from app.test_cases.mail_outbox import MailOutboxCases
 from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
+from app.test_cases.measurement_filesystem import HostingMeasurementFilesystemCases
 from app.test_cases.media_processes import MediaProcessCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
 from app.test_cases.money_properties import MoneyProperties
@@ -27,6 +30,7 @@ from app.test_cases.portal_uploads import PortalUploadCases
 from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.receipt_filesystem import DomainReceiptFilesystemCases
 from app.test_cases.report_integrity import ReportIntegrityCases
+from app.test_cases.source_coverage_mapping import SourceCoverageMappingCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_preservation import SourcePreservationCases
 
@@ -41,10 +45,11 @@ groups = [
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
+    ("metrics", "Hostingmessungen und Ressourcenwerte", [HostingMeasurementCases, HostingResourceValueCases, HostingMeasurementFilesystemCases]),
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
-    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases]),
+    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases]),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     ("media", "Medienprozesse und Fehlergrenzen", [MediaProcessCases, MediaReportProtocolCases]),
     (

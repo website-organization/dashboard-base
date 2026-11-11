@@ -14,6 +14,9 @@ prepare-controller-tests:
 integration-tests *modules:
     .venv/bin/python -m scripts.integration_tests "$@"
 
+process-integration-tests *modules:
+    .venv/bin/python -m scripts.process_integration_tests "$@"
+
 media-integration-tests:
     .venv/bin/python -m scripts.media_integration_tests
 

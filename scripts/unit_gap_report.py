@@ -2,20 +2,22 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from app.test_coverage_mapping import function_execution
 from test_plan.critical import behaviors
 
 
 def main():
     directory = Path(".local/agent-manual")
     inventory = json.loads((directory / "goal-unit-source-inventory.json").read_text())
-    coverage_path = Path(".local/test-reports/unit/coverage.json")
-    coverage = json.loads(coverage_path.read_text()) if coverage_path.is_file() else {"files": {}}
+    reports = {}
+    for classification in ["unit", "integration", "process", "media"]:
+        path = Path(".local/test-reports", classification, "coverage.json")
+        reports[classification] = json.loads(path.read_text()) if path.is_file() else {"files": {}}
     records = []
     for function in inventory["functions"]:
         path = function["path"] if function["repository"] == "dashboard-base" else ".test-assets/" + function["path"]
-        measured = coverage["files"].get(path, {})
-        measured = measured.get("functions", {}).get(function["name"], {})
-        contexts = sorted({context for values in measured.get("contexts", {}).values() for context in values if context})
+        executions = {kind: function_execution(coverage, path, function["name"]) for kind, coverage in reports.items()}
+        measured = executions["unit"]
         matched = [entry["id"] for entry in behaviors if function["path"] in entry["sources"]]
         records.append(
             {
@@ -23,10 +25,11 @@ def main():
                 "path": function["path"],
                 "function": function["name"],
                 "behavior_plans": matched,
-                "executed_by": contexts,
-                "coverage": measured.get("summary"),
-                "missing_lines": measured.get("missing_lines", []),
-                "missing_branches": measured.get("missing_branches", []),
+                "executed_by": measured["executed_by"],
+                "coverage": measured["coverage"],
+                "missing_lines": measured["missing_lines"],
+                "missing_branches": measured["missing_branches"],
+                "separate_execution_evidence": executions,
                 "review_status": "PARTIAL_BEHAVIOR_REVIEW" if matched else "REQUIRES_BEHAVIOR_REVIEW",
                 "integration_review_signals": function["signals"],
             }
@@ -39,6 +42,7 @@ def main():
         "coverage_scope": "Own Python app and pinned controller sources, excluding test cases; actual per-function test contexts are retained.",
         "separate_integration_coverage": ".local/test-reports/integration/coverage.json",
         "separate_media_tool_coverage": ".local/test-reports/media/coverage.json",
+        "separate_actual_process_coverage": ".local/test-reports/process/coverage.json",
         "frontend_line_branch_coverage": ".local/test-reports/frontend/coverage/coverage-final.json",
         "frontend_file_summary": ".local/test-reports/frontend/coverage/coverage-summary.json",
         "remaining": [
