@@ -4,6 +4,7 @@ from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.portal import behaviors as portal_behaviors
+from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.queue import behaviors as queue_behaviors
 
 behaviors = [
@@ -141,3 +142,4 @@ behaviors.extend(portal_behaviors)
 behaviors.extend(queue_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(media_behaviors)
+behaviors.extend(preview_acceptance_behaviors)

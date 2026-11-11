@@ -25,6 +25,9 @@ def main():
         "integration.hosting_reservations",
         "integration.hosting_concurrency",
         "integration.portal_upload_errors",
+        "integration.preview_acceptance",
+        "integration.preview_security",
+        "integration.preview_concurrency",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
