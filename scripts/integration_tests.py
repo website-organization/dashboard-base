@@ -32,6 +32,8 @@ def main():
         "integration.retirement_source",
         "integration.domain_authorization",
         "integration.domain_transitions",
+        "integration.domain_git",
+        "integration.domain_receipts",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
