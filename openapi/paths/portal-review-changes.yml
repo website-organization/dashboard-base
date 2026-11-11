@@ -1,0 +1,20 @@
+parameters:
+  - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+post:
+  tags: [ReviewPreparation]
+  operationId: changeAdminDemo
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [csrf_token, build_id, request_key, prompt]
+          properties:
+            csrf_token: {type: string}
+            build_id: {type: string, pattern: "^[1-9][0-9]*$"}
+            request_key: {type: string, pattern: "^[a-f0-9]{32}$"}
+            prompt: {type: string, minLength: 1, maxLength: 12000}
+  responses:
+    "303": {description: Versionsgebundenen Admin-Änderungsauftrag idempotent gespeichert und Bearbeitung eingereiht}
+    default: {$ref: ../responses/error.yml}

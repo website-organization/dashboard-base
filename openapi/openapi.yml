@@ -25,6 +25,8 @@ paths:
   /portal/review/{code}/login: {$ref: ./paths/portal-review-login.yml}
   /portal/review/{code}/preview: {$ref: ./paths/portal-review-preview.yml}
   /portal/review/{code}/approve: {$ref: ./paths/portal-review-approve.yml}
+  /portal/review/{code}/build: {$ref: ./paths/portal-review-build.yml}
+  /portal/review/{code}/changes: {$ref: ./paths/portal-review-changes.yml}
   /api/mock-websites: {$ref: ./paths/mock-websites.yml}
   /api/mock-websites/setup: {$ref: ./paths/mock-website-setup.yml}
   /api/mock-websites/runs: {$ref: ./paths/mock-runs.yml}

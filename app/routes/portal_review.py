@@ -1,3 +1,4 @@
+import secrets
 from urllib.parse import urlencode
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
@@ -5,6 +6,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.build_progress import BuildAlreadyRunning
 from app.database import database
+from app.demo_preparation import change_review_demo, preparation_details, start_review_build
 from app.models import Target
 from app.portal_access import portal_csrf, verify_portal_csrf
 from app.portal_review_access import login_reviewer, require_reviewer, review_customer, reviewer
@@ -32,6 +34,8 @@ def review_page(code, error=None, status=200):
         customer=customer,
         target=database.session.get(Target, customer.target_id),
         state=state,
+        preparation=preparation_details(customer),
+        request_key=secrets.token_hex(16),
         csrf_token=portal_csrf(),
         error=error,
     ), status
@@ -49,6 +53,26 @@ def login(code):
         login_reviewer(request.form.get("password", ""))
     except HTTPException as error:
         return review_page(code, error.description, error.code)
+    return redirect(url_for("portal_review.show", code=code), code=303)
+
+
+@portal_review.post("/<code>/build")
+@portal_review.post("/<code>/changes")
+def prepare(code):
+    user = require_reviewer()
+    verify_portal_csrf()
+    customer = review_customer(code)
+    try:
+        expected = int(request.form.get("build_id", ""))
+        if request.path.endswith("/build"):
+            start_review_build(customer, user.id, expected)
+        else:
+            change_review_demo(customer, user.id, expected, request.form.get("prompt"), request.form.get("request_key"))
+    except (ValueError, HTTPException) as error:
+        database.session.rollback()
+        status = error.code if isinstance(error, HTTPException) else 400
+        message = error.description if isinstance(error, HTTPException) else "Bitte den aktuellen Auftrag erneut laden."
+        return review_page(code, message, status)
     return redirect(url_for("portal_review.show", code=code), code=303)
 
 

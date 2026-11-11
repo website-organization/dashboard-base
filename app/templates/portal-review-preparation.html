@@ -1,0 +1,28 @@
+<section class="card" aria-labelledby="preparation-title">
+  <h2 id="preparation-title">Demo-Vorbereitung</h2>
+  <p>{{ preparation.status_text }}</p>
+  <div class="review-links">
+    {% if preparation.source_url %}
+    <a class="primary" href="{{ preparation.source_url }}" target="_blank" rel="noopener noreferrer">Originalwebsite öffnen ↗</a>
+    {% endif %} {% if preparation.publication_available and (state.can_approve or state.status == 'APPROVED') %}
+    <a class="primary" href="/portal/review/{{customer.access_code}}/preview" target="_blank" rel="noopener">Vorschau öffnen ↗</a>
+    {% else %}
+    <button type="button" disabled>Vorschau noch nicht verfügbar</button>
+    {% endif %}
+    <a href="/portal/review/{{customer.access_code}}">Status aktualisieren</a>
+  </div>
+  <form action="/portal/review/{{customer.access_code}}/build" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="build_id" value="{{ preparation.build_id }}" />
+    <p><button type="submit" {% if not preparation.can_build %}disabled{% endif %}>Demo erstellen / fortsetzen</button></p>
+  </form>
+  <form action="/portal/review/{{customer.access_code}}/changes" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="hidden" name="build_id" value="{{ preparation.build_id }}" />
+    <input type="hidden" name="request_key" value="{{ request_key }}" />
+    <label for="review-prompt">Demo vor der Kundenfreigabe anpassen</label>
+    <textarea id="review-prompt" name="prompt" rows="5" maxlength="12000" required {% if not preparation.can_change %}disabled{% endif %}></textarea>
+    <p class="hint">Änderungswünsche können beauftragt werden, sobald eine geprüfte Demo vorliegt und kein Website-Auftrag mehr läuft.</p>
+    <p><button type="submit" {% if not preparation.can_change %}disabled{% endif %}>Demo anpassen</button></p>
+  </form>
+</section>
