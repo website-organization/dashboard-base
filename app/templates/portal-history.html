@@ -10,6 +10,7 @@
     <input type="hidden" name="request_key" value="{{ request_key }}" />
     <input type="hidden" name="reply_to" value="{{ entry.id }}" />
     <label>Ihre Antwort<textarea name="prompt" rows="3" maxlength="12000"></textarea></label>
+    {% include 'portal-privacy-notice.html' %}
     <label
       >Benötigtes Bild, Video oder PDF
       <input name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/webm" />

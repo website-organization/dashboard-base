@@ -13,7 +13,7 @@
         <header>
           <p class="eyebrow">Bievjucs Websites Dashboard</p>
           <h1>Datenschutzerklärung</h1>
-          <p>Stand: 28. Oktober 2026</p>
+          <p>Stand: 11. November 2026</p>
         </header>
         <section aria-labelledby="operator-title">
           <h2 id="operator-title">Verantwortlicher und Kontakt</h2>
@@ -49,11 +49,10 @@
             Kundenportal mit persönlicher Kundenkennung beauftragt; E-Mail-Antworten erzeugen keine neuen Website-Aufträge.
           </p>
           <p>
-            Bereits früher zugeordnete E-Mail-Änderungsaufträge behalten ihre Originalnachricht, Anhänge und Bearbeitungsnachweise. Im Kundenportal
-            werden neue Änderungswünsche, hochgeladene Bilder, Videos und PDFs, Rückfragen und Antworten sowie versionsgebundene Annahmen gespeichert.
-            Für ausgehende Nachrichten werden Empfänger, Inhalt, gegebenenfalls Rechnungsanhänge und Versandnachweise gespeichert. OAuth-Zugangsdaten
-            liegen in geschützten Konfigurationsdateien. Der Zugriff dient der Auftragskommunikation und Website-Bearbeitung; das Dashboard nutzt
-            diese Daten nicht für Werbung, den Verkauf von Daten oder die Erstellung personenbezogener Werbeprofile.
+            Bereits früher zugeordnete E-Mail-Änderungsaufträge behalten ihre Originalnachricht, Anhänge und Bearbeitungsnachweise. Für ausgehende
+            Nachrichten werden Empfänger, Inhalt, gegebenenfalls Rechnungsanhänge und Versandnachweise gespeichert. OAuth-Zugangsdaten liegen in
+            geschützten Konfigurationsdateien. Der Zugriff dient der Auftragskommunikation und Website-Bearbeitung; das Dashboard nutzt diese Daten
+            nicht für Werbung, den Verkauf von Daten oder die Erstellung personenbezogener Werbeprofile.
           </p>
           <p>
             Für die Verarbeitung von Google-Daten gelten die Anforderungen der
@@ -61,28 +60,26 @@
             einschließlich der Limited-Use-Beschränkungen. Die Freigabe erfolgt für das Projektpostfach, nicht für private Postfächer der Kunden.
           </p>
         </section>
+        {% include 'public-portal-privacy.html' %}
         <section aria-labelledby="recipients-title">
-          <h2 id="recipients-title">Empfänger und KI-gestützte Website-Änderungen</h2>
+          <h2 id="recipients-title">Empfänger, Drittlandübermittlungen und Schutzmaßnahmen</h2>
           <p>
             Die Anwendung wird auf einem IONOS-Server in der EU betrieben. Google verarbeitet Daten des angebundenen Gmail-Postfachs. Berechtigte
             Verwaltungsnutzer erhalten Zugriff entsprechend ihren Aufgaben.
           </p>
           <p>
-            Für zugeordnete Website-Änderungen werden Änderungsanweisungen, vorhandene Website-Inhalte und übernommene Medien im Agenten-Workspace
-            verarbeitet. Dabei können diese Daten durch den eingesetzten OpenAI-Dienst verarbeitet werden. Die Kunden-ID wird im Auftragstext ersetzt;
-            eine vollständige Anonymisierung weiterer personenbezogener Angaben im Nachrichtentext ist damit nicht gewährleistet.
-          </p>
-          <p>
-            Erzeugte Website-Dateien und freigegebene Medien werden in privaten GitHub-Repositories versioniert. Nach Veröffentlichung sind
-            vorgesehene Website-Inhalte entsprechend der jeweiligen Vorschau- oder Produktivfreigabe erreichbar. Bitte senden Sie keine für die
-            Website-Bearbeitung unnötigen Geheimnisse, Bankzugangsdaten oder besonders sensiblen personenbezogenen Angaben.
+            Portal und Vorschauen werden über HTTPS übertragen. Zugriffe auf Auftragsdaten und Anhänge werden serverseitig dem angemeldeten Kunden
+            beziehungsweise berechtigten Verwaltungsnutzer zugeordnet. Der KI-Workspace ist auf die jeweilige Website begrenzt; Zugangsdaten werden
+            nicht als Auftragsinhalt übergeben. Diese technischen Maßnahmen verhindern keine Verarbeitung übermittelter Inhalte beim jeweiligen
+            Dienstleister.
           </p>
           <p>
             Bei Google, OpenAI und GitHub können Verarbeitungen außerhalb des Europäischen Wirtschaftsraums stattfinden. Die Informationsseiten selbst
-            übermitteln beim Abruf keine Daten an diese Dienste. Angaben zur Verarbeitung und zu den Schutzmaßnahmen der Anbieter finden Sie bei
+            übermitteln beim Abruf keine Daten an diese Dienste. Die Anbieter beschreiben ihre Übermittlungsgrundlagen und Schutzmaßnahmen bei
             <a href="https://policies.google.com/privacy?hl=de">Google</a>, <a href="https://openai.com/policies/eu-privacy-policy/">OpenAI</a> und
             <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. Fragen zum konkreten
-            Datenfluss richten Sie bitte an den genannten Datenschutzkontakt.
+            Datenfluss und zu den für den jeweiligen Dienst geltenden Garantien richten Sie bitte an den genannten Datenschutzkontakt. Eine eigene
+            Vereinbarung von Standardvertragsklauseln oder eine ausschließliche EU-Datenhaltung wird hier nicht behauptet.
           </p>
         </section>
         <section aria-labelledby="basis-title">
