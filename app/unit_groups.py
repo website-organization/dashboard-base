@@ -12,6 +12,8 @@ from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
+from app.test_cases.media_processes import MediaProcessCases
+from app.test_cases.media_report_protocol import MediaReportProtocolCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.payment_rules import PaymentRuleCases
 from app.test_cases.portal_uploads import PortalUploadCases
@@ -31,6 +33,7 @@ groups = [
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
     ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases]),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
+    ("media", "Medienprozesse und Fehlergrenzen", [MediaProcessCases, MediaReportProtocolCases]),
     (
         "controller",
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",

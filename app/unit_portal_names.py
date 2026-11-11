@@ -1,4 +1,13 @@
 portal_test_names = {
+    "complete_success_and_genuine_failure_remain_distinct": "Medienerfolg von tatsächlichem Prüfungsfehler unterscheiden",
+    "missing_duplicate_unknown_and_forged_success_are_rejected": "Fehlende Medienprüfungen und falsche Erfolgsmeldungen abweisen",
+    "malformed_check_and_skipped_case_cannot_pass": "Ungültige Prozesswerte und übersprungene Medienfälle niemals grün melden",
+    "supported_website_image_formats_still_decode": "Alle unterstützten Website-Bildformate weiterhin tatsächlich decodieren",
+    "pdf_failure_timeout_and_output_limits_remove_private_files": "PDF-Prozessfehler ohne verbleibende private Dateien behandeln",
+    "video_process_failure_timeout_and_bounded_output": "Video-Prozessfehler, Zeitüberschreitung und Ausgabelimit unterscheiden",
+    "document_process_errors_and_output_limits_close_transport": "Dokument-Prozessfehler ohne offene Ausgabedatei behandeln",
+    "video_decoder_slot_is_released_after_transport_failure": "Decoderplatz nach Werkzeugfehler wieder freigeben",
+    "bomb_dimensions_and_truncated_pixel_payload_fail_closed": "Überdimensionierte und unvollständig decodierbare Bilder sicher abweisen",
     "actual_image_content_overrides_untrusted_mime": "Bildinhalt statt Dateiendung oder angegebenem Typ prüfen",
     "file_count_and_empty_upload_are_distinct": "Leere Dateiauswahl und ungültigen leeren Anhang unterscheiden",
     "real_image_size_at_and_around_six_mebibytes": "Tatsächliche Bilddateien an der Einzelgrößengrenze prüfen",

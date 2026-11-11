@@ -1,5 +1,7 @@
 import hashlib
+import struct
 import unittest
+import zlib
 from io import BytesIO
 
 from PIL import Image
@@ -20,6 +22,15 @@ def storage(content, name="own.png", mime="image/png"):
 
 
 class PortalUploadCases(unittest.TestCase):
+    def test_bomb_dimensions_and_truncated_pixel_payload_fail_closed(self):
+        for width, height in [(20000, 20000), (6000, 7000), (10, 10)]:
+            with self.subTest(width=width, height=height):
+                content = bytearray(image_bytes())
+                content[16:24] = struct.pack(">II", width, height)
+                content[29:33] = struct.pack(">I", zlib.crc32(content[12:29]))
+                with self.assertRaises(ValueError):
+                    uploaded_files([storage(bytes(content))])
+
     def test_actual_image_content_overrides_untrusted_mime(self):
         for format, mime in [("PNG", "image/png"), ("JPEG", "image/jpeg"), ("WEBP", "image/webp"), ("GIF", "image/gif")]:
             with self.subTest(format=format):

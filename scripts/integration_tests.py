@@ -24,6 +24,7 @@ def main():
         "integration.queue_history",
         "integration.hosting_reservations",
         "integration.hosting_concurrency",
+        "integration.portal_upload_errors",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
@@ -37,7 +38,8 @@ def main():
                 result = DetailedResult()
                 case.run(result)
                 failures = result.failures + result.errors
-                status = "PASSED" if result.testsRun == 1 and result.wasSuccessful() and not result.skipped else "FAILED"
+                complete = result.testsRun == 1 and result.wasSuccessful() and not result.skipped and not result.expectedFailures
+                status = "PASSED" if complete else "FAILED"
                 record = {"id": case.id(), "status": status, "cases": result.cases, "errors": [failure[1] for failure in failures]}
                 checks.append(record)
                 print(status + " " + case.id(), flush=True)
