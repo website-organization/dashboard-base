@@ -21,10 +21,7 @@ class FormInputs(HTMLParser):
             self.values[values["name"]] = values.get("value", "")
 
 
-def order_fixture(case):
-    preview = ready_preview(case)
-    response = case.client.post("/portal/accept", data={"confirmation_token": preview.token, "confirmed": "true", "csrf_token": preview.csrf})
-    case.assertEqual(response.status_code, 200)
+def order_configuration():
     seller = {**profile(), "iban": "OWN-TEST-ACCOUNT", "bic": "OWNTESTBIC", "tax_id": "OWN-TEST-TAX", "tax_rate": "19.00"}
     seller.pop("version")
     billing = BillingSettings(id=1, version=1, profile=seller)
@@ -40,6 +37,14 @@ def order_fixture(case):
     )
     database.session.add_all([billing, offer])
     database.session.commit()
+    return billing, offer
+
+
+def order_fixture(case):
+    preview = ready_preview(case)
+    response = case.client.post("/portal/accept", data={"confirmation_token": preview.token, "confirmed": "true", "csrf_token": preview.csrf})
+    case.assertEqual(response.status_code, 200)
+    billing, offer = order_configuration()
     route = "/customer/" + preview.customer.access_code
     page = case.client.get(route)
     case.assertEqual(page.status_code, 200)

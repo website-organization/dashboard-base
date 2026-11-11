@@ -13,8 +13,12 @@ from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
 from app.test_cases.frontend import FrontendCases
+from app.test_cases.gmail_client import GmailClientCases
 from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
+from app.test_cases.mail_messages import MailMessageCases
+from app.test_cases.mail_outbox import MailOutboxCases
+from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
 from app.test_cases.media_processes import MediaProcessCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
 from app.test_cases.money_properties import MoneyProperties
@@ -27,6 +31,7 @@ from app.test_cases.report_integrity import ReportIntegrityCases
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
     ("orders", "Bestellung und Rechnungsanschrift", [CustomerOrderCases]),
+    ("mail", "Mailinhalt und sichere Versandbestätigung", [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),

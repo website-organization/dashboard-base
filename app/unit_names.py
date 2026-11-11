@@ -1,6 +1,23 @@
 from app.unit_portal_names import portal_test_names
 
 test_names = {
+    "gmail_outbox_and_legacy_search_require_matching_unique_identity": "Gmail-Outbox und ältere Nachrichten nur eindeutig zuordnen",
+    "outbox_pagination_ignores_foreign_messages_and_repeated_provider_ids": "Outbox seitenweise ohne fremde und doppelte Nachrichten prüfen",
+    "outbox_duplicate_markers_and_multiple_messages_are_uncertain": "Mehrdeutige Versandnachweise niemals als eindeutigen Erfolg behandeln",
+    "outbox_malformed_pages_and_bounded_search_never_become_empty_success": "Unvollständige oder abgebrochene Outbox-Suche nicht grün melden",
+    "outbox_draft_metadata_and_date_resource_requirements": "Entwürfe und Nachrichten an aktuelle Metadaten und Datum binden",
+    "gmail_client_requires_matching_mailbox_identity": "Gmail-Zugang auf das erwartete Postfach begrenzen",
+    "gmail_authentication_retries_only_once_and_preserves_other_errors": "Gmail-Anmeldung genau einmal erneuern und andere Fehler erhalten",
+    "gmail_raw_content_validates_encoding_and_quotes_provider_identifier": "Gmail-Nachrichtenbytes und sichere Providerkennung prüfen",
+    "gmail_draft_creation_requires_exact_nonempty_provider_id_and_bytes": "Gmail-Entwurf nur mit eindeutiger Providerkennung bestätigen",
+    "mail_addresses_require_single_ascii_recipient_and_exact_length": "Genau einen gültigen Mail-Empfänger und exakte Adressgrenzen verlangen",
+    "actual_mime_keeps_plain_html_escaped_and_exact_pdf_attachment": "Tatsächliche Text-/HTML-Mail und unveränderten PDF-Anhang erzeugen",
+    "fingerprint_ignores_transport_date_boundary_and_rewritten_message_id_with_marker": "Mailnachweis bei erlaubten Transportänderungen erhalten",
+    "fingerprint_binds_identity_bodies_and_attachment_bytes_and_name": "Mailnachweis an Empfänger, Inhalte und Anhang binden",
+    "duplicate_missing_and_extra_recipient_headers_are_rejected": "Doppelte Kopfzeilen und zusätzliche Empfänger abweisen",
+    "outbox_marker_exact_format_size_and_missing_marker": "Outbox-Kennung an eindeutiges Format und exakte Größe binden",
+    "recovery_confirmation_binds_actor_delivery_draft_content_and_attempt": "Versandwiederaufnahme an Bearbeiter und aktuellen Entwurf binden",
+    "recovery_confirmation_expiration_type_and_signature_boundaries": "Signierte Versandprüfung an exakter Ablaufgrenze prüfen",
     "buyer_field_lengths_at_and_around_maximum": "Rechnungsanschrift und E-Mail an exakten Längengrenzen prüfen",
     "buyer_invalid_types_empty_controls_and_unicode_fail_closed": "Ungültige Rechnungsangaben vor Auftragserstellung abweisen",
     "buyer_exact_fields_normalization_country_and_email": "Rechnungsanschrift ohne zusätzliche Felder normalisieren",
