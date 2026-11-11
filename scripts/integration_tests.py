@@ -50,6 +50,10 @@ def main():
         "integration.build_failures",
         "integration.hosting_retirement",
         "integration.hosting_retirement_proofs",
+        "integration.hosting_collector",
+        "integration.lead_decisions",
+        "integration.lead_undo",
+        "integration.lead_build_jobs",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

@@ -14,6 +14,7 @@ from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.gmail_client import GmailClientCases
+from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
 from app.test_cases.hosting_rules import HostingRuleCases
@@ -45,7 +46,11 @@ groups = [
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
-    ("metrics", "Hostingmessungen und Ressourcenwerte", [HostingMeasurementCases, HostingResourceValueCases, HostingMeasurementFilesystemCases]),
+    (
+        "metrics",
+        "Hostingmessungen und Ressourcenwerte",
+        [HostingMeasurementCases, HostingResourceValueCases, HostingMeasurementFilesystemCases, HostingHistoryCases],
+    ),
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
