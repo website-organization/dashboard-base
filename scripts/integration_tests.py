@@ -65,6 +65,9 @@ def main():
         "integration.reviewer_access",
         "integration.preview_handoff",
         "integration.reviewer_races",
+        "integration.media_cache",
+        "integration.media_cache_limits",
+        "integration.media_cache_transitions",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
