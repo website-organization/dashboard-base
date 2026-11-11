@@ -11,6 +11,7 @@ from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
+from test_plan.source_build import behaviors as source_build_behaviors
 
 behaviors = list(foundation_behaviors)
 behaviors.extend(access_payment_behaviors)
@@ -25,3 +26,4 @@ behaviors.extend(retirement_behaviors)
 behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
 behaviors.extend(mail_behaviors)
+behaviors.extend(source_build_behaviors)

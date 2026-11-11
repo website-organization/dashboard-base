@@ -1,4 +1,5 @@
 from app.unit_portal_names import portal_test_names
+from app.unit_source_names import source_test_names
 
 test_names = {
     "gmail_outbox_and_legacy_search_require_matching_unique_identity": "Gmail-Outbox und ältere Nachrichten nur eindeutig zuordnen",
@@ -124,4 +125,5 @@ test_names = {
     "ranking_uses_limiting_resource_then_storage": "Server nach tatsächlich begrenzender Ressource wählen",
     "operating_reserve_and_nearest_rank_percentile": "Betriebspuffer und Perzentilberechnung",
     **portal_test_names,
+    **source_test_names,
 }
