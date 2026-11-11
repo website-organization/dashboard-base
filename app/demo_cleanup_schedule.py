@@ -4,6 +4,7 @@ from sqlalchemy import or_, select
 
 from app.database import database
 from app.demo_retirement import retirement_reason
+from app.job_history import cancel_job
 from app.models import Customer, Job, JobLog, MockRun, MockRunSite, UpdateRequest, WebsiteBuild
 from app.queue import enqueue
 from app.website_publication import publication_slugs, published_website
@@ -36,8 +37,7 @@ def cancel_expired_demo_jobs(customer, reason="DEMO_EXPIRED"):
     for job in database.session.scalars(select(Job).where(affected, Job.status.in_(["PENDING", "RUNNING", "FAILED"])).with_for_update()):
         if reason == "PREVIEW_REMOVED":
             stop_preview_work(job)
-        job.status, job.last_error = "CANCELLED", reason
-        job.lease_token, job.lease_until = None, None
+        cancel_job(job, reason)
         database.session.add(JobLog(job_id=job.id, event="CANCELLED:" + reason))
 
 

@@ -1,0 +1,91 @@
+kind_labels = {
+    "BUILD": "Website erstellen",
+    "UPDATE": "Website ändern",
+    "PREVIEW": "Vorschau prüfen",
+    "MAIL": "Kundennachricht versenden",
+    "INVOICE": "Rechnung erstellen",
+    "PUBLISH": "Website veröffentlichen",
+    "DEMO_CLEANUP": "Vorschau entfernen",
+    "PAYMENT_MATCH": "Zahlung zuordnen",
+    "BANK_SYNC": "Bankumsätze abrufen",
+    "MAIL_SYNC": "Postfach abgleichen",
+    "MAIL_RECEIVE": "Nachricht prüfen",
+    "HOSTING_SYNC": "Hosting überwachen",
+    "WEBSITE_HEALTH": "Website-Healthcheck",
+    "SYSTEM_MAIL": "Systemmeldung versenden",
+    "ADMIN_TEST": "Admin-Test ausführen",
+    "MOCK_RUN": "Website-Gesamttest ausführen",
+}
+status_labels = {"PENDING": "Wartet", "RUNNING": "Läuft", "DONE": "Erfolgreich", "FAILED": "Fehlgeschlagen", "CANCELLED": "Abgebrochen"}
+wait_labels = {
+    "ADMIN_LEAD_BROWSER_PENDING": "Wartet auf die Browserprüfung des Lead-Ablaufs",
+    "ADMIN_LEAD_BROWSER_UNAVAILABLE": "Browser-Runner für die Lead-Prüfung ist nicht verfügbar",
+    "ADMIN_LEAD_CLEANUP_PENDING": "Wartet auf die Bereinigung des Lead-Tests",
+    "MOCK_BROWSER_PENDING": "Wartet auf die Browserprüfung des Gesamttests",
+    "MOCK_SCENARIO_PENDING": "Wartet auf den nächsten Testschritt",
+    "PUBLICATION_PENDING": "Wartet auf die Veröffentlichung durch den Workflow",
+    "HEALTH_BUSY": "Eine Website-Prüfung läuft bereits",
+    "PAYMENT_BUSY": "Eine Zahlungsprüfung läuft bereits",
+    "DOMAIN_BUSY": "Ein Domain-Auftrag läuft bereits",
+    "DOMAIN_DNS_PENDING": "Wartet auf die DNS-Übernahme",
+    "DOMAIN_DEPLOYMENT_PENDING": "Wartet auf die Übernahme durch den Hostingserver",
+    "DOMAIN_TLS_PENDING": "Wartet auf das HTTPS-Zertifikat",
+    "UPDATE_BUSY": "Ein anderer Website-Auftrag läuft bereits",
+    "UPDATE_ORDER_PENDING": "Wartet auf einen früheren Änderungsauftrag",
+    "DEMO_WORKFLOW_PENDING": "Wartet auf den Vorschau-Workflow",
+    "DEMO_WORKFLOW_REGISTRATION_PENDING": "Wartet auf die Registrierung des Vorschau-Workflows",
+    "HOSTING_CAPACITY_PENDING": "Wartet auf geeignete Hostingkapazität",
+    "HOSTING_MEASUREMENT_PENDING": "Wartet auf aktuelle Hosting-Messungen",
+}
+stage_labels = {
+    "PENDING": "Website-Auftrag eingereiht",
+    "SOURCE_READY": "Ausgangswebsite eingelesen",
+    "GENERATED": "Website-Dateien erzeugt",
+    "FORMATTED": "Website-Dateien formatiert",
+    "PREPARED": "Website-Prüfungen abgeschlossen",
+    "PUSHED": "Website-Änderung veröffentlicht",
+    "REPAIR_PENDING": "Website-Prüfungsfehler werden korrigiert",
+    "SOURCE_REVIEW": "Ausgangswebsite muss geklärt werden",
+    "VALIDATION_FAILED": "Website-Prüfung benötigt eine Klärung",
+    "WAITING_REPLY": "Wartet auf die Antwort des Kunden",
+    "UNCHANGED": "Prüfung ohne Dateiänderung abgeschlossen",
+}
+error_labels = {
+    "CodexAuthenticationRequired": "Die ChatGPT-Anmeldung des Website-Agenten muss erneuert werden.",
+    "CodexUnavailable": "Der Website-Agent ist nicht verfügbar.",
+    "CodexTimeout": "Der Website-Agent hat das Zeitlimit überschritten.",
+    "CodexModelUnavailable": "Das eingerichtete Modell ist für den Website-Agenten nicht verfügbar.",
+    "CodexRateLimited": "Der KI-Dienst begrenzt derzeit weitere Anfragen.",
+    "AgentFileError": "Die erzeugten Website-Dateien erfüllen die erlaubte Struktur oder Dateigrenzen nicht.",
+    "SourceFunctionUnavailable": "Die Funktionen der Ausgangswebsite konnten nicht zuverlässig übernommen werden.",
+    "SiteValidationError": "Die erzeugte Website hat die vorgeschriebene Prüfung nicht bestanden.",
+    "BankAuthorizationRequired": "Die Bankanmeldung oder persönliche Bankfreigabe muss geprüft werden.",
+    "BankProviderError": "Der Bankabruf konnte nicht abgeschlossen werden.",
+    "MailDeliveryUncertain": "Der Versandstatus ist unklar. Zuerst im Mail-Tab mit dem Postfach abgleichen.",
+    "MailConfigurationError": "Der Gmail-Zugang fehlt oder ist ungültig.",
+    "DomainPublishError": "Die Domainübernahme ist fehlgeschlagen. DNS- und HTTPS-Status prüfen.",
+    "LEAD_DECISION_REVOKED": "Die vorherige Freigabe des Leads wurde zurückgenommen.",
+    "PREVIEW_REMOVED": "Die Vorschau wurde bewusst entfernt.",
+    "DEMO_EXPIRED": "Der Vorschauzeitraum ist abgelaufen.",
+    "MOCK_RUN_RESET": "Der zugehörige Testlauf wird beendet und bereinigt.",
+}
+
+
+def failure_description(code):
+    if not code:
+        return None
+    return error_labels.get(code, "Die Verarbeitung konnte nicht abgeschlossen werden. Technischen Fehler prüfen: " + code)
+
+
+def job_step(job, build):
+    if job.status == "PENDING":
+        if job.wait_reason in wait_labels:
+            return wait_labels[job.wait_reason]
+        return "Wartet auf den nächsten Versuch" if job.last_error else "Wartet auf die Ausführung"
+    if build and job.status in {"RUNNING", "FAILED"}:
+        stage = (build.review or {}).get("stage", build.status)
+        if stage in stage_labels:
+            return stage_labels[stage]
+    return {"RUNNING": "Verarbeitung läuft", "DONE": "Verarbeitung abgeschlossen", "CANCELLED": "Bewusst beendet"}.get(
+        job.status, "Klärung erforderlich"
+    )

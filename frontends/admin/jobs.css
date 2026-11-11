@@ -1,0 +1,125 @@
+.jobs-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.jobs-table th,
+.jobs-table td {
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.jobs-table th:nth-child(1),
+.jobs-table th:nth-child(2),
+.jobs-table th:nth-child(4) {
+  width: 21%;
+}
+.jobs-table th:nth-child(3) {
+  width: 27%;
+}
+.jobs-table th:nth-child(5) {
+  width: 10%;
+}
+.jobs-table td > button,
+.job-status {
+  display: block;
+  margin-top: 0.5rem;
+}
+.job-status-done {
+  color: #1f6a3d;
+}
+.job-status-failed {
+  color: #a02b26;
+}
+.job-status-running {
+  color: #1c557d;
+}
+.job-status-cancelled {
+  color: #596770;
+}
+#job-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+#job-filters label {
+  flex: 1 1 10rem;
+}
+#job-filters .job-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.job-checkbox input {
+  width: auto;
+}
+.job-detail .link-button {
+  margin: 0.4rem 0.8rem 0.4rem 0;
+}
+.job-links > * {
+  display: block;
+  margin-top: 0.5rem;
+}
+.job-detail pre {
+  max-height: 25rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.job-attempts {
+  padding-left: 1.4rem;
+}
+.job-attempts li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #dce3dd;
+}
+.job-detail [data-job-workflow] {
+  padding-left: 1.4rem;
+}
+@media (max-width: 40rem) {
+  #panel-jobs > .section-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  #panel-jobs > .section-tabs button {
+    min-width: 0;
+    overflow-wrap: normal;
+    font-size: 0.8rem;
+    padding: 0.7rem 0.35rem;
+  }
+  .jobs-table,
+  .jobs-table tbody,
+  .jobs-table tr,
+  .jobs-table td {
+    display: block;
+    width: 100%;
+  }
+  .jobs-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .jobs-table tr {
+    border: 1px solid #cbd5ce;
+    border-radius: 0.6rem;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+  }
+  .jobs-table td {
+    padding: 0.5rem;
+    border: 0;
+  }
+  .jobs-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .job-detail {
+    min-width: 0;
+  }
+}

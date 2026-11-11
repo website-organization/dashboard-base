@@ -77,6 +77,7 @@ paths:
   /api/leads/reserve: {$ref: ./paths/reserve.yml}
   /api/leads/{target_id}/status: {$ref: ./paths/lead-status.yml}
   /api/jobs: {$ref: ./paths/jobs.yml}
+  /api/jobs/{job_id}: {$ref: ./paths/job-details.yml}
   /api/jobs/{job_id}/logs: {$ref: ./paths/job-logs.yml}
   /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
 components:
@@ -139,6 +140,7 @@ components:
     ReserveResult: {$ref: ./schemas/ReserveResult.yml}, LeadStatusRequest: {$ref: ./schemas/LeadStatusRequest.yml},
     LeadStatusResult: {$ref: ./schemas/LeadStatusResult.yml}, FreelancerProgress: {$ref: ./schemas/FreelancerProgress.yml},
     TargetPage: {$ref: ./schemas/TargetPage.yml}, JobRecord: {$ref: ./schemas/JobRecord.yml}, JobLogRecord: {$ref: ./schemas/JobLogRecord.yml},
+    JobPage: {$ref: ./schemas/JobPage.yml}, JobDetails: {$ref: ./schemas/JobDetails.yml}, JobAttempt: {$ref: ./schemas/JobAttempt.yml},
     LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
     LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},
     LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml},

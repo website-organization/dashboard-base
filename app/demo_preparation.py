@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 from flask import abort
@@ -6,6 +5,7 @@ from sqlalchemy import or_, select
 
 from app.build_creation import request_build
 from app.database import database
+from app.job_history import requeue_job
 from app.job_retry import prepare_build_retry
 from app.models import AuditLog, Customer, Job, JobLog, Target, UpdateRequest, WebsiteBuild
 from app.portal_updates import submit_portal_update
@@ -89,8 +89,7 @@ def start_review_build(customer, actor_id, expected):
         abort(409, "Der Website-Auftrag ist nicht mehr verfügbar. Bitte im Aufträge-Tab prüfen.")
     if job.status == "FAILED":
         prepare_build_retry(job)
-        job.status, job.attempts, job.last_error = "PENDING", 0, None
-        job.available_at, job.lease_until, job.lease_token = datetime.now(UTC), None, None
+        requeue_job(job)
         database.session.add(JobLog(job_id=job.id, event="ADMIN_DEMO_RETRY_REQUESTED"))
     elif job.status not in {"PENDING", "RUNNING"}:
         abort(409, "Dieser Auftrag benötigt eine Prüfung im Aufträge-Tab.")

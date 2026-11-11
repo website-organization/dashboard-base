@@ -1,0 +1,16 @@
+type: object
+required: [items, total, counts, observed_at]
+properties:
+  items:
+    type: array
+    items: {$ref: JobRecord.yml}
+  total: {type: integer}
+  counts:
+    type: object
+    required: [RUNNING, WAITING, FAILED, HISTORY]
+    properties:
+      RUNNING: {type: integer}
+      WAITING: {type: integer}
+      FAILED: {type: integer}
+      HISTORY: {type: integer}
+  observed_at: {type: string, format: date-time}

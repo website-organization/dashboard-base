@@ -1,12 +1,12 @@
 import re
 import secrets
-from datetime import UTC, datetime
 
 from flask import abort
 from sqlalchemy import select
 
 from app.database import database
 from app.demo_cleanup_schedule import cancel_expired_demo_jobs
+from app.job_history import requeue_job
 from app.models import AuditLog, Customer, Job, Target, User
 from app.preview_version_lock import preview_version_lock
 from app.queue import enqueue
@@ -53,8 +53,8 @@ def request_preview_deletion(slug, body, actor_id):
                     identifier = enqueue("DEMO_CLEANUP", key, payload)
                     job = database.session.get(Job, identifier)
                 else:
-                    job.payload, job.status, job.attempts, job.last_error = payload, "PENDING", 0, None
-                    job.lease_token, job.lease_until, job.available_at = None, None, datetime.now(UTC)
+                    job.payload = payload
+                    requeue_job(job)
                 database.session.add(AuditLog(actor_id=actor.id, action="DELETE_PREVIEW_REQUESTED", entity=slug))
             database.session.commit()
             return job

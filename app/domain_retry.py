@@ -24,7 +24,7 @@ def prepare_domain_retry(job):
     if domain is None:
         abort(409, "Domainzuordnung ist nicht mehr vorhanden")
     database.session.execute(select(Customer).where(Customer.id == domain.customer_id).with_for_update())
-    domain = database.session.scalar(select(Domain).where(Domain.id == domain.id).with_for_update())
+    domain = database.session.scalar(select(Domain).where(Domain.id == domain.id).with_for_update().execution_options(populate_existing=True))
     if domain.publish_generation != payload["generation"] or not domain.publish_request:
         abort(409, "Dieser Domainauftrag wurde durch einen neueren Stand ersetzt")
     domain.publish_request = {**domain.publish_request, "started_at": datetime.now(UTC).isoformat()}

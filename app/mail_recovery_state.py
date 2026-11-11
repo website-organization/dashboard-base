@@ -5,6 +5,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import select
 
 from app.database import database
+from app.job_history import end_attempt, requeue_job
 from app.models import AuditLog, Job, JobLog
 
 
@@ -27,9 +28,12 @@ def finish_recovery(jobs, status, delivery):
     for job in jobs:
         if job.status == "DONE":
             continue
-        job.status, job.last_error, job.lease_until, job.lease_token = status, None, None, None
         if status == "PENDING":
-            job.attempts, job.available_at = 0, datetime.now(UTC)
+            requeue_job(job)
+        else:
+            end_attempt(job, "DONE")
+            job.status, job.last_error, job.lease_until, job.lease_token = status, None, None, None
+            job.finished_at = datetime.now(UTC)
         database.session.add(JobLog(job_id=job.id, event="MAIL:RECONCILED" if status == "DONE" else "MAIL:RESUME_CONFIRMED"))
     action = "MAIL_RECONCILED" if status == "DONE" else "MAIL_RESUME_CONFIRMED"
     database.session.add(AuditLog(actor_id=g.user.id, action=action, entity=str(delivery.id)))

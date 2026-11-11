@@ -1,0 +1,15 @@
+get:
+  tags: [Jobs]
+  operationId: getJobDetails
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1, maximum: 2147483647}
+  responses:
+    "200":
+      description: Auftrag mit dauerhaft erhaltenen Versuchen, explizit verbundenen Verarbeitungsschritten und vollständigem Protokoll
+      content:
+        application/json:
+          schema: {$ref: ../schemas/JobDetails.yml}
+    default: {$ref: ../responses/error.yml}

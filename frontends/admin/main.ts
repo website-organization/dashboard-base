@@ -40,6 +40,7 @@ import { importConfirmation } from "./import-toast";
 import { adminTests } from "./tests";
 import "../shared/style.css";
 import "./style.css";
+import "./jobs.css";
 
 let token = "";
 const options = { csrfToken: () => token };
@@ -64,7 +65,7 @@ startLogin(
     refreshWebsites = websiteTable(inventory, targets, customers, details);
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
-    const refreshJobs = jobTable(new JobsApi(options));
+    const refreshJobs = jobTable({ jobs: new JobsApi(options), customers, targets, website: details });
     const refreshMail = mailTable(new MailApi(options), new AdminCustomersApi(options));
     const refreshPayments = paymentTable(new PaymentsApi(options), new AdminCustomersApi(options), new MailApi(options));
     const refreshOffer = offerSettings(new OfferSettingsApi(options));

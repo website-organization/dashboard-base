@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.database import database
 from app.job_action_required import JobActionRequired
+from app.job_history import end_attempt, start_attempt
 from app.models import Job, JobLog
 
 kinds = {
@@ -44,12 +45,16 @@ def claim():
         database.session.rollback()
         return None
     if job.attempts >= 5:
+        end_attempt(job, "INTERRUPTED", "LEASE_EXPIRED", now)
         job.status = "FAILED"
+        job.finished_at = now
+        job.lease_until, job.lease_token, job.wait_reason = None, None, None
         job.last_error = "Versuchslimit nach abgelaufener Lease"
         database.session.add(JobLog(job_id=job.id, event="FAILED:LEASE_EXPIRED"))
         database.session.commit()
         return None
     job.status = "RUNNING"
+    start_attempt(job, now)
     job.attempts += 1
     job.lease_token = secrets.token_hex(16)
     job.lease_until = now + timedelta(seconds=120)
@@ -83,6 +88,11 @@ def finish(envelope, error=None):
         job.last_error = type(error).__name__
         job.available_at = datetime.now(UTC) + timedelta(seconds=min(300, 4**job.attempts))
     job.lease_until, job.lease_token = None, None
+    now = datetime.now(UTC)
+    end_attempt(job, "FAILED" if error else "DONE", job.last_error, now)
+    job.finished_at = now if job.status in {"DONE", "FAILED"} else None
+    job.queued_at = now if job.status == "PENDING" else job.queued_at
+    job.wait_reason = job.last_error if job.status == "PENDING" else None
     database.session.add(JobLog(job_id=job.id, event=job.status + (f":{job.last_error}" if job.last_error else "")))
     database.session.commit()
 
@@ -95,6 +105,8 @@ def defer_job(envelope, deferred):
     if job is None:
         return
     job.status, job.last_error = "PENDING", None
+    end_attempt(job, "DEFERRED", deferred.reason)
+    job.queued_at, job.wait_reason = datetime.now(UTC), deferred.reason
     job.attempts = max(0, job.attempts - 1)
     job.available_at = datetime.now(UTC) + timedelta(seconds=deferred.delay)
     job.lease_until, job.lease_token = None, None
