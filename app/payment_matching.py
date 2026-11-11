@@ -21,8 +21,11 @@ def invoice_problem(invoice):
         return "NO_DOCUMENT"
     if hashlib.sha256(invoice.document).hexdigest() != invoice.document_sha256 or invoice.snapshot.get("reference") != invoice.reference:
         return "INVALID_DOCUMENT"
+    amount = invoice.snapshot.get("gross_amount")
+    if type(amount) not in {str, int, float, Decimal}:
+        return "INVALID_DOCUMENT"
     try:
-        if Decimal(invoice.snapshot["gross_amount"]) != invoice.amount:
+        if Decimal(amount) != invoice.amount:
             return "INVALID_DOCUMENT"
     except (KeyError, InvalidOperation, TypeError):
         return "INVALID_DOCUMENT"

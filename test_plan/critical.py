@@ -9,6 +9,7 @@ from test_plan.hosting_reservations import behaviors as hosting_reservation_beha
 from test_plan.http_warning_import import behaviors as http_warning_import_behaviors
 from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
+from test_plan.media_inventory import behaviors as media_inventory_behaviors
 from test_plan.orders import behaviors as order_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
@@ -39,3 +40,4 @@ behaviors.extend(http_warning_import_behaviors)
 behaviors.extend(preview_warning_access_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
+behaviors.extend(media_inventory_behaviors)
