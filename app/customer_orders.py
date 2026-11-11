@@ -23,7 +23,12 @@ def billing_details(value):
     cleaned = {}
     for field, limit in billing_fields.items():
         content = value[field]
-        if not isinstance(content, str) or not content.strip() or len(content) > limit or any(ord(character) < 32 for character in content):
+        if (
+            not isinstance(content, str)
+            or not content.strip()
+            or len(content) > limit
+            or any(ord(character) < 32 or ord(character) == 127 for character in content)
+        ):
             abort(400, "Rechnungsangaben sind unvollständig oder ungültig")
         try:
             content.encode("utf-8")

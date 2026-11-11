@@ -8,6 +8,7 @@ from app.test_cases.controller_capacity import ControllerCapacityCases
 from app.test_cases.controller_metrics import ControllerMetricCases
 from app.test_cases.controller_registry import ControllerRegistryCases
 from app.test_cases.controller_routes import ControllerRouteCases
+from app.test_cases.customer_orders import CustomerOrderCases
 from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
@@ -25,6 +26,7 @@ from app.test_cases.report_integrity import ReportIntegrityCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
+    ("orders", "Bestellung und Rechnungsanschrift", [CustomerOrderCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),

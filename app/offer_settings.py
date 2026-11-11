@@ -44,7 +44,7 @@ def update_settings(body, actor_id):
         if not isinstance(value, str) or not value.strip() or len(value) > 4000:
             abort(400, "Alle Vertragsfelder müssen ausgefüllt sein und dürfen höchstens 4000 Zeichen enthalten")
         value = value.replace("\r\n", "\n")
-        if any(ord(character) < 32 and character != "\n" for character in value):
+        if any(ord(character) == 127 or ord(character) < 32 and character != "\n" for character in value):
             abort(400, "Vertragsfelder enthalten unzulässige Steuerzeichen")
         try:
             value.encode("utf-8")
