@@ -9,6 +9,7 @@ from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.payment_rules import PaymentRuleCases
+from app.test_cases.report_integrity import ReportIntegrityCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -20,9 +21,15 @@ groups = [
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
+    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases]),
 ]
 
 test_names = {
+    "parameter_failures_and_partial_success_remain_visible": "Fehlgeschlagene Eingabefälle sichtbar erhalten",
+    "skip_setup_teardown_and_expected_failures_never_pass": "Auslassungen und unvollständige Prüfungen niemals grün melden",
+    "group_completion_requires_every_selected_check": "Bereich erst bei vollständig geprüfter Auswahl erfolgreich melden",
+    "child_report_rejects_incomplete_or_forged_success": "Unvollständige Prozessberichte und falsche Erfolgsmeldungen abweisen",
+    "child_failure_timing_and_configuration_boundary": "Prozessfehler mit Laufzeit und ohne Dienstzugänge ausweisen",
     "safe_methods_and_anonymous_login": "Sichere Methoden und anonyme Anmeldung unterscheiden",
     "origin_requires_exact_scheme_host_and_port": "Fremde Herkunft einschließlich Port und Protokoll abweisen",
     "authenticated_csrf_invalid_and_non_ascii": "Falsche und nicht-ASCII-CSRF-Tokens sicher abweisen",

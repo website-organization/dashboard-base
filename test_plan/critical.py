@@ -117,5 +117,15 @@ behaviors = [
             "Frontend-Zeilen- und Zweigabdeckung erfassen",
         ],
     },
+    {
+        "id": "reports",
+        "purpose": "Nur vollständig ausgeführte Prüfungen als erfolgreich anzeigen und Dienstzugänge aus Unit-Prozessen ausschließen",
+        "sources": ["app/unit_result.py", "app/unit_process.py", "app/unit_reports.py"],
+        "expected": "Teilfehler, Auslassungen, Setup-/Teardownfehler und ungültige Kindberichte bleiben fehlgeschlagen; Fehlerlaufzeiten erhalten",
+        "input_classes": ["Teilfall besteht/scheitert", "übersprungen/erwarteter Fehler", "ungültiger Bericht", "Prozessfehler/Timeout", "Abbruch"],
+        "dependencies": ["echter unittest-Lebenszyklus", "Prozessgrenze und Uhrzeit kontrolliert; Ausführungs-/Validierungslogik unverändert"],
+        "state_changes": "Nur Ergebnisobjekte; keine Bank-, Mail-, Datenbank- oder Deploykonfiguration an Kindprozesse geben",
+        "additional_required": ["Worker-Wiederaufnahme und persistierte Ergebnisse bei verlorener Lease mit echter isolierter DB"],
+    },
 ]
 behaviors.extend(access_payment_behaviors)
