@@ -30,6 +30,8 @@ def main():
         "integration.preview_concurrency",
         "integration.retirement_requests",
         "integration.retirement_source",
+        "integration.domain_authorization",
+        "integration.domain_transitions",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
