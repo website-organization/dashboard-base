@@ -70,6 +70,12 @@ def main():
         "integration.media_cache_transitions",
         "integration.bank_sync",
         "integration.bank_schedule",
+        "integration.customer_inventory",
+        "integration.customer_stage",
+        "integration.customer_documents",
+        "integration.website_inventory",
+        "integration.hosting_settings",
+        "integration.website_health",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

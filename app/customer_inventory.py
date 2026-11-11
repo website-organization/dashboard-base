@@ -10,6 +10,7 @@ from app.demo_preparation import active_demo_jobs
 from app.demo_work import demo_jobs
 from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, Target, WebsiteBuild, WebsiteHealth
 from app.pagination import requested_page
+from app.payment_matching import invoice_problem
 from app.preview_address import preview_url
 from app.preview_approval_state import review_context
 from app.website_health import health_record
@@ -17,9 +18,14 @@ from app.website_publication import PublicationUnavailable, published_website
 
 
 def customer_query():
+    candidates = database.session.scalars(
+        select(Invoice).where(Invoice.status == "PAID", Invoice.payment_checked_at.is_not(None), Invoice.received_amount >= Invoice.amount)
+    )
+    verified = [invoice.id for invoice in candidates if invoice_problem(invoice) is None]
     latest_id = select(func.max(WebsiteBuild.id)).where(WebsiteBuild.customer_id == Customer.id, WebsiteBuild.status != "UNCHANGED")
     latest_id = latest_id.correlate(Customer).scalar_subquery()
     paid = and_(
+        Invoice.id.in_(verified),
         Invoice.status == "PAID",
         Invoice.payment_checked_at.is_not(None),
         Invoice.received_amount >= Invoice.amount,

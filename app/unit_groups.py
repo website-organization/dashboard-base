@@ -22,13 +22,17 @@ from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
 from app.test_cases.hosting_rules import HostingRuleCases
+from app.test_cases.invoice_proof import InvoiceProofCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.mail_messages import MailMessageCases
 from app.test_cases.mail_outbox import MailOutboxCases
 from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
 from app.test_cases.measurement_filesystem import HostingMeasurementFilesystemCases
 from app.test_cases.media_processes import MediaProcessCases
+from app.test_cases.media_references import MediaReferenceCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
+from app.test_cases.media_selection import MediaSelectionCases
+from app.test_cases.media_svg import MediaSvgCases
 from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.oauth_transport import OAuthTransportCases
@@ -80,10 +84,14 @@ groups = [
     ),
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
-    ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
+    ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases, InvoiceProofCases]),
     ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases]),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
-    ("media", "Medienprozesse und Fehlergrenzen", [MediaProcessCases, MediaReportProtocolCases, MediaTransportCases]),
+    (
+        "media",
+        "Medienprozesse und Fehlergrenzen",
+        [MediaProcessCases, MediaReportProtocolCases, MediaTransportCases, MediaReferenceCases, MediaSelectionCases, MediaSvgCases],
+    ),
     (
         "controller",
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",
