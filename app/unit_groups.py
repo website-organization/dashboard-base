@@ -12,6 +12,8 @@ from app.test_cases.controller_metrics import ControllerMetricCases
 from app.test_cases.controller_registry import ControllerRegistryCases
 from app.test_cases.controller_routes import ControllerRouteCases
 from app.test_cases.customer_orders import CustomerOrderCases
+from app.test_cases.domain_dns import DomainDnsCases
+from app.test_cases.domain_dns_values import DomainDnsFreshnessCases
 from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
@@ -94,7 +96,11 @@ groups = [
         ],
     ),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
-    ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
+    (
+        "domain",
+        "Domainvorgaben und signierte Bestätigungen",
+        [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases, DomainDnsCases, DomainDnsFreshnessCases],
+    ),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases, WorkerBootstrapCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
     (

@@ -79,6 +79,9 @@ def main():
         "integration.worker",
         "integration.worker_renewal",
         "integration.health_schedule",
+        "integration.domain_probe_authorization",
+        "integration.domain_public_access",
+        "integration.domain_probe_health",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

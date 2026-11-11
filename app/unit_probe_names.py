@@ -1,4 +1,11 @@
 probe_test_names = {
+    "dns_lookup_reads_fully_qualified_records_and_joins_only_matching_txt_chunks": "DNS-Ziele und zusammengesetzten Besitznachweis exakt lesen",
+    "dns_lookup_distinguishes_absent_records_from_resolver_failure": "Fehlende DNS-Einträge von Resolverfehlern unterscheiden",
+    "dns_lookup_rejects_partial_answers_after_timeout_transport_or_invalid_response": "Unvollständige DNS-Antworten nach Fehlern verwerfen",
+    "dns_inspection_uses_two_actual_threads_and_requires_complete_allowed_targets_and_owner": "Zwei Resolver und erlaubte Domainziele prüfen",
+    "dns_inspection_keeps_unavailable_wrong_addresses_and_missing_owner_as_distinct_failures": "DNS-Fehler und fehlenden Besitz getrennt melden",
+    "dns_inspection_rejects_invalid_configuration_before_any_resolver_operation": "Ungültige DNS-Vorgaben vor Abruf ablehnen",
+    "domain_dns_freshness_has_exact_one_hour_and_five_second_future_boundaries": "Alter und Zukunftsgrenze des DNS-Nachweises exakt prüfen",
     "source_child_preserves_complete_page_result_and_forwards_only_bounded_request_and_tls_environment": "Quellprozess und TLS-Umgebung begrenzen",
     "source_child_rejects_malformed_or_incomplete_snapshot_instead_of_persisting_partial_source": "Unvollständige Quellprozess-Antworten abweisen",
     "source_child_output_page_count_and_input_deadline_have_exact_independent_limits": "Quellprozess nach Bytes, Seiten und Zeit begrenzen",
