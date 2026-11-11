@@ -1,12 +1,22 @@
 type: object
 additionalProperties: false
-required: [reserved_bytes, reserved_slots, operating_headroom_bytes, disk_limit_bytes, available_bytes, available_slots, disk_ratio, site_ratio]
+required:
+  - reserved_bytes
+  - reserved_publications
+  - operating_headroom_bytes
+  - total_bytes
+  - available_bytes
+  - disk_ratio
+  - disk_growth_bytes_per_day
+  - reference_release_bytes
+  - assessment
 properties:
   reserved_bytes: {type: integer, format: int64, minimum: 0}
-  reserved_slots: {type: integer, minimum: 0}
+  reserved_publications: {type: integer, minimum: 0}
   operating_headroom_bytes: {type: integer, format: int64, minimum: 0}
-  disk_limit_bytes: {type: integer, format: int64, minimum: 0}
+  total_bytes: {type: integer, format: int64, minimum: 1}
   available_bytes: {type: integer, format: int64, minimum: 0}
-  available_slots: {type: integer, minimum: 0}
   disk_ratio: {type: number, minimum: 0}
-  site_ratio: {type: number, minimum: 0}
+  disk_growth_bytes_per_day: {type: integer, format: int64, minimum: 0, nullable: true}
+  reference_release_bytes: {type: integer, format: int64, minimum: 1}
+  assessment: {$ref: ./HostingAssessment.yml}

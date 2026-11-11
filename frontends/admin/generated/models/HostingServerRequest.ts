@@ -1,6 +1,6 @@
 export interface HostingServerRequest {
   ipv4: string;
-  disk_limit_bytes: number;
-  site_limit: number;
   active: boolean;
+  bandwidth_ceiling_bps: number | null;
+  bandwidth_source: string | null;
 }

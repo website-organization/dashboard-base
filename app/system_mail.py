@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.build_progress import check_job_lease
 from app.database import database
 from app.gmail_client import GmailClient
-from app.hosting_capacity import current_measurement
+from app.hosting_overview import hosting_overview
 from app.job_deferred import JobDeferred
 from app.mail_delivery import mail_lock
 from app.mail_errors import MailContextUnavailable, MailDeliveryUncertain, MailProviderError
@@ -23,10 +23,11 @@ def warning_current(delivery):
     alert = database.session.get(HostingAlert, delivery.alert_id)
     if not alert or not alert.active or alert.episode != delivery.episode:
         return False
-    servers = list(database.session.scalars(select(HostingServer).where(HostingServer.active.is_(True), HostingServer.role == "PRODUCTION")))
-    if not servers or not all(current_measurement(server) for server in servers):
+    servers = list(database.session.scalars(select(HostingServer).where(HostingServer.role == "PRODUCTION")))
+    overview = hosting_overview(servers)
+    if overview["state"] in {"UNKNOWN", "FAULT", "BUSY"}:
         raise JobDeferred("HOSTING_MEASUREMENT_PENDING", 30)
-    return True
+    return overview["state"] in {"PREPARE", "EXHAUSTED"}
 
 
 def prepare_system_mail(delivery, client):

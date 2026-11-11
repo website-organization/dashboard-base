@@ -1,0 +1,10 @@
+type: object
+additionalProperties: false
+required: [state, message, production_servers, accepting_servers, recovered, policy]
+properties:
+  state: {type: string, enum: [AVAILABLE, PREPARE, EXHAUSTED, UNKNOWN, FAULT, BUSY, CLOSED]}
+  message: {type: string}
+  production_servers: {type: integer, minimum: 0}
+  accepting_servers: {type: integer, minimum: 0}
+  recovered: {type: boolean}
+  policy: {$ref: ./HostingPolicy.yml}

@@ -7,7 +7,8 @@ from flask import current_app
 from sqlalchemy import select
 
 from app.database import database
-from app.hosting_capacity import capacity_details, current_measurement
+from app.hosting_capacity import production_server, reserved_execution_ready
+from app.hosting_record import valid_hosting_capacity
 from app.models import Customer, Domain, HostingReservation, HostingServer, Job
 
 
@@ -27,10 +28,14 @@ def reservation_permit(reservation):
         "reservation_id": reservation.id,
         "artifact_bytes": reservation.artifact_bytes,
         "reserved_bytes": reservation.reserved_bytes,
-        "disk_limit_bytes": server.disk_limit_bytes,
-        "site_limit": server.site_limit,
+        "policy_version": 2,
         "server_version": server.version,
     }
+    previous = (domain.publish_request or {}).get("capacity")
+    if valid_hosting_capacity(previous) and all(previous.get(key) == value for key, value in values.items() if key != "policy_version"):
+        signed = {key: value for key, value in previous.items() if key != "authorization"}
+        if hmac.compare_digest(previous["authorization"], permit_signature(reservation, signed)):
+            return previous
     return {**values, "authorization": permit_signature(reservation, values)}
 
 
@@ -44,14 +49,14 @@ def hosting_permit_authorized(identifier, proof, record_sha256):
     if not isinstance(record_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", record_sha256):
         return False
     server = database.session.get(HostingServer, reservation.server_id)
-    if not server or not server.active or not current_measurement(server):
-        return False
-    capacity = reservation_permit(reservation)
-    if not hmac.compare_digest(capacity["authorization"], proof):
+    if not production_server(server):
         return False
     customer = database.session.get(Customer, reservation.customer_id)
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == reservation.customer_id))
     if not customer or not domain or customer.hosting_server_id != server.id:
+        return False
+    capacity = reservation_permit(reservation)
+    if not hmac.compare_digest(capacity["authorization"], proof):
         return False
     request = domain.publish_request or {}
     intent = request.get("intent")
@@ -62,7 +67,10 @@ def hosting_permit_authorized(identifier, proof, record_sha256):
         return False
     if f"{publication['sequence']:012d}-{publication['commit']}" != reservation.release or publication["slug"] != customer.slug:
         return False
-    record = domain_record(domain.publish_generation, intent, request.get("artifact"), request.get("capacity"))
+    try:
+        record = domain_record(domain.publish_generation, intent, request.get("artifact"), request.get("capacity"))
+    except ValueError:
+        return False
     if not record["enabled"] or not domain.publish_commit or len(domain_record_text(record)) > 4096:
         return False
     if not hmac.compare_digest(hashlib.sha256(domain_record_text(record).encode()).hexdigest(), record_sha256):
@@ -74,5 +82,4 @@ def hosting_permit_authorized(identifier, proof, record_sha256):
             Job.status.in_(["PENDING", "RUNNING"]),
         )
     )
-    available = capacity_details(server)
-    return bool(job and available and available["disk_ratio"] <= 1 and available["site_ratio"] <= 1)
+    return bool(job and reserved_execution_ready(server, reservation))

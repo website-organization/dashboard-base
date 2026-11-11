@@ -1,0 +1,10 @@
+type: object
+additionalProperties: false
+required: [observed_at, free_bytes, ram_available_bytes, cpu_ratio, rx_bytes_per_second, tx_bytes_per_second]
+properties:
+  observed_at: {type: string, format: date-time}
+  free_bytes: {type: integer, format: int64, minimum: 0}
+  ram_available_bytes: {type: integer, format: int64, minimum: 0}
+  cpu_ratio: {type: number, minimum: 0, maximum: 1, nullable: true}
+  rx_bytes_per_second: {type: number, minimum: 0, nullable: true}
+  tx_bytes_per_second: {type: number, minimum: 0, nullable: true}

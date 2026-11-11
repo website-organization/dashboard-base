@@ -1,7 +1,9 @@
 type: object
 additionalProperties: false
-required: [items]
+required: [items, preview, overview]
 properties:
-  items:
-    type: array
-    items: {$ref: ./HostingServerRecord.yml}
+  items: {type: array, items: {$ref: ./HostingServerRecord.yml}}
+  preview:
+    allOf: [{$ref: ./HostingServerRecord.yml}]
+    nullable: true
+  overview: {$ref: ./HostingOverview.yml}

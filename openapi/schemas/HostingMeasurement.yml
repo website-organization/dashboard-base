@@ -1,6 +1,21 @@
 type: object
 additionalProperties: false
-required: [total_bytes, used_bytes, free_bytes, website_count, rx_bytes, tx_bytes, rx_bytes_per_second, tx_bytes_per_second, interfaces]
+required:
+  - total_bytes
+  - used_bytes
+  - free_bytes
+  - website_count
+  - rx_bytes
+  - tx_bytes
+  - rx_bytes_per_second
+  - tx_bytes_per_second
+  - interfaces
+  - cpu_ratio
+  - cpu_cores
+  - ram_total_bytes
+  - ram_available_bytes
+  - origin_seconds
+  - origin_status
 properties:
   total_bytes: {type: integer, format: int64, minimum: 1}
   used_bytes: {type: integer, format: int64, minimum: 0}
@@ -11,3 +26,9 @@ properties:
   rx_bytes_per_second: {type: number, nullable: true, minimum: 0}
   tx_bytes_per_second: {type: number, nullable: true, minimum: 0}
   interfaces: {type: array, items: {type: string}}
+  cpu_ratio: {type: number, minimum: 0, maximum: 1, nullable: true}
+  cpu_cores: {type: integer, minimum: 1, nullable: true}
+  ram_total_bytes: {type: integer, format: int64, minimum: 1, nullable: true}
+  ram_available_bytes: {type: integer, format: int64, minimum: 0, nullable: true}
+  origin_seconds: {type: number, minimum: 0, nullable: true}
+  origin_status: {type: integer, nullable: true}

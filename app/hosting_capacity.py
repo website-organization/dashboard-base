@@ -3,13 +3,17 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from app.database import database
-from app.models import Customer, HostingReservation
-
-megabyte = 1024 * 1024
+from app.hosting_assessment import assess_server
+from app.hosting_policy import disk_growth, megabyte, operating_headroom, policy
+from app.models import HostingReservation
 
 
 class HostingCapacityUnavailable(RuntimeError):
     pass
+
+
+def production_server(server):
+    return bool(server and server.role == "PRODUCTION" and server.ipv4 != "31.70.152.194")
 
 
 def current_measurement(server):
@@ -17,7 +21,7 @@ def current_measurement(server):
     return bool(
         server.measurement
         and server.measured_at
-        and now - timedelta(seconds=120) <= server.measured_at <= now + timedelta(seconds=5)
+        and now - timedelta(seconds=policy["freshness_seconds"]) <= server.measured_at <= now + timedelta(seconds=5)
         and not server.last_error
         and server.measurement.get("server_id") == server.id
         and server.measurement.get("ipv4") == server.ipv4
@@ -30,51 +34,60 @@ def reservation_bytes(artifact_bytes):
     return 2 * artifact_bytes + max(64 * megabyte, artifact_bytes // 5)
 
 
-def capacity_details(server):
-    if not current_measurement(server):
+def capacity_details(server, excluding=None):
+    if not production_server(server) or not current_measurement(server) or server.measurement.get("version") != 2:
         return None
     measured = server.measurement
-    rows = database.session.execute(
-        select(HostingReservation, Customer.slug)
-        .join(Customer, Customer.id == HostingReservation.customer_id)
-        .where(HostingReservation.server_id == server.id, HostingReservation.state == "PENDING")
-    ).all()
-    reserved = sum(row.reserved_bytes for row, _ in rows)
-    slots = len({row.customer_id for row, slug in rows if slug not in measured["websites"]})
-    limit = min(server.disk_limit_bytes, measured["total_bytes"])
-    headroom = max(512 * megabyte, min(measured["total_bytes"] // 20, 2048 * megabyte))
-    used = measured["used_bytes"]
-    count = measured["website_count"]
-    return {
-        "reserved_bytes": reserved,
-        "reserved_slots": slots,
-        "operating_headroom_bytes": headroom,
-        "disk_limit_bytes": limit,
-        "available_bytes": max(0, min(measured["free_bytes"], limit - used) - reserved - headroom),
-        "available_slots": max(0, server.site_limit - count - slots),
-        "disk_ratio": (used + reserved + headroom) / limit if limit else 1.0,
-        "site_ratio": (count + slots) / server.site_limit,
-    }
-
-
-def accepts_publication(server, slug, artifact_bytes):
-    details = capacity_details(server)
-    if not server.active or server.role != "PRODUCTION" or not details:
-        return False
-    pending = database.session.scalar(
-        select(HostingReservation.id)
-        .join(Customer, Customer.id == HostingReservation.customer_id)
-        .where(HostingReservation.server_id == server.id, HostingReservation.state == "PENDING", Customer.slug == slug)
-        .limit(1)
+    pending = list(
+        database.session.scalars(select(HostingReservation).where(HostingReservation.server_id == server.id, HostingReservation.state == "PENDING"))
     )
-    extra_slot = int(slug not in server.measurement["websites"] and pending is None)
-    return details["available_bytes"] >= reservation_bytes(artifact_bytes) and details["available_slots"] >= extra_slot
+    pending = [row for row in pending if row.id != excluding]
+    reserved = sum(row.reserved_bytes for row in pending)
+    headroom = operating_headroom(measured["total_bytes"])
+    details = {
+        "reserved_bytes": reserved,
+        "reserved_publications": len(pending),
+        "operating_headroom_bytes": headroom,
+        "total_bytes": measured["total_bytes"],
+        "available_bytes": max(0, measured["free_bytes"] - reserved - headroom),
+        "disk_ratio": (measured["used_bytes"] + reserved + headroom) / measured["total_bytes"],
+        "disk_growth_bytes_per_day": disk_growth(server),
+        "reference_release_bytes": max([reservation_bytes(1), *(row.reserved_bytes for row in pending)]),
+    }
+    return {**details, "assessment": assess_server(server, details, pending)}
 
 
-def server_purchase_warning(servers):
-    candidates = [server for server in servers if server.active and server.role == "PRODUCTION"]
-    details = [capacity_details(server) for server in sorted(candidates, key=lambda server: server.position)]
-    if not details or any(value is None for value in details):
+def fits_capacity(details, artifact_bytes, recovering=False):
+    if not details or details["assessment"]["state"] not in {"AVAILABLE", "PREPARE", "EXHAUSTED"}:
         return False
-    exhausted = all(value["available_slots"] == 0 or value["available_bytes"] < reservation_bytes(1) for value in details[:-1])
-    return exhausted and max(details[-1]["disk_ratio"], details[-1]["site_ratio"]) >= 0.9
+    resources = details["assessment"]["resources"]
+    required = artifact_bytes + 64 * megabyte if recovering else reservation_bytes(artifact_bytes)
+    memory = resources["ram_available_p05_bytes"] - resources["ram_operating_bytes"] - resources["ram_reserved_bytes"]
+    cpu = resources["cpu_average"] + resources["cpu_reserved_ratio"] + policy["publication_cpu_ratio"]
+    traffic = resources["network_p95_bps"] + resources["network_reserved_bps"] + artifact_bytes * 8 / policy["transfer_window_seconds"]
+    return bool(
+        details["available_bytes"] >= required
+        and memory >= policy["publication_memory_bytes"]
+        and cpu < policy["cpu_stop"]
+        and traffic < resources["bandwidth_ceiling_bps"] * policy["network_stop"]
+    )
+
+
+def accepts_publication(server, slug, artifact_bytes, existing=False):
+    reservation_bytes(artifact_bytes)
+    return bool((server.active or existing) and fits_capacity(capacity_details(server), artifact_bytes))
+
+
+def reserved_execution_ready(server, reservation):
+    if not production_server(server) or reservation.server_id != server.id or reservation.state not in {"PENDING", "CONFIRMED"}:
+        return False
+    details = capacity_details(server, excluding=reservation.id)
+    return fits_capacity(details, reservation.artifact_bytes, recovering=reservation.state == "CONFIRMED")
+
+
+def allocation_rank(server, details):
+    resources = details["assessment"]["resources"]
+    cpu = 1 - resources["cpu_average"] - resources["cpu_reserved_ratio"]
+    ram = (resources["ram_available_p05_bytes"] - resources["ram_reserved_bytes"] - resources["ram_operating_bytes"]) / resources["ram_total_bytes"]
+    network = 1 - (resources["network_p95_bps"] + resources["network_reserved_bps"]) / resources["bandwidth_ceiling_bps"]
+    return min(cpu, ram, network), details["available_bytes"], server.id

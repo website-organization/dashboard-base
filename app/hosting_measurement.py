@@ -7,6 +7,7 @@ import stat
 from datetime import UTC, datetime, timedelta
 
 from app.hosting_paths import metrics_location
+from app.hosting_resources import validate_resources
 
 
 def unique_object(pairs):
@@ -18,9 +19,11 @@ def unique_object(pairs):
 
 def validate_measurement(value, server):
     expected = {"version", "server_id", "ipv4", "observed_at", "boot_id", "uptime_seconds", "total_bytes", "used_bytes", "free_bytes"}
+    if isinstance(value, dict) and value.get("version") == 2:
+        expected.add("resources")
     if not isinstance(value, dict) or set(value) != expected | {"website_count", "websites", "network"}:
         raise ValueError("Hosting-Messung ist unvollständig")
-    if type(value["version"]) is not int or value["version"] != 1 or value["server_id"] != server.id or value["ipv4"] != server.ipv4:
+    if type(value["version"]) is not int or value["version"] not in {1, 2} or value["server_id"] != server.id or value["ipv4"] != server.ipv4:
         raise ValueError("Hosting-Messung gehört nicht zum konfigurierten Server")
     if str(ipaddress.IPv4Address(value["ipv4"])) != value["ipv4"] or not ipaddress.ip_address(value["ipv4"]).is_global:
         raise ValueError("Hosting-Messung hat keine öffentliche Server-Adresse")
@@ -59,6 +62,8 @@ def validate_measurement(value, server):
         or any(not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,15}", name) or name == "lo" for name in network["interfaces"])
     ):
         raise ValueError("Externe Netzwerkschnittstelle fehlt")
+    if value["version"] == 2:
+        validate_resources(value["resources"])
     return observed
 
 
