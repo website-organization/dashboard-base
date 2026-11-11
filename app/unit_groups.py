@@ -27,6 +27,8 @@ from app.test_cases.portal_uploads import PortalUploadCases
 from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.receipt_filesystem import DomainReceiptFilesystemCases
 from app.test_cases.report_integrity import ReportIntegrityCases
+from app.test_cases.source_documents import SourceDocumentCases
+from app.test_cases.source_preservation import SourcePreservationCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -34,6 +36,7 @@ groups = [
     ("mail", "Mailinhalt und sichere Versandbestätigung", [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
+    ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases]),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),

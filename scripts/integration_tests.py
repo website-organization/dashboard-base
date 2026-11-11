@@ -43,6 +43,11 @@ def main():
         "integration.mail_invoice_context",
         "integration.mail_inbox",
         "integration.mail_sync",
+        "integration.build_git",
+        "integration.build_conflicts",
+        "integration.build_progress",
+        "integration.build_repository",
+        "integration.build_failures",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
