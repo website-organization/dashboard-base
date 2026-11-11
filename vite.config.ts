@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => {
   const proxy = { target: "http://127.0.0.1:5000", xfwd: true };
   return {
     root: resolve("frontends", mode),
+    publicDir: resolve("frontends", "public"),
     build: { outDir: resolve("dist", mode), emptyOutDir: true },
     server: { proxy: { "/api": proxy, "^/customer(?:/|$)": proxy } },
   };
