@@ -1,0 +1,47 @@
+behaviors = [
+    {
+        "id": "two-resolver-dns-ownership-public-addresses-and-exact-freshness-window",
+        "catalog_group": "domain",
+        "purpose": "DNS-Zieladressen und Domainbesitz unabhängig über zwei Resolver bestätigen und begrenzte Gültigkeit erhalten",
+        "sources": ["app/domain_dns.py", "app/domain_state.py"],
+        "expected": "Keine Freigabe bei unbekanntem Resolverzustand, falschen A/AAAA-Zielen, fehlendem TXT-Besitz oder veraltetem Prüfergebnis",
+        "input_classes": [
+            "Echte dnspython-A/AAAA/TXT-Daten; vollständige Namen ohne Suchsuffix, feste Resolver/Ports/Zeiten und zusammengesetzte TXT-Werte",
+            "NXDOMAIN und NoAnswer gegenüber Timeout/NoNameservers/OSError/ValueError für jede der drei Abfragen; keine Teilantwort als Erfolg",
+            "Zwei reale parallele Threads mit kontrollierten Resolvergrenzen, deterministischer Ergebnisreihenfolge und echtem UTC-Prüfzeitpunkt",
+            "Nichtleere erlaubte IPv4-Teilmenge, normalisierte IPv6-Adresse gegenüber fremden Zusatzadressen und fehlendem Besitznachweis",
+            "Fehler getrennt und gemeinsam; fehlerhafte/private/familienfalsche Zieladressen und fehlende/doppelte Resolver vor Abfrage ablehnen",
+            "Gültigkeit bei 1 Stunde ±1 Mikrosekunde und 5 Sekunden Zukunft ±1 Mikrosekunde; fehlende Zeit, entzogene Freigabe oder falscher Status",
+        ],
+        "dependencies": ["Unit: ausschließlich externe Resolver-Antworten kontrolliert; echte Rdata-, Thread-, Zeitfenster- und Auswertungslogik"],
+        "state_changes": "Keine Datenbank oder externe DNS-Anfrage; nur eigene Antwortobjekte und begrenzte eigene Threads",
+        "additional_required": [
+            "Aktuelle Domain-Zuordnung und DNS-Änderung während laufender Kundenprüfung ergänzend als isolierte API-Integration prüfen",
+            "Reale öffentliche Kundendomain, DNS-Verbreitung und TLS-Freischaltung im vollständigen E2E-Ablauf ergänzen",
+        ],
+    },
+    {
+        "id": "actual-signed-domain-probe-production-route-and-assigned-index-digest",
+        "purpose": "Produktiven Prüfzugang an aktuelle Domain/Generation/Version, Zahlung, DNS und tatsächliche freigegebene Dateien binden",
+        "sources": ["app/domain_probe.py", "app/domain_access.py", "app/website_release_access.py"],
+        "expected": "Kein fremder oder abgelaufener Prüfzugang, kein falsches Release und keine grüne Freigabe bei abweichenden Dateien oder Zugriff",
+        "input_classes": [
+            "Echte isolierte Bestellung/Rechnung/Zahlungszuordnung, zugewiesener Hosting-Server und eigene versionsgebundene Release-Dateien",
+            "Tatsächlich signierter Kontext mit Domain-ID/Generation/Hostname/Commit/Sequenz; jede Bindung einzeln falsch und Eingabe unverändert",
+            "Echter itsdangerous-Zeitstempel: Alter -1/299/300/301, falscher Schlüssel/Salt, falscher Basic-Benutzer, Überlänge und defekte Header",
+            "Zahlung/Prüfzeitpunkt entzogen, DNS veraltet/fehlgeschlagen, Domain-Token geändert, falscher Kundenslug und deaktivierter Intent",
+            "Produktions-Autorisierungsroute liefert vor Aktivierung nur exakt passenden Slug/Release; fremde Identitäten/Versionen erhalten 403",
+            "Öffentliche Livewebsite bleibt ohne Probe öffentlich; entzogene Zahlung/DNS/TLS/Zuordnung sperrt ohne Dateimutationen",
+            "Probe bildet SHA256 aus zugeordnetem index.html, erzeugt prüfbaren kurzlebigen Zugang und wählt anonym 403 bzw. 200",
+            "Release/Hash einzeln falsch, fehlende Probe, HTTP/TLS-/Zugangsfehler getrennt; fehlende/verlinkte Datei vor Provider ablehnen",
+        ],
+        "dependencies": ["Echte PostgreSQL-/Autorisierungs-/Datei-/Hash-/Signatur-/Routinglogik; nur externer HTTP/TLS-Probeprozess kontrolliert"],
+        "state_changes": "Ausschließlich eigene isolierte PostgreSQL-Schemata und temporäre Dateien; keine realen Zahlungs-/Mail-/DNS-Operationen",
+        "integration_cases": [
+            "integration.domain_probe_authorization.ActualDomainProbeAuthorizationCases",
+            "integration.domain_public_access.ActualPublicDomainAccessCases",
+            "integration.domain_probe_health.ActualDomainProbeHealthCases",
+        ],
+        "additional_required": ["Tatsächliche HTTP/TLS-/Proxy-Kette der Kundendomain und dauerhaftes Livehosting im E2E-Ablauf abnehmen"],
+    },
+]
