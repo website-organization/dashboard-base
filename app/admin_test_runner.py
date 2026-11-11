@@ -1,5 +1,3 @@
-import time
-import unittest
 from datetime import UTC, datetime
 
 from flask import g
@@ -8,6 +6,7 @@ from app.admin_test_catalog import unit_tests
 from app.build_progress import check_job_lease
 from app.database import database
 from app.models import Job, JobLog
+from app.unit_process import isolated_unit
 
 
 def save_test_report(report):
@@ -42,18 +41,11 @@ def run_admin_tests(payload):
             return
         if any(check["id"] == identifier and check["status"] in {"PASSED", "FAILED"} for check in checks):
             continue
-        name, case, method = unit_tests[identifier]
+        name = unit_tests[identifier][0]
         checks = [check for check in checks if check["id"] != identifier]
         running = {"id": identifier, "name": name, "status": "RUNNING", "duration_ms": None, "message": None}
         save_test_report({"status": "RUNNING", "checks": [*checks, running]})
-        started = time.monotonic()
-        result = unittest.TestResult()
-        case(method).run(result)
-        duration = max(0, round((time.monotonic() - started) * 1000))
-        failures = result.failures + result.errors
-        message = failures[0][1].strip().splitlines()[-1][:500] if failures else None
-        status = "PASSED" if result.testsRun == 1 and result.wasSuccessful() and not result.skipped else "FAILED"
-        checks.append({**running, "status": status, "duration_ms": duration, "message": message})
+        checks.append(isolated_unit(identifier))
         save_test_report({"status": "RUNNING", "checks": checks})
     status = "PASSED" if all(check["status"] == "PASSED" for check in checks) else "FAILED"
     save_test_report({"status": status, "checks": checks, "completed_at": datetime.now(UTC).isoformat()})

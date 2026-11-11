@@ -1,5 +1,8 @@
 type: object
-required: [id, name]
+required: [id, name, group, group_name, kind]
 properties:
   id: {type: string}
   name: {type: string}
+  group: {type: string}
+  group_name: {type: string}
+  kind: {type: string, enum: [EXAMPLE, PROPERTY]}

@@ -1,4 +1,5 @@
 import type { AdminTestScreenshot } from "./AdminTestScreenshot";
+import type { AdminTestGroup } from "./AdminTestGroup";
 import type { AdminTestCheck } from "./AdminTestCheck";
 export interface AdminTestRun {
   id: number;
@@ -10,4 +11,5 @@ export interface AdminTestRun {
   total: number;
   screenshots: Array<AdminTestScreenshot>;
   checks: Array<AdminTestCheck>;
+  groups?: Array<AdminTestGroup>;
 }

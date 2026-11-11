@@ -118,7 +118,7 @@ def bank_statements(content, iban, first_date, last_date):
         if len(root.findall("accountInfoList")) != 1:
             raise BankDataError("Bankkontoliste ist nicht eindeutig")
         accounts = root.find("accountInfoList")
-        if accounts is None or len(accounts) > 1:
+        if accounts is None or len(accounts) != 1:
             raise BankDataError("Bankabruf benötigt genau das konfigurierte Konto")
         rows = []
         for account in accounts:

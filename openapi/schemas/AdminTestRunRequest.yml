@@ -6,6 +6,6 @@ properties:
   request_key: {type: string, pattern: '^[a-f0-9]{32}$'}
   test_ids:
     type: array
-    maxItems: 10
+    uniqueItems: true
     items: {type: string}
   confirmed: {type: boolean, enum: [true]}

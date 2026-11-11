@@ -33,7 +33,8 @@ export async function request<T>(
     method,
     credentials: "same-origin",
     headers,
-    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    body:
+      body === undefined ? undefined : isForm ? body : JSON.stringify(body, (_key, value: unknown) => (value instanceof Set ? [...value] : value)),
   });
   if (!response.ok) {
     let message = `Anfrage fehlgeschlagen (${response.status}).`;

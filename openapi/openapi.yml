@@ -104,10 +104,10 @@ components:
       name: X-CSRF-Token
   schemas: {
     AdminPreviewSettings: {$ref: ./schemas/AdminPreviewSettings.yml}, AdminPreviewGenerate: {$ref: ./schemas/AdminPreviewGenerate.yml},
-    AdminTestScreenshot: {$ref: ./schemas/AdminTestScreenshot.yml},
-    TestCancellationRequest: {$ref: ./schemas/TestCancellationRequest.yml},
+    AdminTestScreenshot: {$ref: ./schemas/AdminTestScreenshot.yml}, TestCancellationRequest: {$ref: ./schemas/TestCancellationRequest.yml},
     AdminTestCatalog: {$ref: ./schemas/AdminTestCatalog.yml}, AdminTestDefinition: {$ref: ./schemas/AdminTestDefinition.yml},
     AdminTestRun: {$ref: ./schemas/AdminTestRun.yml}, AdminTestCheck: {$ref: ./schemas/AdminTestCheck.yml},
+    AdminTestCase: {$ref: ./schemas/AdminTestCase.yml}, AdminTestGroup: {$ref: ./schemas/AdminTestGroup.yml},
     AdminTestRunRequest: {$ref: ./schemas/AdminTestRunRequest.yml},
     MailDeliveryDetail: {$ref: ./schemas/MailDeliveryDetail.yml},
     MockWebsite: {$ref: ./schemas/MockWebsite.yml}, MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},

@@ -9,6 +9,7 @@ from app.database import database
 from app.mock_run_views import browser_ready
 from app.models import AuditLog, Job
 from app.queue import enqueue
+from app.unit_reports import grouped_report
 
 
 def test_run_record(job):
@@ -25,6 +26,7 @@ def test_run_record(job):
         "requested_at": job.payload["requested_at"],
         "completed_at": report.get("completed_at"),
         "checks": report.get("checks", []),
+        "groups": grouped_report(job.payload["test_ids"], report.get("checks", []), status) if job.payload["suite"] == "unit" else [],
         "total": len(job.payload["test_ids"]) if job.payload["suite"] == "unit" else 8,
         "error": job.last_error or report.get("error"),
         "screenshots": [
@@ -47,7 +49,7 @@ def begin_test_run(body, actor_id):
         abort(400, "Unbekannter Testkatalog.")
     if suite == "unit" and (
         not isinstance(selected, list)
-        or not 1 <= len(selected) <= 10
+        or not 1 <= len(selected) <= len(unit_tests)
         or any(not isinstance(identifier, str) or identifier not in unit_tests for identifier in selected)
         or len(set(selected)) != len(selected)
     ):
