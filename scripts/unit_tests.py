@@ -1,16 +1,29 @@
 import argparse
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 from coverage import Coverage
 
+from scripts.frontend_coverage import collect_frontend_coverage
+
 
 def main():
+    node_version = subprocess.check_output(["node", "--version"], text=True).strip()
+    if node_version != "v" + Path(".nvmrc").read_text().strip():
+        raise SystemExit("Für reproduzierbare Frontend-Prüfungen die Projektversion aus .nvmrc wählen: nvm use")
     parser = argparse.ArgumentParser()
     parser.add_argument("identifiers", nargs="*")
     arguments = parser.parse_args()
     directory = Path(".local/test-reports/unit")
     directory.mkdir(parents=True, exist_ok=True)
+    for name in ["native", "v8"]:
+        frontend_coverage = Path(".local/test-reports/frontend") / name
+        shutil.rmtree(frontend_coverage, ignore_errors=True)
+        frontend_coverage.mkdir(parents=True, exist_ok=True)
+    os.environ["DASHBOARD_FRONTEND_COVERAGE"] = "1"
     coverage = Coverage(
         branch=True,
         source=["app", ".test-assets/controller"],
@@ -45,9 +58,12 @@ def main():
         "catalog": unit_catalog(),
         "checks": checks,
         "controller_source": source,
+        "node_version": node_version,
+        "frontend_coverage": ".local/test-reports/frontend/coverage",
     }
     (directory / "report.json").write_text(json.dumps(report, ensure_ascii=True, indent=2))
     print(json.dumps({"status": report["status"], "tests": len(checks), "cases": sum(len(check["cases"]) for check in checks)}))
+    collect_frontend_coverage(checks)
     raise SystemExit(0 if report["status"] == "PASSED" else 1)
 
 

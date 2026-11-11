@@ -1,7 +1,15 @@
 export type StatisticsRange = { from?: string; to?: string };
 
 function iso(date: Date): string {
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) throw new Error("Ungültiges Datum.");
   return date.toISOString().slice(0, 10);
+}
+
+function calendarDate(value: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Bitte ein gültiges Datum auswählen.");
+  const date = new Date(`${value}T00:00:00Z`);
+  if (iso(date) !== value) throw new Error("Bitte ein gültiges Datum auswählen.");
+  return date;
 }
 
 function shifted(date: Date, days: number): Date {
@@ -9,28 +17,33 @@ function shifted(date: Date, days: number): Date {
 }
 
 export function statisticsRange(mode: string, selected: string, from: string, to: string, today: string): StatisticsRange {
-  const current = new Date(`${today}T00:00:00Z`);
   if (mode === "ALL") return {};
   if (mode === "CUSTOM") {
     if (!from || !to || from > to) throw new Error("Bitte einen gültigen Zeitraum auswählen.");
+    calendarDate(from);
+    calendarDate(to);
     return { from, to };
   }
+  if (!["THIS_MONTH", "LAST_MONTH", "MONTH", "THIS_WEEK", "LAST_WEEK", "WEEK"].includes(mode)) throw new Error("Ungültiger Zeitraum.");
   if (["THIS_MONTH", "LAST_MONTH", "MONTH"].includes(mode)) {
     if (mode === "MONTH" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(selected)) throw new Error("Bitte einen Monat auswählen.");
-    const first = new Date(`${mode === "MONTH" ? selected : today.slice(0, 7)}-01T00:00:00Z`);
+    const first = calendarDate(`${mode === "MONTH" ? selected : iso(calendarDate(today)).slice(0, 7)}-01`);
     if (mode === "LAST_MONTH") first.setUTCMonth(first.getUTCMonth() - 1);
     const next = new Date(first);
     next.setUTCMonth(next.getUTCMonth() + 1);
     return { from: iso(first), to: iso(shifted(next, -1)) };
   }
-  let monday = shifted(current, -((current.getUTCDay() + 6) % 7));
-  if (mode === "LAST_WEEK") monday = shifted(monday, -7);
+  let monday: Date;
   if (mode === "WEEK") {
     const match = /^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/.exec(selected);
     if (!match) throw new Error("Bitte eine Kalenderwoche auswählen.");
-    const fourth = new Date(`${match[1]}-01-04T00:00:00Z`);
+    const fourth = calendarDate(`${match[1]}-01-04`);
     monday = shifted(fourth, -((fourth.getUTCDay() + 6) % 7) + (Number(match[2]) - 1) * 7);
     if (shifted(monday, 3).getUTCFullYear() !== Number(match[1])) throw new Error("Diese Kalenderwoche existiert nicht.");
+  } else {
+    const current = calendarDate(today);
+    monday = shifted(current, -((current.getUTCDay() + 6) % 7));
+    if (mode === "LAST_WEEK") monday = shifted(monday, -7);
   }
   return { from: iso(monday), to: iso(shifted(monday, 6)) };
 }

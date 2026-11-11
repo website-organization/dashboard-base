@@ -35,6 +35,12 @@ groups = [
 ]
 
 test_names = {
+    "website_deadlines": "Vorschaufristen an exakten Stunden- und Tagesgrenzen anzeigen",
+    "job_times": "Auftragsdauer und Berliner Zeitangaben ohne ungültige Werte anzeigen",
+    "health_descriptions": "Ungeprüfte, fehlgeschlagene und veraltete Website-Prüfungen unterscheiden",
+    "upload_boundaries": "Dateianzahl und einzelne sowie gesamte Uploadgröße begrenzen",
+    "payment_descriptions": "Zahlungszustand, Rückbuchung und Überzahlung vollständig erklären",
+    "customer_stage_rules": "Kundenphasen mit passenden Bearbeitungs- und Freigabefeldern darstellen",
     "preview_ingress_accepts_only_dns_slugs_and_preview_host": "Vorschau-Routen an gültigen Slug und Vorschau-Domain binden",
     "preview_tree_requires_pinned_local_release": "Vorschau nur aus eindeutigem lokalem Release veröffentlichen",
     "preview_reconciliation_preserves_foreign_resources_and_is_idempotent": "Vorschau-Routen ohne fremde Ressourcen und Doppeländerungen abgleichen",

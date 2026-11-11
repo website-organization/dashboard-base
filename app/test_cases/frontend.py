@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import unittest
@@ -14,7 +15,12 @@ class FrontendCases(unittest.TestCase):
             bundle = root / "unit-assets/frontend-units.mjs"
         self.assertIsNotNone(node, "Node-Laufzeit für Frontend-Logik fehlt")
         self.assertTrue(bundle.is_file(), "Frontend-Unit-Bundle fehlt; just build-unit-frontend ausführen")
-        result = subprocess.run([node, str(bundle), identifier], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+        environment = {"PATH": os.defpath, "LANG": "C.UTF-8", "TZ": "UTC"}
+        if os.environ.get("DASHBOARD_FRONTEND_COVERAGE") == "1":
+            directory = root / ".local/test-reports/frontend/native"
+            directory.mkdir(parents=True, exist_ok=True)
+            environment["NODE_V8_COVERAGE"] = str(directory)
+        result = subprocess.run([node, str(bundle), identifier], env=environment, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         report = json.loads(result.stdout)
         self.assertTrue(report["cases"], "Keine Frontend-Eingabefälle ausgeführt")
@@ -33,3 +39,21 @@ class FrontendCases(unittest.TestCase):
 
     def test_calendar_ranges(self):
         self.exercise("calendar-ranges")
+
+    def test_website_deadlines(self):
+        self.exercise("website-deadlines")
+
+    def test_job_times(self):
+        self.exercise("job-times")
+
+    def test_health_descriptions(self):
+        self.exercise("health-descriptions")
+
+    def test_upload_boundaries(self):
+        self.exercise("upload-boundaries")
+
+    def test_payment_descriptions(self):
+        self.exercise("payment-descriptions")
+
+    def test_customer_stage_rules(self):
+        self.exercise("customer-stage-rules")

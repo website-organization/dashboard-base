@@ -1,12 +1,15 @@
 import type { JobRecord } from "./generated/models/JobRecord";
 
 export function jobDate(value: string | null): string {
-  return value ? new Date(value).toLocaleString("de-DE", { timeZone: "Europe/Berlin" }) : "Nicht überliefert";
+  const date = value ? new Date(value) : null;
+  return date && Number.isFinite(date.getTime()) ? date.toLocaleString("de-DE", { timeZone: "Europe/Berlin" }) : "Nicht überliefert";
 }
 
 export function jobDuration(start: string | null, end: string | null = null): string {
   if (!start) return "Dauer nicht überliefert";
-  const seconds = Math.max(0, Math.floor(((end ? new Date(end).getTime() : Date.now()) - new Date(start).getTime()) / 1000));
+  const elapsed = (end ? new Date(end).getTime() : Date.now()) - new Date(start).getTime();
+  if (!Number.isFinite(elapsed)) return "Dauer nicht überliefert";
+  const seconds = Math.max(0, Math.floor(elapsed / 1000));
   if (seconds < 60) return `${seconds} Sekunden`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)} Minuten`;
   return `${Math.floor(seconds / 3600)} Stunden ${Math.floor((seconds % 3600) / 60)} Minuten`;
