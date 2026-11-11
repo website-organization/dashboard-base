@@ -44,9 +44,11 @@ class SourceBehavior(HTMLParser):
             else:
                 self.ignored.append(tag)
             return
-        if tag == "link" and "modulepreload" in values.get("rel", "").split():
+        if tag == "link" and "modulepreload" in values.get("rel", "").lower().split():
             address = self.address(values.get("href", ""))
             if address:
+                if len(self.scripts) >= 32:
+                    raise ValueError("Website enthält zu viele Skripte")
                 self.scripts.append({"url": address, "text": ""})
         if values.get("type", "").lower() in {"password", "hidden"}:
             return

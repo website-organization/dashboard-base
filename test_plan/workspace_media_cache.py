@@ -13,7 +13,7 @@ behaviors = [
             "Ersetzung bei voller Dateianzahl, gleichzeitiges Entfernen/Hinzufügen und leere idempotente Änderung",
             "Medienbatch mit später ungültigem Eintrag, Dateityp/Byte-Typ/Leerinhalt und private0600-Rechte",
             "Nur zugeordnete Quelle kopieren; falscher Name, fehlende/verknüpfte Quelle oder spätes ungültiges/zu großes Quelldokument",
-            "Erfolg und tatsächlicher Aufruferfehler entfernen temporäre Kopie; unveränderte Quelle bleibt erhalten",
+            "Erfolg und echter Aufruferfehler entfernen Kopie; Quelle bleibt erhalten, private0700-Zugriffe auch mit geerbtem Setgid-Verzeichnis",
         ],
         "dependencies": ["Tatsächliche eigene Dateisystemobjekte ohne gemockte Workspace-/Pfad-/Schreiblogik"],
         "state_changes": "Eigene temporäre Websitebytes und Dateirechte; kein Git-/Netzwerkzugriff und kein Ändern der Originalquelle",

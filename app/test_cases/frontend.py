@@ -57,3 +57,9 @@ class FrontendCases(unittest.TestCase):
 
     def test_customer_stage_rules(self):
         self.exercise("customer-stage-rules")
+
+    def test_table_state_isolation(self):
+        self.exercise("table-state-isolation")
+
+    def test_table_state_recovery(self):
+        self.exercise("table-state-recovery")

@@ -14,6 +14,8 @@ COPY frontends/admin/hosting-format.ts frontends/admin/hosting-format.ts
 COPY frontends/admin/job-format.ts frontends/admin/website-health.ts frontends/admin/website-deadline.ts frontends/admin/
 COPY frontends/admin/payment-labels.ts frontends/admin/customer-stages.ts frontends/admin/
 COPY frontends/shared/statistics-period.ts frontends/shared/statistics-period.ts
+COPY frontends/admin/table-state.ts frontends/admin/table-state.ts
+COPY frontends/shared/elements.ts frontends/shared/elements.ts
 COPY unit unit
 COPY vite.unit.config.ts .
 RUN npm run build:unit

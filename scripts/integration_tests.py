@@ -68,6 +68,8 @@ def main():
         "integration.media_cache",
         "integration.media_cache_limits",
         "integration.media_cache_transitions",
+        "integration.bank_sync",
+        "integration.bank_schedule",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

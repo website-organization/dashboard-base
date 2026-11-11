@@ -1,4 +1,5 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
+from test_plan.banking_resource_state import behaviors as banking_resource_state_behaviors
 from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
 from test_plan.controller import behaviors as controller_behaviors
 from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
@@ -37,3 +38,4 @@ behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)
 behaviors.extend(preview_warning_access_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
+behaviors.extend(banking_resource_state_behaviors)
