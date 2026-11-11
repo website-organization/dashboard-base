@@ -1,6 +1,7 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
 from test_plan.controller import behaviors as controller_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
+from test_plan.portal import behaviors as portal_behaviors
 
 behaviors = [
     {
@@ -133,3 +134,4 @@ behaviors = [
 behaviors.extend(access_payment_behaviors)
 behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
+behaviors.extend(portal_behaviors)

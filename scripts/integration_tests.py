@@ -14,7 +14,7 @@ def main():
     coverage.start()
     from app.unit_result import DetailedResult
 
-    catalog = ["integration.access", "integration.payment_import", "integration.payment_reconciliation"]
+    catalog = ["integration.access", "integration.payment_import", "integration.payment_reconciliation", "integration.portal_updates"]
     modules = sys.argv[1:] or catalog
     checks = []
     for module in modules:
