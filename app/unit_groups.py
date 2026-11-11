@@ -16,12 +16,15 @@ from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
 from app.test_cases.frontend import FrontendCases
+from app.test_cases.git_credentials import GitCredentialCases
 from app.test_cases.gmail_client import GmailClientCases
+from app.test_cases.gmail_configuration import GmailConfigurationCases
 from app.test_cases.google_transport import GoogleTransportCases
 from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
 from app.test_cases.hosting_rules import HostingRuleCases
+from app.test_cases.incoming_mail import IncomingMailCases
 from app.test_cases.invoice_proof import InvoiceProofCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.mail_messages import MailMessageCases
@@ -50,6 +53,7 @@ from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_transport import SourceTransportCases
+from app.test_cases.worker_bootstrap import WorkerBootstrapCases
 from app.test_cases.workspace_changes import WorkspaceChangeCases
 from app.test_cases.workspace_files import WorkspaceFileCases
 from app.test_cases.workspace_media import WorkspaceMediaCases
@@ -59,7 +63,12 @@ from app.test_cases.workspace_sources import WorkspaceSourceCases
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
     ("orders", "Bestellung und Rechnungsanschrift", [CustomerOrderCases]),
-    ("mail", "Mailinhalt und sichere Versandbestätigung", [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases]),
+    (
+        "mail",
+        "Mailinhalt und sichere Versandbestätigung",
+        [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases, IncomingMailCases],
+    ),
+    ("credentials", "Dienstzugänge und Git-Freigaben", [GmailConfigurationCases, GitCredentialCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases, BankConfigurationCases, BankTransportCases, BankStatementTransportCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     (
@@ -75,7 +84,7 @@ groups = [
     ),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
-    ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),
+    ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases, WorkerBootstrapCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
     (
         "metrics",

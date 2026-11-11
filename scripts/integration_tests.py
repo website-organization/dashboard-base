@@ -76,6 +76,9 @@ def main():
         "integration.website_inventory",
         "integration.hosting_settings",
         "integration.website_health",
+        "integration.worker",
+        "integration.worker_renewal",
+        "integration.health_schedule",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

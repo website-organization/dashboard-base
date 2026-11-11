@@ -18,6 +18,7 @@ from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
+from test_plan.worker_mail_services import behaviors as worker_mail_services_behaviors
 from test_plan.workspace_media_cache import behaviors as workspace_media_cache_behaviors
 
 behaviors = list(foundation_behaviors)
@@ -41,3 +42,4 @@ behaviors.extend(preview_warning_access_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
 behaviors.extend(media_inventory_behaviors)
+behaviors.extend(worker_mail_services_behaviors)

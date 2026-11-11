@@ -1,0 +1,87 @@
+behaviors = [
+    {
+        "id": "actual-worker-dispatch-attempts-renewal-and-configured-daemon-bootstrap",
+        "catalog_group": "jobs",
+        "purpose": "Aufträge mit gültiger Lease ausführen, Ergebnisse/Aufschub korrekt speichern und Erneuerungs-Threads nach jedem Ausgang beenden",
+        "sources": ["app/worker.py"],
+        "expected": "Kein Abschluss nach Leaseverlust, kein Versuch für reinen Aufschub und keine unbereinigten eigenen Erneuerungs-Threads",
+        "input_classes": [
+            "Echte leere PostgreSQL-Queue; tatsächlicher Claim, Payload, scoped Flask-Kontext und erfolgreicher Handler-Audit",
+            "Fehler rollt unbestätigte Handlerdaten zurück, speichert nur Fehlertyp und Retry; erforderliche Aktion gegenüber unbekanntem Handler",
+            "Bekannter Aufschub mit7Sekunden und eigenem DEFERRED-Versuch; geänderte Lease kann alter Worker nicht abschließen",
+            "KeyboardInterrupt lässt Claim wiederaufnehmbar und beendet/joint eigenen Erneuerungs-Thread",
+            "Tatsächlicher separater Thread erneuert nach20Sekunden PostgreSQL-Lease während Handler läuft; erfolgreicher Abschluss danach",
+            "Realer eigener Daemonthread: keine konfigurierten Dienste gegenüber allen Diensten, jeweils eigener tatsächlicher Flask-Kontext",
+            "Kontrollierte Scheduler-Grenzen und Uhr: Fehlerbackoff für sechs Dienste jeweils knapp davor und exakt an30/60Sekunden",
+        ],
+        "dependencies": [
+            "Integration: echte Queue-/Attempt-/Lease-/Thread-/Flasklogik; nur eigentliche externe Joboperation als eigener Handler ersetzt",
+            "Bootstrap-Unit: echter Daemonthread/Flask-Kontext; Scheduler-Aufträge, process_once und Uhr als getrennt geprüfte Grenzen kontrolliert",
+        ],
+        "state_changes": "Nur eigene isolierte PostgreSQL-Schemata, Threads und Handlerdaten; keine Bank-/Mail-/Publikationsoperation",
+        "integration_cases": [
+            "integration.worker.ActualEmptyWorkerCases",
+            "integration.worker.ActualWorkerCases",
+            "integration.worker_renewal.ActualWorkerRenewalCases",
+        ],
+        "additional_required": ["Worker-Abwicklung der vollständigen tatsächlichen Nutzer-/Websiteabläufe ergänzend in Karte81 abnehmen"],
+    },
+    {
+        "id": "actual-versioned-health-scheduling-consent-window-and-bucket-deduplication",
+        "purpose": "Periodische Healthjobs nur für aktuell zulässige Websiteversionen planen und veraltete Jobs ohne Probe beenden",
+        "sources": ["app/website_health_schedule.py", "app/website_health_candidates.py"],
+        "expected": "Keine doppelte Probe je Release/Zeitraum, kein Abruf entzogener/abgelaufener Vorschauen und kein Schreiben ohne gültige Lease",
+        "input_classes": [
+            "Tatsächliche eigene freigegebene Vorschau, PostgreSQL-Health-/Jobdaten und kontrollierte Zeit an3Stunden±1Mikrosekunde",
+            "Gleicher Release/Zeitbucket wiederholt nur eine Jobzeile; nächster3-Stunden-Bucket erhält eigenen Auftrag",
+            "Entzogene Einwilligung, Demo-Rückzug, Ablauf und fehlende Releaseverknüpfung erzeugen keinen Kandidaten",
+            "Payloadcontainer/-Felder, Slug, Mode, Commit, Integer-/Bool-/Sequenzgrenze und veraltete Version vor externer Probe prüfen",
+            "Echte Claim-/Leaseänderung verhindert Probe und Mutation; zulässiger aktueller Auftrag führt tatsächliches Health-Upsert aus",
+        ],
+        "dependencies": ["Echte isolierte PostgreSQL-/Freigabe-/Dateiversion-/Queue-/Healthlogik; nur Uhr und externer Health-Prozess kontrolliert"],
+        "state_changes": "Eigene Jobs, Prüfdaten und private temporäre Releaseverknüpfungen; keine tatsächliche externe Website",
+        "integration_cases": ["integration.health_schedule.ActualHealthScheduleCases"],
+        "additional_required": ["Periodische produktive HTTP/TLS-Prüfung mit realem Hosting ergänzend in Karte81 abnehmen"],
+    },
+    {
+        "id": "private-gmail-and-repository-scoped-git-credential-boundaries",
+        "catalog_group": "credentials",
+        "purpose": "Dienstkonfiguration nur aus ausreichend geschützten eigenen Dateien lesen und Git-Zugänge an exakt erlaubte Repositories binden",
+        "sources": ["app/gmail_credentials.py", "app/git_authentication.py", "app/git_credential_helper.py"],
+        "expected": "Keine Geheimnisse an fremde Hosts/Protokolle/Pfade/Benutzer ausgeben, keine Links/FIFOs/unsicheren Gitdateien lesen",
+        "input_classes": [
+            "Tatsächliche eigene JSON-Dateien mit künstlichen Werten, Pflichtfelder und notwendige Gmail-Readonly-/Compose-Scopes",
+            "Gmail-Dateirechte0600/0640 gegenüber unsicheren Varianten und65535/65536/65537 Bytes; fehlende/defekte/unvollständige Konfiguration",
+            "Git-Protokoll/Host/Repository/Benutzer exakt, doppelte/defekte Anfragezeilen und erlaubte capability/wwwauth-Metadaten",
+            "Nur get liefert Zugang, store/erase/sonstige Operation nicht; beide erlaubte Website-Repositories einzeln gebunden",
+            "Gitdatei besitzt Prozessbenutzer,0600 und regulären Typ; Link/FIFO/Verzeichnis/Gruppe/Fremdbesitzer sowie4095/4096/4097 Bytes",
+            "Benutzer1/100/101 und Token19/20/300/301, falsche Typen/Steuerzeichen; sicher gequoteter Dateipfad mit Leerzeichen",
+            "Credential-Helferreset, useHttpPath und deaktivierte HTTP-Weiterleitungen; übergebene Umgebung bleibt unverändert",
+        ],
+        "dependencies": ["Tatsächliche JSON-/Dateirechte-/lstat-/Regex-/shlex-Verarbeitung, nur Prozessbesitzergrenze kontrolliert"],
+        "state_changes": "Nur eigene temporäre Dateien mit künstlichen Zugangswerten; keine echten Credentials oder Git-/Gmail-Verbindung",
+        "additional_required": [
+            "Tatsächlichen Git-/Gmail-Zugang mit freigegebenen Laufzeitsecrets im E2E-Ablauf prüfen, Geheimnisse nicht protokollieren"
+        ],
+    },
+    {
+        "id": "actual-incoming-mime-html-content-identity-and-bounded-message-classes",
+        "catalog_group": "mail",
+        "purpose": "Manuelle Kundenmails mit eindeutigem Absender und begrenzten Inhalten lesen; automatische Nachrichten vor Zuordnung ignorieren",
+        "sources": ["app/mail_incoming_content.py", "app/mail_detail.py"],
+        "expected": "Keine automatische Antwort als Änderungsauftrag, keine fremden/verborgenen Kennungen übernehmen und begrenzte Fehler erhalten",
+        "input_classes": [
+            "Echte MIME-Alternative bevorzugt Klartext,10-Zeichen-Kennung gegenüber8-Zeichen-Legacy und Wiederholung ohne Mehrdeutigkeit",
+            "HTML blendet Skript/Style/Head/Template aus und erhält erlaubte Link-/CID-Adressen; aktive URL wird nicht als Adresse übernommen",
+            "Auto-Submitted, Bulk/List/Junk und multipart/report ignorieren; fehlender/doppelter/mehrdeutiger Absender/Betreff und NUL ablehnen",
+            "Betreff999/1000/1001, rohe8MiB±1, gesamter sichtbarer Text99999/100000/100001, MIME-Bestandteile99/100/101",
+            "Eindeutige Kennungen4095/4096/4097 mit tatsächlichen Parsern; weder Anhänge noch HTML-Alternative werden ungefragt als Text verwendet",
+            "Gespeicherter Text mit fehlendem/Latin1/UTF-8/unbekanntem Charset sowie HTML-Textvorschau ohne Skript-/Style-Inhalte",
+        ],
+        "dependencies": ["Tatsächliche email-/HTML-Parser und Byte-/Text-/Regex-Verarbeitung ohne Parserattrappen"],
+        "state_changes": "Keine; ausschließlich eigene MIME-Fixtures und Byteobjekte, kein Mailanbieter oder Versand",
+        "additional_required": [
+            "Mail-Detail-API samt gespeicherter Zustellung/Anhangsmetadaten und Frontend im vollständigen E2E-Ablauf ergänzend prüfen"
+        ],
+    },
+]
