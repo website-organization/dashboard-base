@@ -1,6 +1,7 @@
 type: object
 additionalProperties: false
 required:
+  - preview_health
   - preview_delivery_id
   - target_id
   - customer_id
@@ -21,6 +22,7 @@ required:
   - approval
   - documents
 properties:
+  preview_health: {$ref: ./WebsiteHealthRecord.yml}
   preview_delivery_id: {type: integer, nullable: true}
   target_id: {type: integer}
   customer_id: {type: string}

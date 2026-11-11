@@ -6,10 +6,12 @@ from sqlalchemy import and_, func, or_, select
 from app.customer_documents import customer_documents
 from app.customer_stages import customer_categories, customer_stage
 from app.database import database
-from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, Target, WebsiteBuild
+from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, Target, WebsiteBuild, WebsiteHealth
 from app.pagination import requested_page
+from app.preview_address import preview_url
 from app.preview_approval_state import review_context
-from app.website_publication import PublicationUnavailable
+from app.website_health import health_record
+from app.website_publication import PublicationUnavailable, published_website
 
 
 def customer_query():
@@ -41,11 +43,16 @@ def customer_query():
 
 def customer_record(row):
     customer, target, order, invoice, domain, category = row
-    approval = None
+    approval, publication = None, None
     if category == "DEMO_REVIEW":
         with suppress(PublicationUnavailable):
-            approval = review_context(customer.slug)[0]
+            approval, _, _, publication, _ = review_context(customer.slug)
+    else:
+        with suppress(PublicationUnavailable):
+            publication = published_website(customer.slug)
+    health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == customer.slug, WebsiteHealth.mode == "preview"))
     return {
+        "preview_health": health_record(health, publication, preview_url(customer.slug)),
         "preview_delivery_id": database.session.scalar(
             select(MailDelivery.id)
             .where(MailDelivery.customer_id == customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
