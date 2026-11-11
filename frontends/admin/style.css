@@ -15,13 +15,14 @@
 .link-button { padding: 0; background: transparent; color: #255c46; text-decoration: underline; font: inherit; text-align: left; }
 .import-toast { position: fixed; inset: auto 1rem 1rem auto; max-width: calc(100% - 2rem); padding: 1rem; }
 .import-toast { background: #255c46; color: white; border-radius: .5rem; z-index: 20; }
-.website-table { table-layout: fixed; min-width: 64rem; }
-.website-table th:nth-child(1) { width: 23%; }
+.website-table { table-layout: fixed; min-width: 72rem; }
+.website-table th:nth-child(1) { width: 16%; }
 .website-table th:nth-child(2) { width: 23%; }
-.website-table th:nth-child(3) { width: 15%; }
-.website-table th:nth-child(4) { width: 9%; }
-.website-table th:nth-child(5) { width: 23%; }
-.website-table th:nth-child(6) { width: 7%; }
+.website-table th:nth-child(3) { width: 12%; }
+.website-table th:nth-child(4) { width: 8%; }
+.website-table th:nth-child(5) { width: 14%; }
+.website-table th:nth-child(6) { width: 19%; }
+.website-table th:nth-child(7) { width: 8%; }
 .website-table th, .website-table td { padding: .9rem .7rem; vertical-align: top; }
 .website-table th { white-space: normal; }
 .website-table tbody tr:nth-child(even) { background: #f8faf7; }
