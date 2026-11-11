@@ -7,7 +7,11 @@ export default defineConfig({
     outDir: "dist/units",
     emptyOutDir: true,
     minify: false,
+    sourcemap: true,
     lib: { entry: resolve("unit/frontend.ts"), formats: ["es"], fileName: () => "frontend-units.mjs" },
-    rollupOptions: { external: [/^node:/] },
+    rollupOptions: {
+      external: [/^node:/],
+      treeshake: false,
+    },
   },
 });

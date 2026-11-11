@@ -2,6 +2,9 @@ import { strict as assert } from "node:assert";
 import { performance } from "node:perf_hooks";
 import { clientBodies, clientResponses } from "./transport";
 import { frontendFormatting, calendarRanges } from "./formatting";
+import { websiteDeadlines, jobTimes, healthDescriptions } from "./time-values";
+import { uploadBoundaries } from "./upload-values";
+import { paymentDescriptions, customerStageRules } from "./business-values";
 
 const checks: { name: string; status: "PASSED" | "FAILED"; duration_ms: number; message: string | null }[] = [];
 
@@ -25,6 +28,12 @@ const scenarios: Record<string, () => Promise<void>> = {
   "client-responses": clientResponses,
   "frontend-formatting": frontendFormatting,
   "calendar-ranges": calendarRanges,
+  "website-deadlines": websiteDeadlines,
+  "job-times": jobTimes,
+  "health-descriptions": healthDescriptions,
+  "upload-boundaries": uploadBoundaries,
+  "payment-descriptions": paymentDescriptions,
+  "customer-stage-rules": customerStageRules,
 };
 const selected = process.argv[2];
 assert(Object.hasOwn(scenarios, selected), "Unbekannte Frontend-Prüfung");

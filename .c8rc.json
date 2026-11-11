@@ -1,0 +1,11 @@
+{
+  "all": true,
+  "src": ["frontends"],
+  "include": ["frontends/**/*.ts"],
+  "exclude": ["frontends/**/generated/**"],
+  "extension": [".ts"],
+  "exclude-after-remap": true,
+  "temp-directory": ".local/test-reports/frontend/v8",
+  "reports-dir": ".local/test-reports/frontend/coverage",
+  "reporter": ["json", "json-summary", "html", "text-summary"]
+}

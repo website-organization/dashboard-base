@@ -34,6 +34,13 @@ export async function calendarRanges(): Promise<void> {
     ["LAST_WEEK", "", "2026-01-01", { from: "2025-12-22", to: "2025-12-28" }],
     ["WEEK", "2020-W53", "2026-01-01", { from: "2020-12-28", to: "2021-01-03" }],
     ["WEEK", "2026-W01", "2026-01-01", { from: "2025-12-29", to: "2026-01-04" }],
+    ["THIS_MONTH", "", "2026-06-21", { from: "2026-06-01", to: "2026-06-30" }],
+    ["MONTH", "1900-02", "2026-01-01", { from: "1900-02-01", to: "1900-02-28" }],
+    ["MONTH", "2000-02", "2026-01-01", { from: "2000-02-01", to: "2000-02-29" }],
+    ["LAST_MONTH", "", "2024-03-01", { from: "2024-02-01", to: "2024-02-29" }],
+    ["THIS_WEEK", "", "2026-06-21", { from: "2026-06-15", to: "2026-06-21" }],
+    ["THIS_WEEK", "", "2026-06-22", { from: "2026-06-22", to: "2026-06-28" }],
+    ["WEEK", "2026-W53", "2026-01-01", { from: "2026-12-28", to: "2027-01-03" }],
   ] as const;
   for (const [mode, selected, today, expected] of ranges) {
     await example(`${mode} ${selected || today}`, () => assert.deepEqual(statisticsRange(mode, selected, "", "", today), expected));
@@ -52,4 +59,18 @@ export async function calendarRanges(): Promise<void> {
     assert.throws(() => statisticsRange("CUSTOM", "", "", "2026-01-01", "2026-01-01"));
     assert.throws(() => statisticsRange("CUSTOM", "", "2026-01-02", "2026-01-01", "2026-01-01"));
   });
+  for (const values of [
+    ["UNKNOWN", "", "", "", "2026-01-01"],
+    ["MONTH", "0000-01", "", "", "2026-01-01"],
+    ["THIS_MONTH", "", "", "", "2026-02-30"],
+    ["THIS_WEEK", "", "", "", "invalid"],
+    ["CUSTOM", "", "2026-02-30", "2026-03-01", "2026-01-01"],
+    ["CUSTOM", "", "2026-02-01", "2026-02-30", "2026-01-01"],
+    ["CUSTOM", "", "1900-02-29", "1900-03-01", "2026-01-01"],
+    ["CUSTOM", "", "0000-01-01", "0001-01-01", "2026-01-01"],
+  ] as const) {
+    await example(`Ungültige Datumsklasse ${values.join(" / ")}`, () => {
+      assert.throws(() => statisticsRange(values[0], values[1], values[2], values[3], values[4]));
+    });
+  }
 }
