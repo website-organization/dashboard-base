@@ -22,7 +22,7 @@
       </header>
       {% if error %}
       <p class="notice" role="alert">{{ error }}</p>
-      {% endif %}
+      {% endif %} {% include 'portal-review-preparation.html' %}
       <section class="card">
         {% if state.status == 'APPROVED' %}
         <h2>Demo freigegeben</h2>
@@ -30,7 +30,6 @@
         {% elif state.can_approve %}
         <h2>Desktop und Mobil prüfen</h2>
         <p>Öffne die Vorschau und prüfe beide Ansichten. Die Freigabe gilt ausschließlich für den angezeigten Stand.</p>
-        <p><a class="primary" href="/portal/review/{{customer.access_code}}/preview" target="_blank" rel="noopener">Vorschau öffnen ↗</a></p>
         <p>Version {{ state.commit[:8] }} · Veröffentlichung {{ state.sequence }}</p>
         <form action="/portal/review/{{customer.access_code}}/approve" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
@@ -52,9 +51,9 @@
           <p><button type="submit">Demo passt – E-Mail an Kunden</button></p>
         </form>
         {% else %}
-        <h2>Demo wird vorbereitet</h2>
+        <h2>Demo noch nicht abnahmebereit</h2>
         <p>{{ state.reason }}</p>
-        <p>Bitte später erneut laden.</p>
+        <p>Prüfe den Stand unter „Demo-Vorbereitung“. Erst eine erfolgreich erstellte und geprüfte Vorschau kann freigegeben werden.</p>
         {% endif %}
       </section>
     </main>

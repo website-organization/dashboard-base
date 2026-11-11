@@ -13,7 +13,7 @@ export interface AdminCustomer {
   phone_number: string;
   source_url: string;
   billing: BillingDetails | null;
-  category: "DEMO_REVIEW" | "MAIL_SENT" | "INVOICE_REQUESTED" | "PAID_DNS_PENDING" | "LIVE_PREPARING" | "LIVE";
+  category: "DEMO_PREPARING" | "DEMO_REVIEW" | "MAIL_SENT" | "INVOICE_REQUESTED" | "PAID_DNS_PENDING" | "LIVE_PREPARING" | "LIVE";
   invoice_status: string | null;
   domain: string | null;
   domain_status: string | null;

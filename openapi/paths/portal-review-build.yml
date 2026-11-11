@@ -1,0 +1,18 @@
+parameters:
+  - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+post:
+  tags: [ReviewPreparation]
+  operationId: startAdminDemoBuild
+  requestBody:
+    required: true
+    content:
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          required: [csrf_token, build_id]
+          properties:
+            csrf_token: {type: string}
+            build_id: {type: string, pattern: "^[0-9]+$"}
+  responses:
+    "303": {description: Fehlende Demo-Erstellung eingereiht oder fehlgeschlagene Erstellung sicher fortgesetzt}
+    default: {$ref: ../responses/error.yml}

@@ -4,6 +4,7 @@ import type { MailApi } from "./generated/apis/MailApi";
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 import { element, onAction, showError } from "../shared/elements";
 import { customerRow } from "./customer-row";
+import { customerPreparations } from "./customer-preparations";
 import { customerCategories, customerColumns } from "./customer-stages";
 import { customerPanels } from "./customer-layout";
 import { sectionNavigation } from "./section-navigation";
@@ -16,6 +17,7 @@ export function customerTable(
   website: (slug: string) => Promise<void>,
 ): () => Promise<void> {
   const saved = tableState("customers", ["#customer-search", "#customer-size"]);
+  const preparations = customerPreparations(client, targets, mail, website);
   let page = saved.page;
   let category: AdminCustomer["category"] = "DEMO_REVIEW";
   let total = 0;
@@ -50,10 +52,13 @@ export function customerTable(
     body.replaceChildren();
     for (const customer of response.items) customerRow(body.insertRow(), customer, targets, mail, website);
     element("#customer-empty").hidden = total !== 0;
+    element("#customer-empty").textContent =
+      category === "DEMO_REVIEW" ? "Keine Demo ist aktuell bereit zur Admin-Abnahme." : "Keine passenden Kunden.";
     element("#customer-page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Kunden`;
     element<HTMLButtonElement>("#customer-previous").disabled = page === 1;
     element<HTMLButtonElement>("#customer-next").disabled = page * size >= total;
     saved.save(page);
+    await preparations(category === "DEMO_REVIEW", element<HTMLInputElement>("#customer-search").value, size);
   }
   sectionNavigation("customers", customerPanels, (id) => {
     const selected = Object.keys(customerCategories).find((key): key is AdminCustomer["category"] => key === id);

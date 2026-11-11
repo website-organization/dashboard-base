@@ -50,6 +50,8 @@ def preview_ready(customer, publication=None, build=None):
 
 
 def review_context(slug):
+    from app.demo_preparation import active_demo_jobs
+
     publication = published_website(slug)
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     build = latest_build(customer) if customer else None
@@ -60,6 +62,8 @@ def review_context(slug):
     checked = health_record(health, publication, preview_url(slug))
     if not reason and (checked["status"] != "PASSED" or checked["stale"]):
         reason = "Ein erfolgreicher Healthcheck für diese veröffentlichte Vorschau fehlt."
+    if customer and active_demo_jobs(customer):
+        reason = "Ein Website-Auftrag wird noch bearbeitet. Bitte den Abschluss abwarten."
     approved = preview_ready(customer, publication, build)
     saved = (build.review or {}).get("manual_approval", {}) if build else {}
     state = {

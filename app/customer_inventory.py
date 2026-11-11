@@ -44,7 +44,7 @@ def customer_query():
 def customer_record(row):
     customer, target, order, invoice, domain, category = row
     approval, publication = None, None
-    if category == "DEMO_REVIEW":
+    if category in {"DEMO_PREPARING", "DEMO_REVIEW"}:
         with suppress(PublicationUnavailable):
             approval, _, _, publication, _ = review_context(customer.slug)
     else:
@@ -74,7 +74,7 @@ def customer_record(row):
         "live_published_at": domain.live_published_at.isoformat() if domain and domain.live_published_at else None,
         "hosting_server_id": customer.hosting_server_id,
         "customer_url": f"https://kunden.bievjucs-websites.de/portal/review/{customer.access_code}"
-        if category == "DEMO_REVIEW"
+        if category in {"DEMO_PREPARING", "DEMO_REVIEW"}
         else "https://kunden.bievjucs-websites.de/portal/login",
         "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
         "approval": approval,

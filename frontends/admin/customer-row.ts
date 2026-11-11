@@ -19,7 +19,7 @@ export function customerRow(
 ): void {
   row.insertCell().append(actionLink(customer.contact_person || customer.customer_id, () => openLead(targets, customer.target_id)));
   if (customer.category === "PAID_DNS_PENDING") cell(row, customer.phone_number);
-  if (customer.category !== "DEMO_REVIEW") {
+  if (customer.category !== "DEMO_REVIEW" && customer.category !== "DEMO_PREPARING") {
     const identity = cell(row, customer.customer_id);
     const feedback = document.createElement("span");
     feedback.className = "copy-feedback";
@@ -40,9 +40,15 @@ export function customerRow(
   link.rel = "noopener noreferrer";
   link.textContent = "Kundenseite öffnen";
   row.insertCell().append(link);
-  if (customer.category === "DEMO_REVIEW") {
+  if (customer.category === "DEMO_REVIEW" || customer.category === "DEMO_PREPARING") {
     const health = cell(row, describeHealth(customer.preview_health));
     health.className = customer.preview_health.status === "PASSED" && !customer.preview_health.stale ? "health-passed" : "health-failed";
+    if (customer.category === "DEMO_PREPARING") {
+      const reason = document.createElement("p");
+      reason.className = "hint";
+      reason.textContent = customer.approval?.reason ?? "Demo ist noch nicht bereit zur Abnahme.";
+      row.cells[1]?.append(reason);
+    }
   }
   if (customer.category === "LIVE_PREPARING") cell(row, livePreparationStatus(customer.domain_status));
   if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => website(customer.slug)));

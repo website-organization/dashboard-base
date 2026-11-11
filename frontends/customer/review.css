@@ -27,3 +27,16 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.review-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.review-shell .card + .card {
+  margin-top: 1.5rem;
+}
+.review-shell textarea {
+  width: 100%;
+  margin-top: 0.75rem;
+}
