@@ -1,5 +1,8 @@
 from app.test_cases.access_boundaries import AccessBoundaryCases
 from app.test_cases.agent_boundaries import AgentBoundaryCases
+from app.test_cases.bank_configuration import BankConfigurationCases
+from app.test_cases.bank_statements_transport import BankStatementTransportCases
+from app.test_cases.bank_transport import BankTransportCases
 from app.test_cases.bank_values import BankValueCases
 from app.test_cases.bank_xml import BankXmlCases
 from app.test_cases.billing_validation import BillingValidationCases
@@ -35,11 +38,13 @@ from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.receipt_filesystem import DomainReceiptFilesystemCases
 from app.test_cases.report_integrity import ReportIntegrityCases
 from app.test_cases.site_health_transport import SiteHealthTransportCases
+from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_coverage_mapping import SourceCoverageMappingCases
 from app.test_cases.source_crawl import SourceCrawlCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
+from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.workspace_changes import WorkspaceChangeCases
 from app.test_cases.workspace_files import WorkspaceFileCases
@@ -51,14 +56,14 @@ groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
     ("orders", "Bestellung und Rechnungsanschrift", [CustomerOrderCases]),
     ("mail", "Mailinhalt und sichere Versandbestätigung", [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases]),
-    ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
+    ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases, BankConfigurationCases, BankTransportCases, BankStatementTransportCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     (
         "workspace",
         "Arbeitskopie und Originalmedien",
         [WorkspaceFileCases, WorkspaceChangeCases, WorkspaceMediaCases, WorkspaceSourceCases, WorkspaceMediaPlanCases],
     ),
-    ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases]),
+    ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases, SourceBehaviorCases, SourceResourceCases]),
     (
         "http",
         "Öffentliche Websites und Mailtransport",

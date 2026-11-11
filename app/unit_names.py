@@ -1,10 +1,14 @@
+from app.unit_bank_names import bank_test_names
 from app.unit_measurement_names import measurement_test_names
 from app.unit_portal_names import portal_test_names
+from app.unit_resource_names import resource_test_names
 from app.unit_source_names import source_test_names
 from app.unit_transport_names import transport_test_names
 from app.unit_workspace_names import workspace_test_names
 
 test_names = {
+    "table_state_isolation": "Tabellenfilter nach Admin und Tabelle getrennt speichern",
+    "table_state_recovery": "Ungültige oder blockierte Tabellenfilter sicher zurücksetzen",
     "gmail_outbox_and_legacy_search_require_matching_unique_identity": "Gmail-Outbox und ältere Nachrichten nur eindeutig zuordnen",
     "outbox_pagination_ignores_foreign_messages_and_repeated_provider_ids": "Outbox seitenweise ohne fremde und doppelte Nachrichten prüfen",
     "outbox_duplicate_markers_and_multiple_messages_are_uncertain": "Mehrdeutige Versandnachweise niemals als eindeutigen Erfolg behandeln",
@@ -132,4 +136,6 @@ test_names = {
     **measurement_test_names,
     **transport_test_names,
     **workspace_test_names,
+    **bank_test_names,
+    **resource_test_names,
 }

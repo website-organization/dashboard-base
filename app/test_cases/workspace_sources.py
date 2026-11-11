@@ -1,6 +1,7 @@
 import os
 import stat
 from contextlib import nullcontext
+from itertools import product
 
 from app.agent_files import AgentFileError
 from app.agent_workspace import agent_workspace
@@ -17,13 +18,15 @@ class WorkspaceSourceCases(WorkspaceCase):
         (self.source / "index.html").write_text("Own original")
 
     def test_workspace_source_copy_is_private_isolated_and_cleaned_after_success_or_exception(self):
-        for failure in [False, True]:
-            with self.subTest(failure=failure):
+        for mode, failure in product([0o700, 0o2700], [False, True]):
+            self.parent.chmod(mode)
+            with self.subTest(parent_mode=oct(mode), failure=failure):
                 expected = self.assertRaisesRegex(RuntimeError, "Own controlled caller failure") if failure else nullcontext()
                 with expected, agent_workspace("own-site", self.source, directory=self.parent) as workspace:
                     location = workspace.root
                     self.assertEqual(workspace.files(), {"index.html": b"Own original"})
-                    self.assertEqual(stat.S_IMODE(location.stat().st_mode), 0o700)
+                    self.assertIn(stat.S_IMODE(location.stat().st_mode), {0o700, 0o2700})
+                    self.assertEqual(location.stat().st_gid, self.parent.stat().st_gid)
                     self.assertEqual(stat.S_IMODE((workspace.site / "index.html").stat().st_mode), 0o600)
                     workspace.apply(self.change({"index.html": "Own changed"}))
                     self.assertEqual(workspace.files(), {"index.html": b"Own changed"})
