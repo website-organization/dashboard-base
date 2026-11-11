@@ -1,9 +1,19 @@
 from sqlalchemy import and_, case, or_, select
 
+from app.demo_work import demo_jobs
 from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, WebsiteBuild
 from app.preview_requirements import build_checks
 
-customer_categories = ("DEMO_PREPARING", "DEMO_REVIEW", "MAIL_SENT", "INVOICE_REQUESTED", "PAID_DNS_PENDING", "LIVE_PREPARING", "LIVE")
+customer_categories = (
+    "DEMO_PREPARING",
+    "DEMO_UPDATING",
+    "DEMO_REVIEW",
+    "MAIL_SENT",
+    "INVOICE_REQUESTED",
+    "PAID_DNS_PENDING",
+    "LIVE_PREPARING",
+    "LIVE",
+)
 
 
 def customer_stage(paid):
@@ -23,6 +33,8 @@ def customer_stage(paid):
         (paid, "PAID_DNS_PENDING"),
         (CustomerOrder.id.is_not(None) | Invoice.id.is_not(None), "INVOICE_REQUESTED"),
         (sent, "MAIL_SENT"),
+        (demo_jobs(Customer.id, True).correlate(Customer).exists(), "DEMO_UPDATING"),
+        (demo_jobs(Customer.id, False).correlate(Customer).exists(), "DEMO_PREPARING"),
         (
             and_(
                 checked,

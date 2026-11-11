@@ -1,13 +1,14 @@
 from urllib.parse import urlsplit
 
 from flask import abort
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 from app.build_creation import request_build
 from app.database import database
+from app.demo_work import demo_jobs
 from app.job_history import requeue_job
 from app.job_retry import prepare_build_retry
-from app.models import AuditLog, Customer, Job, JobLog, Target, UpdateRequest, WebsiteBuild
+from app.models import AuditLog, Customer, Job, JobLog, Target
 from app.portal_updates import submit_portal_update
 from app.preview_approval_state import latest_build
 from app.preview_requirements import build_review_error
@@ -15,19 +16,7 @@ from app.website_publication import PublicationUnavailable, published_website
 
 
 def active_demo_jobs(customer):
-    builds = select(WebsiteBuild.id).where(WebsiteBuild.customer_id == customer.id)
-    updates = select(UpdateRequest.id).where(UpdateRequest.customer_id == customer.id)
-    return list(
-        database.session.scalars(
-            select(Job)
-            .where(
-                Job.kind.in_(["BUILD", "PREVIEW", "UPDATE"]),
-                Job.status.in_(["PENDING", "RUNNING"]),
-                or_(Job.payload["build_id"].as_integer().in_(builds), Job.payload["update_request_id"].as_integer().in_(updates)),
-            )
-            .order_by(Job.id)
-        )
-    )
+    return list(database.session.scalars(demo_jobs(customer.id).order_by(Job.id)))
 
 
 def preparation_details(customer):

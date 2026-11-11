@@ -6,6 +6,8 @@ from sqlalchemy import and_, func, or_, select
 from app.customer_documents import customer_documents
 from app.customer_stages import customer_categories, customer_stage
 from app.database import database
+from app.demo_preparation import active_demo_jobs
+from app.demo_work import demo_jobs
 from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, Target, WebsiteBuild, WebsiteHealth
 from app.pagination import requested_page
 from app.preview_address import preview_url
@@ -44,7 +46,7 @@ def customer_query():
 def customer_record(row):
     customer, target, order, invoice, domain, category = row
     approval, publication = None, None
-    if category in {"DEMO_PREPARING", "DEMO_REVIEW"}:
+    if category in {"DEMO_PREPARING", "DEMO_UPDATING", "DEMO_REVIEW"}:
         with suppress(PublicationUnavailable):
             approval, _, _, publication, _ = review_context(customer.slug)
     else:
@@ -52,6 +54,7 @@ def customer_record(row):
             publication = published_website(customer.slug)
     health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == customer.slug, WebsiteHealth.mode == "preview"))
     return {
+        "work": [job.id for job in active_demo_jobs(customer)] if category in {"DEMO_PREPARING", "DEMO_UPDATING"} else [],
         "preview_health": health_record(health, publication, preview_url(customer.slug)),
         "preview_delivery_id": database.session.scalar(
             select(MailDelivery.id)
@@ -74,9 +77,9 @@ def customer_record(row):
         "live_published_at": domain.live_published_at.isoformat() if domain and domain.live_published_at else None,
         "hosting_server_id": customer.hosting_server_id,
         "customer_url": f"https://kunden.bievjucs-websites.de/portal/review/{customer.access_code}"
-        if category in {"DEMO_PREPARING", "DEMO_REVIEW"}
+        if category in {"DEMO_PREPARING", "DEMO_UPDATING", "DEMO_REVIEW"}
         else "https://kunden.bievjucs-websites.de/portal/login",
-        "preview_url": f"https://{customer.slug}.bievjucs-websites.de",
+        "preview_url": preview_url(customer.slug),
         "approval": approval,
         "documents": customer_documents(customer),
     }
@@ -92,6 +95,19 @@ def list_customer_inventory():
     if search:
         columns = [Customer.access_code, Customer.slug, Target.contact_person, Target.email, Target.phone_number, Domain.hostname]
         query = query.where(or_(*(column.icontains(search, autoescape=True) for column in columns)))
+    ready = []
+    for row in database.session.execute(query.where(workflow == "DEMO_REVIEW")):
+        try:
+            approval, _, _, _, _ = review_context(row[0].slug)
+        except PublicationUnavailable:
+            continue
+        if approval["can_approve"] or approval["status"] == "APPROVED":
+            ready.append(row[0].id)
+    query = query.where(
+        workflow.not_in(["DEMO_PREPARING", "DEMO_REVIEW"])
+        | and_(workflow == "DEMO_PREPARING", demo_jobs(Customer.id, False).correlate(Customer).exists())
+        | and_(workflow == "DEMO_REVIEW", Customer.id.in_(ready))
+    )
     all_rows = query.subquery()
     counts = dict.fromkeys(customer_categories, 0)
     counts.update(dict(database.session.execute(select(all_rows.c.category, func.count()).group_by(all_rows.c.category)).all()))

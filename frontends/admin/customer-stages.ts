@@ -1,13 +1,14 @@
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 
 export const customerCategories: Record<AdminCustomer["category"], string> = {
-  DEMO_PREPARING: "Demo wird vorbereitet",
   DEMO_REVIEW: "Demo vorbereitet – Wartet auf Admin",
   MAIL_SENT: "E-Mail an Kunden geschickt – Noch nicht bezahlt",
   INVOICE_REQUESTED: "Rechnung angefordert – Noch nicht bezahlt",
   PAID_DNS_PENDING: "Bezahlt – DNS noch nicht angepasst",
   LIVE_PREPARING: "Liveseite wird vorbereitet",
   LIVE: "Liveseite ist aktiv",
+  DEMO_PREPARING: "Demo wird vorbereitet",
+  DEMO_UPDATING: "Demo wird geupdatet",
 };
 
 export function livePreparationStatus(value: string | null): string {
@@ -28,7 +29,8 @@ export function livePreparationStatus(value: string | null): string {
 }
 
 export function customerColumns(category: AdminCustomer["category"]): string[] {
-  if (category === "DEMO_REVIEW" || category === "DEMO_PREPARING") return ["Kontaktperson", "Link", "Vorschau-Healthcheck"];
+  if (category === "DEMO_PREPARING" || category === "DEMO_UPDATING") return ["Kontaktperson", "Link", "Bearbeitungsstand"];
+  if (category === "DEMO_REVIEW") return ["Kontaktperson", "Link", "Vorschau-Healthcheck"];
   return [
     "Kontaktperson",
     ...(category === "PAID_DNS_PENDING" ? ["Telefonnummer"] : []),

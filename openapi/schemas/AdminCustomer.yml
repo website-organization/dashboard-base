@@ -1,6 +1,7 @@
 type: object
 additionalProperties: false
 required:
+  - work
   - preview_health
   - preview_delivery_id
   - target_id
@@ -22,6 +23,7 @@ required:
   - approval
   - documents
 properties:
+  work: {type: array, items: {type: integer}}
   preview_health: {$ref: ./WebsiteHealthRecord.yml}
   preview_delivery_id: {type: integer, nullable: true}
   target_id: {type: integer}
@@ -36,7 +38,7 @@ properties:
     nullable: true
   category:
     type: string
-    enum: [DEMO_PREPARING, DEMO_REVIEW, MAIL_SENT, INVOICE_REQUESTED, PAID_DNS_PENDING, LIVE_PREPARING, LIVE]
+    enum: [DEMO_PREPARING, DEMO_UPDATING, DEMO_REVIEW, MAIL_SENT, INVOICE_REQUESTED, PAID_DNS_PENDING, LIVE_PREPARING, LIVE]
   invoice_status: {type: string, nullable: true}
   domain: {type: string, nullable: true}
   domain_status: {type: string, nullable: true}
