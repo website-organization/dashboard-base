@@ -16,6 +16,22 @@ formats = {
 }
 
 
+def verified_image(content):
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(content)) as image:
+                if image.format not in formats or image.width * image.height > 40000000:
+                    raise ValueError("Bildformat oder Bildabmessungen sind nicht erlaubt")
+                extension, mime = formats[image.format]
+                image.verify()
+            with Image.open(BytesIO(content)) as image:
+                image.load()
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise ValueError("Bildabmessungen überschreiten die unterstützte Grenze") from None
+    return extension, mime, content
+
+
 def verified_media(content_type, content):
     if not content or len(content) > 20 * 1024 * 1024:
         raise ValueError("Medienquelle ist leer oder zu groß")
@@ -41,11 +57,4 @@ def verified_media(content_type, content):
         return ".wav", "audio/wav", content
     if (content.startswith(b"ID3") or content[:2] in {b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"}) and content_type == "audio/mpeg":
         return ".mp3", "audio/mpeg", content
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", Image.DecompressionBombWarning)
-        with Image.open(BytesIO(content)) as image:
-            if image.format not in formats or image.width * image.height > 40000000:
-                raise ValueError("Bildformat oder Bildabmessungen sind nicht erlaubt")
-            extension, mime = formats[image.format]
-            image.verify()
-    return extension, mime, content
+    return verified_image(content)

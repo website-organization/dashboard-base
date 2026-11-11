@@ -38,6 +38,7 @@ def main():
         "review_counts": dict(Counter(record["review_status"] for record in records)),
         "coverage_scope": "Own Python app and pinned controller sources, excluding test cases; actual per-function test contexts are retained.",
         "separate_integration_coverage": ".local/test-reports/integration/coverage.json",
+        "separate_media_tool_coverage": ".local/test-reports/media/coverage.json",
         "frontend_line_branch_coverage": ".local/test-reports/frontend/coverage/coverage-final.json",
         "frontend_file_summary": ".local/test-reports/frontend/coverage/coverage-summary.json",
         "remaining": [

@@ -51,6 +51,8 @@ jobs:
           LINT_BASE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
       - run: just check-generated
       - run: just unit-tests
+      - run: just install-media-test-tools
+      - run: just media-integration-tests
       - run: just integration-tests
         env:
           TEST_DATABASE_URL: postgresql+psycopg://integration:integration-only-not-production@127.0.0.1:5432/dashboard_integration

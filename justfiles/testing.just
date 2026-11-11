@@ -13,3 +13,10 @@ prepare-controller-tests:
 
 integration-tests *modules:
     .venv/bin/python -m scripts.integration_tests "$@"
+
+media-integration-tests:
+    .venv/bin/python -m scripts.media_integration_tests
+
+install-media-test-tools:
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils
