@@ -74,7 +74,7 @@ def read_measurement(server):
     parent = path.parent.stat()
     if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != expected_uid or parent.st_mode & 0o022:
         raise ValueError("Hosting-Messung hat kein geschütztes Verzeichnis")
-    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         metadata = os.fstat(descriptor)
         if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != expected_uid or metadata.st_mode & 0o022 or metadata.st_size > 4 * 1024 * 1024:

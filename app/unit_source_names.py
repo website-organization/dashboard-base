@@ -1,4 +1,7 @@
 source_test_names = {
+    "file_import_context_does_not_prove_execution_of_an_uncalled_function": "Dateiimport nicht als Ausführung einer unaufgerufenen Funktion werten",
+    "source_mapping_retains_only_contexts_of_executed_function_body_lines": "Testnachweise nur tatsächlich ausgeführten Funktionszeilen zuordnen",
+    "absent_source_or_function_is_unmeasured_instead_of_reported_as_success": "Nicht gemessene Funktionen ohne Erfolgsnachweis ausweisen",
     "source_normalization_preserves_unicode_and_is_idempotent": "Ursprüngliche Unicode-Inhalte und normalisierte Leerzeichen erhalten",
     "source_routes_bind_redirect_aliases_and_fragments_without_mutation": "Originalseiten mit Weiterleitungen und Ankern eindeutig übernehmen",
     "hidden_and_script_content_cannot_replace_visible_original_text": "Verborgene Inhalte nicht als sichtbare Textübernahme anerkennen",
