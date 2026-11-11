@@ -24,17 +24,24 @@ def operator_details():
 
 @public_pages.get("/info")
 def information():
-    return render_template("public-information.html", operator=operator_details())
+    return public_document("public-information.html")
 
 
 @public_pages.get("/datenschutz")
 def privacy():
-    return render_template("public-privacy.html", operator=operator_details())
+    return public_document("public-privacy.html")
 
 
 @public_pages.get("/kontakt")
 def contact():
-    return render_template("public-contact.html", operator=operator_details())
+    return public_document("public-contact.html")
+
+
+def public_document(template):
+    host = request.host.split(":", 1)[0].lower()
+    if host in {"kunden.bievjucs-websites.de", "www.bievjucs-websites.de"}:
+        return redirect("https://bievjucs-websites.de" + request.full_path.removesuffix("?"), code=308)
+    return render_template(template, operator=operator_details())
 
 
 @public_pages.after_request

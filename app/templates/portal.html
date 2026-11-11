@@ -82,6 +82,7 @@
                   placeholder="Zum Beispiel: Unsere Öffnungszeiten sind jetzt …"
                   required
                 ></textarea>
+                {% include 'portal-privacy-notice.html' %}
                 <label for="attachments" class="file-label">Bilder, Videos oder PDF anhängen</label>
                 <input
                   id="attachments"
@@ -112,7 +113,10 @@
       </div>
       <footer class="portal-footer">
         <span>bievjucs websites · Ihr Kundenbereich</span>
-        <span><a href="/info">Anbieter &amp; Kontakt</a> · <a href="/datenschutz">Datenschutz</a></span>
+        <span>
+          <a href="https://bievjucs-websites.de/info">Anbieter &amp; Kontakt</a> ·
+          <a href="https://bievjucs-websites.de/datenschutz">Datenschutz</a>
+        </span>
       </footer>
       {% include 'portal-entry.html' %}
     </main>
