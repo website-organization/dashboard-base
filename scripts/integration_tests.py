@@ -54,6 +54,10 @@ def main():
         "integration.lead_decisions",
         "integration.lead_undo",
         "integration.lead_build_jobs",
+        "integration.hosting_warning",
+        "integration.hosting_schedule",
+        "integration.target_import",
+        "integration.authentication",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

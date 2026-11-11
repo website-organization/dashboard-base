@@ -27,6 +27,8 @@ def probe_site(url, authorization=None):
         message = Message()
         message["Content-Type"] = response.getheader("Content-Type", "")
         content = response.read(1048577) if response.status == 200 else b""
+        if response.status == 200 and response.length not in {None, 0}:
+            raise SourceUnavailable("Website-Antwort ist unvollständig")
         location = response.getheader("Location", "") if parsed.scheme == "http" else ""
         if len(location) > 4096:
             location = ""
