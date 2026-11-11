@@ -14,10 +14,11 @@ def main():
     coverage.start()
     from app.unit_result import DetailedResult
 
-    modules = sys.argv[1:] or ["integration.access"]
+    catalog = ["integration.access", "integration.payment_import", "integration.payment_reconciliation"]
+    modules = sys.argv[1:] or catalog
     checks = []
     for module in modules:
-        if module not in {"integration.access"}:
+        if module not in catalog:
             raise SystemExit("Unbekannter Integrationskatalog")
         suite = unittest.defaultTestLoader.loadTestsFromModule(importlib.import_module(module))
         for cases in suite:

@@ -21,7 +21,7 @@ behaviors = [
     {
         "id": "payments",
         "purpose": "Zuordnung idempotent halten und Erstattungen eindeutig mit ursprünglicher Zahlung verknüpfen",
-        "sources": ["app/payment_matching.py", "app/payment_balance.py"],
+        "sources": ["app/payment_matching.py", "app/payment_balance.py", "app/payment_review.py", "app/payment_coverage.py", "app/bank_store.py"],
         "expected": "Originale Bankwerte erhalten; keine Zuordnung ohne eindeutige Referenz/Währung und keine doppelt verwendete Erstattungsreferenz",
         "input_classes": [
             "zugeordnet/ignoriert/unzugeordnet/Erstattung",
@@ -30,10 +30,14 @@ behaviors = [
         ],
         "dependencies": ["Zahlungs- und Buchungswertobjekte für reine Regeln", "echte Transaktionen für dauerhafte Zuordnung und Rechnungssaldo"],
         "state_changes": "Nur Zuordnung, Status und Version ändern; wiederholte identische Entscheidung erhöht Version nicht",
+        "integration_cases": [
+            "integration.payment_import.ActualPaymentImportCases",
+            "integration.payment_reconciliation.ActualPaymentReconciliationCases",
+        ],
         "additional_required": [
-            "Echte Import-Deduplizierung, Rechnungsbezug und unverändertes Dokument",
-            "Teilzahlung/Vollzahlung/Überzahlung/Erstattung",
-            "Gleichzeitige manuelle und automatische Zuordnung sowie Produktionsfreigabe nach Zahlungsentzug",
+            "Fremde Konten/Rechnungen im API-Bericht",
+            "Fehlende/ungültige Freigaben und Transaktionsfehler ohne Teiländerung",
+            "Gleichzeitige echte HTTP-Entscheidungen mit konkurrierenden Versionen",
         ],
     },
 ]
