@@ -66,6 +66,12 @@ check-migrations:
 run-python file *arguments:
     .venv/bin/python scripts/environment.py .venv/bin/python "$@"
 
+run-container-python file *arguments:
+    .venv/bin/python scripts/container_python.py "$@"
+
+render-explainer action:
+    .venv/bin/python scripts/render_explainer.py "$1"
+
 gmail-authorize client destination:
     PYTHONPATH=. .venv/bin/python scripts/gmail_authorize.py "$1" "$2"
 

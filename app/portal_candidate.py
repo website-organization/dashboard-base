@@ -19,7 +19,11 @@ def acceptance_serializer():
 
 
 def preview_candidate(customer):
+    from app.demo_preparation import active_demo_jobs
+
     try:
+        if active_demo_jobs(customer):
+            return None
         publication = published_website(customer.slug)
         build = latest_build(customer)
         if not publication or build_review_error(build, publication) or not demo_accessible(customer, publication):

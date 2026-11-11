@@ -68,7 +68,7 @@ def submit_portal_update(customer, prompt, key, uploads, reply_to=None):
             abort(409, "Diese Rückfrage wurde bereits beantwortet.")
         merged = {(entry["sha256"], entry["content_type"]): entry for entry in [*stored_uploads(parent), *uploads]}
         uploads = list(merged.values())
-        if len(uploads) > 8 or sum(len(entry["content"]) for entry in uploads) > 8 * 1024 * 1024:
+        if len(uploads) > 8 or sum(len(entry["content"]) for entry in uploads) > 32 * 1024 * 1024:
             abort(400, "Der Rückfrageverlauf enthält zu viele Anhänge. Bitte starten Sie eine neue zusammengefasste Änderung.")
     validate_document_pages(uploads)
     digest = portal_digest(content, uploads)

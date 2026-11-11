@@ -32,9 +32,16 @@
           </div>
           <p class="eyebrow">Erst sehen. Dann entscheiden.</p>
           <h2 id="preview-title">Ihre Vorschau</h2>
-          <p id="preview-status" class="muted" aria-live="polite">Der aktuelle Stand wird geladen.</p>
-          <a id="preview-button" class="primary preview-button" aria-disabled="true">
-            <span>Vorschau wird vorbereitet</span>
+          <p id="preview-status" class="muted" aria-live="polite">{{ state.preview_message }}</p>
+          <a
+            id="preview-button"
+            class="primary preview-button"
+            aria-disabled="{{ 'false' if state.preview_available else 'true' }}"
+            href="{{ state.preview_url or '#preview-status' }}"
+            target="{{ '_blank' if state.preview_available else '_self' }}"
+            rel="noopener noreferrer"
+          >
+            <span>{{ 'Vorschau ansehen' if state.preview_available else 'Vorschau derzeit nicht verfügbar' }}</span>
           </a>
           <div id="preview-progress" class="progress" aria-hidden="true" hidden></div>
           {% include 'portal-acceptance.html' %}
@@ -75,11 +82,17 @@
                   placeholder="Zum Beispiel: Unsere Öffnungszeiten sind jetzt …"
                   required
                 ></textarea>
-                <label for="attachments" class="file-label">Bilder oder PDF anhängen</label>
-                <input id="attachments" name="attachments" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" />
+                <label for="attachments" class="file-label">Bilder, Videos oder PDF anhängen</label>
+                <input
+                  id="attachments"
+                  name="attachments"
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/webm"
+                />
                 <div class="selected-files" data-selected-files=""></div>
                 <div class="composer-footer">
-                  <span class="hint">8 Dateien · je 6 MB · insgesamt 8 MB · PDFs zusammen 20 Seiten</span>
+                  <span class="hint">8 Dateien · Bilder/PDFs je 6 MB · Videos je 20 MB · insgesamt 32 MB · PDFs zusammen 20 Seiten</span>
                   <button type="submit">Änderung beauftragen ↗</button>
                 </div>
               </fieldset>

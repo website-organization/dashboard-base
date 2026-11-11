@@ -30,16 +30,7 @@ export function renderState(state: PortalState): void {
     );
   }
   lastVersion = state.preview_version;
-  setText(
-    node("#preview-status"),
-    state.preview_available
-      ? "Ihre aktuelle Vorschau ist bereit."
-      : state.active_request
-        ? "Wir setzen Ihre Änderung um. Die neue Vorschau erscheint hier automatisch."
-        : state.preview_accepted
-          ? "Diesen Stand haben Sie angenommen. Bei einer neuen Änderung erhalten Sie wieder eine Vorschau."
-          : "Sobald Ihre Vorschau bereit ist, können Sie sie hier öffnen.",
-  );
+  setText(node("#preview-status"), state.preview_message);
   node("#preview-progress").hidden = !state.active_request;
   const composer = node<HTMLFieldSetElement>("#composer-fields");
   composer.disabled = !state.updates_available || state.active_request;

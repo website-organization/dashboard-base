@@ -8,7 +8,8 @@ from werkzeug.exceptions import HTTPException
 
 from app.database import database
 from app.models import PortalRequest, PortalUpload, Target, UpdateRequest
-from app.portal_access import login_customer, portal_csrf, portal_customer, updates_available, verify_portal_csrf
+from app.portal_access import login_customer, portal_csrf, portal_customer, verify_portal_csrf
+from app.portal_state import customer_state
 from app.portal_submission import submit_from_form
 
 customer_portal = Blueprint("customer_portal", __name__, url_prefix="/portal")
@@ -16,6 +17,7 @@ customer_portal = Blueprint("customer_portal", __name__, url_prefix="/portal")
 
 def portal_page(error=None, status=200):
     customer = portal_customer()
+    state = customer_state(customer)
     entries = database.session.execute(
         select(PortalRequest, UpdateRequest)
         .join(UpdateRequest)
@@ -28,9 +30,10 @@ def portal_page(error=None, status=200):
         customer=customer,
         target=database.session.get(Target, customer.target_id),
         entries=entries,
+        state=state,
         csrf_token=portal_csrf(),
         request_key=secrets.token_hex(16),
-        updates_available=updates_available(customer),
+        updates_available=state["updates_available"] and not state["active_request"],
         error=error,
     ), status
 
