@@ -31,7 +31,8 @@ export function renderFiles(form: HTMLFormElement): void {
 }
 
 export function validateFiles(files: File[]): void {
-  if (files.length > 8 || files.some((file) => file.size > 6 * 1024 * 1024) || files.reduce((sum, file) => sum + file.size, 0) > 8 * 1024 * 1024) {
-    throw new Error("Bitte höchstens 8 Dateien mit je 6 MB und insgesamt 8 MB auswählen.");
+  const oversized = files.some((file) => file.size > (file.type === "video/mp4" || file.type === "video/webm" ? 20 : 6) * 1024 * 1024);
+  if (files.length > 8 || oversized || files.reduce((sum, file) => sum + file.size, 0) > 32 * 1024 * 1024) {
+    throw new Error("Höchstens 8 Dateien: Bilder/PDFs je 6 MB, MP4-/WebM-Videos je 20 MB, insgesamt 32 MB.");
   }
 }

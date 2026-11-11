@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, jsonify, request
+from flask import Blueprint, abort, jsonify, redirect, request, url_for
 
 from app.build_progress import BuildAlreadyRunning
 from app.database import database
@@ -34,4 +34,6 @@ def accept_candidate():
         record = accept_preview(customer, request.form.get("confirmation_token"), request.form.get("confirmed") == "true")
     except BuildAlreadyRunning:
         abort(409, "Die Vorschau wird bereits bearbeitet. Bitte laden Sie den aktuellen Stand neu.")
+    if request.accept_mimetypes.best == "text/html":
+        return redirect(url_for("customer_pages.show", customer_id=customer.access_code), code=303)
     return jsonify(id=record.id, accepted_at=record.accepted_at.isoformat())

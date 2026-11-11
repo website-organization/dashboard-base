@@ -1,5 +1,6 @@
 import type { PortalRequestRecord } from "./PortalRequestRecord";
 export interface PortalState {
+  preview_message: string;
   ordering_url: string | null;
   customer_label: string;
   slug: string;

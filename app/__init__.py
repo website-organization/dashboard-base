@@ -28,7 +28,7 @@ def create_app(overrides=None):
         SESSION_COOKIE_SAMESITE="Strict",
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true") == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
-        MAX_CONTENT_LENGTH=10 * 1024 * 1024,
+        MAX_CONTENT_LENGTH=36 * 1024 * 1024,
         GMAIL_CREDENTIALS_FILE=os.environ.get("GMAIL_CREDENTIALS_FILE"),
         BANK_CONFIG_FILE=os.environ.get("BANK_CONFIG_FILE"),
         **mock_browser_settings(),

@@ -1,5 +1,6 @@
 type: object
 required:
+  - preview_message
   - ordering_url
   - customer_label
   - slug
@@ -16,6 +17,7 @@ required:
   - accepted_at
   - accepted_version
 properties:
+  preview_message: {type: string}
   ordering_url: {type: string, nullable: true}
   customer_label: {type: string}
   slug: {type: string}

@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.media_formats import verified_media
+from app.portal_video import verified_video
 
 
 def pdf_text(content):
@@ -31,12 +32,16 @@ def uploaded_files(files):
         raise ValueError("Bitte höchstens acht Dateien anhängen.")
     entries, total = [], 0
     for value in supplied:
-        content = value.stream.read(6 * 1024 * 1024 + 1)
+        video = value.mimetype in {"video/mp4", "video/webm"}
+        limit = (20 if video else 6) * 1024 * 1024
+        content = value.stream.read(limit + 1)
         total += len(content)
-        if not content or len(content) > 6 * 1024 * 1024 or total > 8 * 1024 * 1024:
-            raise ValueError("Pro Datei sind 6 MB, insgesamt 8 MB möglich.")
+        if not content or len(content) > limit or total > 32 * 1024 * 1024:
+            raise ValueError("Bilder/PDFs: je 6 MB, Videos: je 20 MB, alle Anhänge zusammen: 32 MB.")
         text = None
-        if content.startswith(b"%PDF-"):
+        if video:
+            mime, content = value.mimetype, verified_video(content, value.mimetype)
+        elif content.startswith(b"%PDF-"):
             mime, text = "application/pdf", pdf_text(content)
         else:
             try:
