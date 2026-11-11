@@ -1,7 +1,7 @@
 import secrets
 from urllib.parse import urlencode
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
 from app.build_progress import BuildAlreadyRunning
@@ -80,7 +80,7 @@ def prepare(code):
 def preview(code):
     user = require_reviewer()
     customer = review_customer(code)
-    ticket = issue_ticket(customer, user.id)
+    ticket = issue_ticket(customer, user.id, session["portal_reviewer_version"])
     return redirect(preview_url(customer.slug) + "/__preview/enter?" + urlencode({"ticket": ticket}), code=303)
 
 

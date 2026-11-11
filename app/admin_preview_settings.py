@@ -57,9 +57,14 @@ def generate_preview_password(body, actor_id):
     return preview_settings_details()
 
 
-def password_reviewer(password):
+def reviewer_credentials(password):
     settings = database.session.get(AdminPreviewSettings, 1)
     if not settings or not isinstance(password, str) or len(password) != 12:
-        return None
+        return None, None
     actor = database.session.get(User, settings.actor_id)
-    return actor if actor and actor.role == "ADMIN" and hmac.compare_digest(password.encode(), preview_password(settings).encode()) else None
+    valid = actor and actor.role == "ADMIN" and hmac.compare_digest(password.encode(), preview_password(settings).encode())
+    return (actor, settings.version) if valid else (None, None)
+
+
+def password_reviewer(password):
+    return reviewer_credentials(password)[0]

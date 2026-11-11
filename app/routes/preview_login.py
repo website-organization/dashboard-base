@@ -2,7 +2,7 @@ import hmac
 import re
 import secrets
 
-from flask import Blueprint, abort, make_response, redirect, render_template, request
+from flask import Blueprint, abort, make_response, redirect, render_template, request, session
 from itsdangerous import BadSignature
 from sqlalchemy import select
 from werkzeug.exceptions import HTTPException
@@ -59,7 +59,7 @@ def login():
             response = redirect("/", code=303)
             response.set_cookie(
                 "website_preview",
-                preview_session(customer, reviewer_id),
+                preview_session(customer, reviewer_id, session.get("portal_reviewer_version")),
                 max_age=3600 if reviewer_id else 14 * 86400,
                 secure=True,
                 httponly=True,
