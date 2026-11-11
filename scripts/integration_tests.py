@@ -37,6 +37,12 @@ def main():
         "integration.customer_orders",
         "integration.invoice_snapshots",
         "integration.settings_snapshots",
+        "integration.mail_delivery",
+        "integration.mail_drafts",
+        "integration.mail_recovery",
+        "integration.mail_invoice_context",
+        "integration.mail_inbox",
+        "integration.mail_sync",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
