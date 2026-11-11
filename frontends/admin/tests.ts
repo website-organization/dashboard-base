@@ -3,6 +3,7 @@ import { element, onAction } from "../shared/elements";
 import { sectionNavigation } from "./section-navigation";
 import { testPanels } from "./test-layout";
 import { activeTest, testReport } from "./test-report";
+import { unitCatalog } from "./unit-catalog";
 
 export function adminTests(client: AdminTestsApi): () => Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -12,7 +13,7 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     const selection = JSON.stringify([suite, testIds]);
     const requestKey = requests.get(selection) ?? crypto.randomUUID().replaceAll("-", "");
     requests.set(selection, requestKey);
-    await client.startAdminTest({ adminTestRunRequest: { suite, test_ids: testIds, request_key: requestKey, confirmed: true } });
+    await client.startAdminTest({ adminTestRunRequest: { suite, test_ids: new Set(testIds), request_key: requestKey, confirmed: true } });
     requests.delete(selection);
     await refresh();
   }
@@ -21,26 +22,10 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     const active = data.runs.some(activeTest);
     const catalog = element("#unit-test-catalog");
     if (!catalog.children.length) {
-      for (const definition of data.unit_tests) {
-        const item = document.createElement("li");
-        const label = document.createElement("label");
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.value = definition.id;
-        checkbox.checked = true;
-        label.append(checkbox, document.createTextNode(definition.name));
-        const button = document.createElement("button");
-        button.id = `unit-${definition.id}`;
-        button.type = "button";
-        button.className = "secondary";
-        button.textContent = "Einzeln starten";
-        button.setAttribute("aria-label", `${definition.name} einzeln starten`);
-        item.append(label, button);
-        catalog.append(item);
-        onAction(`#${button.id}`, () => start([definition.id]));
-      }
+      catalog.replaceChildren(...unitCatalog(data.unit_tests, start, failed));
     }
     element<HTMLButtonElement>("#unit-start").disabled = active;
+    element<HTMLButtonElement>("#unit-start-all").disabled = active;
     element<HTMLButtonElement>("#lead-test-start").disabled = active || !data.e2e_ready;
     element("#lead-test-status").textContent = active
       ? "Ein Test läuft. Ergebnisse werden automatisch aktualisiert."
@@ -90,6 +75,9 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     if (!selected.length) throw new Error("Bitte mindestens einen Unit-Test auswählen.");
     await start(selected);
   });
+  onAction("#unit-start-all", () =>
+    start([...element("#unit-test-catalog").querySelectorAll<HTMLInputElement>("input")].map((input) => input.value)),
+  );
   window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
   return refresh;
 }

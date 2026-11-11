@@ -1,0 +1,9 @@
+type: object
+required: [id, name, total, completed, status, duration_ms]
+properties:
+  id: {type: string}
+  name: {type: string}
+  total: {type: integer, minimum: 1}
+  completed: {type: integer, minimum: 0}
+  status: {type: string, enum: [QUEUED, RUNNING, PASSED, FAILED, CANCELLED]}
+  duration_ms: {type: integer, minimum: 0}

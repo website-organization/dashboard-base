@@ -1,4 +1,5 @@
 import type { AdminTestRun } from "./generated/models/AdminTestRun";
+import { unitCases } from "./unit-cases";
 
 const labels: Record<string, string> = {
   PENDING: "Eingeplant",
@@ -32,6 +33,13 @@ export function testReport(run: AdminTestRun, expanded: boolean, cancel: () => v
   const text = document.createElement("p");
   text.textContent = `${completed} von ${run.total} Prüfungen abgeschlossen`;
   details.append(summary, text, progress);
+  const groups = document.createElement("ul");
+  for (const group of run.groups ?? []) {
+    const item = document.createElement("li");
+    item.textContent = `${group.name}: ${testStatus(group.status)} · ${group.completed}/${group.total} · ${group.duration_ms} ms`;
+    groups.append(item);
+  }
+  details.append(groups);
   const list = document.createElement("ul");
   for (const check of run.checks) {
     const item = document.createElement("li");
@@ -42,6 +50,8 @@ export function testReport(run: AdminTestRun, expanded: boolean, cancel: () => v
       message.textContent = check.message;
       item.append(message);
     }
+    const cases = unitCases(check);
+    if (cases) item.append(cases);
     list.append(item);
   }
   details.append(list);

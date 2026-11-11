@@ -16,6 +16,7 @@ Jede neue oder geänderte Funktion vor Abnahme tatsächlich manuell mit passende
 Bei UI-Funktionen erforderlichenfalls zusätzlich im Browser klicken. Fehler beheben und erneut prüfen.
 Nur erfolgreich manuell geprüfte Funktionen als fertig markieren. Keine Unit- oder End-to-End-Test-Suite erstellen.
 Ausnahme laut Karte Kundenseite: begrenzten Admin-Gesamttest der zwei Mock-Kunden mit Zahlungs- und Versand-Mocks erstellen.
-Ausnahme laut Karte 70: zehn Unit-Tests und einen zweiten End-to-End-Test mit Steuerung und Berichten im Admin-Tab Tests erstellen.
+Ausnahmen laut Karten 70, 80 und 81: risikobasierte Unit-, Integrations- und End-to-End-Prüfungen mit Steuerung und Berichten im Admin.
+Testumfang aus Funktionen, Geschäftsregeln und Risiken ableiten; keine feste Testanzahl als Obergrenze vorgeben.
 API-Vertrag als versioniertes OpenAPI-YAML pflegen und Clients ausschließlich über just generate-openapi neu generieren.
 Generated Code niemals manuell bearbeiten. API-Typen und Endpunkt-Clients nicht manuell duplizieren.

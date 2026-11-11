@@ -6,3 +6,6 @@ properties:
   status: {type: string, enum: [RUNNING, PASSED, FAILED]}
   duration_ms: {type: integer, nullable: true, minimum: 0}
   message: {type: string, nullable: true}
+  cases:
+    type: array
+    items: {$ref: ./AdminTestCase.yml}

@@ -1,0 +1,8 @@
+type: object
+required: [name, status, duration_ms, message, kind]
+properties:
+  name: {type: string}
+  status: {type: string, enum: [PASSED, FAILED, SKIPPED]}
+  duration_ms: {type: integer, minimum: 0}
+  message: {type: string, nullable: true}
+  kind: {type: string, enum: [EXAMPLE, PARAMETERIZED, PROPERTY_EXAMPLE]}

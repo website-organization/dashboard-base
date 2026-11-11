@@ -1,0 +1,34 @@
+import { strict as assert } from "node:assert";
+import { performance } from "node:perf_hooks";
+import { clientBodies, clientResponses } from "./transport";
+import { frontendFormatting, calendarRanges } from "./formatting";
+
+const checks: { name: string; status: "PASSED" | "FAILED"; duration_ms: number; message: string | null }[] = [];
+
+export async function example(name: string, operation: () => void | Promise<void>): Promise<void> {
+  const started = performance.now();
+  try {
+    await operation();
+    checks.push({ name, status: "PASSED", duration_ms: Math.round(performance.now() - started), message: null });
+  } catch (error) {
+    checks.push({
+      name,
+      status: "FAILED",
+      duration_ms: Math.round(performance.now() - started),
+      message: error instanceof Error ? (error.stack ?? error.message) : String(error),
+    });
+  }
+}
+
+const scenarios: Record<string, () => Promise<void>> = {
+  "client-bodies": clientBodies,
+  "client-responses": clientResponses,
+  "frontend-formatting": frontendFormatting,
+  "calendar-ranges": calendarRanges,
+};
+const selected = process.argv[2];
+assert(Object.hasOwn(scenarios, selected), "Unbekannte Frontend-Prüfung");
+await scenarios[selected]();
+process.stdout.write(
+  JSON.stringify({ status: checks.length && checks.every((check) => check.status === "PASSED") ? "PASSED" : "FAILED", cases: checks }),
+);

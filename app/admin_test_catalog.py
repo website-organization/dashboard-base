@@ -1,5 +1,8 @@
+import unittest
+
 from app.test_cases.billing import BillingCases
 from app.test_cases.websites import WebsiteCases
+from app.unit_groups import groups, test_names
 
 unit_tests = {
     "tax-exclusive": ("Umsatzsteuer auf Nettopreise aufschlagen", BillingCases, "test_tax_exclusive"),
@@ -14,6 +17,25 @@ unit_tests = {
     "retirement-scope": ("Vorschau-Löschung auf gültigen Slug und konkrete Version begrenzen", WebsiteCases, "test_retirement_payload_scope"),
 }
 
+unit_metadata = {
+    identifier: {"group": "billing" if entry[1] is BillingCases else "identity", "kind": "EXAMPLE"} for identifier, entry in unit_tests.items()
+}
+for group_id, _group_name, cases in groups:
+    for case in cases:
+        for method in unittest.defaultTestLoader.getTestCaseNames(case):
+            key = method.removeprefix("test_")
+            identifier = group_id + "-" + key.replace("_", "-")
+            if identifier in unit_tests:
+                raise ValueError("Doppelte Unit-Testkennung: " + identifier)
+            unit_tests[identifier] = (test_names[key], case, method)
+            kind = "PROPERTY" if getattr(getattr(case, method), "is_hypothesis_test", False) else "EXAMPLE"
+            unit_metadata[identifier] = {"group": group_id, "kind": kind}
+
+group_names = {identifier: name for identifier, name, _ in groups}
+
 
 def unit_catalog():
-    return [{"id": identifier, "name": entry[0]} for identifier, entry in unit_tests.items()]
+    return [
+        {"id": identifier, "name": entry[0], **unit_metadata[identifier], "group_name": group_names[unit_metadata[identifier]["group"]]}
+        for identifier, entry in unit_tests.items()
+    ]

@@ -10,8 +10,15 @@ setup: prepare-python
 lint-changed:
     .venv/bin/python scripts/lint_changed.py
 
-unit-tests:
-    .venv/bin/python -m unittest app.test_cases.billing app.test_cases.websites
+unit-tests *identifiers: build-unit-frontend
+    .venv/bin/python -m scripts.unit_tests "$@"
+
+test-inventory:
+    .venv/bin/python scripts/test_inventory.py
+    .venv/bin/python -m scripts.unit_gap_report
+
+build-unit-frontend:
+    npm run build:unit
 
 dev-up:
     docker compose -f compose.dev.yml up --build --wait -d

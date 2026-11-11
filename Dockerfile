@@ -10,6 +10,11 @@ RUN npm run build:portal
 COPY browser browser
 COPY tsconfig.json tsconfig.mock-browser.json ./
 RUN npm run build:mock-browser
+COPY frontends/admin/hosting-format.ts frontends/admin/hosting-format.ts
+COPY frontends/shared/statistics-period.ts frontends/shared/statistics-period.ts
+COPY unit unit
+COPY vite.unit.config.ts .
+RUN npm run build:unit
 FROM python:3.13.8-slim-bookworm AS banking
 WORKDIR /build
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config gettext patch \
@@ -51,6 +56,7 @@ COPY package.json .
 COPY app app
 COPY --from=portal-assets /web/dist/portal app/static/portal
 COPY --from=portal-assets /web/dist/mock-browser browser
+COPY --from=portal-assets /web/dist/units unit-assets
 COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .
