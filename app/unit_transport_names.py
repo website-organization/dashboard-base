@@ -1,4 +1,8 @@
 transport_test_names = {
+    "media_process_preserves_verified_frame_hash_and_uses_private_bounded_child_transport": "Medienprozess und Originalhash getrennt prüfen",
+    "media_process_malformed_metadata_types_never_escape_as_unhandled_protocol_errors": "Fehlerhafte Medienmetadaten sicher abweisen",
+    "media_process_frame_header_binary_size_and_input_deadline_are_bounded": "Medienprotokoll und Eingabefrist exakt begrenzen",
+    "media_process_timeout_or_interrupt_kills_only_own_process_group_and_waits": "Medienprozess nach Zeitlimit und Abbruch beenden",
     "health_requires_complete_declared_http_body_before_success_or_hash": "Healthcheck ohne unvollständige HTTP-Antwort bestehen lassen",
     "health_uses_pinned_verified_tls_and_sends_credentials_only_on_https": "Healthcheck an TLS und ausschließlich verschlüsselten Zugang binden",
     "health_content_limit_and_mime_do_not_hash_oversized_or_non_successful_bodies": "Healthcheck-Inhalt und Größenlimit zuverlässig prüfen",

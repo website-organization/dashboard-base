@@ -26,6 +26,7 @@ from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
 from app.test_cases.measurement_filesystem import HostingMeasurementFilesystemCases
 from app.test_cases.media_processes import MediaProcessCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
+from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.oauth_transport import OAuthTransportCases
 from app.test_cases.payment_rules import PaymentRuleCases
@@ -40,6 +41,11 @@ from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_transport import SourceTransportCases
+from app.test_cases.workspace_changes import WorkspaceChangeCases
+from app.test_cases.workspace_files import WorkspaceFileCases
+from app.test_cases.workspace_media import WorkspaceMediaCases
+from app.test_cases.workspace_media_plan import WorkspaceMediaPlanCases
+from app.test_cases.workspace_sources import WorkspaceSourceCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -47,6 +53,11 @@ groups = [
     ("mail", "Mailinhalt und sichere Versandbestätigung", [MailMessageCases, MailRecoveryTokenCases, MailOutboxCases, GmailClientCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
+    (
+        "workspace",
+        "Arbeitskopie und Originalmedien",
+        [WorkspaceFileCases, WorkspaceChangeCases, WorkspaceMediaCases, WorkspaceSourceCases, WorkspaceMediaPlanCases],
+    ),
     ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases]),
     (
         "http",
@@ -67,7 +78,7 @@ groups = [
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
     ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases]),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
-    ("media", "Medienprozesse und Fehlergrenzen", [MediaProcessCases, MediaReportProtocolCases]),
+    ("media", "Medienprozesse und Fehlergrenzen", [MediaProcessCases, MediaReportProtocolCases, MediaTransportCases]),
     (
         "controller",
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",

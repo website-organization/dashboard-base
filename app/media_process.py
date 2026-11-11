@@ -54,7 +54,12 @@ def collect_public_media(url, timeout=35):
     expected = {"extension", "content_type", "source_sha256", "sha256", "final_url"}
     if not isinstance(metadata, dict) or set(metadata) != expected or metadata["sha256"] != hashlib.sha256(content).hexdigest():
         raise MediaUnavailable("Medienprüfung lieferte widersprüchliche Dateidaten")
-    if metadata["extension"] not in media_extensions or not isinstance(metadata["content_type"], str) or len(metadata["content_type"]) > 80:
+    if (
+        not isinstance(metadata["extension"], str)
+        or metadata["extension"] not in media_extensions
+        or not isinstance(metadata["content_type"], str)
+        or len(metadata["content_type"]) > 80
+    ):
         raise MediaUnavailable("Medienprüfung lieferte ein unerlaubtes Dateiformat")
     if not isinstance(metadata["source_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", metadata["source_sha256"]):
         raise MediaUnavailable("Medienprüfung lieferte keinen gültigen Original-Hash")
