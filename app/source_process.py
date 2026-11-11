@@ -6,6 +6,7 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 
+from app.probe_protocol import source_result
 from app.source_crawl import collect_source
 from app.source_http import SourceUnavailable
 
@@ -41,7 +42,7 @@ def collect_public_source(url, timeout=95):
         result = json.loads(output)
     except (ValueError, UnicodeError):
         raise SourceUnavailable("Website-Einlesen lieferte kein gültiges Ergebnis") from None
-    if not isinstance(result, dict) or set(result) != {"source_url", "pages"} or not isinstance(result["pages"], list) or not result["pages"]:
+    if not source_result(result):
         raise SourceUnavailable("Website-Einlesen lieferte keine vollständigen Seiten")
     return result
 

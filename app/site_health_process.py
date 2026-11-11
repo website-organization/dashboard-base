@@ -6,6 +6,7 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 
+from app.probe_protocol import health_result
 from app.site_health_http import inspect_site
 
 
@@ -45,7 +46,7 @@ def collect_site_health(url, authorization=None, timeout=40, anonymous_status=40
         result = json.loads(output)
     except (ValueError, UnicodeError):
         result = None
-    if not isinstance(result, dict) or set(result) != {"status", "failures", "responses"} or result["status"] not in {"PASSED", "FAILED"}:
+    if not health_result(result, url, authorization, anonymous_status):
         return {"status": "FAILED", "failures": ["CHECK_UNAVAILABLE"], "responses": {}}
     return result
 
