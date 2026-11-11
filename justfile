@@ -145,3 +145,6 @@ check-devops repository:
 
 check-static-nginx repository:
     .venv/bin/python scripts/check_static_nginx.py "$1"
+
+integration-tests *modules:
+    .venv/bin/python -m scripts.integration_tests "$@"
