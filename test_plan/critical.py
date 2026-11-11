@@ -27,8 +27,8 @@ behaviors = [
         "dependencies": ["defusedxml", "Fraction", "Decimal"],
         "state_changes": "Keine; Parser liefert ausschließlich geprüfte Datensätze",
         "additional_required": [
-            "Import-Deduplizierung und unveränderte Originalumsätze mit echter isolierter DB",
-            "Zahlungszuordnung und Erstattung",
+            "Geändertes Abruffenster und Herkunftswechsel bestehender Buchungen",
+            "Kontosperre und fehlerhafter Abrufabschluss mit echter isolierter DB",
         ],
     },
     {
