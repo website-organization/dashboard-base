@@ -34,6 +34,9 @@ def main():
         "integration.domain_transitions",
         "integration.domain_git",
         "integration.domain_receipts",
+        "integration.customer_orders",
+        "integration.invoice_snapshots",
+        "integration.settings_snapshots",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

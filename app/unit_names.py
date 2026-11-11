@@ -1,6 +1,11 @@
 from app.unit_portal_names import portal_test_names
 
 test_names = {
+    "buyer_field_lengths_at_and_around_maximum": "Rechnungsanschrift und E-Mail an exakten Längengrenzen prüfen",
+    "buyer_invalid_types_empty_controls_and_unicode_fail_closed": "Ungültige Rechnungsangaben vor Auftragserstellung abweisen",
+    "buyer_exact_fields_normalization_country_and_email": "Rechnungsanschrift ohne zusätzliche Felder normalisieren",
+    "signed_order_confirmation_requires_customer_nonce_and_valid_token": "Bestellbestätigung an Kunde und eigene Sitzung binden",
+    "signed_order_confirmation_exact_expiration_and_future_timestamp": "Bestellbestätigung an exakter Ablaufgrenze prüfen",
     "website_deadlines": "Vorschaufristen an exakten Stunden- und Tagesgrenzen anzeigen",
     "job_times": "Auftragsdauer und Berliner Zeitangaben ohne ungültige Werte anzeigen",
     "health_descriptions": "Ungeprüfte, fehlgeschlagene und veraltete Website-Prüfungen unterscheiden",
