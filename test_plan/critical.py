@@ -1,4 +1,5 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
+from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
 from test_plan.controller import behaviors as controller_behaviors
 from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
 from test_plan.foundation import behaviors as foundation_behaviors
@@ -29,3 +30,4 @@ behaviors.extend(order_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
 behaviors.extend(runner_measurement_retirement_behaviors)
+behaviors.extend(collector_lead_history_behaviors)

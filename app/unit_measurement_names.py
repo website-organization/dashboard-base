@@ -1,4 +1,8 @@
 measurement_test_names = {
+    "measurement_intervals_require_same_boot_interfaces_and_exact_monotonic_boundaries": "Messintervalle an Boot, Schnittstellen und Laufzeit binden",
+    "network_rates_preserve_real_zero_and_reject_counter_reset_without_mutating_samples": "Netzraten nach Zählerrücksetzung verwerfen",
+    "resource_rates_reject_reset_inconsistent_cpu_and_missing_measurement_pairs": "Ressourcenraten nur aus konsistenten Messungen bilden",
+    "complete_resource_window_requires_duration_count_current_endpoint_and_no_gaps": "Vollständiges Ressourcenfenster ohne Datenlücken verlangen",
     "measurement_requires_exact_server_identity_version_and_fields": "Messdaten an Server, Formatversion und vollständige Felder binden",
     "measurement_disk_and_uptime_quantities_reject_inconsistent_nonfinite_or_wrong_types": "Speichermengen und Laufzeit widerspruchsfrei prüfen",
     "measurement_freshness_has_exact_past_future_and_timezone_boundaries": "Hostingmessung an exakter Zeit- und Zeitzonengrenze prüfen",
