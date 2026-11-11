@@ -26,7 +26,7 @@ export function renderState(state: PortalState): void {
     preview.removeAttribute("rel");
     setText(
       node("span", preview),
-      state.active_request ? "Neue Vorschau entsteht" : state.preview_accepted ? "Vorschau angenommen" : "Vorschau wird vorbereitet",
+      state.active_request ? "Neue Vorschau entsteht" : state.preview_accepted ? "Vorschau angenommen" : "Vorschau derzeit nicht verfügbar",
     );
   }
   lastVersion = state.preview_version;
