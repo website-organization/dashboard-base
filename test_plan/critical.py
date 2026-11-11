@@ -6,6 +6,7 @@ from test_plan.media import behaviors as media_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.queue import behaviors as queue_behaviors
+from test_plan.retirement import behaviors as retirement_behaviors
 
 behaviors = [
     {
@@ -143,3 +144,4 @@ behaviors.extend(queue_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(media_behaviors)
 behaviors.extend(preview_acceptance_behaviors)
+behaviors.extend(retirement_behaviors)

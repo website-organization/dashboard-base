@@ -28,6 +28,8 @@ def main():
         "integration.preview_acceptance",
         "integration.preview_security",
         "integration.preview_concurrency",
+        "integration.retirement_requests",
+        "integration.retirement_source",
     ]
     modules = sys.argv[1:] or catalog
     checks = []
