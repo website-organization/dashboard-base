@@ -40,8 +40,20 @@
 .test-catalog label { display: flex; align-items: center; gap: .7rem; flex: 1 1 22rem; }
 .test-catalog input { width: auto; }
 #unit-test-reports details { padding: 1rem; border: 1px solid #b7c3bd; border-radius: .5rem; margin-top: 1rem; }
-#panel-customers > .section-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
-#panel-customers > .section-tabs button { min-width: 0; padding: .8rem .5rem; overflow-wrap: anywhere; }
+#panel-customers > .section-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+#panel-customers > .section-tabs button { grid-column: span 2; min-width: 0; padding: .8rem .5rem; overflow-wrap: anywhere; }
+#panel-customers > .section-tabs button:nth-child(n+7) { grid-column: span 3; }
 @media (max-width: 40rem) {
   #panel-customers > .section-tabs button { padding: .7rem .35rem; font-size: .8rem; }
+}
+
+@media (max-width: 40rem) {
+  #panel-customers > .section-tabs button { hyphens: auto; overflow-wrap: normal; }
+  #customer-list table, #customer-list tbody, #customer-list tr, #customer-list td { display: block; width: 100%; min-width: 0; }
+  #customer-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #customer-list caption { display: block; text-align: left; white-space: normal; }
+  #customer-list tbody tr { padding: .75rem 0; border-top: 1px solid #dce4dd; }
+  #customer-list td { padding: .5rem 0; border: 0; overflow-wrap: anywhere; }
+  #customer-list td::before { content: attr(data-label); display: block; margin-bottom: .3rem; font-weight: 600; color: #536358; }
+  #customer-list td .link-button { margin: 0; }
 }

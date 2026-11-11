@@ -7,7 +7,7 @@ get:
       in: query
       schema:
         type: string
-        enum: [DEMO_PREPARING, DEMO_REVIEW, MAIL_SENT, INVOICE_REQUESTED, PAID_DNS_PENDING, LIVE_PREPARING, LIVE]
+        enum: [DEMO_PREPARING, DEMO_UPDATING, DEMO_REVIEW, MAIL_SENT, INVOICE_REQUESTED, PAID_DNS_PENDING, LIVE_PREPARING, LIVE]
     - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
     - {name: page_size, in: query, schema: {type: integer, enum: [10, 20, 50], default: 10}}
   responses:

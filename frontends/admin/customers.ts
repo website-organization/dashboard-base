@@ -4,7 +4,6 @@ import type { MailApi } from "./generated/apis/MailApi";
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 import { element, onAction, showError } from "../shared/elements";
 import { customerRow } from "./customer-row";
-import { customerPreparations } from "./customer-preparations";
 import { customerCategories, customerColumns } from "./customer-stages";
 import { customerPanels } from "./customer-layout";
 import { sectionNavigation } from "./section-navigation";
@@ -17,7 +16,6 @@ export function customerTable(
   website: (slug: string) => Promise<void>,
 ): () => Promise<void> {
   const saved = tableState("customers", ["#customer-search", "#customer-size"]);
-  const preparations = customerPreparations(client, targets, mail, website);
   let page = saved.page;
   let category: AdminCustomer["category"] = "DEMO_REVIEW";
   let total = 0;
@@ -58,7 +56,6 @@ export function customerTable(
     element<HTMLButtonElement>("#customer-previous").disabled = page === 1;
     element<HTMLButtonElement>("#customer-next").disabled = page * size >= total;
     saved.save(page);
-    await preparations(category === "DEMO_REVIEW", element<HTMLInputElement>("#customer-search").value, size);
   }
   sectionNavigation("customers", customerPanels, (id) => {
     const selected = Object.keys(customerCategories).find((key): key is AdminCustomer["category"] => key === id);
