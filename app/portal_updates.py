@@ -1,6 +1,5 @@
 import hashlib
 import json
-import re
 
 from flask import abort
 from sqlalchemy import select
@@ -9,6 +8,7 @@ from app.database import database
 from app.models import Customer, PortalRequest, PortalUpload, UpdateRequest
 from app.portal_access import updates_available
 from app.portal_documents import validate_document_pages
+from app.portal_validation import validated_prompt, validated_request_key
 from app.queue import enqueue
 
 
@@ -52,13 +52,8 @@ def submit_portal_update(customer, prompt, key, uploads, reply_to=None):
     from app.portal_questions import reply_context
 
     customer = database.session.scalar(select(Customer).where(Customer.id == customer.id).with_for_update())
-    if reply_to is not None and not prompt and uploads:
-        prompt = "Der angeforderte Anhang ist beigefügt."
-    if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 12000:
-        abort(400, "Bitte beschreiben Sie die gewünschte Änderung mit höchstens 12000 Zeichen.")
-    if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key):
-        abort(400, "Der Auftragsschlüssel ist ungültig. Bitte laden Sie die Seite neu.")
-    prompt = prompt.strip()
+    prompt = validated_prompt(prompt, attachment_reply=reply_to is not None and bool(uploads))
+    key = validated_request_key(key)
     existing = database.session.scalar(select(PortalRequest).where(PortalRequest.customer_id == customer.id, PortalRequest.request_key == key))
     content, parent = reply_context(customer, prompt, reply_to)
     if parent:

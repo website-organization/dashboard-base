@@ -14,7 +14,10 @@ from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.payment_rules import PaymentRuleCases
+from app.test_cases.portal_uploads import PortalUploadCases
+from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.report_integrity import ReportIntegrityCases
+from app.unit_portal_names import portal_test_names
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -27,6 +30,7 @@ groups = [
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
     ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases]),
+    ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     (
         "controller",
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",
@@ -135,4 +139,5 @@ test_names = {
     "recovery_requires_hysteresis_and_all_reserves": "Entwarnung erst nach stabiler Erholung",
     "ranking_uses_limiting_resource_then_storage": "Server nach tatsächlich begrenzender Ressource wählen",
     "operating_reserve_and_nearest_rank_percentile": "Betriebspuffer und Perzentilberechnung",
+    **portal_test_names,
 }
