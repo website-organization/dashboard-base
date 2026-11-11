@@ -14,6 +14,7 @@ from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.gmail_client import GmailClientCases
+from app.test_cases.google_transport import GoogleTransportCases
 from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
@@ -26,14 +27,19 @@ from app.test_cases.measurement_filesystem import HostingMeasurementFilesystemCa
 from app.test_cases.media_processes import MediaProcessCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
 from app.test_cases.money_properties import MoneyProperties
+from app.test_cases.oauth_transport import OAuthTransportCases
 from app.test_cases.payment_rules import PaymentRuleCases
 from app.test_cases.portal_uploads import PortalUploadCases
 from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.receipt_filesystem import DomainReceiptFilesystemCases
 from app.test_cases.report_integrity import ReportIntegrityCases
+from app.test_cases.site_health_transport import SiteHealthTransportCases
 from app.test_cases.source_coverage_mapping import SourceCoverageMappingCases
+from app.test_cases.source_crawl import SourceCrawlCases
 from app.test_cases.source_documents import SourceDocumentCases
+from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
+from app.test_cases.source_transport import SourceTransportCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -42,6 +48,11 @@ groups = [
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases]),
     ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
     ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases]),
+    (
+        "http",
+        "Öffentliche Websites und Mailtransport",
+        [SourceTransportCases, SourceHttpLimitCases, SourceCrawlCases, SiteHealthTransportCases, GoogleTransportCases, OAuthTransportCases],
+    ),
     ("identity", "Domain und unveränderliche Kundenannahme", [DomainIdentityCases]),
     ("domain", "Domainvorgaben und signierte Bestätigungen", [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases]),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),

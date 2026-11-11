@@ -4,6 +4,7 @@ import ipaddress
 import socket
 import ssl
 import time
+import zlib
 from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
@@ -110,6 +111,8 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
                 total += len(chunk)
                 if total > maximum_bytes:
                     raise SourceUnavailable("Website-Antwort ist zu groß")
+            if response.length not in {None, 0}:
+                raise SourceUnavailable("Website-Antwort ist unvollständig")
             content = b"".join(chunks)
             if encoding in {"gzip", "x-gzip"}:
                 with gzip.GzipFile(fileobj=BytesIO(content)) as decoded:
@@ -117,7 +120,7 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
                 if len(content) > maximum_bytes:
                     raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
             return current, content_type, content
-        except (OSError, http.client.HTTPException, UnicodeError):
+        except (OSError, EOFError, http.client.HTTPException, UnicodeError, zlib.error):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None
         finally:
             connection.close()
