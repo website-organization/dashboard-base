@@ -1,6 +1,7 @@
 from sqlalchemy import or_, select
 
 from app.database import database
+from app.job_history import cancel_job
 from app.models import Customer, CustomerOrder, Domain, Invoice, Job, JobLog, UpdateRequest, WebsiteBuild
 
 
@@ -32,6 +33,5 @@ def case_jobs(customer_id):
 def cancel_case_jobs(customer_id):
     for job in database.session.scalars(case_jobs(customer_id).with_for_update()):
         if job.status in {"PENDING", "RUNNING", "FAILED"}:
-            job.status, job.last_error = "CANCELLED", "MOCK_RUN_RESET"
-            job.lease_token, job.lease_until = None, None
+            cancel_job(job, "MOCK_RUN_RESET")
             database.session.add(JobLog(job_id=job.id, event="CANCELLED:MOCK_RUN_RESET"))

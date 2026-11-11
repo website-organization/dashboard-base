@@ -7,6 +7,7 @@ from app.database import database
 from app.domain_requests import request_domain_publish
 from app.hosting_retirement import retire_hosting_reservations
 from app.hosting_warning import evaluate_hosting_warning
+from app.job_history import requeue_job
 from app.models import Customer, Domain, HostingServer, Invoice, Job, Target
 from app.queue import enqueue
 
@@ -16,7 +17,7 @@ def schedule_hosting_sync():
     if job is None:
         enqueue("HOSTING_SYNC", "hosting-sync:v1", {})
     elif job.status in {"DONE", "FAILED"} and job.available_at <= datetime.now(UTC):
-        job.status, job.attempts, job.last_error = "PENDING", 0, None
+        requeue_job(job)
     database.session.commit()
 
 

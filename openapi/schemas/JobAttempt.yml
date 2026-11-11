@@ -1,0 +1,9 @@
+type: object
+required: [number, started_at, ended_at, result, error, legacy]
+properties:
+  number: {type: integer}
+  started_at: {type: string, format: date-time}
+  ended_at: {type: string, format: date-time, nullable: true}
+  result: {type: string, enum: [RUNNING, DONE, FAILED, CANCELLED, DEFERRED, INTERRUPTED, UNKNOWN]}
+  error: {type: string, nullable: true}
+  legacy: {type: boolean}

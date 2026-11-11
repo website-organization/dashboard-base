@@ -6,7 +6,7 @@ from app.models.billing_settings import BillingSettings
 from app.models.business import Domain, Invoice, Payment, PaymentReview, UpdateRequest, WebsiteBuild
 from app.models.hosting import HostingReservation, HostingServer
 from app.models.inbox import Mailbox, MailReceipt
-from app.models.jobs import Job, JobLog
+from app.models.jobs import Job, JobAttempt, JobLog
 from app.models.lead_decisions import LeadDecision
 from app.models.mail import MailDelivery
 from app.models.mock_run import MockBrowserTask, MockRun, MockRunSite
@@ -39,6 +39,7 @@ __all__ = [
     "UpdateRequest",
     "WebsiteBuild",
     "Job",
+    "JobAttempt",
     "JobLog",
     "LeadDecision",
     "MailDelivery",

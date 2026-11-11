@@ -1,8 +1,53 @@
 type: object
-required: [id, kind, status, attempts, last_error]
+required:
+  [
+    id,
+    kind,
+    label,
+    status,
+    status_label,
+    attempts,
+    last_error,
+    reason,
+    step,
+    system,
+    customer_id,
+    target_id,
+    customer_name,
+    slug,
+    domain,
+    can_retry,
+    retry_blocked_reason,
+    at,
+    available_at,
+    created_at,
+    started_at,
+    finished_at,
+    website_available,
+    review_url,
+  ]
 properties:
-  id: {type: integer}
-  kind: {type: string}
-  status: {type: string}
-  attempts: {type: integer}
-  last_error: {type: string, nullable: true}
+  id: { type: integer }
+  kind: { type: string }
+  label: { type: string }
+  status: { type: string }
+  status_label: { type: string }
+  attempts: { type: integer }
+  last_error: { type: string, nullable: true }
+  reason: { type: string, nullable: true }
+  step: { type: string }
+  system: { type: boolean }
+  customer_id: { type: string, nullable: true }
+  target_id: { type: integer, nullable: true }
+  customer_name: { type: string, nullable: true }
+  slug: { type: string, nullable: true }
+  domain: { type: string, nullable: true }
+  can_retry: { type: boolean }
+  retry_blocked_reason: { type: string, nullable: true }
+  at: { type: string, format: date-time, nullable: true }
+  available_at: { type: string, format: date-time }
+  created_at: { type: string, format: date-time, nullable: true }
+  started_at: { type: string, format: date-time, nullable: true }
+  finished_at: { type: string, format: date-time, nullable: true }
+  website_available: { type: boolean }
+  review_url: { type: string, nullable: true }

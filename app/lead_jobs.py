@@ -1,11 +1,11 @@
 import hashlib
 import json
-from datetime import UTC, datetime
 
 from sqlalchemy import select
 
 from app.agent_context import AgentRequestError, build_context
 from app.database import database
+from app.job_history import cancel_job, requeue_job
 from app.models import Customer, Job, JobLog, WebsiteBuild
 
 
@@ -29,15 +29,12 @@ def pause_lead_jobs(target):
     jobs = database.session.scalars(select(Job).where(Job.deduplication_key.in_(keys)).order_by(Job.id).with_for_update()).all()
     for job in jobs:
         if job.status in {"PENDING", "RUNNING", "FAILED"}:
-            job.status, job.last_error = "CANCELLED", "LEAD_DECISION_REVOKED"
-            job.lease_until, job.lease_token = None, None
+            cancel_job(job, "LEAD_DECISION_REVOKED")
             database.session.add(JobLog(job_id=job.id, event="CANCELLED:LEAD_DECISION_REVOKED"))
 
 
 def reset_lead_job(job):
-    job.status, job.attempts, job.last_error = "PENDING", 0, None
-    job.available_at = datetime.now(UTC)
-    job.lease_until, job.lease_token = None, None
+    requeue_job(job)
     database.session.add(JobLog(job_id=job.id, event="CONSENT_RESTORED"))
 
 

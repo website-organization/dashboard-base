@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 
 from app.database import database
+from app.job_history import requeue_job
 from app.models import Job, JobLog, MockRun
 from app.queue import enqueue
 
@@ -28,8 +29,6 @@ def schedule_mock_recovery():
     if job is None:
         enqueue("MOCK_RUN", key, {"run_id": run.id})
     else:
-        job.status, job.attempts, job.last_error = "PENDING", 0, None
-        job.available_at = datetime.now(UTC)
-        job.lease_token, job.lease_until = None, None
+        requeue_job(job)
         database.session.add(JobLog(job_id=job.id, event="MOCK_RESET_RECOVERED"))
     database.session.commit()

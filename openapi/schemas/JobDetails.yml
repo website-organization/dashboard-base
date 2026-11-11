@@ -1,0 +1,13 @@
+type: object
+required: [job, attempts, workflow, logs]
+properties:
+  job: {$ref: JobRecord.yml}
+  attempts:
+    type: array
+    items: {$ref: JobAttempt.yml}
+  workflow:
+    type: array
+    items: {$ref: JobRecord.yml}
+  logs:
+    type: array
+    items: {$ref: JobLogRecord.yml}

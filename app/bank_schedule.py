@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.bank_configuration import banking_configuration
 from app.database import database
+from app.job_history import requeue_job
 from app.models import Job
 from app.queue import enqueue
 
@@ -16,5 +17,5 @@ def schedule_bank_sync():
     if job is None:
         enqueue("BANK_SYNC", key, {"account": configuration["iban"]})
     elif job.status == "DONE" and job.available_at <= datetime.now(UTC):
-        job.status, job.attempts, job.last_error = "PENDING", 0, None
+        requeue_job(job)
     database.session.commit()

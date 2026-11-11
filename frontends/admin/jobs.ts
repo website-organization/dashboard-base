@@ -1,58 +1,124 @@
+import type { JobPage } from "./generated/models/JobPage";
 import type { JobsApi } from "./generated/apis/JobsApi";
-import { cell, element, onAction } from "../shared/elements";
-import { mailError } from "./mail-errors";
-import { objectDialog } from "./object-dialog";
+import { cell, element, onAction, showError } from "../shared/elements";
+import { actionLink } from "./action-link";
+import { jobLinks } from "./job-links";
+import { jobDialog, type JobClients } from "./job-dialog";
+import { jobBadge, jobDate, jobTiming } from "./job-format";
+import { jobPanels, jobViews } from "./job-layout";
+import { sectionNavigation } from "./section-navigation";
+import { savedState, saveState, tablePageSize, tableState } from "./table-state";
 
-export function jobTable(client: JobsApi): () => Promise<void> {
+export function jobTable(clients: JobClients): () => Promise<void> {
+  const saved = tableState("jobs", ["#job-search", "#job-size", "#job-result"]);
+  element<HTMLInputElement>("#job-system").checked = savedState("jobs-system").enabled === true;
+  let page = saved.page;
+  let total = 0;
   let revision = 0;
-  let logRevision = 0;
+  let lastRows = "";
+  let initializing = true;
+  let view: keyof JobPage["counts"] = "RUNNING";
+  let dialogRefresh = (): Promise<void> => Promise.resolve();
+  async function open(identifier: number): Promise<void> {
+    dialogRefresh = jobDialog(clients, identifier, refresh, open);
+    await dialogRefresh();
+  }
   async function refresh(): Promise<void> {
     const requested = ++revision;
-    const records = await client.listJobs();
+    const result = element<HTMLSelectElement>("#job-result").value;
+    const parameters: NonNullable<Parameters<JobsApi["listJobs"]>[0]> = {
+      view,
+      page,
+      pageSize: tablePageSize("#job-size"),
+      search: element<HTMLInputElement>("#job-search").value,
+      includeSystem: element<HTMLInputElement>("#job-system").checked,
+      result: result === "DONE" || result === "FAILED" || result === "CANCELLED" ? result : "ALL",
+    };
+    const response = await clients.jobs.listJobs(parameters);
     if (requested !== revision) return;
+    total = response.total;
+    const size = tablePageSize("#job-size");
+    if (page > 1 && (page - 1) * size >= total) {
+      page = Math.max(1, Math.ceil(total / size));
+      await refresh();
+      return;
+    }
+    for (const id of Object.keys(jobViews) as (keyof JobPage["counts"])[]) {
+      element(`#jobs-tab-${id}`).textContent = `${jobViews[id]} (${response.counts[id]})`;
+    }
     const body = element<HTMLTableSectionElement>("#jobs");
-    body.replaceChildren();
-    for (const job of records) {
-      const row = body.insertRow();
-      for (const value of [job.id, job.kind, job.status, job.attempts, mailError(job.last_error)]) cell(row, value);
-      const actions = row.insertCell();
-      const logs = document.createElement("button");
-      logs.type = "button";
-      logs.className = "secondary";
-      logs.textContent = "Protokoll";
-      logs.id = `job-log-${job.id}`;
-      actions.append(logs);
-      onAction(`#${logs.id}`, async () => {
-        const requested = ++logRevision;
-        const content = document.createElement("pre");
-        content.textContent = "Protokoll wird geladen …";
-        const dialog = objectDialog(`Protokoll · Auftrag ${job.id}`, content);
-        try {
-          const entries = await client.getJobLogs({ jobId: job.id });
-          if (requested !== logRevision || !dialog.isConnected) return;
-          content.textContent = entries.length
-            ? entries
-                .map((entry) => `${new Date(entry.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}  ${entry.event}`)
-                .join("\n")
-            : "Für diesen Auftrag liegen noch keine Protokolleinträge vor.";
-        } catch (error) {
-          if (dialog.isConnected) content.textContent = "Protokoll konnte nicht geladen werden. Bitte erneut öffnen.";
-          throw error;
+    const focused = document.activeElement?.id;
+    const serialized = JSON.stringify(response.items);
+    if (serialized !== lastRows) {
+      lastRows = serialized;
+      body.replaceChildren();
+      for (const job of response.items) {
+        const row = body.insertRow();
+        const title = cell(row, `${job.label} · #${job.id}`);
+        title.append(jobBadge(job));
+        const identity = row.insertCell();
+        identity.append(jobLinks(clients, job));
+        const step = cell(row, job.step);
+        if (job.reason) {
+          const reason = document.createElement("p");
+          reason.textContent = job.reason;
+          step.append(reason);
         }
-      });
-      if (job.status === "FAILED") {
-        const retry = document.createElement("button");
-        retry.type = "button";
-        retry.textContent = "Erneut starten";
-        retry.id = `job-retry-${job.id}`;
-        actions.append(retry);
-        onAction(`#${retry.id}`, async () => {
-          await client.retryJob({ jobId: job.id });
-          await refresh();
-        });
+        const timing = cell(row, jobTiming(job));
+        if (job.status === "PENDING") {
+          const next = document.createElement("p");
+          next.textContent = `Nächste Ausführung: ${jobDate(job.available_at)}`;
+          timing.append(next);
+        }
+        const details = actionLink("Details", () => open(job.id));
+        details.id = `job-details-${job.id}`;
+        row.insertCell().append(details);
+        const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt", "Details"];
+        Array.from(row.cells).forEach((column, index) => (column.dataset.label = labels[index]));
+      }
+    } else {
+      for (const job of response.items) {
+        const timing = document.getElementById(`job-details-${job.id}`)?.closest("tr")?.cells[3].firstChild;
+        if (timing) timing.nodeValue = jobTiming(job);
       }
     }
+    element("#job-empty").hidden = total !== 0;
+    element("#job-page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Treffer`;
+    element<HTMLButtonElement>("#job-previous").disabled = page === 1;
+    element<HTMLButtonElement>("#job-next").disabled = page * size >= total;
+    element("#job-updated").textContent = `Aktualisiert: ${jobDate(response.observed_at)} · Zähler ohne Ergebnisfilter`;
+    saved.save(page);
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+    await dialogRefresh();
   }
+  sectionNavigation("jobs", jobPanels, (id) => {
+    const selected = (Object.keys(jobViews) as (keyof JobPage["counts"])[]).find((value) => value === id);
+    if (!selected) return;
+    view = selected;
+    element(`#jobs-panel-${id}`).append(element("#job-list"));
+    element("#job-result-field").hidden = view !== "HISTORY";
+    if (!initializing) {
+      page = 1;
+      void refresh().catch(showError);
+    }
+  });
+  initializing = false;
+  onAction("#job-filters", async () => {
+    page = 1;
+    saveState("jobs-system", { enabled: element<HTMLInputElement>("#job-system").checked });
+    await refresh();
+  });
   onAction("#refresh-jobs", refresh);
+  onAction("#job-previous", async () => {
+    if (page > 1) page--;
+    await refresh();
+  });
+  onAction("#job-next", async () => {
+    if (page * tablePageSize("#job-size") < total) page++;
+    await refresh();
+  });
+  window.setInterval(() => {
+    if (!document.hidden && !element("#panel-jobs").hidden) void refresh().catch(showError);
+  }, 5000);
   return refresh;
 }
