@@ -1,18 +1,9 @@
 from sqlalchemy import select
 
 from app.database import database
+from app.hosting_history import network_rates, record_sample, resource_rates
 from app.hosting_measurement import read_measurement
 from app.models import Customer, HostingReservation, HostingServer
-
-
-def network_rates(current, previous):
-    if not previous or previous["boot_id"] != current["boot_id"] or previous["network"]["interfaces"] != current["network"]["interfaces"]:
-        return None
-    elapsed = current["uptime_seconds"] - previous["uptime_seconds"]
-    deltas = {name: current["network"][name] - previous["network"][name] for name in ["rx_bytes", "tx_bytes"]}
-    if elapsed <= 0 or any(value < 0 for value in deltas.values()):
-        return None
-    return {name.replace("_bytes", "_bytes_per_second"): value / elapsed for name, value in deltas.items()}
 
 
 def confirm_reservations(server):
@@ -36,15 +27,16 @@ def refresh_hosting_measurements():
             previous = server.measurement
             if server.measured_at and observed < server.measured_at:
                 raise ValueError("Hosting-Messung würde einen neueren Stand ersetzen")
-            if server.measured_at == observed and {key: entry for key, entry in previous.items() if key != "network_rates"} != value:
+            if (
+                server.measured_at == observed
+                and {key: entry for key, entry in previous.items() if key not in {"network_rates", "resource_rates"}} != value
+            ):
                 raise ValueError("Derselbe Messzeitpunkt enthält widersprüchliche Daten")
             if not server.measured_at or observed > server.measured_at:
-                server.measurement = {**value, "network_rates": network_rates(value, previous)}
+                server.measurement = {**value, "network_rates": network_rates(value, previous), "resource_rates": resource_rates(value, previous)}
                 server.measured_at = observed
             server.last_error = None
-            if server.disk_limit_bytes == 0:
-                server.disk_limit_bytes = value["total_bytes"]
-                server.version += 1
+            record_sample(server, server.measurement, observed)
             confirm_reservations(server)
         except (OSError, ValueError, TypeError, KeyError):
             server.last_error = "MEASUREMENT_UNAVAILABLE"

@@ -1,0 +1,12 @@
+type: object
+additionalProperties: false
+required: [state, reasons, samples, window_minutes, covered_seconds, resources]
+properties:
+  state: {type: string, enum: [AVAILABLE, PREPARE, EXHAUSTED, UNKNOWN, FAULT, BUSY]}
+  reasons: {type: array, items: {type: string}}
+  samples: {type: integer, minimum: 0}
+  window_minutes: {type: integer, minimum: 1}
+  covered_seconds: {type: integer, minimum: 0}
+  resources:
+    allOf: [{$ref: ./HostingResources.yml}]
+    nullable: true

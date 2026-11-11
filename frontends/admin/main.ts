@@ -1,3 +1,4 @@
+import "./hosting.css";
 import { AuthenticationApi } from "./generated/apis/AuthenticationApi";
 import { FreelancersApi } from "./generated/apis/FreelancersApi";
 import { ImportsApi } from "./generated/apis/ImportsApi";

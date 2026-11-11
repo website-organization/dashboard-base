@@ -1,0 +1,22 @@
+.hosting-servers { display: grid; gap: 1.5rem; margin-block: 1.5rem; }
+.hosting-card { background: #f8faf7; border: 1px solid #dce4dd; border-radius: .8rem; padding: 1.3rem; min-width: 0; }
+.hosting-card h3 { margin-top: 0; overflow-wrap: anywhere; }
+.hosting-card .object-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.hosting-card details { margin-block: 1rem; }
+.hosting-card summary, .hosting-policy summary, .hosting-preview summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.hosting-state { padding: .8rem; border-left: .3rem solid #795600; background: #fff9e8; }
+.hosting-state-AVAILABLE { border-color: #1f6a3d; background: #e8f4ed; }
+.hosting-state-FAULT, .hosting-state-EXHAUSTED { border-color: #a02b26; background: #fff0ee; }
+.hosting-overview { padding: 1rem; border: 1px solid #dce4dd; border-radius: .8rem; }
+.hosting-card ul { padding-left: 1.2rem; }
+.hosting-card .hint, .hosting-policy p, .hosting-preview p { line-height: 1.5; }
+@media (max-width: 40rem) {
+  .hosting-card { padding: .8rem; }
+  .hosting-card .object-fields { grid-template-columns: minmax(0, 1fr); }
+  .hosting-card table, .hosting-card tbody, .hosting-card tr, .hosting-card td { display: block; width: 100%; min-width: 0; }
+  .hosting-card thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hosting-card caption { display: block; white-space: normal; text-align: left; }
+  .hosting-card tbody tr { border-top: 1px solid #dce4dd; padding-block: .6rem; }
+  .hosting-card td { border: 0; padding: .35rem 0; overflow-wrap: anywhere; }
+  .hosting-card td::before { content: attr(data-label); display: block; font-weight: 600; color: #536358; }
+}

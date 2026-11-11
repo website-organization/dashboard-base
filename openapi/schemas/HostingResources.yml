@@ -1,0 +1,48 @@
+type: object
+additionalProperties: false
+required:
+  - cpu_average
+  - cpu_p95
+  - cpu_peak
+  - cpu_current
+  - cpu_reserved_ratio
+  - ram_available_min_bytes
+  - ram_available_p05_bytes
+  - ram_current_available_bytes
+  - ram_total_bytes
+  - ram_reserved_bytes
+  - ram_operating_bytes
+  - network_p95_bps
+  - network_peak_bps
+  - network_reserved_bps
+  - bandwidth_ceiling_bps
+  - bandwidth_source
+  - response_p95_peak_seconds
+  - origin_healthy
+  - network_faults
+  - http_error_ratio_peak
+  - request_windows_complete
+  - origin_latency_peak_seconds
+properties:
+  cpu_average: { type: number, minimum: 0, maximum: 1 }
+  cpu_p95: { type: number, minimum: 0, maximum: 1 }
+  cpu_peak: { type: number, minimum: 0, maximum: 1 }
+  cpu_current: { type: number, minimum: 0, maximum: 1 }
+  cpu_reserved_ratio: { type: number, minimum: 0 }
+  ram_available_min_bytes: { type: integer, format: int64, minimum: 0 }
+  ram_available_p05_bytes: { type: integer, format: int64, minimum: 0 }
+  ram_current_available_bytes: { type: integer, format: int64, minimum: 0 }
+  ram_total_bytes: { type: integer, format: int64, minimum: 1 }
+  ram_reserved_bytes: { type: integer, format: int64, minimum: 0 }
+  ram_operating_bytes: { type: integer, format: int64, minimum: 0 }
+  network_p95_bps: { type: number, minimum: 0 }
+  network_peak_bps: { type: number, minimum: 0 }
+  network_reserved_bps: { type: number, minimum: 0 }
+  bandwidth_ceiling_bps: { type: integer, format: int64, nullable: true, minimum: 1 }
+  bandwidth_source: { type: string, nullable: true }
+  response_p95_peak_seconds: { type: number, minimum: 0, nullable: true }
+  origin_healthy: { type: boolean }
+  network_faults: { type: integer, minimum: 0 }
+  http_error_ratio_peak: { type: number, minimum: 0, maximum: 1 }
+  request_windows_complete: { type: boolean }
+  origin_latency_peak_seconds: { type: number, minimum: 0 }
