@@ -1,3 +1,4 @@
+from app.test_cases.access_boundaries import AccessBoundaryCases
 from app.test_cases.agent_boundaries import AgentBoundaryCases
 from app.test_cases.bank_values import BankValueCases
 from app.test_cases.bank_xml import BankXmlCases
@@ -7,6 +8,7 @@ from app.test_cases.frontend import FrontendCases
 from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.job_rules import JobRuleCases
 from app.test_cases.money_properties import MoneyProperties
+from app.test_cases.payment_rules import PaymentRuleCases
 
 groups = [
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
@@ -16,9 +18,23 @@ groups = [
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
+    ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
+    ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
 ]
 
 test_names = {
+    "safe_methods_and_anonymous_login": "Sichere Methoden und anonyme Anmeldung unterscheiden",
+    "origin_requires_exact_scheme_host_and_port": "Fremde Herkunft einschließlich Port und Protokoll abweisen",
+    "authenticated_csrf_invalid_and_non_ascii": "Falsche und nicht-ASCII-CSRF-Tokens sicher abweisen",
+    "authenticated_session_requires_nonempty_csrf": "Angemeldete Sitzung ohne gültigen CSRF-Wert abweisen",
+    "customer_form_has_own_csrf_and_still_checks_origin": "Kundenformular mit eigener CSRF-Prüfung und Herkunftsschutz",
+    "portal_token_stable_in_session_and_header_or_form": "Portalschutz über Header oder Formular erhalten",
+    "json_body_container_and_unknown_fields": "Ungültige JSON-Anfragen und zusätzliche Felder abweisen",
+    "payment_status_combinations": "Zugeordnete, ignorierte und erstattete Zahlungen unterscheiden",
+    "assignment_idempotency_and_immutable_bank_values": "Zuordnung ohne Veränderung der Bankwerte wiederholen",
+    "matching_rejects_ambiguous_missing_and_foreign_currency_before_lookup": "Uneindeutige Referenzen und falsche Währung ausschließen",
+    "refund_link_requires_amount_counterparty_and_order": "Erstattung an Betrag, Gegenkonto und Buchungsfolge binden",
+    "refund_ambiguity_explicit_choice_and_no_double_use": "Mehrdeutige und doppelte Erstattungszuordnung verhindern",
     "booked_and_empty_configured_account": "Gebuchte Umsätze und leeres eindeutig zugeordnetes Konto",
     "unbooked_and_pending_not_imported": "Vormerkungen und ausstehende Buchungen ausschließen",
     "invalid_transaction_and_date_window": "Buchungen außerhalb des Abrufzeitraums abweisen",

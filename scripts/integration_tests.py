@@ -1,0 +1,50 @@
+import importlib
+import json
+import sys
+import unittest
+from pathlib import Path
+
+from coverage import Coverage
+
+
+def main():
+    directory = Path(".local/test-reports/integration")
+    directory.mkdir(parents=True, exist_ok=True)
+    coverage = Coverage(branch=True, source=["app"], omit=["app/test_cases/*"], config_file=False, data_file=str(directory / ".coverage"))
+    coverage.start()
+    from app.unit_result import DetailedResult
+
+    modules = sys.argv[1:] or ["integration.access"]
+    checks = []
+    for module in modules:
+        if module not in {"integration.access"}:
+            raise SystemExit("Unbekannter Integrationskatalog")
+        suite = unittest.defaultTestLoader.loadTestsFromModule(importlib.import_module(module))
+        for cases in suite:
+            for case in cases:
+                coverage.switch_context(case.id())
+                result = DetailedResult()
+                case.run(result)
+                failures = result.failures + result.errors
+                status = "PASSED" if result.testsRun == 1 and result.wasSuccessful() and not result.skipped else "FAILED"
+                record = {"id": case.id(), "status": status, "cases": result.cases, "errors": [failure[1] for failure in failures]}
+                checks.append(record)
+                print(status + " " + case.id(), flush=True)
+                for failure in record["errors"]:
+                    print(failure, flush=True)
+    coverage.stop()
+    coverage.save()
+    coverage.json_report(outfile=str(directory / "coverage.json"), show_contexts=True)
+    coverage.html_report(directory=str(directory / "coverage"), show_contexts=True)
+    report = {
+        "classification": "INTEGRATION_WITH_REAL_ISOLATED_POSTGRESQL",
+        "checks": checks,
+        "status": "PASSED" if checks and all(check["status"] == "PASSED" for check in checks) else "FAILED",
+    }
+    (directory / "report.json").write_text(json.dumps(report, ensure_ascii=True, indent=2))
+    print(json.dumps({"status": report["status"], "tests": len(checks), "classification": report["classification"]}))
+    raise SystemExit(0 if report["status"] == "PASSED" else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,3 +1,5 @@
+from test_plan.access_payments import behaviors as access_payment_behaviors
+
 behaviors = [
     {
         "id": "billing",
@@ -116,3 +118,4 @@ behaviors = [
         ],
     },
 ]
+behaviors.extend(access_payment_behaviors)

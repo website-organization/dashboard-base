@@ -12,6 +12,17 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    services:
+      test-database:
+        image: postgres:17.11-bookworm
+        env:
+          POSTGRES_DB: dashboard_integration
+          POSTGRES_USER: integration
+          POSTGRES_PASSWORD: integration-only-not-production
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U integration -d dashboard_integration"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,6 +48,9 @@ jobs:
           LINT_BASE_SHA: ${{ github.event.before || '0000000000000000000000000000000000000000' }}
       - run: just check-generated
       - run: just unit-tests
+      - run: just integration-tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://integration:integration-only-not-production@127.0.0.1:5432/dashboard_integration
       - run: just build-frontends
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
