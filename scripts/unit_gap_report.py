@@ -12,7 +12,8 @@ def main():
     coverage = json.loads(coverage_path.read_text()) if coverage_path.is_file() else {"files": {}}
     records = []
     for function in inventory["functions"]:
-        measured = coverage["files"].get(function["path"], {}) if function["repository"] == "dashboard-base" else {}
+        path = function["path"] if function["repository"] == "dashboard-base" else ".test-assets/" + function["path"]
+        measured = coverage["files"].get(path, {})
         measured = measured.get("functions", {}).get(function["name"], {})
         contexts = sorted({context for values in measured.get("contexts", {}).values() for context in values if context})
         matched = [entry["id"] for entry in behaviors if function["path"] in entry["sources"]]
@@ -35,7 +36,7 @@ def main():
         "behavior_plans": behaviors,
         "functions": records,
         "review_counts": dict(Counter(record["review_status"] for record in records)),
-        "coverage_scope": "Python app source, excluding test cases; imports contribute lines, per-function contexts identify actual test execution.",
+        "coverage_scope": "Own Python app and pinned controller sources, excluding test cases; actual per-function test contexts are retained.",
         "separate_integration_coverage": ".local/test-reports/integration/coverage.json",
         "remaining": [
             "Review remaining behavior groups and their meaningful input/state classes.",

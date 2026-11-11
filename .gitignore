@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .local/
+.test-assets/
 .playwright-cli/
 .env
 __pycache__/

@@ -3,6 +3,11 @@ from app.test_cases.agent_boundaries import AgentBoundaryCases
 from app.test_cases.bank_values import BankValueCases
 from app.test_cases.bank_xml import BankXmlCases
 from app.test_cases.billing_validation import BillingValidationCases
+from app.test_cases.controller_artifacts import ControllerArtifactCases
+from app.test_cases.controller_capacity import ControllerCapacityCases
+from app.test_cases.controller_metrics import ControllerMetricCases
+from app.test_cases.controller_registry import ControllerRegistryCases
+from app.test_cases.controller_routes import ControllerRouteCases
 from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.hosting_rules import HostingRuleCases
@@ -22,9 +27,39 @@ groups = [
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases]),
     ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases]),
+    (
+        "controller",
+        "Eigener Hosting-Controller und Veröffentlichungsgrenzen",
+        [ControllerRegistryCases, ControllerCapacityCases, ControllerArtifactCases, ControllerMetricCases, ControllerRouteCases],
+    ),
 ]
 
 test_names = {
+    "preview_ingress_accepts_only_dns_slugs_and_preview_host": "Vorschau-Routen an gültigen Slug und Vorschau-Domain binden",
+    "preview_tree_requires_pinned_local_release": "Vorschau nur aus eindeutigem lokalem Release veröffentlichen",
+    "preview_reconciliation_preserves_foreign_resources_and_is_idempotent": "Vorschau-Routen ohne fremde Ressourcen und Doppeländerungen abgleichen",
+    "domain_status_rejects_stale_conflicting_and_removed_generation": "Veraltete oder widersprüchliche Domainstände abweisen",
+    "owned_route_files_are_atomic_idempotent_and_reject_links": "Eigene Routingdatei atomar und ohne Verknüpfungen führen",
+    "artifact_identity_and_exact_version_boundaries": "Artefaktkennung und exakte Versionsgrenzen prüfen",
+    "extract_and_existing_verification_preserve_exact_files": "Freigegebenes Archiv unverändert übernehmen und wiedererkennen",
+    "archive_traversal_links_special_files_and_duplicates_rejected_before_writes": "Unsichere Archivpfade und Dateitypen vor dem Schreiben abweisen",
+    "archive_checksum_and_compressed_size_limit_reject_without_extraction": "Archivprüfsumme und Paketgrößenlimit vor dem Entpacken prüfen",
+    "archive_rejects_wrong_release_identity_and_empty_entry_page": "Fremde Veröffentlichungsnachweise und leere Startseite abweisen",
+    "tree_manifest_rejects_linked_roots_and_nonregular_entries": "Produktive Dateibäume ohne Links oder Spezialdateien verlangen",
+    "publication_directory_permissions_checked_before_mutation": "Verzeichnisrechte vor der Veröffentlichungsfreigabe vollständig prüfen",
+    "request_window_percentile_errors_and_time_boundaries": "Messfenster, Fehlerquote und Antwortzeit-Perzentil exakt berechnen",
+    "invalid_measurement_never_becomes_zero_traffic": "Ungültige Messung von tatsächlich fehlendem Verkehr unterscheiden",
+    "missing_log_and_genuine_empty_window_differ": "Fehlende Protokolle nicht als leeres gültiges Messfenster behandeln",
+    "truncated_log_requires_evidence_covering_full_window": "Bei gekürztem Protokoll vollständiges Messfenster nachweisen",
+    "registry_versions_and_inactive_routes": "Domainregister-Versionen und deaktivierte Routen lesen",
+    "registry_rejects_invalid_types_and_publication_bindings": "Ungültige Vorgaben und widersprüchliche Veröffentlichungsbindung abweisen",
+    "registry_paths_modes_json_and_exact_size_limit": "Registerpfade, Dateitypen, JSON und Größenbegrenzung schützen",
+    "registry_duplicate_host_owner_and_ingress_name": "Doppelte Domains und mehrdeutige Routeneigentümer verhindern",
+    "public_hostname_and_preview_domains_remain_separate": "Kundendomains von Vorschauen und internen Adressen trennen",
+    "record_digest_is_canonical_and_binds_every_field": "Domainnachweis an vollständige kanonische Vorgabe binden",
+    "capacity_schema_types_policy_and_artifact_boundaries": "Kapazitätsfreigabe, Typen und Paketgrenzen prüfen",
+    "storage_exact_headroom_recovery_and_activation_boundaries": "Tatsächlichen Speicherpuffer vor Übernahme und Aktivierung prüfen",
+    "authorization_requires_current_response_and_closes_connection": "Aktuelle Freigabe ohne offene Netzwerkverbindung nachweisen",
     "parameter_failures_and_partial_success_remain_visible": "Fehlgeschlagene Eingabefälle sichtbar erhalten",
     "skip_setup_teardown_and_expected_failures_never_pass": "Auslassungen und unvollständige Prüfungen niemals grün melden",
     "group_completion_requires_every_selected_check": "Bereich erst bei vollständig geprüfter Auswahl erfolgreich melden",

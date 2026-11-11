@@ -54,6 +54,7 @@ RUN groupadd --gid "${DASHBOARD_GROUP_ID}" dashboard \
     && useradd --uid 10002 --gid dashboard --no-create-home mock-browser
 COPY package.json .
 COPY app app
+COPY .test-assets/controller controller-test-source
 COPY --from=portal-assets /web/dist/portal app/static/portal
 COPY --from=portal-assets /web/dist/mock-browser browser
 COPY --from=portal-assets /web/dist/units unit-assets

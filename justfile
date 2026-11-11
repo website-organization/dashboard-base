@@ -1,5 +1,7 @@
 set positional-arguments
 
+import 'justfiles/testing.just'
+
 prepare-python:
     test -d .venv || python3 -m venv .venv
     .venv/bin/pip install -r requirements.txt
@@ -10,17 +12,7 @@ setup: prepare-python
 lint-changed:
     .venv/bin/python scripts/lint_changed.py
 
-unit-tests *identifiers: build-unit-frontend
-    .venv/bin/python -m scripts.unit_tests "$@"
-
-test-inventory:
-    .venv/bin/python scripts/test_inventory.py
-    .venv/bin/python -m scripts.unit_gap_report
-
-build-unit-frontend:
-    npm run build:unit
-
-dev-up:
+dev-up: prepare-controller-tests
     docker compose -f compose.dev.yml up --build --wait -d
 
 dev-down:
@@ -46,7 +38,7 @@ build-portal:
 build-mock-browser:
     npm run build:mock-browser
 
-mock-browser-image:
+mock-browser-image: prepare-controller-tests
     docker build -t dashboard-mock-browser:local .
 
 format-source *files:
@@ -126,7 +118,7 @@ check-frontends:
     curl --fail --silent --show-error http://127.0.0.1:5173/api/health
     curl --fail --silent --show-error http://127.0.0.1:5174/api/health
 
-build-images:
+build-images: prepare-controller-tests
     docker build -t dashboard-backend:local .
     docker build --build-arg FRONTEND=admin -f Dockerfile.frontend -t dashboard-admin:local .
     docker build --build-arg FRONTEND=freelancer -f Dockerfile.frontend -t dashboard-freelancer:local .
@@ -145,6 +137,3 @@ check-devops repository:
 
 check-static-nginx repository:
     .venv/bin/python scripts/check_static_nginx.py "$1"
-
-integration-tests *modules:
-    .venv/bin/python -m scripts.integration_tests "$@"
