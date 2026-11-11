@@ -12,7 +12,8 @@ const listing = `<section id="website-list"><header><h2 id="website-section-titl
 <div class="table-scroll website-scroll" tabindex="0" role="region" aria-label="Website-Tabelle, horizontal scrollbar">
 <table class="website-table"><caption id="website-caption" class="eyebrow">Aktuell verfügbare Websites</caption><thead><tr>
 <th scope="col">URL</th><th scope="col">Link</th><th scope="col">Kunde</th><th scope="col">Frist</th>
-<th scope="col">Healthcheck</th><th scope="col">Details</th></tr></thead><tbody id="websites"></tbody></table></div><div class="actions">
+<th scope="col">Hostingserver</th><th scope="col">Healthcheck</th><th scope="col">Details</th></tr></thead>
+<tbody id="websites"></tbody></table></div><div class="actions">
 <button id="website-previous" class="secondary" type="button">Zurück</button><span id="website-page" aria-live="polite"></span>
 <button id="website-next" class="secondary" type="button">Weiter</button></div></section>`;
 

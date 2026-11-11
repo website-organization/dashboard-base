@@ -8,6 +8,7 @@ import { customerDetails } from "./customer-details";
 import { websiteCopy } from "./website-copy";
 import { websiteDeadline } from "./website-deadline";
 import { describeHealth } from "./website-health";
+import { websiteHosting } from "./website-hosting";
 
 export function websiteRow(
   row: HTMLTableRowElement,
@@ -37,6 +38,7 @@ export function websiteRow(
     websiteCopy(identity, site.slug, customer);
   }
   cell(row, websiteDeadline(view === "preview" ? site.demo_expires_at : site.subscription_until, view === "preview" ? "hours" : "days"));
+  websiteHosting(row, site, view);
   const result = row.insertCell();
   const health = view === "preview" ? site.preview_health : site.production_health;
   result.className = health.stale ? "health-stale" : `health-${health.status.toLowerCase()}`;
