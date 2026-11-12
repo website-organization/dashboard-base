@@ -18,10 +18,9 @@ behaviors = [
         "integration_cases": [
             "integration.website_selection_processes.ActualWebsiteSelectionCases",
             "integration.website_sequence_processes.ActualWebsiteSequenceCases",
+            "integration.website_build_processes.ActualWebsiteBuildCases",
         ],
-        "additional_required": [
-            "Tatsächliche selektive Builds sowie genaue Commit-/Tree-/Artefaktbindung gezielt ergänzen; Auswahl allein ersetzt keinen Buildnachweis"
-        ],
+        "additional_required": ["Noch nicht durch echte Git-/Buildfälle erreichbare Schutz-/Fehlerzweige konkret anhand nativer Abdeckung bewerten"],
     },
     {
         "id": "shared-website-file-scope-and-media-transformation",
@@ -39,8 +38,10 @@ behaviors = [
         "dependencies": ["fest versionierte eigene Skriptquelle", "eigene Dateisystem-Fixtures", "echte Parser und Build-Plugins"],
         "state_changes": "Kontrollierte temporäre Dateien; bei abgewiesenem Zugriff keine fremden Artefakte in der eigenen Ausgabe",
         "unit_cases": ["app.test_cases.frontend.FrontendCases.test_website_file_scope"],
-        "integration_cases": [],
-        "additional_required": ["Ressourcenregeln und tatsächliche Build-Plugin-Grenzen gezielt testen; bisherige E2E-Nutzung reicht dafür nicht"],
+        "integration_cases": ["integration.website_guard_processes.ActualWebsiteGuardCases"],
+        "additional_required": [
+            "Nicht ausgeführte Parser-/CSS-/Workerzweige konkret bewerten; SVGZ-Verpackung ist kein Validator beliebiger komprimierter Bildinhalte"
+        ],
     },
     {
         "id": "shared-website-atomic-publication-and-version-bound-retirement",

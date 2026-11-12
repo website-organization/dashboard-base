@@ -8,7 +8,8 @@ from urllib.request import url2pathname
 
 
 def collect_website_process_coverage(checks, directory):
-    selected = [check["id"] for check in checks if check["id"].startswith(("integration.website_selection_", "integration.website_sequence_"))]
+    prefixes = ("integration.website_selection_", "integration.website_sequence_", "integration.website_build_", "integration.website_guard_")
+    selected = [check["id"] for check in checks if check["id"].startswith(prefixes)]
     if not selected:
         return {"status": "NOT_EXECUTED", "contexts": []}
     native = directory / "website-v8"
