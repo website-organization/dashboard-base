@@ -1,0 +1,68 @@
+behaviors = [
+    {
+        "id": "actual-preview-worker-deadlines-and-post-probe-authorization",
+        "purpose": "Vorbereitung und Healthprüfung an aktuelle Quelle, Freigabe und begrenzte Wartezeit binden",
+        "sources": ["app/website_preview.py"],
+        "expected": "Wartende Veröffentlichung/Prüfsperre läuft exakt ab; Healthfehler oder entzogene Einwilligung werden nie READY",
+        "input_classes": [
+            "abweichender wirklicher Quellbaum und echte PostgreSQL-Healthsperre;1800Sekunden±1Mikrosekunde",
+            "fehlgeschlagener externer Healthprozess gegenüber erst während des Prozesses entzogener Einwilligung",
+            "exakt passende veröffentlichte Version mit gespeicherter manueller Freigabe; fehlender Buildcheck stoppt vor externer Probe",
+        ],
+        "dependencies": ["echtes isoliertes PostgreSQL und Freigabe-/Veröffentlichungsdateien; nur Uhr und externer Healthprozess kontrolliert"],
+        "state_changes": "Eigene Vorschau-/Healthzustände; keine echte HTTP-Verbindung und kein erfundener manueller Freigabenachweis",
+        "integration_cases": ["integration.preview_worker.ActualPreviewWorkerCases"],
+        "additional_required": [],
+        "limits": ["Öffentliches HTTP/TLS separat im Geschäfts-E2E; hier tatsächlicher Koordinator mit kontrollierter Prozessantwort"],
+    },
+    {
+        "id": "actual-update-generation-repair-and-unchanged-result",
+        "purpose": "Änderungskoordinator mit echter Formatierung und gespeicherter Autorisierung auf Nichtänderung und Reparaturgrenzen prüfen",
+        "sources": [
+            "app/update_generation.py",
+            "app/website_generation.py",
+            "app/agent_generation.py",
+            "app/website_format.py",
+            "app/website_updates.py",
+            "app/website_build.py",
+        ],
+        "expected": "Keine Änderung erzeugt keinen Commit; verletzte bestehende Formulare benötigen Reparatur; höchstens zwei Reparaturen",
+        "input_classes": [
+            "leere Agentenantwort zum echten bestehenden Quellbaum; UNCHANGED ohne neuen Vorschauauftrag und unveränderte fremde Assets",
+            "falsches Formularziel gegenüber korrigiertem zweiten Versuch mit echten Parsern, Prettier und persistentem Fortschritt",
+            "drei fehlerhafte Antworten ergeben VALIDATION_FAILED mit exaktem Fehler; kein Push und keine Vorschauqueue",
+            "vollständiger tatsächlicher Agent-/Build-/Veröffentlichungsweg als getrennt gespeicherter öffentlicher Geschäfts-E2E",
+        ],
+        "dependencies": [
+            "echte isolierte PostgreSQL-/Git-/Workspace-/Prettierkette; lediglich externe Agentenantwort kontrolliert",
+            "minimales Just-Setup/Lint in dieser Fixture, echte Vite-/SSH-/Browserkette gesondert in Prozess- und Geschäftsprüfungen",
+        ],
+        "state_changes": "Nur eigene temporäre Dateien und Build-/Auftragszustände; weder Git-Remote noch Vorschau verändern",
+        "integration_cases": ["integration.update_generation.ActualUpdateGenerationCases", "integration.source_form_repair.SourceFormRepairCases"],
+        "browser_evidence": ["goal-form-repair-update-01-final-proof.json", "goal-diagnostics-full-download-proof.json"],
+        "additional_required": [],
+        "limits": [
+            "Normale Agentengenerierung stammt aus echtem Geschäfts-E2E; SQL-Fixtures behaupten keine KI-Leistung",
+            "Legacy-Gmail-Anhänge sind keine aktive Promptannahme; Portalanhänge besitzen eigene Inhalts-/Medien-/E2E-Prüfungen",
+        ],
+    },
+    {
+        "id": "actual-demo-window-and-simulated-payment-isolation",
+        "purpose": "Demoalter nicht durch Updates erneuern und simuliertes Geld ausschließlich an den aktiven eigenen Testfall binden",
+        "sources": ["app/demo_publication.py", "app/demo_schedule.py", "app/mock_payment_boundary.py"],
+        "expected": "Frühester echter Veröffentlichungszeitpunkt bleibt erhalten; korruptes Datum oder fremde Zahlungsnachweise geben nichts frei",
+        "input_classes": [
+            "tatsächlicher Legacy-Releasezeitpunkt, späterer Marker bei bestehendem Fenster und korrupter Marker ohne Teilfreigabe",
+            "echte isolierte normale gegenüber MOCK-ACCEPTANCE-LEDGER-Buchung; eigene aktive gegenüber unverbundener/fremder Rechnung",
+            "exakter run_id/case_id/source-Nachweis, veränderte Felder/zusätzliches Feld und abgeschlossener Testlauf",
+        ],
+        "dependencies": ["echtes isoliertes PostgreSQL und Dateizeitpunkte; keine Bankverbindung, Zahlung oder tatsächlicher Testworker"],
+        "state_changes": "Eigene Demozeiträume und Testzuordnung; Matchingentscheidung verändert weder Rechnungsstatus noch Zahlungszuordnung",
+        "integration_cases": [
+            "integration.demo_schedule.ActualDemoWindowCases",
+            "integration.mock_payment_boundary.ActualMockPaymentBoundaryCases",
+        ],
+        "additional_required": [],
+        "limits": ["Manuelle echte Zahlungszuordnung, Rückzahlungen und konkurrierende Salden bleiben separate Zahlungsintegrationen"],
+    },
+]

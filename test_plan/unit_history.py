@@ -42,6 +42,7 @@ behaviors = [
             "goal-unit-history-cancel-result.json",
             "goal-unit-history-public-result.json",
             "goal-reduced-billing-public-unit-result.json",
+            "goal-final-admin-all416-public-final.json",
         ],
         "additional_required": [],
     },

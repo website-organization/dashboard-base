@@ -1,4 +1,5 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
+from test_plan.admin_browser_adapters import behaviors as admin_browser_adapter_behaviors
 from test_plan.banking_resource_state import behaviors as banking_resource_state_behaviors
 from test_plan.browser_verification_tiers import behaviors as browser_verification_tier_behaviors
 from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
@@ -27,9 +28,11 @@ from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.preview_release import behaviors as preview_release_behaviors
+from test_plan.preview_update_workers import behaviors as preview_update_worker_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
 from test_plan.probe_processes import behaviors as probe_process_behaviors
 from test_plan.queue import behaviors as queue_behaviors
+from test_plan.recovery_boundaries import behaviors as recovery_boundary_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
@@ -45,12 +48,14 @@ from test_plan.workspace_media_cache import behaviors as workspace_media_cache_b
 
 behaviors = list(foundation_behaviors)
 behaviors.extend(browser_verification_tier_behaviors)
+behaviors.extend(admin_browser_adapter_behaviors)
 behaviors.extend(access_payment_behaviors)
 behaviors.extend(freelancer_statistics_behaviors)
 behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
 behaviors.extend(portal_behaviors)
 behaviors.extend(queue_behaviors)
+behaviors.extend(recovery_boundary_behaviors)
 behaviors.extend(job_inventory_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(hosting_artifact_behaviors)
@@ -72,6 +77,7 @@ behaviors.extend(runner_measurement_retirement_behaviors)
 behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)
 behaviors.extend(preview_warning_access_behaviors)
+behaviors.extend(preview_update_worker_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
 behaviors.extend(media_inventory_behaviors)
