@@ -17,7 +17,7 @@ prepare-website-tests:
 integration-tests *modules:
     .venv/bin/python -m scripts.integration_tests "$@"
 
-process-integration-tests *modules: prepare-website-tests
+process-integration-tests *modules: prepare-controller-tests prepare-website-tests
     .venv/bin/python -m scripts.process_integration_tests "$@"
 
 media-integration-tests:

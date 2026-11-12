@@ -19,8 +19,12 @@ behaviors = [
             "Gespeicherter Healthstatus kontrollierte Voraussetzung; Flask-Testclient ohne DNS-/Netzwerkzugriff",
         ],
         "state_changes": "Eigene Tickets, Cookies und Settings; Ablehnung verbraucht nichts, erfolgreiche Einlösung erlaubt keine Wiederverwendung",
-        "integration_cases": ["integration.preview_handoff.ActualPreviewHandoffCases"],
-        "additional_required": ["Tatsächlichen Browser-/Proxy-Redirect und parallele Einlösung ergänzend als E2E prüfen"],
+        "integration_cases": [
+            "integration.preview_handoff.ActualPreviewHandoffCases",
+            "integration.preview_ticket_concurrency.ActualPreviewTicketConcurrencyCases",
+        ],
+        "additional_required": ["Tatsächlichen Browser-/Proxy-Redirect ergänzend im vorhandenen Geschäfts-E2E belegen"],
+        "limits": ["Parallele Einlösung mit zwei echten PostgreSQL-Verbindungen; genau ein Cookie, keine Wiederverwendung"],
     },
     {
         "id": "actual-hosting-warning-delivery-context-and-uncertainty",

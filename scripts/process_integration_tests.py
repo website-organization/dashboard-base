@@ -12,6 +12,9 @@ from scripts.website_process_coverage import collect_website_process_coverage
 
 
 def main():
+    from app.controller_test_source import controller_source
+
+    controller_directory, controller_manifest = controller_source()
     directory = Path(".local/test-reports/process")
     directory.mkdir(parents=True, exist_ok=True)
     children = directory / "website-children"
@@ -23,7 +26,13 @@ def main():
     status = directory / "report.json"
     classification = "INTEGRATION_WITH_REAL_LOCAL_PROCESSES"
     status.write_text(json.dumps({"status": "RUNNING", "classification": classification, "checks": []}))
-    coverage = Coverage(branch=True, source=["app"], omit=["app/test_cases/*"], config_file=False, data_file=str(directory / ".coverage"))
+    coverage = Coverage(
+        branch=True,
+        source=["app", str(controller_directory)],
+        omit=["app/test_cases/*"],
+        config_file=False,
+        data_file=str(directory / ".coverage"),
+    )
     coverage.start()
     from app.unit_result import DetailedResult
     from app.website_test_source import website_source
@@ -38,9 +47,16 @@ def main():
         Path(".nvmrc"),
     ]
     source_paths_before += [(website_directory / name).relative_to(Path.cwd()) for name in website_manifest["files"]]
+    source_paths_before += [(controller_directory / name).relative_to(Path.cwd()) for name in [*controller_manifest["files"], "manifest.json"]]
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths_before}
 
     catalog = [
+        "integration.controller_transfer_processes",
+        "integration.controller_archive_processes",
+        "integration.controller_metrics_processes",
+        "integration.controller_metric_writes",
+        "integration.controller_git_processes",
+        "integration.controller_credentials",
         "integration.runner_processes",
         "integration.agent_processes",
         "integration.agent_protocol_processes",
@@ -111,9 +127,10 @@ def main():
         "source_hashes": source_hashes,
         "sources_unchanged": source_hashes == final_hashes,
         "website_source": website_manifest,
+        "controller_source": controller_manifest,
         "website_javascript_coverage": javascript_coverage,
         "actual_sources": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in source_paths},
-        "external_boundary": "Own CLI/JSON children and temporary local publication storage; no external HTTP/account/database/publication",
+        "external_boundary": "Local CLI/HTTP/files; remote SFTP replaced by own copy child; no external account, database or publication",
     }
     status.write_text(json.dumps(report, ensure_ascii=True, indent=2))
     print(json.dumps({"status": report["status"], "tests": len(checks), "classification": classification}))

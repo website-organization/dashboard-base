@@ -8,7 +8,9 @@ behaviors = [
         "input_classes": ["Registerversion 1/2/3", "aktiv/inaktiv", "Typ-/Größen-/Namensgrenzen", "Freigabe 204/Fehler/Transportfehler"],
         "dependencies": ["tatsächlicher gepinnter eigener Controller", "Dateisystem-Messwerte und HTTPS als kontrollierte Dienstgrenzen"],
         "state_changes": "Parser ohne Mutation; Freigabeprüfung schließt Verbindung auch bei Fehler",
-        "additional_required": ["Kombinierte Übernahme und Aktivierung bei zwischenzeitlich entzogener Reservierung"],
+        "integration_cases": ["integration.controller_transfer_processes.ActualControllerTransferCases"],
+        "additional_required": [],
+        "limits": ["Freigabe über tatsächliches Loopback-HTTP; externe HTTPS-/SFTP-Authentifizierung separat in der Betriebskette"],
     },
     {
         "id": "controller-artifact",
@@ -19,24 +21,33 @@ behaviors = [
         "input_classes": ["eigenes/fremdes Artefakt", "erstmalig/Wiederaufnahme", "leere Startseite", "Links/Spezialdateien/Traversal/Duplikate"],
         "dependencies": ["echte lokale temporäre Tar-Archive und Dateibäume", "SFTP/Reservierungsdienst separat als externe Kette"],
         "state_changes": "Unit-Prüfung schreibt ausschließlich eigene temporäre Dateien; vorhandener abweichender Inhalt bleibt unverändert",
+        "integration_cases": [
+            "integration.controller_transfer_processes.ActualControllerTransferCases",
+            "integration.controller_archive_processes.ActualControllerArchiveProcessCases",
+        ],
         "additional_required": [
-            "Dateianzahl und entpackte Gesamtgröße genau an den Grenzen",
-            "Atomare Übernahme, Übertragungsabbruch, Wiederaufnahme und Löschung mit getrennten echten Diensten",
+            "Externe Übernahme-/Löschkette separat durch die vorhandene echte E2E-Bereinigung belegen",
+        ],
+        "limits": [
+            "Echte TAR-Dateien bei 256MiB±1 und 10000Einträgen±1; normaler Ablauf, Widerruf nach Transfer, Fehler und Wiederaufnahme",
+            "SFTP-Dienstgrenze durch eigenen Kopierprozess ersetzt; keine Behauptung, echte SSH-Authentifizierung nativ mitzuprüfen",
         ],
     },
     {
         "id": "controller-metrics",
         "catalog_group": "controller",
-        "purpose": "Anfragevolumen, Fehler und Antwortzeiten aus einem tatsächlich vollständigen Messfenster ableiten",
+        "purpose": "CPU/RAM/Netz/Speicher, Ursprung und vollständiges Anfragefenster ohne fingierte Nullwerte messen",
         "sources": ["controller/hosting_resources.py", "controller/hosting_metrics.py"],
         "expected": "Fehlende/defekte Messung niemals als null Last melden; Zukunfts-/Zeitraumgrenzen und p95 korrekt behandeln",
         "input_classes": ["fehlend/leer/defekt", "Status-/Zeitwerte und falsche Typen", "gekürztes Protokoll", "exakte Fenstergrenzen"],
         "dependencies": ["eigene temporäre Messprotokolle", "fest vorgegebene UTC-Zeit"],
         "state_changes": "Parser liest nur; echter Collector und Übermittlung bilden getrennte Integrationsgrenzen",
-        "additional_required": [
-            "CPU-/RAM-/Netz- und Prozessfehler des Collectors",
-            "Verzeichnis-/Eigentümergrenzen beim atomaren Messdateischreiben",
+        "integration_cases": [
+            "integration.controller_metrics_processes.ActualControllerResourceCases",
+            "integration.controller_metric_writes.ActualControllerMetricWriteCases",
         ],
+        "additional_required": [],
+        "limits": ["Echte Linux-/Unix-HTTP-Werte; Lesefehler und fremde UID kontrollierte Betriebssystemgrenzen, kein echter Serverausfall"],
     },
     {
         "id": "controller-routes",
@@ -57,10 +68,16 @@ behaviors = [
         "input_classes": ["gültiger/ungültiger Vorschau-Slug", "feste Release-Verknüpfung", "eigene/fremde Ressource", "alt/gleich/neu/entfernt"],
         "dependencies": ["eigene temporäre Verzeichnisse", "Kubernetes-Transport ersetzt; Abgleichlogik unverändert"],
         "state_changes": "Nur isolierte Routen-/Statusdateien; externe Befehle zeichnen ausschließlich erwartete Transportaufrufe auf",
+        "integration_cases": [
+            "integration.controller_git_processes.ActualControllerGitCases",
+            "integration.controller_credentials.ActualControllerCredentialCases",
+        ],
         "additional_required": [
-            "Fehler während Kubernetes-/Git-Abgleich, Sperre und Commit-Fortschritt",
-            "Vorbereitung von Git-/Exportzugängen ohne Geheimnisoffenlegung",
             "Tatsächlicher Deploy-/TLS-/Löschablauf separat in E2E prüfen",
+        ],
+        "limits": [
+            "Echter Git-Fetch/Parser/Dateisperre/Status/Commit; nur festes Remote in eigene lokale Bare-Quelle umgeleitet",
+            "Private Laufzeitdateien mit inertem Testzugang; keine Root-Neuinstallation oder Erneuerung echter Zugänge für Testvarianten",
         ],
     },
 ]
