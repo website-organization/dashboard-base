@@ -16,6 +16,9 @@ class AccessBoundaryCases(unittest.TestCase):
         portal = Blueprint("customer_pages", __name__)
         portal.add_url_rule("/order", "order", lambda: "own", methods=["POST"])
         self.application.register_blueprint(portal)
+        review = Blueprint("portal_review", __name__)
+        review.add_url_rule("/review", "review", lambda: "own", methods=["POST"])
+        self.application.register_blueprint(review)
 
     def test_safe_methods_and_anonymous_login(self):
         for method in ["GET", "HEAD", "OPTIONS"]:
@@ -60,14 +63,15 @@ class AccessBoundaryCases(unittest.TestCase):
                     protect_request()
 
     def test_customer_form_has_own_csrf_and_still_checks_origin(self):
-        with self.application.test_request_context("/order", method="POST"):
-            session.update(user_id=1)
-            self.assertIsNone(protect_request())
-        with (
-            self.application.test_request_context("/order", method="POST", headers={"Origin": "https://foreign.invalid"}),
-            self.assertRaises(Forbidden),
-        ):
-            protect_request()
+        for path in ["/order", "/review"]:
+            with self.subTest(path=path):
+                with self.application.test_request_context(path, method="POST"):
+                    session.update(user_id=1)
+                    self.assertIsNone(protect_request())
+                with self.application.test_request_context(path, method="POST", headers={"Origin": "https://foreign.invalid"}):
+                    session.update(user_id=1)
+                    with self.assertRaises(Forbidden):
+                        protect_request()
 
     def test_portal_token_stable_in_session_and_header_or_form(self):
         with self.application.test_request_context("/"):
@@ -81,6 +85,11 @@ class AccessBoundaryCases(unittest.TestCase):
         for supplied in ["", "wrong", "é"]:
             with self.subTest(supplied=supplied), self.application.test_request_context("/", method="POST", headers={"X-CSRF-Token": supplied}):
                 session["portal_csrf"] = "own-token"
+                with self.assertRaises(Forbidden):
+                    verify_portal_csrf()
+        for expected in [None, ""]:
+            with self.subTest(expected=expected), self.application.test_request_context("/", method="POST", headers={"X-CSRF-Token": "own-token"}):
+                session["portal_csrf"] = expected
                 with self.assertRaises(Forbidden):
                     verify_portal_csrf()
 

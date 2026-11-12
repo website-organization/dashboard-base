@@ -51,13 +51,41 @@ class BillingValidationCases(unittest.TestCase):
         self.assertEqual(original, unchanged)
 
     def test_country_and_email_format(self):
-        for field, values in {"country_code": ["de", "D", "DEU", "12"], "email": ["a", "a@", "@example.org", "Name <a@example.org>"]}.items():
+        formats = {"country_code": ["de", "D", "DEU", "12"], "email": ["a", "a@", "@example.org", "Name <a@example.org>", '"a"@example.org']}
+        for field, values in formats.items():
             for value in values:
                 with self.subTest(field=field, value=value), self.assertRaises(BadRequest):
                     validate_profile({**profile(), field: value})
 
+    def test_email_exact_length_boundary(self):
+        for length in [253, 254, 255]:
+            with self.subTest(length=length):
+                email = "a" * 64 + "@" + "b" * 63 + "." + "c" * 63 + "." + "d" * (length - 193)
+                self.assertEqual(len(email), length)
+                body = {**profile(), "email": email}
+                original = deepcopy(body)
+                if length == 255:
+                    with self.assertRaises(BadRequest):
+                        validate_profile(body)
+                else:
+                    self.assertEqual(validate_profile(body)["email"], email)
+                self.assertEqual(body, original)
+
+    def test_each_missing_required_field_is_reported_without_mutation(self):
+        required = {"company_name", "street_name", "house_number", "postal_code", "city", "country_code", "country_name"}
+        required.update({"email", "tax_id", "iban", "tax_rate"})
+        complete = {**profile(), "iban": "Testkonto", "tax_id": "Teststeuer"}
+        for field in sorted(required):
+            with self.subTest(field=field):
+                body = {**complete, field: ""}
+                original = deepcopy(body)
+                self.assertEqual(missing_fields(body), [field])
+                self.assertEqual(body, original)
+        self.assertEqual(missing_fields({}), sorted(required))
+        self.assertEqual(missing_fields({**complete, "bic": "", "tax_exemption": ""}), [])
+
     def test_tax_boundary_and_missing_fields(self):
-        for value, expected in [("0", "0.00"), ("0.01", "0.01"), ("99.99", "99.99"), ("100", "100.00")]:
+        for value, expected in [("", ""), ("0", "0.00"), ("0.01", "0.01"), ("99.99", "99.99"), ("100", "100.00")]:
             with self.subTest(value=value):
                 self.assertEqual(validate_profile({**profile(), "tax_rate": value})["tax_rate"], expected)
         complete = {**profile(), "iban": "Testkonto", "tax_id": "Teststeuer"}
