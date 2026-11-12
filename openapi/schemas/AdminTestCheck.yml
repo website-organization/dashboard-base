@@ -1,11 +1,11 @@
 type: object
 required: [id, name, status, duration_ms, message]
 properties:
-  id: {type: string}
-  name: {type: string}
-  status: {type: string, enum: [RUNNING, PASSED, FAILED]}
-  duration_ms: {type: integer, nullable: true, minimum: 0}
-  message: {type: string, nullable: true}
+  id: { type: string }
+  name: { type: string }
+  status: { type: string, enum: [RUNNING, PASSED, FAILED, SKIPPED] }
+  duration_ms: { type: integer, nullable: true, minimum: 0 }
+  message: { type: string, nullable: true }
   cases:
     type: array
-    items: {$ref: ./AdminTestCase.yml}
+    items: { $ref: ./AdminTestCase.yml }

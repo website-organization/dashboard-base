@@ -27,6 +27,7 @@ export async function executeLead(task: LeadTask): Promise<LeadProof> {
     status: "FAILED",
     checkedAt: new Date().toISOString(),
     checks: [],
+    steps: [],
     images: [],
     error: null,
   };

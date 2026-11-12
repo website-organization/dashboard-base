@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   FAILED: "Fehlgeschlagen",
   CANCELLING: "Wird beendet und bereinigt",
   CANCELLED: "Abgebrochen",
+  SKIPPED: "Nicht ausgeführt",
 };
 
 export function testStatus(status: string): string {
