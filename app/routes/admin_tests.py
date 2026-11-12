@@ -8,6 +8,7 @@ from app.admin_test_runs import begin_test_run, test_catalog, test_run_record
 from app.database import database
 from app.models import AuditLog, Job
 from app.requests import json_body
+from app.unit_history import unit_history
 
 admin_tests = Blueprint("admin_tests", __name__, url_prefix="/api/tests")
 
@@ -16,6 +17,12 @@ admin_tests = Blueprint("admin_tests", __name__, url_prefix="/api/tests")
 @require_role("ADMIN")
 def catalog():
     return jsonify(test_catalog())
+
+
+@admin_tests.get("/history")
+@require_role("ADMIN")
+def history():
+    return jsonify(unit_history())
 
 
 @admin_tests.post("/runs")

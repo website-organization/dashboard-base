@@ -30,6 +30,7 @@ from test_plan.retirement_workflow import behaviors as retirement_workflow_behav
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
 from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readiness_diagnostic_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
+from test_plan.unit_history import behaviors as unit_history_behaviors
 from test_plan.update_content import behaviors as update_content_behaviors
 from test_plan.website_phase_reports import behaviors as website_phase_report_behaviors
 from test_plan.website_shared import behaviors as website_shared_behaviors
@@ -73,3 +74,4 @@ behaviors.extend(website_phase_report_behaviors)
 behaviors.extend(runtime_readiness_diagnostic_behaviors)
 behaviors.extend(hosting_sampler_video_behaviors)
 behaviors.extend(website_shared_behaviors)
+behaviors.extend(unit_history_behaviors)

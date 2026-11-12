@@ -8,6 +8,7 @@ from test_plan.lead_evidence_source_reviews import reviews as lead_evidence_revi
 from test_plan.lead_progress_source_reviews import reviews as lead_progress_reviews
 from test_plan.payment_source_reviews import reviews as payment_reviews
 from test_plan.retirement_workflow_source_reviews import reviews as retirement_workflow_reviews
+from test_plan.unit_history_source_reviews import reviews as unit_history_reviews
 from test_plan.update_content_source_reviews import reviews as update_content_reviews
 from test_plan.website_phase_source_reviews import reviews as website_phase_reviews
 
@@ -27,6 +28,7 @@ reviews = {
     **lead_progress_reviews,
     **payment_reviews,
     **retirement_workflow_reviews,
+    **unit_history_reviews,
     **update_content_reviews,
     **website_phase_reviews,
     ("dashboard-base", "app/domain_dns.py", "lookup_domain"): {

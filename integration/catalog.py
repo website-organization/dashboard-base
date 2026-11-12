@@ -1,5 +1,6 @@
 catalog = [
     "integration.access",
+    "integration.unit_history",
     "integration.e2e_history",
     "integration.e2e_control",
     "integration.e2e_readiness",

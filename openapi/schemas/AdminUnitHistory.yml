@@ -1,0 +1,13 @@
+type: object
+required: [items, active, total, page, page_size]
+properties:
+  items:
+    type: array
+    maxItems: 50
+    items: {$ref: ./AdminTestRun.yml}
+  active:
+    type: array
+    items: {$ref: ./AdminTestRun.yml}
+  total: {type: integer, minimum: 0}
+  page: {type: integer, minimum: 1, maximum: 2147483647}
+  page_size: {type: integer, enum: [10, 20, 50]}

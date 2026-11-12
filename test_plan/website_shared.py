@@ -15,9 +15,12 @@ behaviors = [
         "dependencies": ["fest versionierte eigene Skriptquelle", "isoliertes echtes Git", "eigene temporäre Websites", "echter Node-/Buildprozess"],
         "state_changes": "Nur eigene temporäre Buildausgaben und Releasebelege; fremde Website und Git-Quelle bleiben unverändert",
         "unit_cases": [],
-        "integration_cases": [],
+        "integration_cases": [
+            "integration.website_selection_processes.ActualWebsiteSelectionCases",
+            "integration.website_sequence_processes.ActualWebsiteSequenceCases",
+        ],
         "additional_required": [
-            "Gezielte Regeln und tatsächliche selektive CLI-/Buildfolgen implementieren und ausführen; bisher keine Unit-Abnahme"
+            "Tatsächliche selektive Builds sowie genaue Commit-/Tree-/Artefaktbindung gezielt ergänzen; Auswahl allein ersetzt keinen Buildnachweis"
         ],
     },
     {
