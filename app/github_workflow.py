@@ -60,7 +60,11 @@ def matching_retirement_run(payload):
         )
         path = "/repos/website-organization/bievjucs-websites/actions/workflows/retire-demo.yml/runs?" + query
         values = workflow_request("GET", path)
-        if not isinstance(values, dict) or not isinstance(values.get("workflow_runs"), list):
+        if (
+            not isinstance(values, dict)
+            or not isinstance(values.get("workflow_runs"), list)
+            or any(not isinstance(run, dict) for run in values["workflow_runs"])
+        ):
             raise WorkflowUnavailable()
         matches = [
             run["id"]

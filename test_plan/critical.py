@@ -21,6 +21,7 @@ from test_plan.preview_warning_access import behaviors as preview_warning_access
 from test_plan.probe_processes import behaviors as probe_process_behaviors
 from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
+from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
 from test_plan.worker_mail_services import behaviors as worker_mail_services_behaviors
@@ -36,6 +37,7 @@ behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(media_behaviors)
 behaviors.extend(preview_acceptance_behaviors)
 behaviors.extend(retirement_behaviors)
+behaviors.extend(retirement_workflow_behaviors)
 behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
 behaviors.extend(mail_behaviors)
