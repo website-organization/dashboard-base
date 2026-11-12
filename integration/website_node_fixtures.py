@@ -73,12 +73,12 @@ class WebsiteNodeCase(unittest.TestCase):
         self.write(f"all_websites/{slug}/main.ts", 'export const ownWebsite = "' + slug + '";\n')
         self.write(f"all_websites/{slug}/style.css", "body { color: black; }\n")
 
-    def node_cli(self, script, *arguments, success=True, directory=None):
-        self.assertIn(script, ["affected.ts", "release-sequence.ts"])
+    def node_cli(self, script, *arguments, success=True, directory=None, environment=None):
+        self.assertIn(script, ["affected.ts", "release-sequence.ts", "site.ts"])
         result = subprocess.run(
             [self.node, "--import", str(self.loader), str(self.scripts / script), *arguments],
             cwd=directory or self.workspace,
-            env=self.environment,
+            env={**self.environment, **(environment or {})},
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,

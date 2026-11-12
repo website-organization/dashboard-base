@@ -34,6 +34,8 @@ def main():
         *Path("integration").rglob("*.py"),
         Path("scripts/process_integration_tests.py"),
         Path("scripts/website_process_coverage.py"),
+        Path("package.json"),
+        Path(".nvmrc"),
     ]
     source_paths_before += [(website_directory / name).relative_to(Path.cwd()) for name in website_manifest["files"]]
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths_before}
@@ -49,6 +51,8 @@ def main():
         "integration.website_purge_processes",
         "integration.website_selection_processes",
         "integration.website_sequence_processes",
+        "integration.website_build_processes",
+        "integration.website_guard_processes",
     ]
     selected = sys.argv[1:] or catalog
     if any(module not in catalog for module in selected):
