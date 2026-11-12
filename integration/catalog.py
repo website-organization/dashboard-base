@@ -23,6 +23,7 @@ catalog = [
     "integration.website_scenarios",
     "integration.payment_import",
     "integration.payment_reconciliation",
+    "integration.subscription_period",
     "integration.payment_inventory",
     "integration.freelancer_statistics",
     "integration.job_inventory",

@@ -5,6 +5,23 @@ update_hashes = {
 }
 
 reviews = {
+    ("dashboard-base", "app/portal_subscription.py", "ensure_subscription"): {
+        "hashes": {
+            "app/portal_subscription.py": "9819b905c5ab3fee426d475cd2d38365b1e16c488c413c14d72f0258dbc2c433",
+            "integration/subscription_period.py": "58c1d30e41ddfb7713c7c7a24b4551413e20ccf1d1bc51e69d7f639da927fae6",
+        },
+        "reason": "Exaktes gespeichertes Kalenderjahr vor/am/nach Schalttag und Jahresende; unbezahlte Rechnung und unveränderte Wiederholung.",
+        "limits": ["Kontrollierte UTC-Uhr und eigene echte SQL-Rechnungen; Zuordnung und tatsächliche Zahlung werden hier nicht behauptet."],
+        "evidence": {
+            "integration": [
+                {
+                    "id": "integration.subscription_period.ActualSubscriptionPeriodCases."
+                    "test_paid_invoice_creates_exact_calendar_year_including_leap_day_and_never_restarts_existing_period",
+                    "cases": 5,
+                },
+            ]
+        },
+    },
     ("dashboard-base", "app/mock_payment_boundary.py", "mock_payment_allowed"): {
         "hashes": {
             "app/mock_payment_boundary.py": "ba22580100d4be321323021a83ea065dc7bb08105f1e5a74613f173b54d21b4d",
