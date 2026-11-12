@@ -8,6 +8,7 @@ behaviors = [
             "abweichender wirklicher Quellbaum und echte PostgreSQL-Healthsperre;1800Sekunden±1Mikrosekunde",
             "fehlgeschlagener externer Healthprozess gegenüber erst während des Prozesses entzogener Einwilligung",
             "exakt passende veröffentlichte Version mit gespeicherter manueller Freigabe; fehlender Buildcheck stoppt vor externer Probe",
+            "grüner Healthcheck ohne manuelle Freigabe bleibt REVIEW_PENDING statt READY",
         ],
         "dependencies": ["echtes isoliertes PostgreSQL und Freigabe-/Veröffentlichungsdateien; nur Uhr und externer Healthprozess kontrolliert"],
         "state_changes": "Eigene Vorschau-/Healthzustände; keine echte HTTP-Verbindung und kein erfundener manueller Freigabenachweis",

@@ -37,6 +37,7 @@ class ActualUpdateRecoveryCases(UpdateRecoveryCase):
                 self.assertEqual(len(self.progress.state["rebase_history"]), 2)
                 self.assertEqual(self.progress.state["rebase_history"][0], saved)
             with self.subTest(third_rebase_is_rejected_without_mutation=True):
+                self.progress.save("COMMITTED", base_sha=previous, commit_sha="e" * 40)
                 before = deepcopy(self.progress.state)
                 with self.assertRaises(UpdateUnavailable):
                     restart_update(self.progress, repository)

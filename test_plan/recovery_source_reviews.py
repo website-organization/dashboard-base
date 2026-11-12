@@ -1,6 +1,6 @@
 update_hashes = {
     "app/update_rebase.py": "17f0c9e022064ca7a89f6c3d5a18aa254fc5c607b149d46e78608384d8ba03de",
-    "integration/update_recovery.py": "49edad628e71e5b5f3e661785e19264749acb6737ff2c6fe5c728fcece22fb78",
+    "integration/update_recovery.py": "d3e51bb44de9c0c55f07518db43f9090de1e086c96dfb69495fc7ddcde51524e",
     "integration/update_recovery_fixtures.py": "2d767e09c8219fb1c8f7d681b52d2f08d746b90ceb5a4ecd4478467529a44737",
 }
 
