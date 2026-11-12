@@ -6,6 +6,7 @@ from flask import abort, request
 from sqlalchemy import String, case, cast, func, literal, select, union_all
 
 from app.database import database
+from app.e2e_progress import run_progress
 from app.models import Job, MockRun
 from app.pagination import requested_page
 
@@ -73,7 +74,9 @@ def history_filters(query):
 
 
 def history_summary(row):
-    return {key: value.isoformat() if isinstance(value, datetime) else value for key, value in row._mapping.items()}
+    record = {key: value.isoformat() if isinstance(value, datetime) else value for key, value in row._mapping.items()}
+    record["progress"] = run_progress(record["scenario"], record["id"], record["status"])
+    return record
 
 
 def e2e_history():

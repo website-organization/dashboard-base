@@ -102,6 +102,7 @@ components:
     AdminTestRunRequest: {$ref: ./schemas/AdminTestRunRequest.yml},
     E2EHistory: {$ref: ./schemas/E2EHistory.yml}, E2ERunSummary: {$ref: ./schemas/E2ERunSummary.yml},
     E2ERunDetail: {$ref: ./schemas/E2ERunDetail.yml},
+    E2ERunProgress: {$ref: ./schemas/E2ERunProgress.yml},
     E2ECatalog: {$ref: ./schemas/E2ECatalog.yml}, E2EDefinition: {$ref: ./schemas/E2EDefinition.yml},
     E2ESequence: {$ref: ./schemas/E2ESequence.yml}, E2ESequencePage: {$ref: ./schemas/E2ESequencePage.yml},
     E2ESequenceResult: {$ref: ./schemas/E2ESequenceResult.yml}, E2ESelectionRequest: {$ref: ./schemas/E2ESelectionRequest.yml},

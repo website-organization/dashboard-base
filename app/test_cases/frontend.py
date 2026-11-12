@@ -63,3 +63,9 @@ class FrontendCases(unittest.TestCase):
 
     def test_table_state_recovery(self):
         self.exercise("table-state-recovery")
+
+    def test_live_lead_measurement(self):
+        self.exercise("live-lead-measurement")
+
+    def test_live_lead_progress_files(self):
+        self.exercise("live-lead-progress-files")

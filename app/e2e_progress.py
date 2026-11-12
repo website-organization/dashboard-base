@@ -1,0 +1,21 @@
+from app.admin_test_runs import test_run_record
+from app.database import database
+from app.models import Job
+
+
+def run_progress(scenario, identifier, status):
+    if scenario != "lead-flow" or status not in {"QUEUED", "RUNNING", "CANCELLING"}:
+        return None
+    job = database.session.get(Job, int(identifier.removeprefix("lead-")))
+    record = test_run_record(job)
+    checks = record["checks"]
+    running = next((check["name"] for check in checks if check["status"] == "RUNNING"), None)
+    completed = sum(check["status"] in {"PASSED", "FAILED"} for check in checks)
+    phase = running or (
+        "Eigene Testdaten bereinigen"
+        if job.payload.get("pending_result")
+        else "Browserbilder und Geschäftszustand prüfen"
+        if completed >= 6
+        else "Auf den Browser-Prüfer warten"
+    )
+    return {"completed": completed, "total": record["total"], "phase": phase}

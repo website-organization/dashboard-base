@@ -6,6 +6,7 @@ import { execute } from "./execute.js";
 import { chromium } from "playwright";
 import { leadTask } from "./lead-protocol.js";
 import { executeLead } from "./lead-execute.js";
+import { writeLeadProgress } from "./lead-progress.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -59,7 +60,9 @@ async function processRequest(name: string): Promise<void> {
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 4096) throw new Error("TASK_FILE_INVALID");
   const value: unknown = JSON.parse(await readFile(path, "utf8"));
   const lead = typeof value === "object" && value !== null && "kind" in value && value.kind === "lead-flow";
-  const proof = lead ? await executeLead(leadTask(value, id)) : await execute(browserTask(value, id));
+  const proof = lead
+    ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
+    : await execute(browserTask(value, id));
   const content = JSON.stringify(proof);
   if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
   const temporary = join(responses, id + ".partial");
@@ -84,9 +87,9 @@ while (true) {
         process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
       }
     }
-    for (const name of (await readdir(responses)).filter((name) => /^[a-f0-9]{32}\.(?:json|partial)$/.test(name))) {
+    for (const name of (await readdir(responses)).filter((name) => /^[a-f0-9]{32}\.(?:json|partial|progress|progress\.partial)$/.test(name))) {
       try {
-        await lstat(join(requests, name.replace(/\.partial$/, ".json")));
+        await lstat(join(requests, name.replace(/\.(?:progress(?:\.partial)?|partial)$/, ".json")));
       } catch (error) {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") await unlink(join(responses, name));
         else throw error;

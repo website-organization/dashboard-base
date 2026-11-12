@@ -1,6 +1,7 @@
 import type { E2ESequence } from "./generated/models/E2ESequence";
 import { e2eName } from "./e2e-history-render";
 import { e2eAction } from "./e2e-catalog-render";
+import { e2eProgress } from "./e2e-progress";
 
 export function e2eSequenceStatus(status: E2ESequence["status"]): string {
   return {
@@ -49,7 +50,7 @@ export function e2eSequenceCard(sequence: E2ESequence, open: (id: string) => voi
   if (sequence.current_run) {
     const run = sequence.current_run;
     const details = e2eAction(`${e2eName(run.scenario)}: Details`, `e2e-selection-current-${sequence.id}`, () => open(run.id));
-    section.append(details);
+    section.append(e2eProgress(run), details);
   }
   if (active) {
     const stop = e2eAction("Beenden & bereinigen", `e2e-selection-cancel-${sequence.id}`, () => cancel(sequence.id));
