@@ -1,9 +1,16 @@
+from test_plan.access_source_reviews import reviews as access_reviews
+from test_plan.billing_source_reviews import reviews as billing_reviews
+from test_plan.payment_source_reviews import reviews as payment_reviews
+
 dns_hashes = {
     "app/domain_dns.py": "dbb1a6767a915a1084e74476997c61ed941ea48018a7fdf80d7c55887d1e45c4",
     "app/test_cases/domain_dns.py": "0b39501d2f43d499bf425ff71bd7db12a02fab4cd980a7842855bf6ff772bb1d",
 }
 
 reviews = {
+    **access_reviews,
+    **billing_reviews,
+    **payment_reviews,
     ("dashboard-base", "app/domain_dns.py", "lookup_domain"): {
         "hashes": dns_hashes,
         "reason": "A/AAAA/TXT qualifiziert; TXT-Teile verbinden, fehlende Einträge von Fehlern unterscheiden und Teilantworten verwerfen.",

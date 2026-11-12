@@ -54,6 +54,6 @@ class BillingCases(unittest.TestCase):
 
     def test_tax_rate_limits(self):
         self.assertEqual(validate_profile(profile())["tax_rate"], "19.00")
-        for rate in ["NaN", "Infinity", "-1", "100.01", "19.001"]:
+        for rate in ["NaN", "Infinity", "-1", "100.01", "19.001", "abc"]:
             with self.subTest(rate=rate), self.assertRaises(BadRequest):
                 validate_profile({**profile(), "tax_rate": rate})
