@@ -7,6 +7,9 @@ COPY frontends/customer frontends/customer
 COPY frontends/admin/generated frontends/admin/generated
 COPY vite.portal.config.ts .
 RUN npm run build:portal
+COPY fixtures/mock-websites fixtures/mock-websites
+COPY scripts/build_mock_originals.ts scripts/build_mock_originals.ts
+RUN node --import tsx scripts/build_mock_originals.ts
 COPY browser browser
 COPY tsconfig.json tsconfig.mock-browser.json ./
 RUN npm run build:mock-browser
@@ -17,6 +20,7 @@ COPY frontends/shared/statistics-period.ts frontends/shared/statistics-period.ts
 COPY frontends/admin/table-state.ts frontends/admin/table-state.ts
 COPY frontends/shared/elements.ts frontends/shared/elements.ts
 COPY unit unit
+COPY .test-assets/websites/scripts/site-scope.ts .test-assets/websites/scripts/site-scope.ts
 COPY vite.unit.config.ts .
 RUN npm run build:unit
 FROM python:3.13.8-slim-bookworm AS banking
@@ -61,7 +65,9 @@ ENV DASHBOARD_RELEASE="${DASHBOARD_RELEASE}"
 COPY package.json .
 COPY app app
 COPY .test-assets/controller controller-test-source
+COPY .test-assets/websites website-test-source
 COPY --from=portal-assets /web/dist/portal app/static/portal
+COPY --from=portal-assets /web/dist/mock-originals app/static/mock-originals
 COPY --from=portal-assets /web/dist/mock-browser/browser browser
 COPY --from=portal-assets /web/dist/units unit-assets
 COPY migrations migrations

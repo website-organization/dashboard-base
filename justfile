@@ -12,7 +12,7 @@ setup: prepare-python
 lint-changed:
     .venv/bin/python scripts/lint_changed.py
 
-dev-up: prepare-controller-tests
+dev-up: prepare-controller-tests prepare-website-tests
     docker compose -f compose.dev.yml up --build --wait -d
 
 dev-down:
@@ -31,6 +31,10 @@ build-frontends:
     npm run build:admin
     npm run build:freelancer
     npm run build:portal
+    just build-mock-originals
+
+build-mock-originals:
+    node --import tsx scripts/build_mock_originals.ts
 
 build-portal:
     npm run build:portal
@@ -38,7 +42,7 @@ build-portal:
 build-mock-browser:
     npm run build:mock-browser
 
-mock-browser-image: prepare-controller-tests
+mock-browser-image: prepare-controller-tests prepare-website-tests
     docker build -t dashboard-mock-browser:local .
 
 format-source *files:
@@ -118,12 +122,12 @@ check-frontends:
     curl --fail --silent --show-error http://127.0.0.1:5173/api/health
     curl --fail --silent --show-error http://127.0.0.1:5174/api/health
 
-build-images: prepare-controller-tests
+build-images: prepare-controller-tests prepare-website-tests
     docker build -t dashboard-backend:local .
     docker build --build-arg FRONTEND=admin -f Dockerfile.frontend -t dashboard-admin:local .
     docker build --build-arg FRONTEND=freelancer -f Dockerfile.frontend -t dashboard-freelancer:local .
 
-publish-images tag:
+publish-images tag: prepare-controller-tests prepare-website-tests
     .venv/bin/python scripts/publish_images.py "$1"
 
 update-deployment repository commit:

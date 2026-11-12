@@ -27,7 +27,7 @@ def main():
     os.environ["DASHBOARD_FRONTEND_COVERAGE"] = "1"
     coverage = Coverage(
         branch=True,
-        source=["app", ".test-assets/controller"],
+        source=["app", ".test-assets/controller", ".test-assets/websites/scripts"],
         omit=["app/test_cases/*"],
         config_file=False,
         data_file=str(directory / ".coverage"),
@@ -40,6 +40,7 @@ def main():
     from app.admin_test_catalog import unit_catalog, unit_tests
     from app.controller_test_source import controller_source
     from app.unit_result import execute_unit
+    from app.website_test_source import website_source
 
     identifiers = arguments.identifiers or list(unit_tests)
     unknown = set(identifiers) - unit_tests.keys()
@@ -58,6 +59,7 @@ def main():
     coverage.json_report(outfile=str(directory / "coverage.json"), show_contexts=True)
     coverage.html_report(directory=str(directory / "coverage"), show_contexts=True)
     _, source = controller_source()
+    _, websites = website_source()
     final_hashes = {
         str(path): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in [*Path("app").rglob("*.py"), *Path("integration").rglob("*.py"), Path("scripts/unit_tests.py")]
@@ -69,6 +71,7 @@ def main():
         "catalog": unit_catalog(),
         "checks": checks,
         "controller_source": source,
+        "website_source": websites,
         "node_version": node_version,
         "frontend_coverage": ".local/test-reports/frontend/coverage",
     }

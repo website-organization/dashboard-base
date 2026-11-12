@@ -1,6 +1,7 @@
 import hashlib
 import importlib
 import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -11,12 +12,21 @@ from coverage import Coverage
 def main():
     directory = Path(".local/test-reports/process")
     directory.mkdir(parents=True, exist_ok=True)
+    children = directory / "website-children"
+    shutil.rmtree(children, ignore_errors=True)
+    children.mkdir()
     status = directory / "report.json"
     classification = "INTEGRATION_WITH_REAL_LOCAL_PROCESSES"
     status.write_text(json.dumps({"status": "RUNNING", "classification": classification, "checks": []}))
     coverage = Coverage(branch=True, source=["app"], omit=["app/test_cases/*"], config_file=False, data_file=str(directory / ".coverage"))
     coverage.start()
     from app.unit_result import DetailedResult
+    from app.website_test_source import website_source
+
+    website_directory, website_manifest = website_source()
+    source_paths_before = [*Path("app").rglob("*.py"), *Path("integration").rglob("*.py"), Path("scripts/process_integration_tests.py")]
+    source_paths_before += [(website_directory / name).relative_to(Path.cwd()) for name in website_manifest["files"]]
+    source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths_before}
 
     catalog = [
         "integration.runner_processes",
@@ -24,6 +34,9 @@ def main():
         "integration.agent_protocol_processes",
         "integration.measurement_processes",
         "integration.website_probe_processes",
+        "integration.website_publish_processes",
+        "integration.website_storage_processes",
+        "integration.website_purge_processes",
     ]
     selected = sys.argv[1:] or catalog
     if any(module not in catalog for module in selected):
@@ -38,6 +51,8 @@ def main():
                 case.run(result)
                 failures = result.failures + result.errors
                 complete = result.testsRun == 1 and result.wasSuccessful() and not result.skipped and not result.expectedFailures
+                if not result.cases:
+                    result.cases.append({"name": case.id(), "status": "PASSED" if complete else "FAILED", "kind": "EXAMPLE"})
                 record = {
                     "id": case.id(),
                     "status": "PASSED" if complete else "FAILED",
@@ -49,6 +64,8 @@ def main():
                 for failure in record["errors"]:
                     print(failure, flush=True)
     coverage.stop()
+    coverage.save()
+    coverage.combine([str(children)], strict=False, keep=True)
     coverage.save()
     coverage.json_report(outfile=str(directory / "coverage.json"), show_contexts=True)
     coverage.html_report(directory=str(directory / "coverage"), show_contexts=True)
@@ -66,12 +83,16 @@ def main():
         "app/site_health_result.py",
         "app/probe_protocol.py",
     ]
+    final_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths_before}
     report = {
-        "status": "PASSED" if checks and all(check["status"] == "PASSED" for check in checks) else "FAILED",
+        "status": "PASSED" if checks and all(check["status"] == "PASSED" for check in checks) and source_hashes == final_hashes else "FAILED",
         "classification": classification,
         "checks": checks,
+        "source_hashes": source_hashes,
+        "sources_unchanged": source_hashes == final_hashes,
+        "website_source": website_manifest,
         "actual_sources": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in source_paths},
-        "external_boundary": "Own CLI/JSON children, invalid module requests and real process groups; no external HTTP/account/database/publication",
+        "external_boundary": "Own CLI/JSON children and temporary local publication storage; no external HTTP/account/database/publication",
     }
     status.write_text(json.dumps(report, ensure_ascii=True, indent=2))
     print(json.dumps({"status": report["status"], "tests": len(checks), "classification": classification}))

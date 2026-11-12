@@ -1,20 +1,23 @@
-unit-tests *identifiers: build-unit-frontend prepare-controller-tests
+unit-tests *identifiers: build-unit-frontend prepare-controller-tests prepare-website-tests
     .venv/bin/python -m scripts.unit_tests "$@"
 
-test-inventory: prepare-controller-tests
+test-inventory: prepare-controller-tests prepare-website-tests
     .venv/bin/python scripts/test_inventory.py
     .venv/bin/python -m scripts.unit_gap_report
 
-build-unit-frontend:
+build-unit-frontend: prepare-website-tests
     npm run build:unit
 
 prepare-controller-tests:
     .venv/bin/python scripts/prepare_controller_tests.py
 
+prepare-website-tests:
+    .venv/bin/python scripts/prepare_website_tests.py
+
 integration-tests *modules:
     .venv/bin/python -m scripts.integration_tests "$@"
 
-process-integration-tests *modules:
+process-integration-tests *modules: prepare-website-tests
     .venv/bin/python -m scripts.process_integration_tests "$@"
 
 media-integration-tests:
