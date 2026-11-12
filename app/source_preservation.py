@@ -2,6 +2,7 @@ import json
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
+from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.website_validation import SiteValidationError
@@ -18,11 +19,8 @@ def normalized_text(value):
 def form_signature(form):
     return json.dumps(
         {
-            "action": form["action"],
-            "method": form["method"],
-            "enctype": form.get("enctype", "application/x-www-form-urlencoded"),
+            **form_contract(form),
             "fields": sorted(form["fields"], key=lambda field: json.dumps(field, sort_keys=True)),
-            "requires_session": form.get("requires_session", False),
         },
         sort_keys=True,
     )
@@ -63,7 +61,15 @@ def check_source_preservation(workspace, source):
             signature = form_signature(form)
             original_forms.add(signature)
             if signature not in forms:
-                issues.append({"path": path, "code": "original-form-changed", "source_page": page_index, "form_index": form_index})
+                issues.append(
+                    {
+                        "path": path,
+                        "code": "original-form-changed",
+                        "source_page": page_index,
+                        "form_index": form_index,
+                        "form_difference": form_repair_feedback(form, documents.get(path, {}).get("forms", []), form_index),
+                    }
+                )
     for path, page in documents.items():
         if not page.get("viewport"):
             issues.append({"path": path, "code": "responsive-viewport-missing"})

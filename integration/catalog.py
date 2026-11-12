@@ -49,6 +49,7 @@ catalog = [
     "integration.build_progress",
     "integration.build_repository",
     "integration.build_failures",
+    "integration.source_form_repair",
     "integration.hosting_retirement",
     "integration.hosting_retirement_proofs",
     "integration.hosting_collector",
