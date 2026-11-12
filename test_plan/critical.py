@@ -26,6 +26,7 @@ from test_plan.orders import behaviors as order_behaviors
 from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
+from test_plan.preview_release import behaviors as preview_release_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
 from test_plan.probe_processes import behaviors as probe_process_behaviors
 from test_plan.queue import behaviors as queue_behaviors
@@ -36,6 +37,7 @@ from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readine
 from test_plan.source_build import behaviors as source_build_behaviors
 from test_plan.unit_history import behaviors as unit_history_behaviors
 from test_plan.update_content import behaviors as update_content_behaviors
+from test_plan.update_queue import behaviors as update_queue_behaviors
 from test_plan.website_phase_reports import behaviors as website_phase_report_behaviors
 from test_plan.website_shared import behaviors as website_shared_behaviors
 from test_plan.worker_mail_services import behaviors as worker_mail_services_behaviors
@@ -56,6 +58,7 @@ behaviors.extend(live_lead_progress_behaviors)
 behaviors.extend(e2e_version_behaviors)
 behaviors.extend(media_behaviors)
 behaviors.extend(preview_acceptance_behaviors)
+behaviors.extend(preview_release_behaviors)
 behaviors.extend(retirement_behaviors)
 behaviors.extend(retirement_workflow_behaviors)
 behaviors.extend(domain_authorization_behaviors)
@@ -64,6 +67,7 @@ behaviors.extend(payment_inventory_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
 behaviors.extend(update_content_behaviors)
+behaviors.extend(update_queue_behaviors)
 behaviors.extend(runner_measurement_retirement_behaviors)
 behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)

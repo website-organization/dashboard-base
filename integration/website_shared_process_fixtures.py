@@ -25,6 +25,13 @@ try:
    if Path(destination).name=='current':raise OSError('Own controlled current-switch failure')
    return original(source,destination)
   os.replace=replace
+ if mode=='copy-corruption':
+  import shutil
+  original=shutil.copytree
+  def copy(source,destination):
+   original(source,destination)
+   (Path(destination)/'index.html').write_text('Own controlled incomplete transfer')
+  shutil.copytree=copy
  if mode=='observe-lock':
   import storage
   original=storage.site_lock

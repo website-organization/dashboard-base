@@ -3,7 +3,9 @@ from integration.website_shared_process_fixtures import WebsiteProcessCase
 
 class ActualWebsitePublicationProcessCases(WebsiteProcessCase):
     def test_actual_publication_replay_stale_sequence_and_collision_preserve_exact_current_and_other_site(self):
-        self.artifact()
+        source = self.artifact()
+        (source / "nested").mkdir()
+        (source / "nested/own.txt").write_bytes(b"Own nested artifact")
         site = self.store / "own-site"
         with self.subTest(first_publication=True):
             self.publish()
@@ -37,6 +39,24 @@ class ActualWebsitePublicationProcessCases(WebsiteProcessCase):
         self.assertEqual(self.storage_rules.digest_tree(site / "releases" / ("000000000007-" + "a" * 40)), original)
         self.assertEqual((site / ".first-published-at").read_bytes(), first)
         self.assert_no_partial_files()
+        for version, sequence in [("A" * 40, 8), ("c" * 40, -1)]:
+            with self.subTest(invalid_version_or_sequence=(version, sequence)):
+                _, error = self.publish(version=version, sequence=sequence, success=False)
+                self.assertIn("Commit-SHA und numerische Veröffentlichungsfolge erforderlich", error)
+                self.assertEqual(self.active(), (8, "c" * 40))
+        self.artifact(version="c" * 40, sequence=8, content=b"Own new page")
+        for target, held in [(site, self.store / "own-held-site"), (site / "releases", site / "own-held-releases")]:
+            with self.subTest(linked_storage=target.name):
+                target.rename(held)
+                target.symlink_to(self.foreign, target_is_directory=True)
+                try:
+                    _, error = self.publish(version="c" * 40, sequence=8, success=False)
+                    self.assertIn("Speicher darf kein Symlink sein", error)
+                    self.assertTrue(target.is_symlink())
+                finally:
+                    target.unlink()
+                    held.rename(target)
+                self.assertEqual(self.active(), (8, "c" * 40))
 
     def test_actual_failure_before_current_switch_retains_previous_site_and_retry_uses_unchanged_prepared_release(self):
         self.artifact()
@@ -44,6 +64,14 @@ class ActualWebsitePublicationProcessCases(WebsiteProcessCase):
         site = self.store / "own-site"
         first = (site / ".first-published-at").read_bytes()
         self.artifact(version="c" * 40, sequence=8, content=b"Own prepared next page")
+        with self.subTest(incomplete_transfer_is_not_switched=True):
+            _, error = self.publish(version="c" * 40, sequence=8, success=False, mode="copy-corruption")
+            self.assertIn("Artefaktübertragung ist unvollständig", error)
+            self.assertEqual(self.active(), (7, "a" * 40))
+            self.assertEqual((site / "current/index.html").read_bytes(), b"Own page")
+            self.assertFalse((site / "releases" / ("000000000008-" + "c" * 40)).exists())
+            self.assertEqual((site / ".first-published-at").read_bytes(), first)
+            self.assert_no_partial_files()
         with self.subTest(controlled_switch_failure=True):
             _, error = self.publish(version="c" * 40, sequence=8, success=False, mode="switch-failure")
             self.assertIn("Own controlled current-switch failure", error)

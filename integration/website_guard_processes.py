@@ -12,22 +12,31 @@ class ActualWebsiteGuardCases(WebsiteBuildCase):
         self.write("all_websites/own-b/secret.svg", '<svg xmlns="http://www.w3.org/2000/svg"><text>' + marker + "</text></svg>\n")
         self.write("all_websites/own-b/private.ts", 'export const privateValue = "' + marker + '";\n')
         self.write("all_websites/own-b/private.css", 'body::after { content: "' + marker + '"; }\n')
+        self.write("all_websites/own-a/nested.css", 'body { background:url("../own-b/secret.svg"); }\n')
         self.commit()
         self.build("own-b")
         foreign = self.output_hashes("own-b")
         cases = [
             ("image", '<img src="../own-b/secret.svg" alt="">', "", ""),
+            ("srcset", '<img srcset="./own.svg 1x, ../own-b/secret.svg 2x" alt="">', "", ""),
             ("metadata", '<meta property="og:image" content="../own-b/secret.svg">', "", ""),
             ("template", '<template><img src="../own-b/secret.svg" alt=""></template>', "", ""),
             ("inline-style", "<p style=\"background:url('../own-b/secret.svg')\">Own</p>", "", ""),
             ("stylesheet", "", "", 'body { background: url("../own-b/secret.svg"); }'),
             ("css-import", "", "", '@import "../own-b/private.css";'),
+            ("css-import-url", "", "", '@import url("../own-b/private.css");'),
+            ("css-nested-import", "", "", '@import url("./nested.css");'),
+            ("css-escaped-function", "", "", r'body { background:u\72l("../own-b/secret.svg"); }'),
+            ("css-escaped-address", "", "", r'body { background:url("../\6f wn-b/secret.svg"); }'),
+            ("css-module-composition", "", "", '.own { composes: foreign from "../own-b/private.css"; }'),
+            ("css-module-value", "", "", '@value foreign from "../own-b/private.css";'),
             ("css-image-set", "", "", 'body { background-image: image-set("../own-b/secret.svg" 1x); }'),
             ("module", "", 'import "../own-b/private";', ""),
             ("dynamic-module", "", 'void import("../own-b/private");', ""),
             ("worker", "", 'new Worker(new URL("../own-b/private.ts", import.meta.url));', ""),
             ("glob", "", 'const files = import.meta.glob("../own-b/*.ts"); console.log(files);', ""),
             ("computed-url", "", 'const path = "secret.svg"; console.log(new URL(path, import.meta.url));', ""),
+            ("concatenated-url", "", 'console.log(new URL(("../" + "own-b/secret.svg") as string, import.meta.url));', ""),
             ("data-module", "", 'import "data:text/javascript,console.log(1)";', ""),
             ("invalid-escape", '<img src="%GG" alt="">', "", ""),
             ("encoded-escape", '<img src="%252e%252e/own-b/secret.svg" alt="">', "", ""),
