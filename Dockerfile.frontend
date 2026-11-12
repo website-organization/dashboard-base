@@ -5,6 +5,8 @@ RUN npm install --package-lock=false --no-audit --no-fund
 COPY tsconfig.json vite.config.ts ./
 COPY frontends frontends
 ARG FRONTEND
+ARG DASHBOARD_RELEASE=local
+ENV DASHBOARD_RELEASE="${DASHBOARD_RELEASE}"
 RUN npm run build:${FRONTEND}
 RUN cp -r dist/${FRONTEND} /output
 FROM nginxinc/nginx-unprivileged:1.29.3-alpine

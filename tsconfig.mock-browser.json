@@ -5,7 +5,7 @@
     "moduleResolution": "NodeNext",
     "noEmit": false,
     "outDir": "dist/mock-browser",
-    "rootDir": "browser",
+    "rootDir": ".",
     "allowImportingTsExtensions": false
   },
   "include": ["browser/**/*.ts"]

@@ -56,11 +56,13 @@ ARG DASHBOARD_GROUP_ID=10001
 RUN groupadd --gid "${DASHBOARD_GROUP_ID}" dashboard \
     && useradd --uid "${DASHBOARD_USER_ID}" --gid dashboard --create-home dashboard \
     && useradd --uid 10002 --gid dashboard --no-create-home mock-browser
+ARG DASHBOARD_RELEASE=local
+ENV DASHBOARD_RELEASE="${DASHBOARD_RELEASE}"
 COPY package.json .
 COPY app app
 COPY .test-assets/controller controller-test-source
 COPY --from=portal-assets /web/dist/portal app/static/portal
-COPY --from=portal-assets /web/dist/mock-browser browser
+COPY --from=portal-assets /web/dist/mock-browser/browser browser
 COPY --from=portal-assets /web/dist/units unit-assets
 COPY migrations migrations
 COPY alembic.ini .

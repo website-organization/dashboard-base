@@ -21,6 +21,7 @@ def create_app(overrides=None):
     application.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        DASHBOARD_RELEASE=os.environ.get("DASHBOARD_RELEASE", "local"),
         MASTER_KEY=os.environ.get("MASTER_KEY"),
         MASTER_KEY_FILE=os.environ.get("MASTER_KEY_FILE"),
         INITIAL_ADMIN_BOOTSTRAP=os.environ.get("INITIAL_ADMIN_BOOTSTRAP") == "true",

@@ -5,6 +5,8 @@ from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
 
+from app.e2e_versions import validate_browser_versions
+
 expected_checks = {
     "preview": {f"{mode}_{name}" for mode in ("desktop", "mobile") for name in ("navigation", "layout", "media", "functions")},
     "accept": {"exact_customer_version_accepted", "accepted_preview_closed"},
@@ -30,8 +32,10 @@ expected_images["updated-preview"], expected_images["updated-live"] = expected_i
 
 def browser_proof(value, task, run_id):
     fields = {"id", "runId", "caseId", "operation", "version", "status", "checkedAt", "checks", "images", "error"}
-    if not isinstance(value, dict) or set(value) != fields:
+    if not isinstance(value, dict) or set(value) not in (fields, fields | {"software_versions"}):
         raise ValueError("Vollständiger Browsernachweis fehlt")
+    if "software_versions" in value:
+        validate_browser_versions(value["software_versions"])
     expected = {"id": task.id, "runId": run_id, "caseId": task.case_id, "operation": task.operation, "version": task.version}
     if any(value[key] != entry for key, entry in expected.items()) or type(value["caseId"]) is not int:
         raise ValueError("Browsernachweis gehört zu einem anderen Testschritt")

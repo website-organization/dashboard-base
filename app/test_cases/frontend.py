@@ -69,3 +69,9 @@ class FrontendCases(unittest.TestCase):
 
     def test_live_lead_progress_files(self):
         self.exercise("live-lead-progress-files")
+
+    def test_software_release_values(self):
+        self.exercise("software-release-values")
+
+    def test_software_version_snapshots(self):
+        self.exercise("software-version-snapshots")

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { LeadTask, LeadProof } from "./lead-protocol.js";
+import { pageVersion } from "./software-versions.js";
 
 export async function leadContext(browser: Browser, task: LeadTask, admin: boolean): Promise<BrowserContext> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: "block" });
@@ -38,6 +39,7 @@ export async function leadLogin(context: BrowserContext, task: LeadTask, admin: 
 }
 
 export async function leadImage(page: Page, proof: LeadProof, name: string): Promise<void> {
+  await pageVersion(page, proof, name === "lead-admin" ? "admin" : "freelancer");
   await page.evaluate(async () => document.fonts.ready);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "LEAD_LAYOUT_OVERFLOW");
   const image = await page.screenshot({ type: "jpeg", quality: 75, fullPage: true });

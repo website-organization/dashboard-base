@@ -8,6 +8,7 @@ import { e2eDialogFocus } from "./e2e-dialog-focus";
 import { renderMockRun } from "./mock-run-render";
 import { sectionLayout, sectionNavigation } from "./section-navigation";
 import { testReport } from "./test-report";
+import { e2eReportMetadata } from "./e2e-report-metadata";
 
 export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel: () => Promise<void>): () => Promise<void> {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -18,7 +19,7 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
     { id: "log", label: "Protokoll", content: "" },
   ];
   body.innerHTML =
-    `<p id="e2e-report-status" role="status" aria-live="polite"></p>
+    `<p id="e2e-report-status" role="status" aria-live="polite"></p><div id="e2e-report-metadata"></div>
 <button id="e2e-report-cancel" class="secondary" type="button">Beenden &amp; bereinigen</button>` +
     sectionLayout("e2e-report", "Berichtsansichten", panels);
   const dialog = objectDialog(`${e2eName(summary.scenario)} · ${summary.id}`, body);
@@ -62,6 +63,7 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
       const run = await client.getE2ERun({ identifier: summary.id });
       if (!dialog.isConnected || document.querySelector(".e2e-image-dialog")) return;
       const serialized = JSON.stringify(run);
+      body.querySelector("#e2e-report-metadata")!.replaceChildren(e2eReportMetadata(run));
       if (serialized === previous) return;
       const scroll = dialog.scrollTop;
       render(run);

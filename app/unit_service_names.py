@@ -1,11 +1,13 @@
 from app.unit_artifact_names import artifact_test_names
 from app.unit_e2e_names import e2e_test_names
 from app.unit_retirement_names import retirement_test_names
+from app.unit_version_names import version_test_names
 
 service_test_names = {
     **artifact_test_names,
     **e2e_test_names,
     **retirement_test_names,
+    **version_test_names,
     "stored_mail_body_decodes_declared_charset_and_recovers_unknown_or_broken_encoding": "Gespeicherten Mailtext nach Zeichensatz lesen",
     "stored_mail_html_preview_keeps_text_and_discards_script_and_style_content": "Gespeicherte HTML-Mail als sicheren Text anzeigen",
     "worker_bootstrap_without_service_configuration_starts_only_own_job_loop": "Worker ohne Dienstzugänge isoliert starten",

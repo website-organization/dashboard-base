@@ -1,3 +1,5 @@
+import type { SoftwareVersion } from "./software-versions.js";
+
 export const slugs = ["target-mock-site-01", "target-mock-site-02"] as const;
 export const operations = ["preview", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
 
@@ -14,6 +16,7 @@ export interface BrowserTask {
 }
 
 export interface BrowserProof {
+  software_versions?: SoftwareVersion[];
   id: string;
   runId: string;
   caseId: number;

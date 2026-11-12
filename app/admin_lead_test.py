@@ -78,6 +78,7 @@ def advance_lead_test():
         "status": "PASSED" if passed else "FAILED",
         "checks": checks,
         "images": proof["images"] if proof else [],
+        "software_versions": proof.get("software_versions", []) if proof else [],
         "error": error or (proof["error"] if proof else "LEAD_BROWSER_FAILED") if not passed else None,
     }
     check_job_lease(lock=True)

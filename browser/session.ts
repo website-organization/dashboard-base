@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { checkReadableLayout } from "./layout.js";
+import { pageVersion } from "./software-versions.js";
 
 export const portal = "https://kunden.bievjucs-websites.de";
 
@@ -34,6 +35,7 @@ export async function login(page: Page, task: BrowserTask): Promise<void> {
 }
 
 export async function screenshot(page: Page, proof: BrowserProof, name: string): Promise<void> {
+  if (new URL(page.url()).origin === portal) await pageVersion(page, proof, "portal");
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
