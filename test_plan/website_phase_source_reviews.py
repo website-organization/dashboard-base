@@ -11,7 +11,7 @@ hashes = {
     "app/test_cases/mock_step_records.py": "d39ac667f20a6324ce1cd0df659f8e6cd34e6208389fa9bc7ff5022970df7083",
     "app/test_cases/mock_step_fixtures.py": "ed92bb2c6e90cd974b0334195e48337b998a72adfa888dfe35ce62e2294477c7",
     "app/unit_phase_groups.py": "f0eaae4066c4a11cf5fd9a5f815a1b97af5d4a1b22313db5ad238faba3b33f53",
-    "app/unit_phase_names.py": "a9a836f6b7a66b285793232b04c4b54082c6f9b7e6ae2302f297001667d44907",
+    "app/unit_phase_names.py": "ec40d3fc2f067c3db945d011698ed26e7af09b3d0a767e8609aa56f19f401fec",
     "app/unit_groups.py": "47c4741473189c0b911c54095271ae7bf91eab1b02719266633e51647d9b140a",
 }
 

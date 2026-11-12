@@ -9,7 +9,7 @@ prepare-python:
 setup: prepare-python
     npm install --package-lock=false --no-audit --no-fund
 
-lint-changed:
+lint-changed: prepare-website-tests
     .venv/bin/python scripts/lint_changed.py
 
 dev-up: prepare-controller-tests prepare-website-tests

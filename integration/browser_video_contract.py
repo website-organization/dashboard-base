@@ -67,8 +67,8 @@ class ActualBrowserVideoContractCases(E2ESequenceCase):
             run_browser_step(case.id, "update", version)
         database.session.rollback()
         task = database.session.get(MockBrowserTask, task.id)
-        self.assertEqual(task.status, "PENDING")
-        self.assertIsNone(task.proof)
+        self.assertEqual(task.status, "FAILED")
+        self.assertEqual(task.proof, {"error": "BROWSER_PROOF_INCOMPLETE"})
         self.assertEqual(path.read_bytes(), original)
 
     def test_persisted_legacy_run_and_native_image_proof_replay_remain_unchanged_after_new_video_contract(self):

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.build_progress import check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
+from app.mock_browser_failures import BrowserStepFailure, proof_failure_code, reject_browser_task
 from app.mock_browser_files import browser_directories, publish_browser_request
 from app.mock_browser_proof import browser_proof, expected_checks
 from app.mock_preview_entry import mock_preview_token
@@ -38,10 +39,10 @@ def run_browser_step(case_id, operation, version):
     if task.status == "PASSED":
         return browser_proof(task.proof, task, run.id, video_required=video_required)
     if task.status == "FAILED":
-        raise ValueError("Gespeicherte Browserprüfung ist fehlgeschlagen")
+        raise BrowserStepFailure((task.proof or {}).get("error"))
     response = responses / (task.id + ".json")
     if response.is_symlink():
-        raise ValueError("Browsernachweis darf keine Verknüpfung sein")
+        reject_browser_task(task, "BROWSER_PROOF_FILE_LINKED")
     if response.exists():
         attributes = response.stat()
         if (
@@ -50,20 +51,20 @@ def run_browser_step(case_id, operation, version):
             or attributes.st_size > 4 * 1024 * 1024
             or attributes.st_mode & 0o007
         ):
-            raise ValueError("Browsernachweis ist zu groß oder ungeschützt")
-        proof = browser_proof(json.loads(response.read_text()), task, run.id, video_required=video_required)
+            reject_browser_task(task, "BROWSER_PROOF_FILE_INVALID")
+        try:
+            proof = browser_proof(json.loads(response.read_text()), task, run.id, video_required=video_required)
+        except (ValueError, TypeError, OSError) as error:
+            reject_browser_task(task, proof_failure_code(error))
         task.proof, task.status = proof, proof["status"]
         check_job_lease(lock=True)
         database.session.commit()
         (requests / (task.id + ".json")).unlink(missing_ok=True)
         if task.status != "PASSED":
-            raise ValueError("Browserprüfung meldet einen fehlgeschlagenen Ablauf")
+            raise BrowserStepFailure(proof["error"])
         return proof
     if task.expires_at <= datetime.now(UTC):
-        task.status = "FAILED"
-        check_job_lease(lock=True)
-        database.session.commit()
-        raise ValueError("Browserprüfung hat das Zeitlimit überschritten")
+        reject_browser_task(task, "BROWSER_TASK_EXPIRED")
     content = {
         "id": task.id,
         "runId": run.id,
