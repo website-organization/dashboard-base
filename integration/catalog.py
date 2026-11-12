@@ -4,6 +4,7 @@ catalog = [
     "integration.e2e_control",
     "integration.e2e_readiness",
     "integration.browser_video_contract",
+    "integration.browser_proof_diagnostics",
     "integration.e2e_sequences",
     "integration.e2e_sequence_api",
     "integration.e2e_sequence_recovery",

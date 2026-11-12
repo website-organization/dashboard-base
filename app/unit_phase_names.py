@@ -1,4 +1,5 @@
 phase_test_names = {
+    "browser_failure_reasons_are_bounded_codes_and_never_include_untrusted_exception_messages": "Browserfehler ohne private Diagnosen erhalten",
     "original_publication_age_survives_update_and_legacy_migration_uses_earliest_actual_release": "Erstes Veröffentlichungsdatum dauerhaft erhalten",
     "first_publication_marker_rejects_corruption_and_links_without_overwriting_existing_date": "Veröffentlichungsdatum unverändert validieren",
     "pinned_shared_website_source_rejects_missing_altered_foreign_and_linked_files_before_loading": "Fest versionierte Website-Testquelle prüfen",

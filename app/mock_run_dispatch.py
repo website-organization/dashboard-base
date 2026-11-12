@@ -9,6 +9,7 @@ from app.build_progress import check_job_lease
 from app.database import database
 from app.e2e_release_records import record_mock_execution
 from app.job_deferred import JobDeferred
+from app.mock_browser_failures import BrowserStepFailure
 from app.mock_preview_retirement import retire_case_preview
 from app.mock_run_business import configure_case_domain, inspect_case_invoice, inspect_case_live, order_case, pay_case
 from app.mock_run_prepare import prepare_case
@@ -97,8 +98,9 @@ def advance_mock_run(payload):
                 raise
             except Exception as error:
                 database.session.rollback()
-                record_case_event(case_id, stage, error=type(error).__name__)
-                begin_reset(identifier, type(error).__name__)
+                failure = error.code if isinstance(error, BrowserStepFailure) else type(error).__name__
+                record_case_event(case_id, stage, error=failure)
+                begin_reset(identifier, failure)
         database.session.expire_all()
         if database.session.get(MockRun, identifier).active_slot is not None:
             database.session.rollback()
