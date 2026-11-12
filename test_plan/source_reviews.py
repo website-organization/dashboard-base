@@ -1,5 +1,7 @@
 from test_plan.access_source_reviews import reviews as access_reviews
 from test_plan.billing_source_reviews import reviews as billing_reviews
+from test_plan.e2e_guard_source_reviews import reviews as e2e_guard_reviews
+from test_plan.e2e_history_source_reviews import reviews as e2e_history_reviews
 from test_plan.payment_source_reviews import reviews as payment_reviews
 
 dns_hashes = {
@@ -10,6 +12,8 @@ dns_hashes = {
 reviews = {
     **access_reviews,
     **billing_reviews,
+    **e2e_guard_reviews,
+    **e2e_history_reviews,
     **payment_reviews,
     ("dashboard-base", "app/domain_dns.py", "lookup_domain"): {
         "hashes": dns_hashes,

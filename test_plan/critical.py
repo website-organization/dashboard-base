@@ -5,6 +5,7 @@ from test_plan.controller import behaviors as controller_behaviors
 from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
 from test_plan.domain_dns_probe import behaviors as domain_dns_probe_behaviors
 from test_plan.domain_mutations_review import behaviors as domain_mutations_review_behaviors
+from test_plan.e2e_history_control import behaviors as e2e_history_control_behaviors
 from test_plan.foundation import behaviors as foundation_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
@@ -49,3 +50,4 @@ behaviors.extend(worker_mail_services_behaviors)
 behaviors.extend(probe_process_behaviors)
 behaviors.extend(domain_dns_probe_behaviors)
 behaviors.extend(domain_mutations_review_behaviors)
+behaviors.extend(e2e_history_control_behaviors)

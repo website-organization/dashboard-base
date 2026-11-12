@@ -2,13 +2,14 @@ import re
 from datetime import UTC, datetime
 
 from flask import abort
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from app.admin_test_catalog import unit_catalog, unit_tests
 from app.database import database
 from app.mock_run_views import browser_ready
 from app.models import AuditLog, Job
 from app.queue import enqueue
+from app.test_start_guard import lock_test_start, require_idle_test_runtime
 from app.unit_reports import grouped_report
 
 
@@ -56,7 +57,7 @@ def begin_test_run(body, actor_id):
         abort(400, "Bitte ausschließlich vorhandene Unit-Tests auswählen.")
     if suite == "lead-flow" and selected != []:
         abort(400, "Dieser E2E-Ablauf hat keine frei wählbaren Testschritte.")
-    database.session.execute(text("SELECT pg_advisory_xact_lock(84751022)"))
+    lock_test_start()
     deduplication = "admin-test:" + key
     existing = database.session.scalar(select(Job).where(Job.deduplication_key == deduplication))
     if existing:
@@ -65,9 +66,7 @@ def begin_test_run(body, actor_id):
         return existing
     if suite == "lead-flow" and not browser_ready():
         abort(503, "Der E2E-Browser muss bereit sein.")
-    active = select(Job.id).where(Job.kind == "ADMIN_TEST", Job.status.in_(["PENDING", "RUNNING"]))
-    if database.session.scalar(active.limit(1)):
-        abort(409, "Ein Test läuft bereits. Bitte auf dessen Abschluss warten.")
+    require_idle_test_runtime()
     payload = {
         "suite": suite,
         "test_ids": selected,

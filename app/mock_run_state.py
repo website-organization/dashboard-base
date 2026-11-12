@@ -10,12 +10,14 @@ from app.database import database
 from app.mock_setup import verify_mock_setup
 from app.models import AuditLog, Customer, MockRun, MockRunSite, MockSite, Target, User
 from app.queue import enqueue
+from app.test_start_guard import lock_test_start, require_idle_test_runtime
 
 
 def begin_mock_run(actor_id, request_key):
     if not isinstance(request_key, str) or not re.fullmatch(r"[a-f0-9]{32}", request_key):
         abort(400, "Eindeutiger Testauftrag erforderlich.")
     database.session.execute(text("SELECT pg_advisory_xact_lock(84751020)"))
+    lock_test_start()
     actor = database.session.get(User, actor_id)
     if not actor or actor.role != "ADMIN":
         abort(403)
@@ -23,8 +25,7 @@ def begin_mock_run(actor_id, request_key):
     if existing:
         database.session.rollback()
         return existing
-    if database.session.scalar(select(MockRun.id).where(MockRun.active_slot == 1)):
-        abort(409, "Ein Gesamttest läuft bereits oder wird noch zurückgesetzt.")
+    require_idle_test_runtime()
     sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
     verify_mock_setup(sites)
     for site in sites:

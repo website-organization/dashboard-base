@@ -1,0 +1,146 @@
+.e2e-filters {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.e2e-filters label {
+  min-width: 8rem;
+  flex: 1;
+}
+.e2e-active:empty {
+  display: none;
+}
+.e2e-active section {
+  padding: 1rem;
+  border-left: 0.3rem solid #366fa0;
+  background: #eff6fb;
+  margin-bottom: 1rem;
+}
+.e2e-history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.e2e-history-table td,
+.e2e-history-table th {
+  padding: 0.65rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.e2e-history-table td {
+  border-bottom: 1px solid #dce3df;
+}
+.e2e-history-table caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.e2e-status {
+  display: inline-block;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.3rem;
+  background: #f1f3f2;
+}
+.e2e-status-passed {
+  color: #176137;
+  background: #e9f4ed;
+}
+.e2e-status-failed {
+  color: #9f2525;
+  background: #fceeee;
+}
+.e2e-status-running,
+.e2e-status-resetting,
+.e2e-status-cancelling {
+  color: #245e8a;
+  background: #eaf4fb;
+}
+.object-dialog.e2e-run-dialog {
+  width: min(76rem, calc(100% - 2rem));
+}
+.e2e-run-dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.e2e-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+.e2e-gallery figure {
+  margin: 0;
+  min-width: 0;
+}
+.e2e-gallery button,
+.e2e-gallery img {
+  width: 100%;
+}
+.e2e-gallery img {
+  height: 12rem;
+  object-fit: contain;
+  display: block;
+}
+.e2e-gallery figcaption {
+  overflow-wrap: anywhere;
+  margin-top: 0.4rem;
+}
+.e2e-enlarged-image {
+  max-width: 100%;
+  max-height: 80dvh;
+  display: block;
+  object-fit: contain;
+}
+.object-dialog.e2e-image-dialog {
+  width: min(90rem, calc(100% - 2rem));
+}
+@media (max-width: 700px) {
+  .object-dialog.e2e-run-dialog .section-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .e2e-history-table thead {
+    display: none;
+  }
+  .e2e-history-table caption {
+    display: block;
+  }
+  .e2e-history-table,
+  .e2e-history-table tbody {
+    display: block;
+  }
+  .e2e-history-table tr {
+    display: block;
+    border: 1px solid #dce3df;
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .e2e-history-table td {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    border: 0;
+    padding: 0.4rem;
+  }
+  .e2e-history-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    min-width: 5rem;
+  }
+  .object-dialog.e2e-run-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    padding: 0.75rem;
+  }
+  .object-dialog.e2e-run-dialog header {
+    top: -0.75rem;
+  }
+  .e2e-filters {
+    align-items: stretch;
+  }
+}

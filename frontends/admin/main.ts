@@ -18,6 +18,8 @@ import { MockRunsApi } from "./generated/apis/MockRunsApi";
 import { AdminPreviewApi } from "./generated/apis/AdminPreviewApi";
 import { previewPasswordSettings } from "./preview-password";
 import { AdminTestsApi } from "./generated/apis/AdminTestsApi";
+import { E2ETestsApi } from "./generated/apis/E2ETestsApi";
+import { e2eHistory } from "./e2e-history";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -76,6 +78,7 @@ startLogin(
     const refreshMockRuns = mockRuns(new MockRunsApi(options));
     const refreshPreviewPassword = previewPasswordSettings(new AdminPreviewApi(options));
     const refreshTests = adminTests(new AdminTestsApi(options));
+    const refreshE2E = e2eHistory({ history: new E2ETestsApi(options), tests: new AdminTestsApi(options), websites: new MockRunsApi(options) });
     const refreshCustomers = customerTable(new AdminCustomersApi(options), new TargetsApi(options), new MailApi(options), details);
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
@@ -103,6 +106,7 @@ startLogin(
       refreshMockWebsites(),
       refreshMockRuns(),
       refreshTests(),
+      refreshE2E(),
       refreshPreviewPassword(),
     ]);
   },

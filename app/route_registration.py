@@ -8,6 +8,7 @@ from app.routes.customer_pages import customer_pages
 from app.routes.customer_portal import customer_portal
 from app.routes.customers import customers
 from app.routes.demo_cleanup import demo_cleanup
+from app.routes.e2e_tests import e2e_tests
 from app.routes.hosting import hosting
 from app.routes.hosting_authorization import hosting_authorization
 from app.routes.imports import imports
@@ -43,6 +44,7 @@ def register_routes(application):
         customer_domains,
         customers,
         demo_cleanup,
+        e2e_tests,
         imports,
         hosting,
         hosting_authorization,

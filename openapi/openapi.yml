@@ -1,14 +1,12 @@
 openapi: 3.0.3
-info:
-  title: Website-Projekt Dashboard API
-  version: 0.1.0
-servers:
-- url: /
-security:
-- cookieAuth: []
+info: {title: Website-Projekt Dashboard API, version: 0.1.0}
+servers: [{url: /}]
+security: [{cookieAuth: []}]
 paths:
   /api/admin/preview-password: {$ref: ./paths/admin-preview-password.yml}
   /api/tests: {$ref: ./paths/admin-tests.yml}
+  /api/e2e-tests: {$ref: ./paths/e2e-tests.yml}
+  /api/e2e-tests/runs/{identifier}: {$ref: ./paths/e2e-test-run.yml}
   /api/tests/runs: {$ref: ./paths/admin-test-runs.yml}
   /api/tests/runs/{identifier}/cancel: {$ref: ./paths/admin-test-cancel.yml}
   /api/tests/runs/{identifier}/images/{index}: {$ref: ./paths/admin-test-image.yml}
@@ -109,6 +107,8 @@ components:
     AdminTestRun: {$ref: ./schemas/AdminTestRun.yml}, AdminTestCheck: {$ref: ./schemas/AdminTestCheck.yml},
     AdminTestCase: {$ref: ./schemas/AdminTestCase.yml}, AdminTestGroup: {$ref: ./schemas/AdminTestGroup.yml},
     AdminTestRunRequest: {$ref: ./schemas/AdminTestRunRequest.yml},
+    E2EHistory: {$ref: ./schemas/E2EHistory.yml}, E2ERunSummary: {$ref: ./schemas/E2ERunSummary.yml},
+    E2ERunDetail: {$ref: ./schemas/E2ERunDetail.yml},
     MailDeliveryDetail: {$ref: ./schemas/MailDeliveryDetail.yml},
     MockWebsite: {$ref: ./schemas/MockWebsite.yml}, MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},
     MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}, MockRunRecord: {$ref: ./schemas/MockRunRecord.yml},
