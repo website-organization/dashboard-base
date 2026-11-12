@@ -20,7 +20,11 @@ behaviors = [
             "integration.website_sequence_processes.ActualWebsiteSequenceCases",
             "integration.website_build_processes.ActualWebsiteBuildCases",
         ],
-        "additional_required": ["Noch nicht durch echte Git-/Buildfälle erreichbare Schutz-/Fehlerzweige konkret anhand nativer Abdeckung bewerten"],
+        "additional_required": [],
+        "coverage_limits": [
+            "Produktive Build-/Git-/Selektionspfade nativ geprüft; Vite-Devserverstart gehört zur lokalen Entwicklung, nicht zum Publishpfad.",
+            "Fremdbibliotheken und alle denkbaren ungültigen HTML-/CSS-Grammatiken werden nicht mit eigenen Tests nachimplementiert.",
+        ],
     },
     {
         "id": "shared-website-file-scope-and-media-transformation",
@@ -39,8 +43,12 @@ behaviors = [
         "state_changes": "Kontrollierte temporäre Dateien; bei abgewiesenem Zugriff keine fremden Artefakte in der eigenen Ausgabe",
         "unit_cases": ["app.test_cases.frontend.FrontendCases.test_website_file_scope"],
         "integration_cases": ["integration.website_guard_processes.ActualWebsiteGuardCases"],
-        "additional_required": [
-            "Nicht ausgeführte Parser-/CSS-/Workerzweige konkret bewerten; SVGZ-Verpackung ist kein Validator beliebiger komprimierter Bildinhalte"
+        "additional_required": [],
+        "coverage_limits": [
+            "Acht weitere echte Buildfälle prüfen CSS-Escapes/Importrekursion/Modulverweise, srcset und zusammengesetzte Skriptadressen.",
+            "SVGZ-Verpackung prüft keine beliebigen Bildinhalte; echte Inhalts-/Decoderprüfung ist separat in der Mediengruppe zugeordnet.",
+            "SVGZ-HTTP-Devserver-Middleware nicht als produktiven Hostingpfad ausgeben; echte veröffentlichte Medien separat browsergeprüft.",
+            "Ungültige CSS-Unicodepunkte normalisieren auf U+FFFD; gemeinsame Pfadprüfung gilt anschließend unverändert.",
         ],
     },
     {
@@ -64,7 +72,12 @@ behaviors = [
             "integration.website_storage_processes.ActualWebsiteStorageProcessCases",
             "integration.website_purge_processes.ActualWebsitePurgeProcessCases",
         ],
-        "additional_required": ["Noch nicht geprüfte Schutz-/Fehlerzweige anhand echter Zeilen-/Zweigabdeckung konkret bewerten"],
+        "additional_required": [],
+        "coverage_limits": [
+            "Verschachtelte Dateien, direkte Speicherlinks und korrumpierte Übertragung vor Umschaltung nativ im bestehenden Prüffall ergänzt.",
+            "Keinen echten Stromausfall während fsync simulieren; tatsächliche Atomarität, Kopierfehler, Locks und Wiederaufnahme sind geprüft.",
+            "Purge-CLI-Argumentwachen folgen derselben vor Transport geprüften Version/Bestätigung; keine zusätzlichen Format-Kreuzprodukte.",
+        ],
     },
     {
         "id": "shared-website-transport-and-toolchain-boundaries",
@@ -94,8 +107,11 @@ behaviors = [
             "integration.website_credential_inputs.ActualWebsiteCredentialInputCases",
             "integration.website_remote_release_processes.ActualWebsiteRemoteReleaseCases",
         ],
-        "additional_required": [
-            "Selektive Python-Lint-/Workflow-Werkzeuge noch separat tatsächlich prüfen; lokaler Transport ist kein echter SSH-Servernachweis"
+        "additional_required": [],
+        "coverage_limits": [
+            "Beide tatsächlichen Root-Rezepte lint-changed und check-workflows am unveränderten Kundenrepo erneut erfolgreich ausgeführt.",
+            "Prüfwerkzeug-Download gegen feste Prüfsumme ist Einrichtung; kein nachgebauter GitHub-Ausfall und kein ausgeführter Schadcode nötig.",
+            "Lokaler Transport ist kein SSH-Servernachweis; freigegebener echter Vorschau-/Produktivtransport gehört zur Geschäfts-E2E-Abnahme.",
         ],
     },
     {
@@ -112,6 +128,10 @@ behaviors = [
         "state_changes": "Nur generierte lokale Testquellen ersetzen; kein fremder oder ungeprüfter Code wird als getestete Fassung ausgewiesen",
         "unit_cases": ["app.test_cases.website_source.WebsiteSourceCases"],
         "integration_cases": [],
-        "additional_required": ["Reproduzierbaren Export und dieselben Prüfungen im lokalen Container/Admin sowie CI abnehmen"],
+        "additional_required": [],
+        "coverage_limits": [
+            "Export und feste19 Skriptbytes sowie tatsächlicher vollständiger öffentlicher Unit-Lauf416/3641 und Release-CI geprüft.",
+            "Produktive Repositoryhistorie darf nach Prüfstand zusätzliche Kundeninhalte erhalten; gepinnte gemeinsame Skriptbytes bleiben gebunden.",
+        ],
     },
 ]
