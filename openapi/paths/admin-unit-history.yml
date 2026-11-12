@@ -1,0 +1,17 @@
+get:
+  tags: [AdminTests]
+  operationId: getAdminUnitHistory
+  parameters:
+    - name: page
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}
+    - name: page_size
+      in: query
+      schema: {type: integer, enum: [10, 20, 50], default: 10}
+  responses:
+    "200":
+      description: Alle dauerhaften Unit-Testberichte mit Seitennavigation; aktive Läufe unabhängig von der Seite; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/AdminUnitHistory.yml}
+    default: {$ref: ../responses/error.yml}

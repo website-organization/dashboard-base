@@ -8,6 +8,8 @@ from pathlib import Path
 
 from coverage import Coverage
 
+from scripts.website_process_coverage import collect_website_process_coverage
+
 
 def main():
     directory = Path(".local/test-reports/process")
@@ -15,6 +17,9 @@ def main():
     children = directory / "website-children"
     shutil.rmtree(children, ignore_errors=True)
     children.mkdir()
+    javascript = directory / "website-v8"
+    shutil.rmtree(javascript, ignore_errors=True)
+    javascript.mkdir()
     status = directory / "report.json"
     classification = "INTEGRATION_WITH_REAL_LOCAL_PROCESSES"
     status.write_text(json.dumps({"status": "RUNNING", "classification": classification, "checks": []}))
@@ -24,7 +29,12 @@ def main():
     from app.website_test_source import website_source
 
     website_directory, website_manifest = website_source()
-    source_paths_before = [*Path("app").rglob("*.py"), *Path("integration").rglob("*.py"), Path("scripts/process_integration_tests.py")]
+    source_paths_before = [
+        *Path("app").rglob("*.py"),
+        *Path("integration").rglob("*.py"),
+        Path("scripts/process_integration_tests.py"),
+        Path("scripts/website_process_coverage.py"),
+    ]
     source_paths_before += [(website_directory / name).relative_to(Path.cwd()) for name in website_manifest["files"]]
     source_hashes = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths_before}
 
@@ -37,6 +47,8 @@ def main():
         "integration.website_publish_processes",
         "integration.website_storage_processes",
         "integration.website_purge_processes",
+        "integration.website_selection_processes",
+        "integration.website_sequence_processes",
     ]
     selected = sys.argv[1:] or catalog
     if any(module not in catalog for module in selected):
@@ -69,6 +81,7 @@ def main():
     coverage.save()
     coverage.json_report(outfile=str(directory / "coverage.json"), show_contexts=True)
     coverage.html_report(directory=str(directory / "coverage"), show_contexts=True)
+    javascript_coverage = collect_website_process_coverage(checks, directory)
     source_paths = [
         "app/runner_commands.py",
         "app/agent_cli.py",
@@ -91,6 +104,7 @@ def main():
         "source_hashes": source_hashes,
         "sources_unchanged": source_hashes == final_hashes,
         "website_source": website_manifest,
+        "website_javascript_coverage": javascript_coverage,
         "actual_sources": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in source_paths},
         "external_boundary": "Own CLI/JSON children and temporary local publication storage; no external HTTP/account/database/publication",
     }

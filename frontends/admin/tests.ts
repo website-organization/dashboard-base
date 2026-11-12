@@ -2,12 +2,17 @@ import type { AdminTestsApi } from "./generated/apis/AdminTestsApi";
 import { element, onAction } from "../shared/elements";
 import { sectionNavigation } from "./section-navigation";
 import { testPanels } from "./test-layout";
-import { activeTest, testReport } from "./test-report";
+import { activeTest, testStatus } from "./test-report";
 import { unitCatalog } from "./unit-catalog";
+import { unitPanels } from "./unit-layout";
+import { unitActive, unitHistoryPage, unitReports } from "./unit-history";
 
 export function adminTests(client: AdminTestsApi): () => Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> | undefined;
+  let repeat = false;
+  let page = 1;
+  let reportsVersion = "";
   const requests = new Map<string, string>();
   async function start(testIds: string[]): Promise<void> {
     const selection = JSON.stringify(testIds);
@@ -18,8 +23,9 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     await refresh();
   }
   async function load(): Promise<void> {
-    const data = await client.getAdminTests();
-    const active = data.runs.some(activeTest);
+    const requestedPage = page;
+    const [data, history] = await Promise.all([client.getAdminTests(), client.getAdminUnitHistory({ page, pageSize: 10 })]);
+    const active = data.runs.some(activeTest) || history.active.length > 0;
     const catalog = element("#unit-test-catalog");
     if (!catalog.children.length) {
       catalog.replaceChildren(...unitCatalog(data.unit_tests, start, failed));
@@ -27,39 +33,64 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     element<HTMLButtonElement>("#unit-start").disabled = active;
     element<HTMLButtonElement>("#unit-start-all").disabled = active;
     for (const button of catalog.querySelectorAll<HTMLButtonElement>("button")) button.disabled = active;
-    element("#unit-test-status").textContent = active ? "Ein Test läuft. Ergebnisse werden automatisch aktualisiert." : "Bereit.";
-    {
-      const reports = element("#unit-test-reports");
-      const expanded = new Set([...reports.querySelectorAll<HTMLDetailsElement>("details[open]")].map((item) => item.dataset.testRun));
-      const previous = new Set([...reports.querySelectorAll<HTMLDetailsElement>("details")].map((item) => item.dataset.testRun));
-      reports.replaceChildren(
-        ...data.runs
-          .filter((run) => run.suite === "unit")
-          .map((run, index) =>
-            testReport(run, expanded.has(String(run.id)) || (!previous.has(String(run.id)) && index === 0), () => {
-              void client
-                .cancelAdminTest({ identifier: run.id, testCancellationRequest: { confirmed: true } })
-                .then(refresh)
-                .catch(failed);
-            }),
-          ),
-      );
+    const latest = data.runs.find((run) => run.suite === "unit" && !activeTest(run));
+    element("#unit-test-status").textContent =
+      (active ? "Ein Test läuft. Ergebnisse werden automatisch aktualisiert." : "Bereit.") +
+      (latest ? ` Letzter beendeter Unit-Testlauf: #${latest.id} · ${testStatus(latest.status)}.` : "");
+    unitActive(history.active, () => void openActive().catch(failed), cancel);
+    if (requestedPage === page) {
+      const version = JSON.stringify(history.items);
+      if (version !== reportsVersion) {
+        unitReports(history.items, cancel);
+        reportsVersion = version;
+      }
+      unitHistoryPage(history);
     }
     if (active) timer = setTimeout(() => void refresh().catch(failed), 1000);
+  }
+  function cancel(identifier: number): void {
+    void client
+      .cancelAdminTest({ identifier, testCancellationRequest: { confirmed: true } })
+      .then(refresh)
+      .catch(failed);
+  }
+  async function openActive(): Promise<void> {
+    page = 1;
+    element<HTMLButtonElement>("#unit-tab-history").click();
+    await refresh();
+    element("#unit-test-reports summary").focus();
+    element("#unit-history-title").scrollIntoView();
   }
   function failed(error: unknown): void {
     element("#unit-test-status").textContent = error instanceof Error ? error.message : "Teststatus konnte nicht geladen werden.";
     timer = setTimeout(() => void refresh().catch(failed), 5000);
   }
   function refresh(): Promise<void> {
-    if (pending) return pending;
+    if (pending) {
+      repeat = true;
+      return pending;
+    }
     clearTimeout(timer);
-    pending = load().finally(() => {
+    pending = (async () => {
+      do {
+        repeat = false;
+        await load();
+      } while (repeat);
+    })().finally(() => {
       pending = undefined;
     });
     return pending;
   }
   sectionNavigation("tests", testPanels);
+  sectionNavigation("unit", unitPanels);
+  onAction("#unit-history-previous", async () => {
+    page = Math.max(1, page - 1);
+    await refresh();
+  });
+  onAction("#unit-history-next", async () => {
+    page += 1;
+    await refresh();
+  });
   onAction("#unit-refresh", refresh);
   onAction("#unit-start", async () => {
     const selected = [...element("#unit-test-catalog").querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value);

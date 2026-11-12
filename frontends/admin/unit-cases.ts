@@ -4,6 +4,7 @@ export function unitCases(check: AdminTestCheck): HTMLDetailsElement | null {
   if (!check.cases?.length) return null;
   const details = document.createElement("details");
   details.className = "unit-cases";
+  details.dataset.testCases = check.id;
   details.open = check.status === "FAILED";
   const title = document.createElement("summary");
   const passed = check.cases.filter((entry) => entry.status === "PASSED").length;
