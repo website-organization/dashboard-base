@@ -1,4 +1,7 @@
 source_test_names = {
+    "source_review_requires_passing_explicit_cases_and_executed_function_body_context": "Quellreview nur mit ausgeführten bestandenen Fällen werten",
+    "source_review_invalidates_changed_or_missing_business_and_assertion_sources": "Quellreview bei geändertem Code oder Testnachweis verwerfen",
+    "source_review_preserves_function_identity_recorded_limits_and_unresolved_branch_status": "Funktionsreview mit Grenzen und offenen Zweigen",
     "file_import_context_does_not_prove_execution_of_an_uncalled_function": "Dateiimport nicht als Ausführung einer unaufgerufenen Funktion werten",
     "source_mapping_retains_only_contexts_of_executed_function_body_lines": "Testnachweise nur tatsächlich ausgeführten Funktionszeilen zuordnen",
     "absent_source_or_function_is_unmeasured_instead_of_reported_as_success": "Nicht gemessene Funktionen ohne Erfolgsnachweis ausweisen",

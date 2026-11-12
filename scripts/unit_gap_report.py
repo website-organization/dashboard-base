@@ -1,39 +1,56 @@
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 
+from app.source_review import source_review
 from app.test_coverage_mapping import function_execution
 from test_plan.critical import behaviors
+from test_plan.source_reviews import reviews
 
 
 def main():
     directory = Path(".local/agent-manual")
     inventory = json.loads((directory / "goal-unit-source-inventory.json").read_text())
     reports = {}
+    results = {}
     for classification in ["unit", "integration", "process", "media"]:
         path = Path(".local/test-reports", classification, "coverage.json")
         reports[classification] = json.loads(path.read_text()) if path.is_file() else {"files": {}}
+        path = Path(".local/test-reports", classification, "report.json")
+        results[classification] = json.loads(path.read_text()) if path.is_file() else {}
+    roots = {
+        "dashboard-base": Path.cwd(),
+        "bievjucs-websites-devops": Path("test-sources/hosting"),
+        "dashboard-devops": Path.cwd().parent / "dashboard-devops",
+    }
+    hashes = {}
+    for (repository, _, _), review in reviews.items():
+        for source in review["hashes"]:
+            path = roots[repository] / source
+            if path.is_file():
+                hashes[(repository, source)] = hashlib.sha256(path.read_bytes()).hexdigest()
     records = []
     for function in inventory["functions"]:
         path = function["path"] if function["repository"] == "dashboard-base" else ".test-assets/" + function["path"]
         executions = {kind: function_execution(coverage, path, function["name"]) for kind, coverage in reports.items()}
         measured = executions["unit"]
         matched = [entry["id"] for entry in behaviors if function["path"] in entry["sources"]]
-        records.append(
-            {
-                "repository": function["repository"],
-                "path": function["path"],
-                "function": function["name"],
-                "behavior_plans": matched,
-                "executed_by": measured["executed_by"],
-                "coverage": measured["coverage"],
-                "missing_lines": measured["missing_lines"],
-                "missing_branches": measured["missing_branches"],
-                "separate_execution_evidence": executions,
-                "review_status": "PARTIAL_BEHAVIOR_REVIEW" if matched else "REQUIRES_BEHAVIOR_REVIEW",
-                "integration_review_signals": function["signals"],
-            }
-        )
+        record = {
+            "repository": function["repository"],
+            "path": function["path"],
+            "function": function["name"],
+            "behavior_plans": matched,
+            "executed_by": measured["executed_by"],
+            "coverage": measured["coverage"],
+            "missing_lines": measured["missing_lines"],
+            "missing_branches": measured["missing_branches"],
+            "separate_execution_evidence": executions,
+            "integration_review_signals": function["signals"],
+        }
+        review = source_review(record, reviews, hashes, results)
+        record.update(review_status=review["status"], review_decision=review.get("decision"))
+        records.append(record)
     report = {
         "status": "IN_PROGRESS_NOT_A_COMPLETENESS_CLAIM",
         "behavior_plans": behaviors,

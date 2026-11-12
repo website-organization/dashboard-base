@@ -16,7 +16,6 @@ behaviors = [
         "dependencies": ["Unit: ausschließlich externe Resolver-Antworten kontrolliert; echte Rdata-, Thread-, Zeitfenster- und Auswertungslogik"],
         "state_changes": "Keine Datenbank oder externe DNS-Anfrage; nur eigene Antwortobjekte und begrenzte eigene Threads",
         "additional_required": [
-            "Aktuelle Domain-Zuordnung und DNS-Änderung während laufender Kundenprüfung ergänzend als isolierte API-Integration prüfen",
             "Reale öffentliche Kundendomain, DNS-Verbreitung und TLS-Freischaltung im vollständigen E2E-Ablauf ergänzen",
         ],
     },

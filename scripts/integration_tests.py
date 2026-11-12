@@ -82,6 +82,9 @@ def main():
         "integration.domain_probe_authorization",
         "integration.domain_public_access",
         "integration.domain_probe_health",
+        "integration.customer_domain_configuration",
+        "integration.customer_domain_checks",
+        "integration.domain_dns_refresh",
     ]
     modules = sys.argv[1:] or catalog
     checks = []

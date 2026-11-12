@@ -56,6 +56,7 @@ from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_process_transport import SourceProcessTransportCases
 from app.test_cases.source_resources import SourceResourceCases
+from app.test_cases.source_review import SourceReviewCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.worker_bootstrap import WorkerBootstrapCases
 from app.test_cases.workspace_changes import WorkspaceChangeCases
@@ -111,7 +112,7 @@ groups = [
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases, InvoiceProofCases]),
-    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases]),
+    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases]),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     (
         "media",
