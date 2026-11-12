@@ -10,6 +10,7 @@ behaviors = [
             "app/source_routes.py",
             "app/source_preservation.py",
             "app/form_feedback.py",
+            "app/website_validation.py",
         ],
         "expected": "Verborgene Ersatztexte, kaputte Links und geänderte Formulare verhindern Freigabe; Versandprüfung bleibt ausdrücklich offen",
         "input_classes": [

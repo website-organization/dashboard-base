@@ -2,7 +2,7 @@ behaviors = [
     {
         "id": "actual-authorized-update-queue-order-resume-and-worker-fencing",
         "purpose": "Nur unveränderte Portalaufträge in Kundenreihenfolge bearbeiten und verlorene Worker von Zustandsänderungen ausschließen",
-        "sources": ["app/update_queue.py", "app/website_updates.py"],
+        "sources": ["app/update_queue.py", "app/website_updates.py", "app/update_context.py"],
         "expected": "Keine doppelten Builds; keine Überholung früherer eigener Aufträge; getrennte Kunden und genaue Bearbeitungsfrist erhalten",
         "input_classes": [
             "exakte Integer-ID, bool/float/null/leere/fremde Felder, Überlauf und fehlender Auftrag; nachträglich veränderter Portalinhalt",

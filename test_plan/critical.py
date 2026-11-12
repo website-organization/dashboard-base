@@ -23,6 +23,7 @@ from test_plan.live_lead_progress import behaviors as live_lead_progress_behavio
 from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.media_inventory import behaviors as media_inventory_behaviors
+from test_plan.mock_runtime_adapters import behaviors as mock_runtime_adapter_behaviors
 from test_plan.orders import behaviors as order_behaviors
 from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
@@ -36,6 +37,7 @@ from test_plan.recovery_boundaries import behaviors as recovery_boundary_behavio
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
+from test_plan.runtime_adapters import behaviors as runtime_adapter_behaviors
 from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readiness_diagnostic_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
 from test_plan.subscription_period import behaviors as subscription_period_behaviors
@@ -83,6 +85,7 @@ behaviors.extend(preview_update_worker_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
 behaviors.extend(media_inventory_behaviors)
+behaviors.extend(mock_runtime_adapter_behaviors)
 behaviors.extend(worker_mail_services_behaviors)
 behaviors.extend(probe_process_behaviors)
 behaviors.extend(domain_dns_probe_behaviors)
@@ -92,6 +95,7 @@ behaviors.extend(e2e_selection_behaviors)
 behaviors.extend(lead_step_evidence_behaviors)
 behaviors.extend(website_phase_report_behaviors)
 behaviors.extend(runtime_readiness_diagnostic_behaviors)
+behaviors.extend(runtime_adapter_behaviors)
 behaviors.extend(hosting_sampler_video_behaviors)
 behaviors.extend(website_shared_behaviors)
 behaviors.extend(unit_history_behaviors)
