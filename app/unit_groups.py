@@ -23,6 +23,7 @@ from app.test_cases.gmail_client import GmailClientCases
 from app.test_cases.gmail_configuration import GmailConfigurationCases
 from app.test_cases.google_transport import GoogleTransportCases
 from app.test_cases.health_process_transport import HealthProcessTransportCases
+from app.test_cases.hosting_artifacts import HostingArtifactBoundaryCases
 from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
@@ -113,7 +114,7 @@ groups = [
         [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases, DomainDnsCases, DomainDnsFreshnessCases],
     ),
     ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases, WorkerBootstrapCases]),
-    ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases]),
+    ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases, HostingArtifactBoundaryCases]),
     (
         "metrics",
         "Hostingmessungen und Ressourcenwerte",
