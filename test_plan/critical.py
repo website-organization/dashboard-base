@@ -1,5 +1,6 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
 from test_plan.banking_resource_state import behaviors as banking_resource_state_behaviors
+from test_plan.browser_verification_tiers import behaviors as browser_verification_tier_behaviors
 from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
 from test_plan.controller import behaviors as controller_behaviors
 from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
@@ -41,6 +42,7 @@ from test_plan.worker_mail_services import behaviors as worker_mail_services_beh
 from test_plan.workspace_media_cache import behaviors as workspace_media_cache_behaviors
 
 behaviors = list(foundation_behaviors)
+behaviors.extend(browser_verification_tier_behaviors)
 behaviors.extend(access_payment_behaviors)
 behaviors.extend(freelancer_statistics_behaviors)
 behaviors.extend(controller_behaviors)
