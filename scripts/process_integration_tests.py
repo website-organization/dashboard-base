@@ -57,6 +57,7 @@ def main():
         "integration.controller_metric_writes",
         "integration.controller_git_processes",
         "integration.controller_credentials",
+        "integration.controller_mock_retirement",
         "integration.runner_processes",
         "integration.agent_processes",
         "integration.agent_protocol_processes",

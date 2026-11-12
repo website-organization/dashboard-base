@@ -24,6 +24,7 @@ behaviors = [
         "integration_cases": [
             "integration.controller_transfer_processes.ActualControllerTransferCases",
             "integration.controller_archive_processes.ActualControllerArchiveProcessCases",
+            "integration.controller_mock_retirement.ActualControllerMockRetirementCases",
         ],
         "additional_required": [
             "Externe Übernahme-/Löschkette separat durch die vorhandene echte E2E-Bereinigung belegen",
