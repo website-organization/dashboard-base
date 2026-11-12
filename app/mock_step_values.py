@@ -54,12 +54,16 @@ def checked_step_entries(entries):
         found.add(stage)
         started = step_datetime(entry["started_at"])
         step_datetime(entry["updated_at"])
-        if type(entry["attempts"]) is not int or entry["attempts"] < 1 or type(entry["retry_count"]) is not int or entry["retry_count"] < 0:
+        if type(entry["attempts"]) is not int or entry["attempts"] < 0 or type(entry["retry_count"]) is not int or entry["retry_count"] < 0:
             raise ValueError("Tatsächliche ganzzahlige Schrittversuche erforderlich")
         for name in ["wait_reason", "error", "last_error"]:
             value = entry[name]
             if value is not None and (not isinstance(value, str) or not 0 < len(value) <= 80 or not value.isidentifier()):
                 raise ValueError("Begrenzter technischer Schrittgrund erforderlich")
+        pending = status == "WAITING" and entry["wait_reason"] == "MOCK_PHASE_EXECUTION_PENDING" and entry["error"] is None
+        stopped = status in {"FAILED", "CANCELLED"} and entry["error"] is not None
+        if entry["attempts"] == 0 and (not (pending or stopped) or entry["retry_count"] or entry["last_error"] is not None):
+            raise ValueError("Nicht ausgeführte Phase darf nur nachvollziehbar warten oder beendet sein")
         if status in terminal_step_statuses:
             duration = step_duration(started, step_datetime(entry["completed_at"]))
             if duration is not None and (type(entry["duration_ms"]) is not int or entry["duration_ms"] != duration):

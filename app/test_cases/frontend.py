@@ -75,3 +75,6 @@ class FrontendCases(unittest.TestCase):
 
     def test_software_version_snapshots(self):
         self.exercise("software-version-snapshots")
+
+    def test_browser_failure_codes(self):
+        self.exercise("browser-failure-codes")

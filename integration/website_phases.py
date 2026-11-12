@@ -48,7 +48,8 @@ class ActualWebsitePhaseCases(E2ESequenceCase):
         detail = self.admin_client.get("/api/e2e-tests/runs/website-" + run.id).json
         self.assertEqual(detail["summary"]["progress"]["completed"], 2)
         self.assertEqual(detail["website"]["cases"][0]["step_evidence"][2]["status"], "NOT_RUN")
-        self.assertEqual(detail["website"]["cleanup_step"]["status"], "NOT_RUN")
+        self.assertEqual(detail["website"]["cleanup_step"]["status"], "WAITING")
+        self.assertEqual(detail["website"]["cleanup_step"]["attempts"], 0)
         self.tick(job)
         detail = self.admin_client.get("/api/e2e-tests/runs/website-" + run.id).json
         diagnostic = detail["website"]["cases"][0]["build_diagnostics"][0]

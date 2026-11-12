@@ -61,10 +61,11 @@ def browser_proof(value, task, run_id):
     if not isinstance(value["images"], list) or not (minimum if value["status"] == "PASSED" else 0) <= len(value["images"]) <= 4:
         raise ValueError("Browser-Screenshots fehlen oder sind zu umfangreich")
     names = set()
+    image_names = expected_images[task.operation] | ({"domain-failed"} if value["status"] == "FAILED" and task.operation == "domain" else set())
     for screenshot in value["images"]:
         if not isinstance(screenshot, dict) or set(screenshot) != {"name", "content"}:
             raise ValueError("Screenshot-Nachweis ist ungültig")
-        if not isinstance(screenshot["name"], str) or screenshot["name"] not in expected_images[task.operation] or screenshot["name"] in names:
+        if not isinstance(screenshot["name"], str) or screenshot["name"] not in image_names or screenshot["name"] in names:
             raise ValueError("Screenshot-Kennung ist ungültig")
         names.add(screenshot["name"])
         try:

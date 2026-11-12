@@ -3,8 +3,10 @@ import { chromium } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { inspectPreview } from "./preview.js";
 import { inspectLive } from "./live.js";
-import { acceptVersion, configureDomain, orderWebsite, requestUpdate } from "./portal.js";
-import { checkedPage, login, taskContext } from "./session.js";
+import { acceptVersion, orderWebsite, requestUpdate } from "./portal.js";
+import { configureDomain } from "./domain.js";
+import { browserFailureCode } from "./failure-code.js";
+import { checkedPage, login, screenshot, taskContext } from "./session.js";
 import { nativeVersions, pageVersion } from "./software-versions.js";
 
 export async function execute(task: BrowserTask): Promise<BrowserProof> {
@@ -31,21 +33,25 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
       const errors: string[] = [];
       try {
         const page = await checkedPage(context, errors);
-        await login(page, task);
-        await pageVersion(page, proof, "portal");
-        if (task.operation === "accept") await acceptVersion(page, task, proof);
-        if (task.operation === "order") await orderWebsite(page, task, proof);
-        if (task.operation === "domain") await configureDomain(page, task, proof);
-        if (task.operation === "update") await requestUpdate(page, task, proof);
-        assert.deepEqual(errors, [], "BROWSER_ERRORS");
+        try {
+          await login(page, task);
+          await pageVersion(page, proof, "portal");
+          if (task.operation === "accept") await acceptVersion(page, task, proof);
+          if (task.operation === "order") await orderWebsite(page, task, proof);
+          if (task.operation === "domain") await configureDomain(page, task, proof);
+          if (task.operation === "update") await requestUpdate(page, task, proof);
+          assert.deepEqual(errors, [], "BROWSER_ERRORS");
+        } catch (error) {
+          if (task.operation === "domain") await screenshot(page, proof, "domain-failed").catch(() => undefined);
+          throw error;
+        }
       } finally {
         await context.close();
       }
     }
     proof.status = "PASSED";
   } catch (error) {
-    const message = error instanceof Error ? error.message : "BROWSER_FAILED";
-    proof.error = /^[A-Z_]{1,80}$/.test(message) ? message : "BROWSER_STEP_FAILED";
+    proof.error = browserFailureCode(error) ?? "BROWSER_STEP_FAILED";
   } finally {
     await browser?.close();
     proof.checkedAt = new Date().toISOString();

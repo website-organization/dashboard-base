@@ -3,6 +3,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.admin_lead_labels import lead_checks
 from app.database import database
+from app.e2e_readiness import website_runtime_unavailable
 from app.mock_run_views import browser_ready
 from app.mock_setup import verify_mock_setup
 from app.mock_step_plan import case_step_plan, step_names, website_scenarios
@@ -64,4 +65,5 @@ def scenario_unavailable(identifier):
             verify_mock_setup(list(database.session.scalars(select(MockSite).order_by(MockSite.slug))))
         except HTTPException as error:
             return error.description
+        return website_runtime_unavailable()
     return None

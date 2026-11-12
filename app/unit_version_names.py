@@ -1,4 +1,5 @@
 version_test_names = {
+    "browser_failure_codes": "Technische Browserfehler ohne private Diagnosedaten erhalten",
     "software_release_values": "Native Softwareversionen ohne Formatabweichungen prüfen",
     "software_version_snapshots": "Tatsächlich geladene Versionen ohne erfundene Werte erhalten",
     "software_release_requires_full_lowercase_commit_or_explicit_local_without_trailing_data": "Release-Versionen exakt prüfen",

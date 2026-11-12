@@ -7,8 +7,9 @@ from sqlalchemy import select, text
 
 from app.build_progress import check_job_lease
 from app.database import database
+from app.e2e_readiness import website_runtime_unavailable
 from app.mock_setup import verify_mock_setup
-from app.mock_step_evidence import finish_step
+from app.mock_step_evidence import finish_step, queue_step
 from app.mock_step_plan import next_case_step, website_scenario
 from app.mock_step_values import measured_report
 from app.models import AuditLog, Customer, MockRun, MockRunSite, MockSite, Target, User
@@ -41,6 +42,9 @@ def begin_mock_run(actor_id, request_key, sequence_id=None, scenario="website-fl
     require_idle_test_runtime(sequence_id)
     sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
     verify_mock_setup(sites)
+    reason = website_runtime_unavailable()
+    if reason:
+        abort(503, reason)
     for site in sites:
         customer = database.session.scalar(select(Customer.id).where(Customer.target_id == site.target_id))
         target = database.session.get(Target, site.target_id)
@@ -100,10 +104,12 @@ def save_mock_step(case, stage, **proof):
     if stage == "COMPLETE":
         proof = {**proof, "complete": True}
     report = {**owned.report, **proof}
+    now = datetime.now(UTC)
     if measured_report(report):
-        report["step_evidence"] = finish_step(report.get("step_evidence", []), owned.stage, "PASSED", datetime.now(UTC))
+        entries = finish_step(report.get("step_evidence", []), owned.stage, "PASSED", now)
+        report["step_evidence"] = queue_step(entries, stage, now) if stage != "COMPLETE" else entries
     owned.stage, owned.report = stage, report
-    run.status, run.updated_at = "RUNNING", datetime.now(UTC)
+    run.status, run.updated_at = "RUNNING", now
     run.stage = stage
     check_job_lease(lock=True)
     database.session.commit()

@@ -13,8 +13,10 @@ from app.mock_reset_database import reset_case_database
 from app.mock_reset_source import purge_mock_preview, remove_mock_source
 from app.mock_reset_state import prepare_case_reset, reset_domain, reset_guard
 from app.mock_setup import verify_mock_setup
+from app.mock_step_evidence import queue_step
 from app.mock_step_plan import website_scenario
 from app.mock_step_runtime import close_active_case_steps, complete_step_evidence, start_cleanup_step
+from app.mock_step_values import measured_report
 from app.models import Customer, MockBrowserTask, MockRun, MockRunSite, MockSite
 
 
@@ -23,10 +25,13 @@ def begin_reset(run_id, error=None):
     if not run or run.active_slot != 1:
         return
     close_active_case_steps(run, error)
+    now = datetime.now(UTC)
+    if measured_report(run.report):
+        run.report = {**run.report, "cleanup_step": queue_step(run.report.get("cleanup_step", []), "CLEANUP", now)}
     run.status, run.stage = "RESETTING", "RESETTING"
     if error and run.error is None:
         run.error = error[:160]
-    run.updated_at = datetime.now(UTC)
+    run.updated_at = now
     check_job_lease(lock=True)
     database.session.commit()
 

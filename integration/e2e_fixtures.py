@@ -7,6 +7,7 @@ from sqlalchemy import null
 from app.database import database
 from app.mock_setup import ensure_mock_sites
 from app.models import Job, MockRun
+from app.test_cases.runtime_configuration import configure_own_runtime_files
 from integration.fixtures import actors
 from integration.support import IntegrationCase
 
@@ -31,6 +32,7 @@ class E2EControlCase(IntegrationCase):
 
     def setup_sites(self):
         ensure_mock_sites(self.admin.id)
+        configure_own_runtime_files(self.application, self.directory)
 
     def lead(self, index=1, status="PASSED", at=None, suite="lead-flow"):
         at = at or datetime(2026, 11, 10, 12, tzinfo=UTC) + timedelta(seconds=index)
