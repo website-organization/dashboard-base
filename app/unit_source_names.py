@@ -1,4 +1,8 @@
 source_test_names = {
+    "form_repair_comparison_preserves_defaults_order_and_duplicate_fields_without_mutation": "Formularvergleich mit Vorgaben und doppelten Feldern",
+    "form_repair_reports_exact_changed_properties_without_echoing_field_names_values_patterns_or_urls": "Formularfehler ohne private Werte",
+    "form_repair_bounds_field_details_and_identifies_missing_unexpected_and_closest_candidate_forms": "Formularhinweise begrenzen",
+    "actual_source_parser_returns_precise_multi_page_form_feedback_and_still_rejects_until_original_contracts_match": "Originalformulare prüfen",
     "update_request_urls_preserve_explicit_destinations_without_prose_delimiters": "Gewünschte neue Verweise eindeutig aus dem Änderungstext lesen",
     "update_source_reads_actual_visible_html_and_keeps_only_http_media_candidates": "Sichtbare Originalseiten für Änderungen unverändert erfassen",
     "update_links_accept_owned_pages_assets_anchors_and_explicit_new_external_destinations": "Erlaubte neue Website-Verweise tatsächlich prüfen",
