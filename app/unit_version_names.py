@@ -1,4 +1,5 @@
 version_test_names = {
+    "website_file_scope": "Website-Builddateien und Medien gegen Bereichsausbrüche abgrenzen",
     "browser_video_contract": "Videoanforderungen nativer Browseraufträge versionsgebunden prüfen",
     "browser_failure_codes": "Technische Browserfehler ohne private Diagnosedaten erhalten",
     "software_release_values": "Native Softwareversionen ohne Formatabweichungen prüfen",

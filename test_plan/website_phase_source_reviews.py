@@ -10,8 +10,8 @@ hashes = {
     "app/test_cases/mock_step_evidence.py": "24183e62743821594251f2fa6f5dfad4dd54b365a853562e9330bf2404d5e739",
     "app/test_cases/mock_step_records.py": "d39ac667f20a6324ce1cd0df659f8e6cd34e6208389fa9bc7ff5022970df7083",
     "app/test_cases/mock_step_fixtures.py": "ed92bb2c6e90cd974b0334195e48337b998a72adfa888dfe35ce62e2294477c7",
-    "app/unit_phase_groups.py": "7eaf02424a4f63d7acf05773586949452cc2fccb7d899e3a1a9ebee19f05649e",
-    "app/unit_phase_names.py": "78e4ffe0e76e54fa2ce82cc26fcb46d73a0735436fc5461454f355fe6fe9e5b9",
+    "app/unit_phase_groups.py": "f0eaae4066c4a11cf5fd9a5f815a1b97af5d4a1b22313db5ad238faba3b33f53",
+    "app/unit_phase_names.py": "a9a836f6b7a66b285793232b04c4b54082c6f9b7e6ae2302f297001667d44907",
     "app/unit_groups.py": "47c4741473189c0b911c54095271ae7bf91eab1b02719266633e51647d9b140a",
 }
 

@@ -22,6 +22,7 @@ def main():
     roots = {
         "dashboard-base": Path.cwd(),
         "bievjucs-websites-devops": Path("test-sources/hosting"),
+        "bievjucs-websites": Path("test-sources/websites"),
         "dashboard-devops": Path.cwd().parent / "dashboard-devops",
     }
     hashes = {}
@@ -32,7 +33,10 @@ def main():
                 hashes[(repository, source)] = hashlib.sha256(path.read_bytes()).hexdigest()
     records = []
     for function in inventory["functions"]:
-        path = function["path"] if function["repository"] == "dashboard-base" else ".test-assets/" + function["path"]
+        prefix = "" if function["repository"] == "dashboard-base" else ".test-assets/"
+        if function["repository"] == "bievjucs-websites":
+            prefix += "websites/"
+        path = prefix + function["path"]
         executions = {kind: function_execution(coverage, path, function["name"]) for kind, coverage in reports.items()}
         measured = executions["unit"]
         matched = [entry["id"] for entry in behaviors if function["path"] in entry["sources"]]

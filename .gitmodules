@@ -1,3 +1,6 @@
 [submodule "test-sources/hosting"]
 	path = test-sources/hosting
 	url = https://github.com/website-organization/bievjucs-websites-devops.git
+[submodule "website-shared"]
+	path = test-sources/websites
+	url = https://github.com/website-organization/bievjucs-websites.git

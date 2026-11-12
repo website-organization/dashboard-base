@@ -32,6 +32,7 @@ from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readine
 from test_plan.source_build import behaviors as source_build_behaviors
 from test_plan.update_content import behaviors as update_content_behaviors
 from test_plan.website_phase_reports import behaviors as website_phase_report_behaviors
+from test_plan.website_shared import behaviors as website_shared_behaviors
 from test_plan.worker_mail_services import behaviors as worker_mail_services_behaviors
 from test_plan.workspace_media_cache import behaviors as workspace_media_cache_behaviors
 
@@ -71,3 +72,4 @@ behaviors.extend(lead_step_evidence_behaviors)
 behaviors.extend(website_phase_report_behaviors)
 behaviors.extend(runtime_readiness_diagnostic_behaviors)
 behaviors.extend(hosting_sampler_video_behaviors)
+behaviors.extend(website_shared_behaviors)

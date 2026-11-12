@@ -81,3 +81,6 @@ class FrontendCases(unittest.TestCase):
 
     def test_browser_video_contract(self):
         self.exercise("browser-video-contract")
+
+    def test_website_file_scope(self):
+        self.exercise("website-file-scope")

@@ -10,7 +10,7 @@ function sources(directory: string): string[] {
   });
 }
 
-function definitions(path: string): object[] {
+function definitions(path: string, repository = "dashboard-base", root = process.cwd()): object[] {
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
   const imports = source.statements.filter(ts.isImportDeclaration).map((entry) => entry.moduleSpecifier.getText(source).slice(1, -1));
   const results: object[] = [];
@@ -41,9 +41,9 @@ function definitions(path: string): object[] {
       inspect(node);
       const text = node.getText(source);
       results.push({
-        repository: "dashboard-base",
-        scope: path.includes("/browser/") ? "browser-orchestration" : "frontend",
-        path: relative(process.cwd(), path),
+        repository,
+        scope: repository === "bievjucs-websites" ? "website-shared" : path.includes("/browser/") ? "browser-orchestration" : "frontend",
+        path: relative(root, path),
         name: [...parents, name].join("."),
         line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
         parameters: node.parameters.map((parameter) => parameter.name.getText(source)),
@@ -67,4 +67,14 @@ function definitions(path: string): object[] {
 
 const roots = ["frontends/admin", "frontends/shared", "frontends/customer", "frontends/freelancer", "browser"];
 const files = roots.flatMap((root) => sources(resolve(root))).sort();
-process.stdout.write(JSON.stringify({ files: files.length, functions: files.flatMap(definitions) }));
+const websiteRoot = resolve("test-sources/websites");
+const websiteFiles = sources(resolve(websiteRoot, "scripts")).sort();
+process.stdout.write(
+  JSON.stringify({
+    files: files.length + websiteFiles.length,
+    functions: [
+      ...files.flatMap((path) => definitions(path)),
+      ...websiteFiles.flatMap((path) => definitions(path, "bievjucs-websites", websiteRoot)),
+    ],
+  }),
+);

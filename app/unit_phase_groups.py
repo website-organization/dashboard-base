@@ -6,6 +6,9 @@ from app.test_cases.mock_step_plan import MockStepPlanCases
 from app.test_cases.mock_step_queued import MockStepQueueCases
 from app.test_cases.mock_step_records import MockStepRecordCases
 from app.test_cases.mock_step_values import MockStepValueCases
+from app.test_cases.website_first_publication import WebsiteFirstPublicationCases
+from app.test_cases.website_source import WebsiteSourceCases
+from app.test_cases.website_storage import WebsiteStorageCases
 
 phase_groups = [
     (
@@ -22,4 +25,5 @@ phase_groups = [
         ],
     ),
     ("e2e-readiness", "Startvoraussetzungen für echte Website-Tests", [E2EReadinessCases]),
+    ("website-shared", "Gemeinsame Website-Build- und Speicherregeln", [WebsiteSourceCases, WebsiteStorageCases, WebsiteFirstPublicationCases]),
 ]

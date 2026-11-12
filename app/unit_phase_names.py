@@ -1,4 +1,11 @@
 phase_test_names = {
+    "original_publication_age_survives_update_and_legacy_migration_uses_earliest_actual_release": "Erstes Veröffentlichungsdatum dauerhaft erhalten",
+    "first_publication_marker_rejects_corruption_and_links_without_overwriting_existing_date": "Veröffentlichungsdatum unverändert validieren",
+    "pinned_shared_website_source_rejects_missing_altered_foreign_and_linked_files_before_loading": "Fest versionierte Website-Testquelle prüfen",
+    "shared_website_slug_classes_reject_path_or_command_characters_before_storage_access": "Website-Slugs vor Dateizugriff prüfen",
+    "shared_artifact_digest_binds_exact_file_bytes_and_rejects_missing_entry_and_symlinks": "Website-Artefakte an unveränderte Dateien binden",
+    "shared_publication_record_rejects_wrong_identity_types_and_size_boundary_without_changing_artifact": "Releasebelege eindeutig validieren",
+    "shared_active_release_requires_exact_managed_link_and_retains_version_identity": "Aktiven Website-Release eindeutig zuordnen",
     "new_video_evidence_version_is_exact_and_legacy_reports_never_gain_video_coverage": "Video-Prüfvertrag neuer und alter Läufe eindeutig erhalten",
     "updated_website_cannot_pass_without_actual_video_upload_integrity_and_playback_evidence": (
         "Video-Nachweise vor grünem Website-Ergebnis verlangen"
