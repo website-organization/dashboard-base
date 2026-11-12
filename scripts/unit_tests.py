@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -32,6 +33,10 @@ def main():
         data_file=str(directory / ".coverage"),
     )
     coverage.start()
+    source_hashes = {
+        str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in [*Path("app").rglob("*.py"), *Path("integration").rglob("*.py"), Path("scripts/unit_tests.py")]
+    }
     from app.admin_test_catalog import unit_catalog, unit_tests
     from app.controller_test_source import controller_source
     from app.unit_result import execute_unit
@@ -53,8 +58,14 @@ def main():
     coverage.json_report(outfile=str(directory / "coverage.json"), show_contexts=True)
     coverage.html_report(directory=str(directory / "coverage"), show_contexts=True)
     _, source = controller_source()
+    final_hashes = {
+        str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in [*Path("app").rglob("*.py"), *Path("integration").rglob("*.py"), Path("scripts/unit_tests.py")]
+    }
     report = {
-        "status": "PASSED" if all(check["status"] == "PASSED" for check in checks) else "FAILED",
+        "status": "PASSED" if all(check["status"] == "PASSED" for check in checks) and source_hashes == final_hashes else "FAILED",
+        "source_hashes": source_hashes,
+        "sources_unchanged": source_hashes == final_hashes,
         "catalog": unit_catalog(),
         "checks": checks,
         "controller_source": source,

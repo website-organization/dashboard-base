@@ -1,0 +1,44 @@
+dns_hashes = {
+    "app/domain_dns.py": "dbb1a6767a915a1084e74476997c61ed941ea48018a7fdf80d7c55887d1e45c4",
+    "app/test_cases/domain_dns.py": "0b39501d2f43d499bf425ff71bd7db12a02fab4cd980a7842855bf6ff772bb1d",
+}
+
+reviews = {
+    ("dashboard-base", "app/domain_dns.py", "lookup_domain"): {
+        "hashes": dns_hashes,
+        "reason": "A/AAAA/TXT qualifiziert; TXT-Teile verbinden, fehlende Einträge von Fehlern unterscheiden und Teilantworten verwerfen.",
+        "limits": ["Externe Resolverantworten sind kontrolliert; echte öffentliche DNS-Verbreitung bleibt Teil der E2E-Abnahme in Karte81."],
+        "evidence": {
+            "unit": [
+                {"id": "domain-dns-lookup-reads-fully-qualified-records-and-joins-only-matching-txt-chunks", "cases": 1},
+                {"id": "domain-dns-lookup-distinguishes-absent-records-from-resolver-failure", "cases": 6},
+                {"id": "domain-dns-lookup-rejects-partial-answers-after-timeout-transport-or-invalid-response", "cases": 12},
+            ]
+        },
+    },
+    ("dashboard-base", "app/domain_dns.py", "inspect_domain_dns"): {
+        "hashes": dns_hashes,
+        "reason": "Zwei reale Threads, erlaubte IPv4-Teilmenge und normalisierte IPv6-Ziele; Besitz, Verfügbarkeit und Fehler getrennt prüfen.",
+        "limits": ["Tatsächliche Resolverdienste sind kontrollierte Grenzen; DNS-Verbreitung und produktive TLS-Kette bleiben in Karte81 offen."],
+        "evidence": {
+            "unit": [
+                {"id": "domain-dns-inspection-uses-two-actual-threads-and-requires-complete-allowed-targets-and-owner", "cases": 1},
+                {"id": "domain-dns-inspection-keeps-unavailable-wrong-addresses-and-missing-owner-as-distinct-failures", "cases": 6},
+                {"id": "domain-dns-inspection-rejects-invalid-configuration-before-any-resolver-operation", "cases": 10},
+            ]
+        },
+    },
+    ("dashboard-base", "app/domain_state.py", "current_domain_dns"): {
+        "hashes": {
+            "app/domain_state.py": "3c95e8e1828fd6f84a241512445771f84786271665f152019d2c304db093c437",
+            "app/test_cases/domain_dns_values.py": "11eb9cbe7d71ae2ad210a246c6e68760e84233174f300884008169b8133ceab6",
+        },
+        "reason": "Echte Datetime-Arithmetik; eine Stunde und fünf Sekunden Zukunft jeweils ±1 Mikrosekunde sowie fehlende/falsche Zustände.",
+        "limits": ["Uhr und Datenobjekt sind isoliert; tatsächliche Datenbank-/Freigabeabläufe werden separat als Integration geprüft."],
+        "evidence": {
+            "unit": [
+                {"id": "domain-domain-dns-freshness-has-exact-one-hour-and-five-second-future-boundaries", "cases": 11},
+            ]
+        },
+    },
+}
