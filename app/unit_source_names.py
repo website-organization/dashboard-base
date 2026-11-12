@@ -1,4 +1,10 @@
 source_test_names = {
+    "update_request_urls_preserve_explicit_destinations_without_prose_delimiters": "Gewünschte neue Verweise eindeutig aus dem Änderungstext lesen",
+    "update_source_reads_actual_visible_html_and_keeps_only_http_media_candidates": "Sichtbare Originalseiten für Änderungen unverändert erfassen",
+    "update_links_accept_owned_pages_assets_anchors_and_explicit_new_external_destinations": "Erlaubte neue Website-Verweise tatsächlich prüfen",
+    "update_links_reject_absent_pages_fragments_disallowed_assets_and_unrequested_external_changes": "Defekte und ungefragte Verweise abweisen",
+    "update_forms_preserve_original_constraints_and_reject_removed_or_unrequested_forms": "Bestehende Formulare bei Änderungen erhalten",
+    "update_failure_feedback_is_bounded_and_missing_viewport_never_passes": "Änderungsfehler begrenzt und ohne falschen Erfolg melden",
     "source_review_requires_passing_explicit_cases_and_executed_function_body_context": "Quellreview nur mit ausgeführten bestandenen Fällen werten",
     "source_review_invalidates_changed_or_missing_business_and_assertion_sources": "Quellreview bei geändertem Code oder Testnachweis verwerfen",
     "source_review_preserves_function_identity_recorded_limits_and_unresolved_branch_status": "Funktionsreview mit Grenzen und offenen Zweigen",

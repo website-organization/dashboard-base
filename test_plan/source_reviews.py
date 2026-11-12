@@ -8,6 +8,7 @@ from test_plan.lead_evidence_source_reviews import reviews as lead_evidence_revi
 from test_plan.lead_progress_source_reviews import reviews as lead_progress_reviews
 from test_plan.payment_source_reviews import reviews as payment_reviews
 from test_plan.retirement_workflow_source_reviews import reviews as retirement_workflow_reviews
+from test_plan.update_content_source_reviews import reviews as update_content_reviews
 
 dns_hashes = {
     "app/domain_dns.py": "dbb1a6767a915a1084e74476997c61ed941ea48018a7fdf80d7c55887d1e45c4",
@@ -25,6 +26,7 @@ reviews = {
     **lead_progress_reviews,
     **payment_reviews,
     **retirement_workflow_reviews,
+    **update_content_reviews,
     ("dashboard-base", "app/domain_dns.py", "lookup_domain"): {
         "hashes": dns_hashes,
         "reason": "A/AAAA/TXT qualifiziert; TXT-Teile verbinden, fehlende Einträge von Fehlern unterscheiden und Teilantworten verwerfen.",
