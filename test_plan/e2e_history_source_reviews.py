@@ -4,7 +4,7 @@ history_hashes = {
     "integration/e2e_history.py": "874d08d3eacf39044f003c3b3ee8a6c4e3a9e8305ebe7918baebeddf6a3848f5",
     "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
 }
-route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "11ab763757a2dac274232be3cc8a7daae51716b221215cc794d06c16298cef85"}
+route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "5474aa5224aa365538ef45a888466b8368eede3ce27bde3736115a35fa5854d8"}
 legacy = {"id": history_prefix + "test_history_retains_all_legacy_runs_with_stable_cross_scenario_pagination_and_exact_details", "cases": 2}
 dates = {"id": history_prefix + "test_history_filters_scenario_result_and_inclusive_berlin_dates_without_hiding_active_run", "cases": 3}
 invalid = {"id": history_prefix + "test_history_rejects_invalid_query_and_unknown_or_non_e2e_detail_without_changing_data", "cases": 17}

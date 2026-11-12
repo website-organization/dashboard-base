@@ -1,0 +1,78 @@
+behaviors = [
+    {
+        "id": "e2e-durable-selections",
+        "purpose": "Auswahl dauerhaft speichern; exklusive Runner erst nach tatsächlicher Bereinigung des vorherigen Tests starten",
+        "sources": [
+            "app/e2e_scenarios.py",
+            "app/e2e_sequence_state.py",
+            "app/e2e_sequence_runtime.py",
+            "app/e2e_sequence_children.py",
+            "app/e2e_sequence_views.py",
+            "app/routes/e2e_tests.py",
+            "app/test_start_guard.py",
+        ],
+        "expected": "Idempotente eigene Aufträge, FIFO, Leasebindung, Kind-Commit-Wiederaufnahme und keine erfundenen grünen Ergebnisse",
+        "input_classes": [
+            "exakte/eigene/doppelte/andere Auswahl",
+            "Admin/Freelancer/anonym und CSRF",
+            "fehlende Voraussetzungen",
+            "Leaseverlust nach Kind-Commit",
+            "fremdes Kind und beschädigtes Protokoll",
+            "Abbruch vor Start/während Kind/Bereinigung",
+        ],
+        "dependencies": ["isoliertes echtes PostgreSQL", "tatsächlicher Worker und Sperren", "kontrollierte Kind-Ergebnisgrenze"],
+        "state_changes": "Eigene Auswahl und Audit persistieren; kein Folgetest vor bestätigtem Kindabschluss samt Bereinigung",
+        "integration_cases": [
+            "integration.e2e_sequences.ActualE2ESequenceCases",
+            "integration.e2e_sequence_api.ActualE2ESequenceApiCases",
+            "integration.e2e_sequence_recovery.ActualE2ESequenceRecoveryCases",
+        ],
+        "additional_required": [
+            "Echte browsergestützte Geschäftsabläufe bleiben separate E2E-Nachweise; kontrollierte Ergebnisse ersetzen diese nicht"
+        ],
+    },
+    {
+        "id": "e2e-actual-lead-cleanup-recovery",
+        "purpose": "Eigene Lead-Daten und Browserauftragsdatei bei Ausfall, Unterbrechung oder Abbruch tatsächlich bereinigen",
+        "sources": ["app/admin_lead_recovery.py", "app/admin_lead_test.py", "app/admin_lead_fixture.py", "app/e2e_sequence_children.py"],
+        "expected": "Kein Abschluss mit offener Auftragsdatei; Wiederaufnahme bereinigt nur eigene Daten und erhält Fehler/Abbruch statt Erfolg",
+        "input_classes": [
+            "Ausfall vor eigenen Kontakten",
+            "abgelaufene Antwortfrist mit verschwundenem Verzeichnis",
+            "terminal ohne Bereinigung",
+            "Abbruch",
+        ],
+        "dependencies": ["tatsächliche eigene SQL-Nutzer und Kontakte", "tatsächliche geschützte Auftragsdatei", "vorhandene fremde Identitäten"],
+        "state_changes": "Eigene Daten entfernen, ausstehende Dateibereinigung sichtbar halten, nach Rückkehr vollständig abschließen",
+        "integration_cases": ["integration.e2e_sequence_cleanup.ActualE2ESequenceCleanupCases"],
+        "additional_required": ["Tatsächliche Desktop-/Mobil-Geschäftsbedienung ist weiterhin ein eigenständiger Browsernachweis"],
+    },
+    {
+        "id": "e2e-selection-catalog-ui",
+        "purpose": "Einen gemeinsamen Katalog samt Voraussetzungen, letztem abgeschlossenem Bericht und dauerhafter Auswahlsteuerung bedienen",
+        "sources": [
+            "frontends/admin/e2e-catalog.ts",
+            "frontends/admin/e2e-catalog-render.ts",
+            "frontends/admin/e2e-selections.ts",
+            "frontends/admin/e2e-sequence-render.ts",
+            "frontends/admin/e2e-catalog-layout.ts",
+            "frontends/admin/tests.ts",
+        ],
+        "expected": "Auswahl/Fokus erhalten, Auftrag über Neuladen sichtbar, Überspringen nicht grün und Mobil ohne Überbreite",
+        "input_classes": [
+            "fehlender Browser/fehlende Kontakte",
+            "Einzel/Bereich/Auswahl/alle",
+            "mehrseitige Historie",
+            "Abbruch und eigene Bereinigung",
+        ],
+        "dependencies": ["Playwright-CLI", "echte lokale API", "ausdrücklich kontrollierter exklusiver UI-Blocker ohne Geschäfts-Runner"],
+        "state_changes": "Nur eigene UI-Aufträge; alle Prüfdaten und temporäre Konfiguration anschließend entfernen; Unit-Steuerung erhalten",
+        "browser_evidence": [
+            "goal-e2e-selection-unavailable-browser.json",
+            "goal-e2e-selection-starts-browser.json",
+            "goal-e2e-selection-cancel-final-browser.json",
+            "goal-e2e-preserved-unit-browser.json",
+        ],
+        "additional_required": ["Exakte öffentliche Veröffentlichung und Katalogabnahme; zusätzliche unabhängige Szenarien bleiben Karte81 offen"],
+    },
+]

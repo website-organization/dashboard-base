@@ -17,7 +17,7 @@ views = {"RUNNING": ["RUNNING"], "WAITING": ["PENDING"], "FAILED": ["FAILED"], "
 def retry_blocked_reason(job):
     if job.status != "FAILED":
         return "Nur fehlgeschlagene Aufträge können erneut gestartet werden."
-    if job.kind in {"MOCK_RUN", "ADMIN_TEST"}:
+    if job.kind in {"MOCK_RUN", "ADMIN_TEST", "E2E_SEQUENCE"}:
         return "Tests bitte im Test-Tab mit einem neuen Lauf starten."
     if job.kind not in kind_labels:
         return "Für diese Auftragsart ist kein sicherer Neustart vorgesehen."

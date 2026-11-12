@@ -1,8 +1,8 @@
 import type { E2ERunSummary } from "./generated/models/E2ERunSummary";
 import { testStatus } from "./test-report";
 
-export function e2eName(scenario: E2ERunSummary["scenario"]): string {
-  return scenario === "website-flow" ? "Website-Gesamttest" : "Freelancer → Admin";
+export function e2eName(scenario: string): string {
+  return scenario === "website-flow" ? "Website-Gesamttest" : scenario === "lead-flow" ? "Freelancer → Admin" : scenario;
 }
 
 export function e2eStatus(status: E2ERunSummary["status"]): string {

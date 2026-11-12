@@ -10,6 +10,7 @@ import { sectionLayout, sectionNavigation } from "./section-navigation";
 import { testReport } from "./test-report";
 
 export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel: () => Promise<void>): () => Promise<void> {
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const body = document.createElement("div");
   const panels = [
     { id: "flow", label: "Ablauf", content: "" },
@@ -82,7 +83,10 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
   dialog.addEventListener(
     "close",
     () => {
-      (document.getElementById(`e2e-details-${summary.id}`) ?? document.getElementById("e2e-history-refresh"))?.focus();
+      (opener?.isConnected
+        ? opener
+        : (document.getElementById(`e2e-details-${summary.id}`) ?? document.getElementById("e2e-history-refresh"))
+      )?.focus();
     },
     { once: true },
   );

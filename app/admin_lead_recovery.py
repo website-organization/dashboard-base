@@ -32,15 +32,12 @@ def lead_browser_directories(state):
         if datetime.now(UTC) < datetime.fromisoformat(state["expires_at"]):
             raise JobDeferred("ADMIN_LEAD_BROWSER_UNAVAILABLE", 15) from None
         cleanup_or_wait(state)
-        save_test_report(
-            {
-                "status": "FAILED",
-                "checks": [],
-                "completed_at": datetime.now(UTC).isoformat(),
-                "error": "LEAD_BROWSER_UNAVAILABLE",
-            }
-        )
-        return None
+        check_job_lease(lock=True)
+        job = database.session.get(Job, g.job_envelope["id"])
+        result = {"status": "FAILED", "checks": [], "images": [], "error": "LEAD_BROWSER_UNAVAILABLE"}
+        job.payload = {**job.payload, "pending_result": job.payload.get("pending_result") or result}
+        save_test_report({"status": "RUNNING", "checks": [], "error": "LEAD_BROWSER_UNAVAILABLE"})
+        raise JobDeferred("ADMIN_LEAD_BROWSER_UNAVAILABLE", 15) from None
 
 
 def finish_lead_result(state, requests, result):

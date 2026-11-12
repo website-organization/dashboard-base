@@ -11,6 +11,7 @@ from app.models import Job, JobLog
 
 kinds = {
     "ADMIN_TEST",
+    "E2E_SEQUENCE",
     "WEBSITE_HEALTH",
     "MOCK_RUN",
     "BUILD",

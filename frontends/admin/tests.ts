@@ -9,11 +9,11 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> | undefined;
   const requests = new Map<string, string>();
-  async function start(testIds: string[], suite: "unit" | "lead-flow" = "unit"): Promise<void> {
-    const selection = JSON.stringify([suite, testIds]);
+  async function start(testIds: string[]): Promise<void> {
+    const selection = JSON.stringify(testIds);
     const requestKey = requests.get(selection) ?? crypto.randomUUID().replaceAll("-", "");
     requests.set(selection, requestKey);
-    await client.startAdminTest({ adminTestRunRequest: { suite, test_ids: new Set(testIds), request_key: requestKey, confirmed: true } });
+    await client.startAdminTest({ adminTestRunRequest: { suite: "unit", test_ids: new Set(testIds), request_key: requestKey, confirmed: true } });
     requests.delete(selection);
     await refresh();
   }
@@ -26,21 +26,15 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     }
     element<HTMLButtonElement>("#unit-start").disabled = active;
     element<HTMLButtonElement>("#unit-start-all").disabled = active;
-    element<HTMLButtonElement>("#lead-test-start").disabled = active || !data.e2e_ready;
-    element("#lead-test-status").textContent = active
-      ? "Ein Test läuft. Ergebnisse werden automatisch aktualisiert."
-      : data.e2e_ready
-        ? "Bereit für den isolierten E2E-Test."
-        : "Der Browser-Prüfer ist noch nicht bereit.";
     for (const button of catalog.querySelectorAll<HTMLButtonElement>("button")) button.disabled = active;
     element("#unit-test-status").textContent = active ? "Ein Test läuft. Ergebnisse werden automatisch aktualisiert." : "Bereit.";
-    for (const suite of ["unit", "lead-flow"] as const) {
-      const reports = element(suite === "unit" ? "#unit-test-reports" : "#lead-test-reports");
+    {
+      const reports = element("#unit-test-reports");
       const expanded = new Set([...reports.querySelectorAll<HTMLDetailsElement>("details[open]")].map((item) => item.dataset.testRun));
       const previous = new Set([...reports.querySelectorAll<HTMLDetailsElement>("details")].map((item) => item.dataset.testRun));
       reports.replaceChildren(
         ...data.runs
-          .filter((run) => run.suite === suite)
+          .filter((run) => run.suite === "unit")
           .map((run, index) =>
             testReport(run, expanded.has(String(run.id)) || (!previous.has(String(run.id)) && index === 0), () => {
               void client
@@ -51,11 +45,10 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
           ),
       );
     }
-    if (active || !data.e2e_ready) timer = setTimeout(() => void refresh().catch(failed), active ? 1000 : 5000);
+    if (active) timer = setTimeout(() => void refresh().catch(failed), 1000);
   }
   function failed(error: unknown): void {
     element("#unit-test-status").textContent = error instanceof Error ? error.message : "Teststatus konnte nicht geladen werden.";
-    element("#lead-test-status").textContent = element("#unit-test-status").textContent;
     timer = setTimeout(() => void refresh().catch(failed), 5000);
   }
   function refresh(): Promise<void> {
@@ -68,8 +61,6 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
   }
   sectionNavigation("tests", testPanels);
   onAction("#unit-refresh", refresh);
-  onAction("#lead-test-refresh", refresh);
-  onAction("#lead-test-start", () => start([], "lead-flow"));
   onAction("#unit-start", async () => {
     const selected = [...element("#unit-test-catalog").querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value);
     if (!selected.length) throw new Error("Bitte mindestens einen Unit-Test auswählen.");

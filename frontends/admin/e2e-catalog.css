@@ -1,0 +1,41 @@
+.e2e-catalog-group {
+  margin: 1rem 0;
+}
+.e2e-catalog-table button {
+  text-align: left;
+}
+.e2e-catalog-table input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.e2e-selection {
+  overflow-wrap: anywhere;
+}
+.e2e-selection progress {
+  display: block;
+  width: min(100%, 32rem);
+  margin: 0.5rem 0;
+}
+.e2e-selection button {
+  margin: 0.25rem;
+}
+.e2e-selection details {
+  margin-top: 0.75rem;
+}
+.e2e-selection-history {
+  margin-top: 1rem;
+}
+.e2e-status-cleaning,
+.e2e-status-waiting {
+  color: #245e8a;
+  background: #eaf4fb;
+}
+@media (max-width: 700px) {
+  .e2e-catalog-group header {
+    display: block;
+  }
+  .e2e-selection button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

@@ -1,0 +1,10 @@
+get:
+  tags: [E2ETests]
+  operationId: getE2ECatalog
+  responses:
+    "200":
+      description: Eigene ausführbare E2E-Szenarien, aktuelle Voraussetzungen und letztes abgeschlossenes Ergebnis; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ECatalog.yml}
+    default: {$ref: ../responses/error.yml}

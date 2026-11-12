@@ -1,0 +1,29 @@
+get:
+  tags: [E2ETests]
+  operationId: getE2ESequences
+  parameters:
+    - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, enum: [10, 20, 50], default: 10}}
+  responses:
+    "200":
+      description: Dauerhafte E2E-Auswahlaufträge und aktive Warteschlange; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ESequencePage.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [E2ETests]
+  operationId: startE2ESelection
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/E2ESelectionRequest.yml}
+  responses:
+    "202":
+      description: Eindeutige Auswahl wird gespeichert und mit eigenen Kindläufen nacheinander ausgeführt
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ESequence.yml}
+    default: {$ref: ../responses/error.yml}
