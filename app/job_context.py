@@ -21,7 +21,13 @@ def job_query():
     return (
         select(Job, Customer, Target, Domain, WebsiteBuild)
         .select_from(Job)
-        .outerjoin(Customer, or_(Customer.id == owner, and_(Job.kind == "WEBSITE_HEALTH", Customer.slug == Job.payload["slug"].astext)))
+        .outerjoin(
+            Customer,
+            or_(
+                and_(Job.kind != "WEBSITE_HEALTH", Customer.id == owner),
+                and_(Job.kind == "WEBSITE_HEALTH", Customer.slug == Job.payload["slug"].astext),
+            ),
+        )
         .outerjoin(Target, Target.id == Customer.target_id)
         .outerjoin(Domain, Domain.customer_id == Customer.id)
         .outerjoin(

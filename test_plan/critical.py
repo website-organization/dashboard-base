@@ -15,6 +15,7 @@ from test_plan.hosting_artifacts import behaviors as hosting_artifact_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
 from test_plan.hosting_sampler_video import behaviors as hosting_sampler_video_behaviors
 from test_plan.http_warning_import import behaviors as http_warning_import_behaviors
+from test_plan.job_inventory import behaviors as job_inventory_behaviors
 from test_plan.lead_step_evidence import behaviors as lead_step_evidence_behaviors
 from test_plan.live_lead_progress import behaviors as live_lead_progress_behaviors
 from test_plan.mail import behaviors as mail_behaviors
@@ -46,6 +47,7 @@ behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
 behaviors.extend(portal_behaviors)
 behaviors.extend(queue_behaviors)
+behaviors.extend(job_inventory_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(hosting_artifact_behaviors)
 behaviors.extend(live_lead_progress_behaviors)
