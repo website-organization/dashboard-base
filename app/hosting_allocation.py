@@ -32,6 +32,8 @@ def publication_bytes(snapshot):
             raise PublicationUnavailable("Website-Artefakt enthält einen unzulässigen Dateityp")
         if count > 10000 or size > 256 * 1024 * 1024:
             raise PublicationUnavailable("Website-Artefakt überschreitet die Kapazitätsprüfgrenze")
+    if not size:
+        raise PublicationUnavailable("Freigegebenes Website-Artefakt fehlt oder ist leer")
     return size
 
 

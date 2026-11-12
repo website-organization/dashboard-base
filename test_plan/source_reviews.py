@@ -2,6 +2,7 @@ from test_plan.access_source_reviews import reviews as access_reviews
 from test_plan.billing_source_reviews import reviews as billing_reviews
 from test_plan.e2e_guard_source_reviews import reviews as e2e_guard_reviews
 from test_plan.e2e_history_source_reviews import reviews as e2e_history_reviews
+from test_plan.hosting_artifact_source_reviews import reviews as hosting_artifact_reviews
 from test_plan.lead_evidence_source_reviews import reviews as lead_evidence_reviews
 from test_plan.payment_source_reviews import reviews as payment_reviews
 from test_plan.retirement_workflow_source_reviews import reviews as retirement_workflow_reviews
@@ -16,6 +17,7 @@ reviews = {
     **billing_reviews,
     **e2e_guard_reviews,
     **e2e_history_reviews,
+    **hosting_artifact_reviews,
     **lead_evidence_reviews,
     **payment_reviews,
     **retirement_workflow_reviews,
