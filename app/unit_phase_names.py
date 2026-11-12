@@ -1,4 +1,21 @@
 phase_test_names = {
+    "domain_failure_image_is_admin_report_evidence_and_never_a_successful_or_foreign_operation_image": (
+        "Domain-Fehlerbild ausschließlich dem fehlgeschlagenen eigenen Schritt zuordnen"
+    ),
+    "entered_phase_waits_before_first_execution_and_total_duration_includes_actual_queue_time": "Phasenwartezeit vor dem ersten Prüfaufruf mitmessen",
+    "queue_replay_preserves_pending_active_and_terminal_evidence_and_rejects_overlapping_other_phase": (
+        "Phaseneintritt ohne doppelte Zeitnachweise erhalten"
+    ),
+    "unexecuted_queued_phase_can_stop_with_reason_but_never_claim_success_or_cleanup_retry": "Noch nicht ausgeführte Phase wahrheitsgemäß abbrechen",
+    "ready_configuration_is_readonly_and_does_not_create_runner_directory_or_invoke_provider": (
+        "Startkonfiguration ohne Schreib- oder Provideraufruf prüfen"
+    ),
+    "missing_runtime_prerequisites_report_specific_safe_reason_without_secret_values": "Fehlende Zugänge vor Start ohne Geheimnisse benennen",
+    "runtime_files_require_actual_readable_bounded_regular_file_and_private_owner_permissions": (
+        "Reguläre begrenzte Laufzeitdateien und Rechte prüfen"
+    ),
+    "runner_directory_checks_existing_owner_and_creatable_parent_without_creating_paths": "Runner-Verzeichnis lesend auf Vorbereitbarkeit prüfen",
+    "runtime_git_authentication_rejects_incomplete_conflicting_or_wrong_repository_without_emitting_token": "Git- und Publisherkonfiguration prüfen",
     "independent_website_plans_have_own_setup_acceptance_cleanup_and_no_payment_or_live_dependency": "Kurze Website-Abläufe unabhängig vorbereiten",
     "selected_website_successor_keeps_original_action_contract_and_skips_only_unselected_phases": (
         "Ausgewählte Phasen ohne fremden Folgeschritt ausführen"

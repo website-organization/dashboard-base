@@ -2,7 +2,7 @@ history_prefix = "integration.e2e_history.ActualE2EHistoryCases."
 history_hashes = {
     "app/e2e_history.py": "9e7565e3352004a092094e413ceeaddd6f412b16aa567770c4087e71d4e80ac5",
     "integration/e2e_history.py": "874d08d3eacf39044f003c3b3ee8a6c4e3a9e8305ebe7918baebeddf6a3848f5",
-    "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
+    "integration/e2e_fixtures.py": "db891cb38ee64640fca86273df5ebc96ecc074bf48491d12fd963fdc8475db31",
 }
 route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "0b636b81f0acdb44b8dd0c195d51cc15fcf2d611707b4e8e697a6dea4665ad6f"}
 progress_hashes = {

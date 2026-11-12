@@ -1,5 +1,8 @@
+from app.test_cases.domain_browser_failure import DomainBrowserFailureCases
+from app.test_cases.e2e_readiness import E2EReadinessCases
 from app.test_cases.mock_step_evidence import MockStepEvidenceCases
 from app.test_cases.mock_step_plan import MockStepPlanCases
+from app.test_cases.mock_step_queued import MockStepQueueCases
 from app.test_cases.mock_step_records import MockStepRecordCases
 from app.test_cases.mock_step_values import MockStepValueCases
 
@@ -7,6 +10,7 @@ phase_groups = [
     (
         "website-phases",
         "Website-Testphasen und tatsächliche Messzeiten",
-        [MockStepEvidenceCases, MockStepRecordCases, MockStepValueCases, MockStepPlanCases],
-    )
+        [MockStepEvidenceCases, MockStepRecordCases, MockStepValueCases, MockStepPlanCases, MockStepQueueCases, DomainBrowserFailureCases],
+    ),
+    ("e2e-readiness", "Startvoraussetzungen für echte Website-Tests", [E2EReadinessCases]),
 ]

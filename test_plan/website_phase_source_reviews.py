@@ -1,7 +1,8 @@
 hashes = {
+    "app/test_cases/mock_step_queued.py": "29415dae619e5e0442c6a3a854b195b1062ee7f2208ad2afc7e230e7b1f39e45",
     "app/mock_step_plan.py": "1686ed67a8cd2463a35a8af9b653b015b8b48a8b2ef4b67571429a50a4e190fd",
-    "app/mock_step_values.py": "7369d2ff81f96c551ecf9e27b946e1a3c9ddcb6e80b5f7a4300440aa3ca4bb04",
-    "app/mock_step_evidence.py": "67df66f279a1038a320dea038f2446a37ed618ff00d88a911fdbf40787d3682c",
+    "app/mock_step_values.py": "113b9ec2d1fdf87a938d4cf40dd9a716bad6b0822657518cc8ab4950447e745a",
+    "app/mock_step_evidence.py": "d266912027d7867316c3b0dec9f2f1a170b0174adeecc95708ea599f8a98f256",
     "app/mock_step_records.py": "7596c0c477b88a458154a6b408ed46871fdaea8bcb1af943664cd799aa6387cc",
     "app/mock_step_runtime.py": "1eaad321066fbdcb960b63e74c6d6def502d9dfb78fa2f7fbe91782eaa87ba7a",
     "app/test_cases/mock_step_plan.py": "b24ca9ef513766d37d82e9f9e7c44342dad71514af3521ebec8dacb50d7ffdbc",
@@ -9,12 +10,15 @@ hashes = {
     "app/test_cases/mock_step_evidence.py": "24183e62743821594251f2fa6f5dfad4dd54b365a853562e9330bf2404d5e739",
     "app/test_cases/mock_step_records.py": "d39ac667f20a6324ce1cd0df659f8e6cd34e6208389fa9bc7ff5022970df7083",
     "app/test_cases/mock_step_fixtures.py": "ed92bb2c6e90cd974b0334195e48337b998a72adfa888dfe35ce62e2294477c7",
-    "app/unit_phase_groups.py": "a12e61307c95d069625065df738ee222d15e057dfad772242ae567968408da32",
-    "app/unit_phase_names.py": "95b0029176aa1c5d8a2ee003f557169db6f79c905de57f1071236243f6103b73",
+    "app/unit_phase_groups.py": "c91835709cf368cb72dd9bda12bc0bf55c3f957fd13a86d17f9b69a5a4153c4d",
+    "app/unit_phase_names.py": "7e64b63fbb74660dc79dd5dd92b855f9e95830a3c6eb3fc67de7da1d16f8b9be",
     "app/unit_groups.py": "4bbf08b05799d22fec7431edf86e388c23acc05438a9300da39786e6ff50adc9",
 }
 
 checks = {
+    "queued": ("entered-phase-waits-before-first-execution-and-total-duration-includes-actual-queue-time", 1),
+    "queue_replay": ("queue-replay-preserves-pending-active-and-terminal-evidence-and-rejects-overlapping-other-phase", 8),
+    "unexecuted": ("unexecuted-queued-phase-can-stop-with-reason-but-never-claim-success-or-cleanup-retry", 10),
     "plan": ("independent-website-plans-have-own-setup-acceptance-cleanup-and-no-payment-or-live-dependency", 16),
     "next": ("selected-website-successor-keeps-original-action-contract-and-skips-only-unselected-phases", 99),
     "short_complete": ("short-website-completion-requires-exact-selected-owned-evidence-without-retrofitting-full-flow", 14),
@@ -34,6 +38,12 @@ checks = {
 }
 
 decisions = [
+    (
+        "app/mock_step_evidence.py",
+        "queue_step",
+        "Tatsächlichen Phaseneintritt einmalig als wartend mit null Aufrufen speichern; erste Ausführung und Abbruch unterscheiden.",
+        ["queued", "queue_replay", "unexecuted"],
+    ),
     (
         "app/mock_step_plan.py",
         "website_scenario",
@@ -79,8 +89,8 @@ decisions = [
     (
         "app/mock_step_values.py",
         "checked_step_entries",
-        "Exakte Form, Ganzzahlgrenzen, eindeutige eigene Schritte und höchstens eine aktive Phase;15Einträge±1.",
-        ["shape", "count"],
+        "Exakte Form und eigene Schritte; null Aufrufe nur wartend oder begründet beendet, niemals bestanden;15Einträge±1.",
+        ["shape", "count", "queued", "unexecuted"],
     ),
     (
         "app/mock_step_evidence.py",

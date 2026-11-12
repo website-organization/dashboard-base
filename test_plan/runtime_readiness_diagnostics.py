@@ -1,0 +1,35 @@
+behaviors = [
+    {
+        "id": "website-runtime-start-readiness",
+        "purpose": "Fehlende statische Laufzeitvoraussetzungen vor Geschäftsdaten und Folgetests konkret benennen",
+        "sources": ["app/e2e_readiness.py", "app/e2e_scenarios.py", "app/mock_run_state.py"],
+        "expected": "Nur lesend prüfen; exakte Wiederholung und eigene Bereinigung bleiben bei verlorenem Zugang möglich",
+        "input_classes": [
+            "fehlende, leere, zu große, verlinkte und unlesbare Dateien; private Eigentümer und Rechte",
+            "bestehender Arbeitsbereich, vorbereitbarer Elternpfad, fremder Eigentümer und NUL-Pfad",
+            "bekanntes HTTPS- oder SSH-Repository, widersprüchliche Zugangskonfiguration und optionaler Publisher",
+            "Konfiguration nach Annahme verloren, wiederhergestellt oder während eigener Bereinigung fehlend",
+        ],
+        "dependencies": ["eigene temporäre Dateien", "isoliertes PostgreSQL", "kontrollierte CLI-Verfügbarkeit ohne Provideraufruf"],
+        "state_changes": "Kein mkdir, chmod oder Providerzugriff; wartende Auswahl behält Kennung und startet keinen unbereiten Folgetest",
+        "unit_cases": ["app.test_cases.e2e_readiness.E2EReadinessCases"],
+        "integration_cases": ["integration.e2e_readiness.ActualE2EPrerequisiteCases"],
+        "additional_required": ["Statische Lesbarkeit beweist weder Providerfreigabe noch erfolgreiche echte Website-Erstellung"],
+    },
+    {
+        "id": "native-domain-failure-diagnostics",
+        "purpose": "Tatsächlich fehlgeschlagene Domain-Browserschritte mit begrenztem Fehlercode und eigenem Fehlerbild erhalten",
+        "sources": ["browser/domain.ts", "browser/failure-code.ts", "browser/execute.ts", "app/mock_browser_proof.py"],
+        "expected": "Fehler bleiben Fehler; keine Rohdetails oder fremden Bilder als erfolgreicher DNS-Nachweis zulassen",
+        "input_classes": [
+            "tatsächlicher Error und AssertionError, 80-Zeichen-Grenze, private Folgezeilen und fremde Typen",
+            "fehlender Link/Formular/DNS-Knopf, HTTP409 beim Speichern oder Prüfen und fehlende Bestätigung",
+            "Fehlerbild nur für eigene fehlgeschlagene Domainoperation; Erfolg und fremde Operation beziehungsweise Fall abweisen",
+        ],
+        "dependencies": ["tatsächlicher kompilierter Browsercode", "kontrollierte lokale HTML-/HTTP-Grenze", "eigene gültige JPEG-Datei"],
+        "state_changes": "Echten Fehlercode und vorhandenes Bild aufnehmen; Browserkontext auch nach Fehler schließen",
+        "unit_cases": ["app.test_cases.frontend.FrontendCases", "app.test_cases.domain_browser_failure.DomainBrowserFailureCases"],
+        "browser_evidence": ["goal-domain-controlled-form-flow.json", "goal-native-execute-controlled-proof.json"],
+        "additional_required": ["Kontrollierte Browserpfade sind kein echter Kundendomain-E2E-Nachweis; öffentlicher Geschäftslauf bleibt offen"],
+    },
+]

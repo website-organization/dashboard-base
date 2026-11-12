@@ -27,6 +27,7 @@ from test_plan.queue import behaviors as queue_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
+from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readiness_diagnostic_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
 from test_plan.update_content import behaviors as update_content_behaviors
 from test_plan.website_phase_reports import behaviors as website_phase_report_behaviors
@@ -67,3 +68,4 @@ behaviors.extend(e2e_history_control_behaviors)
 behaviors.extend(e2e_selection_behaviors)
 behaviors.extend(lead_step_evidence_behaviors)
 behaviors.extend(website_phase_report_behaviors)
+behaviors.extend(runtime_readiness_diagnostic_behaviors)

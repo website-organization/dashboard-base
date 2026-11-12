@@ -78,19 +78,6 @@ export async function orderWebsite(page: Page, task: BrowserTask, proof: Browser
   await screenshot(page, proof, "order-requested");
 }
 
-export async function configureDomain(page: Page, task: BrowserTask, proof: BrowserProof): Promise<void> {
-  await page.getByRole("link", { name: "Bestellung & Rechnung" }).click();
-  const form = page.locator('form[action$="/domain"]');
-  await form.locator('[name="hostname"]').fill(`live-${task.slug}.bievjucs-websites.de`);
-  await form.locator('[name="confirmed"]').check();
-  await Promise.all([page.waitForNavigation(), form.getByRole("button", { name: "Domain speichern" }).click()]);
-  await page.getByRole("button", { name: "DNS-Einträge prüfen" }).waitFor();
-  await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "DNS-Einträge prüfen" }).click()]);
-  await page.getByText("Domainzuordnung und DNS-Ziel sind bestätigt.", { exact: false }).waitFor();
-  proof.checks.push("real_dns_checked");
-  await screenshot(page, proof, "domain-dns-verified");
-}
-
 export async function requestUpdate(page: Page, task: BrowserTask, proof: BrowserProof): Promise<void> {
   const marker = updateMarker(task);
   const prompt =

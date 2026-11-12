@@ -17,6 +17,8 @@ behaviors = [
             "echte Zeitzone, Millisekunden±1 und rückwärts gestellte Uhr",
             "falsche Typen, doppelte/fremde Schritte und mehrere aktive Phasen",
             "Warten und Wiederaufnahme mit ursprünglichem Start",
+            "Phaseneintritt vor asynchronem Build mit null Prüfaufrufen; erster Aufruf zählt genau einmal",
+            "Abbruch vor erster Ausführung und wartende Bereinigung ohne erfundenen Erfolg",
             "Buildfehler, Leaseverlust und tatsächlicher PostgreSQL-Triggerfehler mit erfolgreicher Wiederholung",
             "alte Berichte ohne Messung und neue nicht ausgeführte Schritte",
         ],
@@ -27,8 +29,12 @@ behaviors = [
             "app.test_cases.mock_step_evidence.MockStepEvidenceCases",
             "app.test_cases.mock_step_records.MockStepRecordCases",
             "app.test_cases.mock_step_plan.MockStepPlanCases",
+            "app.test_cases.mock_step_queued.MockStepQueueCases",
         ],
-        "integration_cases": ["integration.website_phases.ActualWebsitePhaseCases"],
+        "integration_cases": [
+            "integration.website_phases.ActualWebsitePhaseCases",
+            "integration.website_phase_queue.ActualWebsitePhaseQueueCases",
+        ],
         "additional_required": ["Tatsächliche öffentliche Website-Erstellung, Annahme und Veröffentlichung bleiben separate E2E-Abnahme"],
     },
     {

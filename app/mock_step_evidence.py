@@ -65,3 +65,12 @@ def wait_step(entries, stage, reason, now, error=None):
     if error:
         entry.update(retry_count=entry["retry_count"] + 1, last_error=error)
     return checked_step_entries(copied)
+
+
+def queue_step(entries, stage, now):
+    copied = checked_step_entries(entries)
+    if any(entry["id"] == stage for entry in copied):
+        return copied
+    copied = start_step(copied, stage, now)
+    copied[-1].update(status="WAITING", attempts=0, wait_reason="MOCK_PHASE_EXECUTION_PENDING")
+    return checked_step_entries(copied)

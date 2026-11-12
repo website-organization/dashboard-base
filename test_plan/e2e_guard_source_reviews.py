@@ -4,7 +4,7 @@ recovery_prefix = "integration.e2e_sequence_recovery.ActualE2ESequenceRecoveryCa
 guard_hashes = {
     "app/test_start_guard.py": "5bc38a5fbea0977c7e7828d87fb424568f139900acc9cc6918c06a831367d013",
     "integration/e2e_control.py": "3d47cb023afca5fb1437c27b08f4c832e638b211069ff6c000851273af5fee50",
-    "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
+    "integration/e2e_fixtures.py": "db891cb38ee64640fca86273df5ebc96ecc074bf48491d12fd963fdc8475db31",
 }
 guard_hashes.update(
     {
