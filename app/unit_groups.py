@@ -31,6 +31,8 @@ from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.incoming_mail import IncomingMailCases
 from app.test_cases.invoice_proof import InvoiceProofCases
 from app.test_cases.job_rules import JobRuleCases
+from app.test_cases.lead_progress import LeadProgressCases
+from app.test_cases.lead_progress_files import LeadProgressFileCases
 from app.test_cases.lead_step_evidence import LeadStepEvidenceCases
 from app.test_cases.mail_messages import MailMessageCases
 from app.test_cases.mail_outbox import MailOutboxCases
@@ -126,7 +128,7 @@ groups = [
     (
         "reports",
         "Vollständigkeit und Isolation der Testberichte",
-        [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases, LeadStepEvidenceCases],
+        [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases, LeadStepEvidenceCases, LeadProgressCases, LeadProgressFileCases],
     ),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     (

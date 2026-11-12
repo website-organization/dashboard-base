@@ -7,6 +7,7 @@ import { e2eName, e2eStatus, e2eTable } from "./e2e-history-render";
 import { e2eRunDialog } from "./e2e-run-dialog";
 import { sectionNavigation } from "./section-navigation";
 import "./e2e-tests.css";
+import { e2eProgress } from "./e2e-progress";
 
 interface E2EClients {
   history: E2ETestsApi;
@@ -61,7 +62,7 @@ export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>;
           stop.disabled = false;
         });
       });
-      item.append(status, details, stop);
+      item.append(status, e2eProgress(run), details, stop);
       return item;
     });
     element("#e2e-active").replaceChildren(...items);

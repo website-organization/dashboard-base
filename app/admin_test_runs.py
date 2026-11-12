@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from flask import abort
 from sqlalchemy import select
 
+from app.admin_lead_progress import lead_report_progress
 from app.admin_test_catalog import unit_catalog, unit_tests
 from app.database import database
 from app.mock_run_views import browser_ready
@@ -15,6 +16,8 @@ from app.unit_reports import grouped_report
 
 def test_run_record(job):
     report = job.payload.get("report", {})
+    if job.payload["suite"] == "lead-flow":
+        report = lead_report_progress(job, report)
     status = report.get("status", job.status)
     if job.status == "FAILED":
         status = "FAILED"

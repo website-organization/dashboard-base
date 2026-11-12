@@ -6,3 +6,7 @@ properties:
   status: {type: string, enum: [QUEUED, RUNNING, RESETTING, CANCELLING, PASSED, FAILED, CANCELLED]}
   requested_at: {type: string, format: date-time}
   completed_at: {type: string, format: date-time, nullable: true}
+  progress:
+    nullable: true
+    allOf:
+      - {$ref: ./E2ERunProgress.yml}

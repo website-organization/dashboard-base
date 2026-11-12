@@ -1,10 +1,21 @@
 history_prefix = "integration.e2e_history.ActualE2EHistoryCases."
 history_hashes = {
-    "app/e2e_history.py": "0541ca1e7756442489071b2ca9fa5248a7fc9324df24f37fbbc043a27dbd5e8a",
+    "app/e2e_history.py": "f8feb29b69119e23ffb32fa2de28206d51cc86b9b32e305395915210950b4bce",
     "integration/e2e_history.py": "874d08d3eacf39044f003c3b3ee8a6c4e3a9e8305ebe7918baebeddf6a3848f5",
     "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
 }
 route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "5474aa5224aa365538ef45a888466b8368eede3ce27bde3736115a35fa5854d8"}
+progress_hashes = {
+    **history_hashes,
+    "app/admin_lead_progress.py": "903c78c516da098e1183abe7f025006bb1e4ba2af768c04aa1259e614a140c9d",
+    "app/e2e_progress.py": "e7b59d5a4b706694a7832a81d78096827c02c27446635d6c03effacd77c7a7e8",
+    "integration/lead_progress.py": "f6e8ead07310bf7531dc3a9cdfb63d32504ac2c457fd511f1312e8789d9e6828",
+}
+live = {
+    "id": "integration.lead_progress.ActualLeadProgressCases."
+    "test_actual_history_selection_and_detail_show_owned_incomplete_progress_without_finishing_job_or_mutating_sql",
+    "cases": 3,
+}
 legacy = {"id": history_prefix + "test_history_retains_all_legacy_runs_with_stable_cross_scenario_pagination_and_exact_details", "cases": 2}
 dates = {"id": history_prefix + "test_history_filters_scenario_result_and_inclusive_berlin_dates_without_hiding_active_run", "cases": 3}
 invalid = {"id": history_prefix + "test_history_rejects_invalid_query_and_unknown_or_non_e2e_detail_without_changing_data", "cases": 17}
@@ -25,10 +36,10 @@ reviews = {
         "evidence": {"integration": [dates, invalid]},
     },
     ("dashboard-base", "app/e2e_history.py", "history_summary"): {
-        "hashes": history_hashes,
+        "hashes": progress_hashes,
         "reason": "Union-Zeilen mit Datetime-/Text-/Nullwerten über echte API-Antworten für laufende und beendete sowie beide ursprünglichen Runner.",
         "limits": ["Serialisiert typisierte Datenbankzeilen; kein Validator beliebiger JSON-Eingaben und keine erfundene Ausführungszeit."],
-        "evidence": {"integration": [legacy, states, dates]},
+        "evidence": {"integration": [legacy, states, dates, live]},
     },
     ("dashboard-base", "app/e2e_history.py", "e2e_history"): {
         "hashes": history_hashes,

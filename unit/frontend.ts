@@ -6,6 +6,7 @@ import { websiteDeadlines, jobTimes, healthDescriptions } from "./time-values";
 import { uploadBoundaries } from "./upload-values";
 import { paymentDescriptions, customerStageRules } from "./business-values";
 import { tableStateIsolation, tableStateRecovery } from "./table-state";
+import { liveLeadMeasurement, liveLeadProgressFiles } from "./lead-progress";
 
 const checks: { name: string; status: "PASSED" | "FAILED"; duration_ms: number; message: string | null }[] = [];
 
@@ -37,6 +38,8 @@ const scenarios: Record<string, () => Promise<void>> = {
   "customer-stage-rules": customerStageRules,
   "table-state-isolation": tableStateIsolation,
   "table-state-recovery": tableStateRecovery,
+  "live-lead-measurement": liveLeadMeasurement,
+  "live-lead-progress-files": liveLeadProgressFiles,
 };
 const selected = process.argv[2];
 assert(Object.hasOwn(scenarios, selected), "Unbekannte Frontend-Prüfung");
