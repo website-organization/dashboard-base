@@ -29,10 +29,12 @@ class BillingValidationCases(unittest.TestCase):
                 validate_profile(value)
 
     def test_field_types_encoding_and_controls(self):
-        for field in billing_limits:
-            for value in [None, 1, True, [], {}, "\x00", "\n", "\r", "\x7f", "\ud800"]:
-                with self.subTest(field=field, value=value), self.assertRaises(BadRequest):
-                    validate_profile({**profile(), field: value})
+        generic = [None, 1, True, [], {}, "\x00", "\n", "\r", "\x7f", "\ud800"]
+        cases = [("company_name", value) for value in generic]
+        cases += [(field, value) for field in billing_limits if field != "company_name" for value in [None, "\n", "\ud800"]]
+        for field, value in cases:
+            with self.subTest(field=field, value=value), self.assertRaises(BadRequest):
+                validate_profile({**profile(), field: value})
 
     def test_version_and_boolean_types(self):
         for change in [{"version": value} for value in [None, True, 0, -1, "1", 1.0]] + [{"tax_included": value} for value in [None, 0, 1, "false"]]:

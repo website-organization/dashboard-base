@@ -70,19 +70,33 @@ behaviors = [
         "id": "shared-website-transport-and-toolchain-boundaries",
         "repository": "bievjucs-websites",
         "purpose": "Veröffentlichungspakete, sichere CLI-Argumente und selektive Prüfungen nachvollziehbar an eigene Daten binden",
-        "sources": ["scripts/remote.py", "scripts/remote_release.py", "scripts/check_workflows.py", "scripts/lint_changed.py"],
+        "sources": [
+            "scripts/remote.py",
+            "scripts/remote_credentials.py",
+            "scripts/remote_release.py",
+            "scripts/check_workflows.py",
+            "scripts/lint_changed.py",
+        ],
         "expected": "Ungültige Befehle/Zugänge vor Transport ablehnen; Paket und Shellargumente bleiben eindeutig der eigenen Aktion zugeordnet",
         "input_classes": [
             "fehlende oder vollständige SSH-Konfiguration; Portgrenzen, Schlüssel-/Known-Hosts-Datei und unzulässige Ziel-/Speicherwerte",
             "publish/delete/purge mit genauer Bestätigung; falsche Argumentzahl, unbekannte Aktion und ungültige Version ohne Transport",
             "tatsächliches eigenes TAR-Paket und ausgehende Prozessargumente mit kontrolliertem lokalem Transport statt echtem SSH",
+            "verknüpfte Cacheverzeichnisse, Symlink/Hardlink/FIFO und Verzeichnisziele weisen keine eigenen Schlüsselbytes nach außen",
+            "Datei-/UTF8-Bytegrenzen65535/65536/65537, Wachstum nach echter Größenmessung und fehlgeschlagener atomarer Austausch",
             "selektive Git-Dateiliste, gelöschte Dateien, Dateien außerhalb Websitebereichen sowie Erfolg/Fehler des tatsächlichen Prüfprozesses",
         ],
         "dependencies": ["kontrollierte eigene Umgebungsvariablen", "isoliertes Git", "lokale Prozessgrenze ohne Netzwerk oder Geheimnisse"],
         "state_changes": "Nur eigene temporäre Archive/Prüfausgaben; keine echten Zugangsdaten, Kundenmails oder externen Veröffentlichungen",
         "unit_cases": [],
-        "integration_cases": [],
-        "additional_required": ["Transport-/Werkzeuggrenzen korrekt als Unit oder Prozessintegration prüfen; vertrauliche Diagnosen nicht ausgeben"],
+        "integration_cases": [
+            "integration.website_credentials_processes.ActualWebsiteCredentialCases",
+            "integration.website_credential_inputs.ActualWebsiteCredentialInputCases",
+            "integration.website_remote_release_processes.ActualWebsiteRemoteReleaseCases",
+        ],
+        "additional_required": [
+            "Selektive Python-Lint-/Workflow-Werkzeuge noch separat tatsächlich prüfen; lokaler Transport ist kein echter SSH-Servernachweis"
+        ],
     },
     {
         "id": "pinned-shared-website-test-source-integrity",
