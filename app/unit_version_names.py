@@ -1,4 +1,5 @@
 version_test_names = {
+    "browser_video_contract": "Videoanforderungen nativer Browseraufträge versionsgebunden prüfen",
     "browser_failure_codes": "Technische Browserfehler ohne private Diagnosedaten erhalten",
     "software_release_values": "Native Softwareversionen ohne Formatabweichungen prüfen",
     "software_version_snapshots": "Tatsächlich geladene Versionen ohne erfundene Werte erhalten",

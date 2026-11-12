@@ -29,6 +29,7 @@ from app.test_cases.hosting_history import HostingHistoryCases
 from app.test_cases.hosting_measurements import HostingMeasurementCases
 from app.test_cases.hosting_resource_values import HostingResourceValueCases
 from app.test_cases.hosting_rules import HostingRuleCases
+from app.test_cases.hosting_sampler import HostingSamplerCases
 from app.test_cases.incoming_mail import IncomingMailCases
 from app.test_cases.invoice_proof import InvoiceProofCases
 from app.test_cases.job_rules import JobRuleCases
@@ -119,7 +120,7 @@ groups = [
         "Domainvorgaben und signierte Bestätigungen",
         [DomainProtocolCases, DomainReceiptCases, DomainReceiptFilesystemCases, DomainDnsCases, DomainDnsFreshnessCases],
     ),
-    ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases, WorkerBootstrapCases]),
+    ("jobs", "Aufträge und sichere Wiederholungen", [JobRuleCases, WorkerBootstrapCases, HostingSamplerCases]),
     ("hosting", "Gemessene Hostingkapazität", [HostingRuleCases, HostingArtifactBoundaryCases]),
     (
         "metrics",

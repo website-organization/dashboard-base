@@ -78,3 +78,6 @@ class FrontendCases(unittest.TestCase):
 
     def test_browser_failure_codes(self):
         self.exercise("browser-failure-codes")
+
+    def test_browser_video_contract(self):
+        self.exercise("browser-video-contract")

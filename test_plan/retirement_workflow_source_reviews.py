@@ -8,7 +8,7 @@ hashes = {
     "app/test_cases/workflow_state_fixtures.py": "08de039cfe285c81506a3990c9c2344a8b1c0c02dd771aa435232e9dc0142608",
     "app/test_cases/workflow_state.py": "f53e3b2eebc73ff3480a3e36113d100fb65f1aa084e1044ecff3dca8070c9e77",
     "app/test_cases/workflow_failures.py": "0e69ee2ef8d2fbe88b0405eeba26cc1ac03752cb7941c9945c3d256c792a15fa",
-    "app/unit_groups.py": "4bbf08b05799d22fec7431edf86e388c23acc05438a9300da39786e6ff50adc9",
+    "app/unit_groups.py": "47c4741473189c0b911c54095271ae7bf91eab1b02719266633e51647d9b140a",
     "app/unit_retirement_names.py": "d979059b58d914cdce1955938d80614f1a4f98ab0759814d1d2d6490bdcc8419",
 }
 

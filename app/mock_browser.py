@@ -13,6 +13,7 @@ from app.mock_browser_files import browser_directories, publish_browser_request
 from app.mock_browser_proof import browser_proof, expected_checks
 from app.mock_preview_entry import mock_preview_token
 from app.mock_run_state import owned_run_site
+from app.mock_video_evidence import video_evidence_required
 from app.models import MockBrowserTask
 
 
@@ -23,6 +24,7 @@ def run_browser_step(case_id, operation, version):
     case, run, _, customer = owned_run_site(case_id, locked=True)
     if not customer or run.status == "RESETTING":
         raise ValueError("Aktiver Kunde für Browserprüfung fehlt")
+    video_required = video_evidence_required(run.report)
     task = database.session.scalar(
         select(MockBrowserTask).where(MockBrowserTask.case_id == case.id, MockBrowserTask.operation == operation, MockBrowserTask.version == version)
     )
@@ -34,7 +36,7 @@ def run_browser_step(case_id, operation, version):
         check_job_lease(lock=True)
         database.session.commit()
     if task.status == "PASSED":
-        return browser_proof(task.proof, task, run.id)
+        return browser_proof(task.proof, task, run.id, video_required=video_required)
     if task.status == "FAILED":
         raise ValueError("Gespeicherte Browserprüfung ist fehlgeschlagen")
     response = responses / (task.id + ".json")
@@ -49,7 +51,7 @@ def run_browser_step(case_id, operation, version):
             or attributes.st_mode & 0o007
         ):
             raise ValueError("Browsernachweis ist zu groß oder ungeschützt")
-        proof = browser_proof(json.loads(response.read_text()), task, run.id)
+        proof = browser_proof(json.loads(response.read_text()), task, run.id, video_required=video_required)
         task.proof, task.status = proof, proof["status"]
         check_job_lease(lock=True)
         database.session.commit()
@@ -73,6 +75,8 @@ def run_browser_step(case_id, operation, version):
         "version": version,
         "expiresAt": task.expires_at.isoformat(),
     }
+    if video_required:
+        content["videoRequired"] = True
     publish_browser_request(requests, task.id, content)
     database.session.rollback()
     raise JobDeferred("MOCK_BROWSER_PENDING", 2)

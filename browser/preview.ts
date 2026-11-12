@@ -4,6 +4,7 @@ import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { currentVersion } from "./portal.js";
 import { checkReadableLayout } from "./layout.js";
 import { inspectUpdateContent } from "./update-content.js";
+import { inspectUpdateVideo } from "./video-content.js";
 import { checkedPage, login, portal, screenshot, taskContext } from "./session.js";
 
 export async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
@@ -102,7 +103,10 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
       }
       await preview.waitForURL(`https://vorschau.${task.slug}.bievjucs-websites.de/`);
       await preview.waitForLoadState("networkidle");
-      if (task.operation === "updated-preview") await inspectUpdateContent(preview, task);
+      if (task.operation === "updated-preview") {
+        await inspectUpdateContent(preview, task);
+        if (task.videoRequired) await inspectUpdateVideo(preview, task);
+      }
       await screenshot(preview, proof, mobile ? "preview-mobile" : "preview-desktop");
       await websiteFunctions(preview, task);
       assert.deepEqual(errors, [], "BROWSER_ERRORS");
@@ -111,6 +115,8 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
       await context.close();
     }
   }
-  if (task.operation === "updated-preview") proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
-  else proof.checks.push("customer_blocked_before_admin");
+  if (task.operation === "updated-preview") {
+    proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
+    if (task.videoRequired) proof.checks.push("uploaded_video_preserved", "uploaded_video_playable");
+  } else proof.checks.push("customer_blocked_before_admin");
 }

@@ -13,6 +13,7 @@ export interface BrowserTask {
   reviewToken: string | null;
   version: string;
   expiresAt: string;
+  videoRequired?: true;
 }
 
 export interface BrowserProof {
@@ -32,8 +33,9 @@ export interface BrowserProof {
 export function browserTask(value: unknown, id: string): BrowserTask {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("TASK_INVALID");
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).sort().join() !== "caseId,customerCode,expiresAt,id,operation,reviewToken,runId,slug,version")
-    throw new Error("TASK_FIELDS");
+  const fields = "caseId,customerCode,expiresAt,id,operation,reviewToken,runId,slug,version";
+  if (![fields, fields + ",videoRequired"].includes(Object.keys(record).sort().join())) throw new Error("TASK_FIELDS");
+  if ("videoRequired" in record && record.videoRequired !== true) throw new Error("TASK_VIDEO_VERSION");
   if (record.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("TASK_ID");
   if (typeof record.runId !== "string" || !/^[a-f0-9]{32}$/.test(record.runId)) throw new Error("TASK_RUN");
   if (typeof record.caseId !== "number" || !Number.isSafeInteger(record.caseId) || record.caseId < 1) throw new Error("TASK_CASE");

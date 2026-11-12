@@ -7,6 +7,8 @@ from pathlib import Path
 
 from coverage import Coverage
 
+from integration.catalog import catalog
+
 
 def main():
     directory = Path(".local/test-reports/integration")
@@ -19,92 +21,6 @@ def main():
     coverage.start()
     from app.unit_result import DetailedResult
 
-    catalog = [
-        "integration.access",
-        "integration.e2e_history",
-        "integration.e2e_control",
-        "integration.e2e_readiness",
-        "integration.e2e_sequences",
-        "integration.e2e_sequence_api",
-        "integration.e2e_sequence_recovery",
-        "integration.e2e_sequence_cleanup",
-        "integration.lead_measurements",
-        "integration.lead_progress",
-        "integration.e2e_versions",
-        "integration.website_phases",
-        "integration.website_phase_queue",
-        "integration.website_phase_api",
-        "integration.website_scenarios",
-        "integration.payment_import",
-        "integration.payment_reconciliation",
-        "integration.portal_updates",
-        "integration.queue_lifecycle",
-        "integration.queue_concurrency",
-        "integration.queue_history",
-        "integration.hosting_reservations",
-        "integration.hosting_concurrency",
-        "integration.portal_upload_errors",
-        "integration.preview_acceptance",
-        "integration.preview_security",
-        "integration.preview_concurrency",
-        "integration.retirement_requests",
-        "integration.retirement_source",
-        "integration.domain_authorization",
-        "integration.domain_transitions",
-        "integration.domain_git",
-        "integration.domain_receipts",
-        "integration.customer_orders",
-        "integration.invoice_snapshots",
-        "integration.settings_snapshots",
-        "integration.mail_delivery",
-        "integration.mail_drafts",
-        "integration.mail_recovery",
-        "integration.mail_invoice_context",
-        "integration.mail_inbox",
-        "integration.mail_sync",
-        "integration.build_git",
-        "integration.build_conflicts",
-        "integration.build_progress",
-        "integration.build_repository",
-        "integration.build_failures",
-        "integration.hosting_retirement",
-        "integration.hosting_retirement_proofs",
-        "integration.hosting_collector",
-        "integration.lead_decisions",
-        "integration.lead_undo",
-        "integration.lead_build_jobs",
-        "integration.hosting_warning",
-        "integration.hosting_schedule",
-        "integration.target_import",
-        "integration.authentication",
-        "integration.system_mail_delivery",
-        "integration.system_mail_revalidation",
-        "integration.demo_sessions",
-        "integration.preview_password",
-        "integration.reviewer_access",
-        "integration.preview_handoff",
-        "integration.reviewer_races",
-        "integration.media_cache",
-        "integration.media_cache_limits",
-        "integration.media_cache_transitions",
-        "integration.bank_sync",
-        "integration.bank_schedule",
-        "integration.customer_inventory",
-        "integration.customer_stage",
-        "integration.customer_documents",
-        "integration.website_inventory",
-        "integration.hosting_settings",
-        "integration.website_health",
-        "integration.worker",
-        "integration.worker_renewal",
-        "integration.health_schedule",
-        "integration.domain_probe_authorization",
-        "integration.domain_public_access",
-        "integration.domain_probe_health",
-        "integration.customer_domain_configuration",
-        "integration.customer_domain_checks",
-        "integration.domain_dns_refresh",
-    ]
     modules = sys.argv[1:] or catalog
     checks = []
     for module in modules:
@@ -117,8 +33,7 @@ def main():
                 result = DetailedResult()
                 case.run(result)
                 failures = result.failures + result.errors
-                complete = result.testsRun == 1 and result.wasSuccessful() and not result.skipped and not result.expectedFailures
-                status = "PASSED" if complete else "FAILED"
+                status = "PASSED" if result.testsRun == 1 and result.wasSuccessful() and not (result.skipped or result.expectedFailures) else "FAILED"
                 if not result.cases:
                     result.cases.append({"name": case.id(), "status": status, "kind": "EXAMPLE", "message": failures[0][1] if failures else None})
                 record = {"id": case.id(), "status": status, "cases": result.cases, "errors": [failure[1] for failure in failures]}

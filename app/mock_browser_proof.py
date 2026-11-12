@@ -16,6 +16,11 @@ expected_checks = {
     "live": {"live_page_desktop_mobile"},
 }
 update_content_checks = {"uploaded_image_preserved", "job_offer_rendered"}
+video_checks = {
+    "update": {"actual_portal_video_uploaded"},
+    "updated-preview": {"uploaded_video_preserved", "uploaded_video_playable"},
+    "updated-live": {"uploaded_video_preserved", "uploaded_video_playable"},
+}
 expected_checks["updated-preview"] = expected_checks["preview"] | update_content_checks
 expected_checks["updated-live"] = expected_checks["live"] | update_content_checks
 expected_checks["preview"].add("customer_blocked_before_admin")
@@ -30,7 +35,10 @@ expected_images = {
 expected_images["updated-preview"], expected_images["updated-live"] = expected_images["preview"], expected_images["live"]
 
 
-def browser_proof(value, task, run_id):
+def browser_proof(value, task, run_id, *, video_required=False):
+    if type(video_required) is not bool:
+        raise ValueError("Eindeutige Video-Nachweisanforderung erforderlich")
+    checks = expected_checks[task.operation] | (video_checks.get(task.operation, set()) if video_required else set())
     fields = {"id", "runId", "caseId", "operation", "version", "status", "checkedAt", "checks", "images", "error"}
     if not isinstance(value, dict) or set(value) not in (fields, fields | {"software_versions"}):
         raise ValueError("Vollständiger Browsernachweis fehlt")
@@ -53,9 +61,9 @@ def browser_proof(value, task, run_id):
         raise ValueError("Ungültiges Browserergebnis")
     if not isinstance(value["checks"], list) or any(not isinstance(entry, str) for entry in value["checks"]):
         raise ValueError("Browserprüfpunkte fehlen")
-    if len(value["checks"]) != len(set(value["checks"])) or not set(value["checks"]) <= expected_checks[task.operation]:
+    if len(value["checks"]) != len(set(value["checks"])) or not set(value["checks"]) <= checks:
         raise ValueError("Browsernachweis enthält fremde Prüfpunkte")
-    if value["status"] == "PASSED" and (value["error"] is not None or set(value["checks"]) != expected_checks[task.operation]):
+    if value["status"] == "PASSED" and (value["error"] is not None or set(value["checks"]) != checks):
         raise ValueError("Browserprüfung ist nicht vollständig bestanden")
     minimum = 2 if task.operation in {"preview", "updated-preview", "live", "updated-live"} else 1
     if not isinstance(value["images"], list) or not (minimum if value["status"] == "PASSED" else 0) <= len(value["images"]) <= 4:
