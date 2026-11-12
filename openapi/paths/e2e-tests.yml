@@ -1,0 +1,31 @@
+get:
+  tags: [E2ETests]
+  operationId: getE2EHistory
+  parameters:
+    - name: scenario
+      in: query
+      schema: {type: string, enum: [ALL, website-flow, lead-flow], default: ALL}
+    - name: status
+      in: query
+      schema: {type: string, enum: [ALL, QUEUED, RUNNING, RESETTING, CANCELLING, PASSED, FAILED, CANCELLED], default: ALL}
+    - name: from_date
+      in: query
+      description: Einschließlich ab 00 Uhr Europe/Berlin
+      schema: {type: string, format: date}
+    - name: to_date
+      in: query
+      description: Einschließlich bis zum Ende dieses Kalendertags in Europe/Berlin
+      schema: {type: string, format: date}
+    - name: page
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}
+    - name: page_size
+      in: query
+      schema: {type: integer, enum: [10, 20, 50], default: 10}
+  responses:
+    "200":
+      description: Alle bisherigen Website- und Lead-E2E-Läufe; aktive Läufe unabhängig vom Seitenfilter; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2EHistory.yml}
+    default: {$ref: ../responses/error.yml}

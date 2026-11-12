@@ -21,6 +21,8 @@ def main():
 
     catalog = [
         "integration.access",
+        "integration.e2e_history",
+        "integration.e2e_control",
         "integration.payment_import",
         "integration.payment_reconciliation",
         "integration.portal_updates",

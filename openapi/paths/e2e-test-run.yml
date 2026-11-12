@@ -1,0 +1,15 @@
+get:
+  tags: [E2ETests]
+  operationId: getE2ERun
+  parameters:
+    - name: identifier
+      in: path
+      required: true
+      schema: {type: string, pattern: '^(website-[a-f0-9]{32}|lead-[1-9][0-9]{0,9})$'}
+  responses:
+    "200":
+      description: Gemeinsame Laufkennung und vollständiger unveränderter bisheriger Bericht; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ERunDetail.yml}
+    default: {$ref: ../responses/error.yml}
