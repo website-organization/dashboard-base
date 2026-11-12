@@ -1,0 +1,13 @@
+#unit-test-catalog .unit-group > summary {
+  cursor: pointer;
+  padding-block: 0.65rem;
+}
+
+#unit-test-catalog .unit-group > summary h3 {
+  display: inline;
+  font-size: 1rem;
+}
+
+#unit-test-catalog .unit-group > header {
+  margin-block: 0.5rem;
+}
