@@ -45,12 +45,14 @@ class WorkerBootstrapCases(unittest.TestCase):
                 raise RuntimeError("Own controlled scheduler failure")
 
         with ExitStack() as stack:
+            sampler = stack.enter_context(patch("app.hosting_sampler.start_hosting_sampler"))
             stack.enter_context(patch("app.worker.threading.Thread", side_effect=spawn))
             stack.enter_context(patch("app.worker.time.monotonic", side_effect=lambda: clock[0]))
             stack.enter_context(patch("app.worker.process_once", side_effect=process))
             for name, (path, _, _) in schedulers.items():
                 stack.enter_context(patch(path, side_effect=lambda name=name: schedule(name)))
             start_worker(application)
+            sampler.assert_called_once_with(application)
             self.assertEqual(len(threads), 1)
             threads[0].join(timeout=5)
             self.assertFalse(threads[0].is_alive(), "Own bootstrap thread did not terminate")

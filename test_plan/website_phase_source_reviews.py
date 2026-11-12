@@ -10,9 +10,9 @@ hashes = {
     "app/test_cases/mock_step_evidence.py": "24183e62743821594251f2fa6f5dfad4dd54b365a853562e9330bf2404d5e739",
     "app/test_cases/mock_step_records.py": "d39ac667f20a6324ce1cd0df659f8e6cd34e6208389fa9bc7ff5022970df7083",
     "app/test_cases/mock_step_fixtures.py": "ed92bb2c6e90cd974b0334195e48337b998a72adfa888dfe35ce62e2294477c7",
-    "app/unit_phase_groups.py": "c91835709cf368cb72dd9bda12bc0bf55c3f957fd13a86d17f9b69a5a4153c4d",
-    "app/unit_phase_names.py": "7e64b63fbb74660dc79dd5dd92b855f9e95830a3c6eb3fc67de7da1d16f8b9be",
-    "app/unit_groups.py": "4bbf08b05799d22fec7431edf86e388c23acc05438a9300da39786e6ff50adc9",
+    "app/unit_phase_groups.py": "7eaf02424a4f63d7acf05773586949452cc2fccb7d899e3a1a9ebee19f05649e",
+    "app/unit_phase_names.py": "78e4ffe0e76e54fa2ce82cc26fcb46d73a0735436fc5461454f355fe6fe9e5b9",
+    "app/unit_groups.py": "47c4741473189c0b911c54095271ae7bf91eab1b02719266633e51647d9b140a",
 }
 
 checks = {

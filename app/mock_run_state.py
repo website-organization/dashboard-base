@@ -54,7 +54,7 @@ def begin_mock_run(actor_id, request_key, sequence_id=None, scenario="website-fl
         id=secrets.token_hex(16),
         requested_by=actor.id,
         request_key=request_key,
-        report={"scenario": scenario, "step_evidence_version": 1, "cleanup_step": []},
+        report={"scenario": scenario, "step_evidence_version": 1, "video_evidence_version": 1, "cleanup_step": []},
     )
     database.session.add(run)
     database.session.flush()

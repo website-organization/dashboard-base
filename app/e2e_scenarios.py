@@ -30,7 +30,7 @@ scenarios = {
             "Rechnungs-PDF prüfen; Rechnungsversand gemockt",
             "Zahlungsbewertung gemockt",
             "DNS und tatsächliche Live-Veröffentlichung",
-            "Portal-Änderung annehmen und veröffentlichen",
+            "Portal-Änderung mit Bild und Video annehmen und veröffentlichen",
             "Vorschau mit und ohne Liveseite löschen",
             "Eigene Daten, Dateien und Veröffentlichungen bereinigen",
         ],
@@ -45,7 +45,7 @@ for identifier, name, description in [
     (
         "website-update-flow",
         "Portal-Änderung erstellen und annehmen",
-        "Zwei eigene Testkunden ändern ihre angenommene Vorschau und nehmen die neue Fassung an.",
+        "Zwei eigene Testkunden ändern ihre angenommene Vorschau mit Bild- und Videoanhang und nehmen die neue Fassung an.",
     ),
 ]:
     scenarios[identifier] = {

@@ -3,6 +3,7 @@ import type { Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { portal, screenshot } from "./session.js";
 import { updateImage, updateImageName, updateJobText, updateMarker } from "./update-content.js";
+import { updateVideo, updateVideoName } from "./video-content.js";
 
 export async function currentVersion(page: Page, task: BrowserTask): Promise<void> {
   const response = await page.request.get(portal + "/portal/state");
@@ -83,15 +84,19 @@ export async function requestUpdate(page: Page, task: BrowserTask, proof: Browse
   const prompt =
     `Ergänze auf der Startseite unter der Hauptüberschrift den sichtbaren Satz „${marker}“. ` +
     `Füge das angehängte Bild unverändert mit dem Alternativtext „${marker} Grafik“ als sichtbares Bild hinzu. ` +
+    (task.videoRequired
+      ? `Binde das angehängte MP4 unverändert als sichtbares lokales Video mit controls und aria-label „${marker} Video“ ein. `
+      : "") +
     `Ergänze einen Bereich Stellenangebot mit dem wörtlichen Text „${updateJobText(task)}“. ` +
     "Erhalte alle anderen Inhalte und Funktionen.";
   if (!(await page.locator("#portal-requests").getByText(prompt, { exact: true }).count())) {
     await page.locator("#prompt").fill(prompt);
-    await page.locator('#composer [name="attachments"]').setInputFiles({
-      name: updateImageName(task),
-      mimeType: "image/png",
-      buffer: await updateImage(page, task),
-    });
+    await page
+      .locator('#composer [name="attachments"]')
+      .setInputFiles([
+        { name: updateImageName(task), mimeType: "image/png", buffer: await updateImage(page, task) },
+        ...(task.videoRequired ? [{ name: updateVideoName(task), mimeType: "video/mp4", buffer: await updateVideo() }] : []),
+      ]);
     const [response] = await Promise.all([
       page.waitForResponse((response) => response.url() === portal + "/portal/updates" && response.request().method() === "POST"),
       page.locator("#composer").getByRole("button", { name: "Änderung beauftragen ↗" }).click(),
@@ -106,6 +111,16 @@ export async function requestUpdate(page: Page, task: BrowserTask, proof: Browse
   const response = await page.request.get(address.href);
   assert.equal(response.status(), 200, "PORTAL_ATTACHMENT_FAILED");
   assert.deepEqual(await response.body(), await updateImage(page, task), "PORTAL_ATTACHMENT_CHANGED");
+  if (task.videoRequired) {
+    const clip = page.locator("#portal-requests").getByRole("link", { name: updateVideoName(task), exact: true });
+    await clip.waitFor();
+    const clipAddress = new URL((await clip.getAttribute("href")) ?? "", portal);
+    assert.equal(clipAddress.origin, portal, "PORTAL_VIDEO_ORIGIN");
+    const uploadedVideo = await page.request.get(clipAddress.href);
+    assert.equal(uploadedVideo.status(), 200, "PORTAL_VIDEO_FAILED");
+    assert.deepEqual(await uploadedVideo.body(), await updateVideo(), "PORTAL_VIDEO_CHANGED");
+  }
   proof.checks.push("actual_portal_update_submitted", "actual_portal_image_uploaded");
+  if (task.videoRequired) proof.checks.push("actual_portal_video_uploaded");
   await screenshot(page, proof, "portal-update-requested");
 }

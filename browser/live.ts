@@ -3,6 +3,7 @@ import type { Browser } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { checkedPage, screenshot, taskContext } from "./session.js";
 import { inspectUpdateContent } from "./update-content.js";
+import { inspectUpdateVideo } from "./video-content.js";
 
 export async function inspectLive(browser: Browser, task: BrowserTask, proof: BrowserProof): Promise<void> {
   for (const mobile of [false, true]) {
@@ -12,7 +13,10 @@ export async function inspectLive(browser: Browser, task: BrowserTask, proof: Br
       const page = await checkedPage(context, errors);
       const response = await page.goto(`https://live-${task.slug}.bievjucs-websites.de/`);
       assert.equal(response?.status(), 200, "LIVE_PAGE_FAILED");
-      if (task.operation === "updated-live") await inspectUpdateContent(page, task);
+      if (task.operation === "updated-live") {
+        await inspectUpdateContent(page, task);
+        if (task.videoRequired) await inspectUpdateVideo(page, task);
+      }
       await screenshot(page, proof, mobile ? "live-mobile" : "live-desktop");
       assert.deepEqual(errors, [], "BROWSER_ERRORS");
     } finally {
@@ -20,5 +24,8 @@ export async function inspectLive(browser: Browser, task: BrowserTask, proof: Br
     }
   }
   proof.checks.push("live_page_desktop_mobile");
-  if (task.operation === "updated-live") proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
+  if (task.operation === "updated-live") {
+    proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
+    if (task.videoRequired) proof.checks.push("uploaded_video_preserved", "uploaded_video_playable");
+  }
 }

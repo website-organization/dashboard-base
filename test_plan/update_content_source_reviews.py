@@ -1,7 +1,7 @@
 hashes = {
     "app/update_validation.py": "47e58fe59d242e498753aa50688eb71531790b4d80601135aef29f4d07f74389",
     "app/test_cases/update_content.py": "c461f6743fdcaa3cfb89256f7ae83ea599b773e1bf662f3555f02269c01f19f4",
-    "app/unit_groups.py": "4bbf08b05799d22fec7431edf86e388c23acc05438a9300da39786e6ff50adc9",
+    "app/unit_groups.py": "47c4741473189c0b911c54095271ae7bf91eab1b02719266633e51647d9b140a",
 }
 prefix = "update-content-"
 request = {"id": prefix + "update-request-urls-preserve-explicit-destinations-without-prose-delimiters", "cases": 10}

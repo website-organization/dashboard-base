@@ -12,6 +12,7 @@ from test_plan.foundation import behaviors as foundation_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_artifacts import behaviors as hosting_artifact_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
+from test_plan.hosting_sampler_video import behaviors as hosting_sampler_video_behaviors
 from test_plan.http_warning_import import behaviors as http_warning_import_behaviors
 from test_plan.lead_step_evidence import behaviors as lead_step_evidence_behaviors
 from test_plan.live_lead_progress import behaviors as live_lead_progress_behaviors
@@ -69,3 +70,4 @@ behaviors.extend(e2e_selection_behaviors)
 behaviors.extend(lead_step_evidence_behaviors)
 behaviors.extend(website_phase_report_behaviors)
 behaviors.extend(runtime_readiness_diagnostic_behaviors)
+behaviors.extend(hosting_sampler_video_behaviors)

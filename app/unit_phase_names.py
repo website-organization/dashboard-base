@@ -1,4 +1,8 @@
 phase_test_names = {
+    "new_video_evidence_version_is_exact_and_legacy_reports_never_gain_video_coverage": "Video-Prüfvertrag neuer und alter Läufe eindeutig erhalten",
+    "updated_website_cannot_pass_without_actual_video_upload_integrity_and_playback_evidence": (
+        "Video-Nachweise vor grünem Website-Ergebnis verlangen"
+    ),
     "domain_failure_image_is_admin_report_evidence_and_never_a_successful_or_foreign_operation_image": (
         "Domain-Fehlerbild ausschließlich dem fehlgeschlagenen eigenen Schritt zuordnen"
     ),
