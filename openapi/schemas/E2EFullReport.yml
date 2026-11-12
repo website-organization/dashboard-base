@@ -1,0 +1,15 @@
+allOf:
+  - {$ref: ./E2ERunDetail.yml}
+  - type: object
+    required: [execution_logs]
+    properties:
+      execution_logs:
+        type: object
+        required: [items, count, through_id, complete]
+        properties:
+          items:
+            type: array
+            items: {$ref: ./JobLogRecord.yml}
+          count: {type: integer, minimum: 0}
+          through_id: {type: integer, minimum: 0}
+          complete: {type: boolean}

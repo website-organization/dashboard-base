@@ -9,6 +9,14 @@ properties:
   created_at: {type: string, format: date-time}
   updated_at: {type: string, format: date-time}
   completed_at: {type: string, format: date-time, nullable: true}
+  cleanup_step:
+    allOf: [{$ref: ./E2EPhaseRecord.yml}]
+    nullable: true
+  logs:
+    type: array
+    maxItems: 200
+    items: {$ref: ./JobLogRecord.yml}
+  logs_truncated: {type: boolean}
   cases:
     type: array
     maxItems: 2

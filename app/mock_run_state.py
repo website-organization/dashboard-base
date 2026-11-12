@@ -8,14 +8,21 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.mock_setup import verify_mock_setup
+from app.mock_step_evidence import finish_step
+from app.mock_step_plan import next_case_step, website_scenario
+from app.mock_step_values import measured_report
 from app.models import AuditLog, Customer, MockRun, MockRunSite, MockSite, Target, User
 from app.queue import enqueue
 from app.test_start_guard import lock_test_start, require_idle_test_runtime
 
 
-def begin_mock_run(actor_id, request_key, sequence_id=None):
+def begin_mock_run(actor_id, request_key, sequence_id=None, scenario="website-flow"):
     if not isinstance(request_key, str) or not re.fullmatch(r"[a-f0-9]{32}", request_key):
         abort(400, "Eindeutiger Testauftrag erforderlich.")
+    try:
+        website_scenario({"scenario": scenario})
+    except ValueError:
+        abort(400, "Bekannter Website-Testablauf erforderlich.")
     lock_test_start()
     database.session.execute(text("SELECT pg_advisory_xact_lock(84751020)"))
     actor = database.session.get(User, actor_id)
@@ -23,7 +30,13 @@ def begin_mock_run(actor_id, request_key, sequence_id=None):
         abort(403)
     existing = database.session.scalar(select(MockRun).where(MockRun.request_key == request_key))
     if existing:
+        try:
+            same = existing.requested_by == actor.id and website_scenario(existing.report) == scenario
+        except ValueError:
+            same = False
         database.session.rollback()
+        if not same:
+            abort(409, "Testauftrag gehört zu einem anderen Admin oder Ablauf.")
         return existing
     require_idle_test_runtime(sequence_id)
     sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
@@ -33,11 +46,18 @@ def begin_mock_run(actor_id, request_key, sequence_id=None):
         target = database.session.get(Target, site.target_id)
         if customer or target.telephone_status != "NOT_CALLED" or target.email_approved or target.consent_at:
             abort(409, "Die Mock-Kontakte müssen vor dem Start vollständig zurückgesetzt sein.")
-    run = MockRun(id=secrets.token_hex(16), requested_by=actor.id, request_key=request_key)
+    run = MockRun(
+        id=secrets.token_hex(16),
+        requested_by=actor.id,
+        request_key=request_key,
+        report={"scenario": scenario, "step_evidence_version": 1, "cleanup_step": []},
+    )
     database.session.add(run)
     database.session.flush()
     for site in sites:
-        database.session.add(MockRunSite(run_id=run.id, slug=site.slug))
+        database.session.add(
+            MockRunSite(run_id=run.id, slug=site.slug, report={"scenario": scenario, "step_evidence_version": 1, "step_evidence": []})
+        )
     database.session.add(AuditLog(actor_id=actor.id, action="MOCK_RUN_REQUESTED", entity="mock-run:" + run.id))
     enqueue("MOCK_RUN", "mock-run:" + run.id, {"run_id": run.id})
     database.session.commit()
@@ -57,6 +77,8 @@ def owned_run_site(identifier, locked=False):
         case = database.session.scalar(query.with_for_update().execution_options(populate_existing=True))
     if not run or case.run_id != run.id or run.active_slot != 1 or run.status not in {"QUEUED", "RUNNING", "RESETTING"}:
         raise ValueError("Aktiver zugeordneter Mock-Gesamttest fehlt")
+    if website_scenario(case.report) != website_scenario(run.report):
+        raise ValueError("Testwebsite gehört zu einem anderen gewählten Ablauf")
     sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
     verify_mock_setup(sites)
     site = database.session.get(MockSite, case.slug)
@@ -72,8 +94,15 @@ def save_mock_step(case, stage, **proof):
     owned, run, _, _ = owned_run_site(case.id, locked=True)
     if owned.run_id != expected_run or run.status == "RESETTING":
         raise ValueError("Mock-Testlauf wurde geändert")
-    owned.stage = stage
-    owned.report = {**owned.report, **proof}
+    if {"scenario", "step_evidence_version", "step_evidence"} & proof.keys():
+        raise ValueError("Eigene Ablauf- und Zeitnachweise dürfen nicht durch Geschäftsdaten ersetzt werden")
+    stage = next_case_step(owned.slug, owned.stage, stage, website_scenario(run.report))
+    if stage == "COMPLETE":
+        proof = {**proof, "complete": True}
+    report = {**owned.report, **proof}
+    if measured_report(report):
+        report["step_evidence"] = finish_step(report.get("step_evidence", []), owned.stage, "PASSED", datetime.now(UTC))
+    owned.stage, owned.report = stage, report
     run.status, run.updated_at = "RUNNING", datetime.now(UTC)
     run.stage = stage
     check_job_lease(lock=True)

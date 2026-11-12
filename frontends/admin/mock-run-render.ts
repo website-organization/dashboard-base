@@ -1,6 +1,7 @@
 import type { MockRunRecord } from "./generated/models/MockRunRecord";
 import type { MockRunSiteRecord } from "./generated/models/MockRunSiteRecord";
 import { mockLabel } from "./mock-run-labels";
+import { mockStepReport } from "./mock-step-report";
 
 function text(tag: "h3" | "h4" | "p" | "li" | "summary", content: string): HTMLElement {
   const node = document.createElement(tag);
@@ -8,9 +9,7 @@ function text(tag: "h3" | "h4" | "p" | "li" | "summary", content: string): HTMLE
   return node;
 }
 
-function caseDetails(site: MockRunSiteRecord): HTMLElement {
-  const section = document.createElement("section");
-  section.append(text("h4", site.slug.replaceAll("-", "_")), text("p", mockLabel(site.stage)));
+function legacyCaseChecks(site: MockRunSiteRecord): HTMLUListElement {
   const checks = document.createElement("ul");
   const results = [
     ["Rechnungs-PDF erzeugt", site.invoice_generated],
@@ -25,6 +24,18 @@ function caseDetails(site: MockRunSiteRecord): HTMLElement {
     ["Ausgangszustand wiederhergestellt", site.reset_complete],
   ] as const;
   for (const [label, passed] of results) checks.append(text("li", `${passed ? "✓" : "○"} ${label}`));
+  return checks;
+}
+
+function caseDetails(site: MockRunSiteRecord): HTMLElement {
+  const section = document.createElement("section");
+  section.append(text("h4", site.slug.replaceAll("-", "_")), text("p", mockLabel(site.stage)));
+  if (site.step_evidence?.some((step) => step.status !== "NOT_RECORDED")) {
+    section.append(mockStepReport(site.step_evidence, site.slug));
+  } else {
+    section.append(text("p", "Phasendauern wurden für diesen Lauf nicht aufgezeichnet."), legacyCaseChecks(site));
+  }
+  const checks = document.createElement("ul");
   for (const check of site.browser_checks) {
     checks.append(text("li", `Browser ${check.operation}: ${check.status}${check.error ? " · " + check.error : ""}`));
   }
@@ -58,5 +69,7 @@ export function renderMockRun(run: MockRunRecord, expanded: boolean): HTMLDetail
   cases.className = "mock-run-cases";
   cases.append(...run.cases.map(caseDetails));
   details.append(cases);
+  details.append(text("h3", "Bereinigung"));
+  details.append(run.cleanup_step ? mockStepReport([run.cleanup_step], run.id) : text("p", "Bereinigungszeit nicht aufgezeichnet."));
   return details;
 }

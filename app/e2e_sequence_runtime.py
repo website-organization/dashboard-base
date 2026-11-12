@@ -124,7 +124,7 @@ def advance_sequence(_payload):
             body = {"suite": scenario, "test_ids": [], "request_key": key, "confirmed": True}
             begin_test_run(body, job.payload["requested_by"], sequence_id=job.id)
         else:
-            begin_mock_run(job.payload["requested_by"], key, sequence_id=job.id)
+            begin_mock_run(job.payload["requested_by"], key, sequence_id=job.id, scenario=scenario)
     except HTTPException as error:
         database.session.rollback()
         if error.code not in {409, 503}:

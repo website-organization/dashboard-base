@@ -5,6 +5,7 @@ from app.admin_lead_labels import lead_checks
 from app.database import database
 from app.mock_run_views import browser_ready
 from app.mock_setup import verify_mock_setup
+from app.mock_step_plan import case_step_plan, step_names, website_scenarios
 from app.models import MockSite
 
 scenarios = {
@@ -34,12 +35,31 @@ scenarios = {
         ],
     },
 }
+for identifier, name, description in [
+    (
+        "website-preview-flow",
+        "Vorschau erstellen und annehmen",
+        "Zwei eigene Testkunden erhalten eine echte Vorschau-Mail und nehmen ihre Vorschau an.",
+    ),
+    (
+        "website-update-flow",
+        "Portal-Änderung erstellen und annehmen",
+        "Zwei eigene Testkunden ändern ihre angenommene Vorschau und nehmen die neue Fassung an.",
+    ),
+]:
+    scenarios[identifier] = {
+        "name": name,
+        "group": "website-lifecycle",
+        "group_name": "Website-Ablauf",
+        "description": description + " Ohne Bestellung, Rechnung oder Zahlung; eigene Daten und Vorschauen anschließend bereinigen.",
+        "steps": [step_names[stage] for stage in [*case_step_plan("target-mock-site-01", identifier), "CLEANUP"]],
+    }
 
 
 def scenario_unavailable(identifier):
     if not browser_ready():
         return "Der Browser-Prüfer ist nicht bereit."
-    if identifier == "website-flow":
+    if identifier in website_scenarios:
         try:
             verify_mock_setup(list(database.session.scalars(select(MockSite).order_by(MockSite.slug))))
         except HTTPException as error:

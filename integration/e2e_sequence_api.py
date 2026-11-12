@@ -15,7 +15,7 @@ class ActualE2ESequenceApiCases(E2ESequenceCase):
         response = self.admin_client.get("/api/e2e-tests/catalog")
         self.assertEqual(response.status_code, 200)
         catalog = {row["id"]: row for row in response.json["tests"]}
-        self.assertEqual(set(catalog), {"lead-flow", "website-flow"})
+        self.assertEqual(set(catalog), {"lead-flow", "website-flow", "website-preview-flow", "website-update-flow"})
         self.assertEqual(catalog["lead-flow"]["last_run"]["id"], "lead-" + str(old.id))
         self.assertIsNone(catalog["website-flow"]["last_run"])
         for row in catalog.values():

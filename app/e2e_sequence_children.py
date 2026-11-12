@@ -8,6 +8,7 @@ from app.database import database
 from app.job_action_required import JobActionRequired
 from app.job_history import requeue_job
 from app.mock_run_reset import begin_reset
+from app.mock_step_plan import website_scenario
 from app.models import AuditLog, Job, JobLog, MockRun, MockRunSite
 
 
@@ -27,7 +28,7 @@ def owned_sequence_child(parent, scenario):
             raise JobActionRequired("E2E_CHILD_OWNERSHIP_INVALID")
     else:
         child = database.session.scalar(select(MockRun).where(MockRun.request_key == key))
-        if child and child.requested_by != parent.payload["requested_by"]:
+        if child and (child.requested_by != parent.payload["requested_by"] or website_scenario(child.report) != scenario):
             raise JobActionRequired("E2E_CHILD_OWNERSHIP_INVALID")
     return child
 
@@ -56,7 +57,7 @@ def sequence_child_outcome(scenario, child):
 
 def cancel_sequence_child(parent, scenario, child):
     check_job_lease(lock=True)
-    if scenario == "website-flow":
+    if scenario != "lead-flow":
         begin_reset(child.id, "ADMIN_CANCELLED")
     elif child.status in {"PENDING", "RUNNING", "FAILED"} and not child.payload.get("cancel_requested"):
         child.payload = {**child.payload, "cancel_requested": True}

@@ -74,6 +74,7 @@ from app.test_cases.workspace_files import WorkspaceFileCases
 from app.test_cases.workspace_media import WorkspaceMediaCases
 from app.test_cases.workspace_media_plan import WorkspaceMediaPlanCases
 from app.test_cases.workspace_sources import WorkspaceSourceCases
+from app.unit_phase_groups import phase_groups
 
 groups = [
     (
@@ -145,4 +146,4 @@ groups = [
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",
         [ControllerRegistryCases, ControllerCapacityCases, ControllerArtifactCases, ControllerMetricCases, ControllerRouteCases],
     ),
-]
+] + phase_groups

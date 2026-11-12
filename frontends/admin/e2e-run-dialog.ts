@@ -9,6 +9,7 @@ import { renderMockRun } from "./mock-run-render";
 import { sectionLayout, sectionNavigation } from "./section-navigation";
 import { testReport } from "./test-report";
 import { e2eReportMetadata } from "./e2e-report-metadata";
+import "./e2e-dialog-layout.css";
 
 export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel: () => Promise<void>): () => Promise<void> {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -31,6 +32,8 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
   stop.hidden = true;
   let previous = "";
   function render(run: E2ERunDetail): void {
+    const focusedStep = document.activeElement?.closest("details[data-mock-step]")?.getAttribute("data-mock-step");
+    const expanded = new Set([...body.querySelectorAll<HTMLDetailsElement>("details[data-mock-step][open]")].map((node) => node.dataset.mockStep));
     state.textContent = `${e2eStatus(run.summary.status)} · angefordert ${new Date(run.summary.requested_at).toLocaleString("de-DE")}`;
     stop.hidden = ["PASSED", "FAILED", "CANCELLED"].includes(run.summary.status);
     stop.disabled = ["RESETTING", "CANCELLING"].includes(run.summary.status);
@@ -39,6 +42,10 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
       flow.querySelector("summary")?.remove();
       flow.querySelectorAll("button, .mock-evidence").forEach((item) => item.remove());
       body.querySelector("#e2e-report-panel-flow")!.replaceChildren(...flow.children);
+      for (const node of body.querySelectorAll<HTMLDetailsElement>("details[data-mock-step]")) {
+        node.open = expanded.has(node.dataset.mockStep);
+        if (node.dataset.mockStep === focusedStep) node.querySelector("summary")?.focus({ preventScroll: true });
+      }
     }
     body.querySelector("#e2e-report-panel-images")!.replaceChildren(e2eGallery(run));
     const log = document.createElement("pre");
@@ -48,14 +55,19 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
     download.className = "secondary";
     download.textContent = "Vollständigen Bericht herunterladen";
     download.addEventListener("click", () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(run, null, 2)], { type: "application/json" }));
+      const url = run.report_url ?? URL.createObjectURL(new Blob([JSON.stringify(run, null, 2)], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
       link.download = `e2e-bericht-${run.summary.id}.json`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (!run.report_url) setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     body.querySelector("#e2e-report-panel-log")!.replaceChildren(download, log);
+    if (run.website?.logs_truncated) {
+      const note = document.createElement("p");
+      note.textContent = "Die Ansicht zeigt die letzten 200 Ereignisse. Der vollständige Download enthält alle Ereignisse dieses Laufs.";
+      body.querySelector("#e2e-report-panel-log")!.prepend(note);
+    }
   }
   async function refresh(): Promise<void> {
     if (!dialog.isConnected || document.querySelector(".e2e-image-dialog")) return;

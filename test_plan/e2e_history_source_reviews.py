@@ -1,18 +1,19 @@
 history_prefix = "integration.e2e_history.ActualE2EHistoryCases."
 history_hashes = {
-    "app/e2e_history.py": "f8feb29b69119e23ffb32fa2de28206d51cc86b9b32e305395915210950b4bce",
+    "app/e2e_history.py": "9e7565e3352004a092094e413ceeaddd6f412b16aa567770c4087e71d4e80ac5",
     "integration/e2e_history.py": "874d08d3eacf39044f003c3b3ee8a6c4e3a9e8305ebe7918baebeddf6a3848f5",
     "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
 }
-route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "cc6693da4574ca84e5ab017aab83c16c00a790e158613677cca0590e9c7aa224"}
+route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "0b636b81f0acdb44b8dd0c195d51cc15fcf2d611707b4e8e697a6dea4665ad6f"}
 progress_hashes = {
     **history_hashes,
     "app/admin_lead_progress.py": "903c78c516da098e1183abe7f025006bb1e4ba2af768c04aa1259e614a140c9d",
-    "app/e2e_progress.py": "e7b59d5a4b706694a7832a81d78096827c02c27446635d6c03effacd77c7a7e8",
+    "app/e2e_progress.py": "ab6623cbc283e20270fe0c6f840bcd5ebd2d26c31005595b75057a9081fdf1bd",
     "integration/lead_progress.py": "f6e8ead07310bf7531dc3a9cdfb63d32504ac2c457fd511f1312e8789d9e6828",
 }
 version_hashes = {
     **route_hashes,
+    "app/e2e_run_details.py": "923d6c4f8ba584202e9e3fef9307630ad8a5eac35646dd0dd8de7b754afd3e39",
     "app/e2e_versions.py": "ac054cdd20f25189cfc78234a152069ffd1403b423b2f67a4a8b2beb1cb4a126",
     "app/e2e_release_records.py": "9905ab09869728beb64cf53b87e5d33a4b23b50d9c587494dd357e429eae034a",
     "integration/e2e_versions.py": "58a058343a48b5094bdd9a56f772975bbeb609a98d5758db99754375340b51c9",

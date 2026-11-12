@@ -11,6 +11,7 @@ paths:
   /api/e2e-tests/sequences/{identifier}: {$ref: ./paths/e2e-sequence.yml}
   /api/e2e-tests/sequences/{identifier}/cancel: {$ref: ./paths/e2e-sequence-cancel.yml}
   /api/e2e-tests/runs/{identifier}: {$ref: ./paths/e2e-test-run.yml}
+  /api/e2e-tests/runs/{identifier}/report: {$ref: ./paths/e2e-full-report.yml}
   /api/tests/runs: {$ref: ./paths/admin-test-runs.yml}
   /api/tests/runs/{identifier}/cancel: {$ref: ./paths/admin-test-cancel.yml}
   /api/tests/runs/{identifier}/images/{index}: {$ref: ./paths/admin-test-image.yml}
@@ -101,9 +102,10 @@ components:
     AdminTestCase: {$ref: ./schemas/AdminTestCase.yml}, AdminTestGroup: {$ref: ./schemas/AdminTestGroup.yml},
     AdminTestRunRequest: {$ref: ./schemas/AdminTestRunRequest.yml},
     E2EHistory: {$ref: ./schemas/E2EHistory.yml}, E2ERunSummary: {$ref: ./schemas/E2ERunSummary.yml},
-    E2ERunDetail: {$ref: ./schemas/E2ERunDetail.yml},
-    E2ERunProgress: {$ref: ./schemas/E2ERunProgress.yml},
+    E2ERunDetail: {$ref: ./schemas/E2ERunDetail.yml}, E2ERunProgress: {$ref: ./schemas/E2ERunProgress.yml},
+    E2EFullReport: {$ref: ./schemas/E2EFullReport.yml},
     E2ESoftwareVersion: {$ref: ./schemas/E2ESoftwareVersion.yml},
+    E2EPhaseRecord: {$ref: ./schemas/E2EPhaseRecord.yml},
     E2ECatalog: {$ref: ./schemas/E2ECatalog.yml}, E2EDefinition: {$ref: ./schemas/E2EDefinition.yml},
     E2ESequence: {$ref: ./schemas/E2ESequence.yml}, E2ESequencePage: {$ref: ./schemas/E2ESequencePage.yml},
     E2ESequenceResult: {$ref: ./schemas/E2ESequenceResult.yml}, E2ESelectionRequest: {$ref: ./schemas/E2ESelectionRequest.yml},

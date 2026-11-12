@@ -2,7 +2,13 @@ import type { E2ERunSummary } from "./generated/models/E2ERunSummary";
 import { testStatus } from "./test-report";
 
 export function e2eName(scenario: string): string {
-  return scenario === "website-flow" ? "Website-Gesamttest" : scenario === "lead-flow" ? "Freelancer → Admin" : scenario;
+  const names: Record<string, string> = {
+    "website-flow": "Website-Gesamttest",
+    "website-preview-flow": "Vorschau erstellen und annehmen",
+    "website-update-flow": "Portal-Änderung erstellen und annehmen",
+    "lead-flow": "Freelancer → Admin",
+  };
+  return names[scenario] ?? scenario;
 }
 
 export function e2eStatus(status: E2ERunSummary["status"]): string {

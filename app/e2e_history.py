@@ -7,6 +7,7 @@ from sqlalchemy import String, case, cast, func, literal, select, union_all
 
 from app.database import database
 from app.e2e_progress import run_progress
+from app.mock_step_plan import website_scenarios
 from app.models import Job, MockRun
 from app.pagination import requested_page
 
@@ -35,7 +36,7 @@ def history_query():
         ).where(Job.kind == "ADMIN_TEST", Job.payload["suite"].as_string() == "lead-flow"),
         select(
             (literal("website-") + MockRun.id).label("id"),
-            literal("website-flow").label("scenario"),
+            func.coalesce(MockRun.report["scenario"].as_string(), "website-flow").label("scenario"),
             website_status.label("status"),
             MockRun.created_at.label("requested_at"),
             MockRun.completed_at.label("completed_at"),
@@ -45,7 +46,7 @@ def history_query():
 
 def history_filters(query):
     filters = []
-    for key, allowed in [("scenario", {"lead-flow", "website-flow"}), ("status", history_statuses)]:
+    for key, allowed in [("scenario", {"lead-flow", *website_scenarios}), ("status", history_statuses)]:
         value = request.args.get(key, "ALL")
         if value != "ALL":
             if value not in allowed:
