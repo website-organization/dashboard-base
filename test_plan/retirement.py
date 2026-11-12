@@ -22,6 +22,7 @@ behaviors = [
             "Dispatchbeginn, aktuelle Rolle, aktiver Auftrag und passende Veröffentlichung für Controller-Freigabe",
             "tatsächliches eigenes lokales Git-Remote, fremde Website und gemeinsame Dateien",
             "Liveflag oder aktive Domain trotz fehlendem Liveflag, Transaktionsfehler, geänderte Version und abgelaufene Lease",
+            "SUPERSEDED vor Dispatch/nach Hosting, falsche Erfolgsquittung, echter Git-Abschluss/Retry und Leaseverlust nach Providerantwort",
         ],
         "dependencies": [
             "echte PostgreSQL-/API-Anfragen und tatsächliche Git-Clone/Commit/Push-Vorgänge gegen eigene temporäre Bare-Repositories",
@@ -31,11 +32,12 @@ behaviors = [
         "integration_cases": [
             "integration.retirement_requests.ActualRetirementRequestCases",
             "integration.retirement_source.ActualRetirementSourceCases",
+            "integration.retirement_coordinator.ActualRetirementCoordinatorCases",
         ],
         "browser_evidence": ["goal-diagnostics-full-download-proof.json", "goal-form-repair-update-01-final-proof.json"],
         "additional_required": [
             "Vollständiger externer Hosting-/Workflow-Bereinigungsablauf und UI-Löschung mit/ohne Liveseite in E2E prüfen",
-            "Weitere Git-/Runnerfehlerpfade und Endzustände des vollständigen Retirement-Koordinators gesondert erfassen",
         ],
+        "limits": ["Koordinator und Workflowzustände tatsächlich ausgeführt; nur GitHub-Transportantwort kontrolliert, Git/Dateien/SQL echt"],
     }
 ]
