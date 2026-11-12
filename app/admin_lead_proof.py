@@ -7,6 +7,7 @@ from PIL import Image
 
 from app.admin_lead_labels import lead_checks
 from app.admin_lead_steps import validate_lead_steps
+from app.e2e_versions import validate_browser_versions
 
 lead_images = {"lead-desktop", "lead-mobile", "lead-admin"}
 
@@ -15,7 +16,7 @@ def validate_lead_proof(value, state, identifier):
     fields = {"id", "jobId", "status", "checkedAt", "checks", "images", "error"}
     if (
         not isinstance(value, dict)
-        or set(value) not in (fields, fields | {"steps"})
+        or not fields <= set(value) <= fields | {"steps", "software_versions"}
         or value["id"] != state["task_id"]
         or value["jobId"] != identifier
     ):
@@ -32,6 +33,8 @@ def validate_lead_proof(value, state, identifier):
     if len(checks) != len(set(checks)):
         raise ValueError("Browserbericht enthält doppelte Prüfungen")
     validate_lead_steps(value)
+    if "software_versions" in value:
+        validate_browser_versions(value["software_versions"])
     error = value["error"]
     if error is not None and (not isinstance(error, str) or not re.fullmatch(r"[A-Z_]{1,80}", error)):
         raise ValueError("Browserfehler enthält unerlaubte Angaben")

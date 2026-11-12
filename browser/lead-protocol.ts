@@ -1,3 +1,5 @@
+import type { SoftwareVersion } from "./software-versions.js";
+
 export const leadChecks = ["desktop_draft", "desktop_saved", "mobile_saved", "mobile_undo", "mobile_resaved", "admin_processed"] as const;
 
 export interface LeadTask {
@@ -12,6 +14,7 @@ export interface LeadTask {
 }
 
 export interface LeadProof {
+  software_versions?: SoftwareVersion[];
   id: string;
   jobId: number;
   status: "PASSED" | "FAILED";

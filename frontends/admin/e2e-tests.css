@@ -63,6 +63,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.e2e-run-dialog code {
+  overflow-wrap: anywhere;
+}
 .e2e-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));

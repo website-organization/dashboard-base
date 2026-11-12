@@ -5,6 +5,7 @@ import type { LeadTask, LeadProof } from "./lead-protocol.js";
 import { leadContext, leadLogin } from "./lead-session.js";
 import { adminLeadFlow, freelancerFlow } from "./lead-flow.js";
 import type { LeadProgress, LeadProgressReporter } from "./lead-progress.js";
+import { nativeVersions, pageVersion } from "./software-versions.js";
 
 export async function leadScenario(browser: Browser, task: LeadTask, proof: LeadProof, report?: LeadProgressReporter): Promise<void> {
   const errors: string[] = [];
@@ -12,8 +13,10 @@ export async function leadScenario(browser: Browser, task: LeadTask, proof: Lead
   try {
     for (const context of contexts) context.on("page", (page) => page.on("pageerror", () => errors.push("LEAD_SCRIPT_ERROR")));
     const freelancer = await leadLogin(contexts[0], task, false);
+    await pageVersion(freelancer, proof, "freelancer");
     await freelancerFlow(freelancer, task, proof, report);
     const admin = await leadLogin(contexts[1], task, true);
+    await pageVersion(admin, proof, "admin");
     await adminLeadFlow(admin, task, proof, report);
     assert.deepEqual(errors, [], "LEAD_SCRIPT_ERRORS");
   } finally {
@@ -31,6 +34,7 @@ export async function executeLead(task: LeadTask, publish?: (progress: LeadProgr
     steps: [],
     images: [],
     error: null,
+    software_versions: nativeVersions(),
   };
   let browser;
   let timeout: ReturnType<typeof setTimeout> | undefined;

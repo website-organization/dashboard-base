@@ -4,12 +4,27 @@ history_hashes = {
     "integration/e2e_history.py": "874d08d3eacf39044f003c3b3ee8a6c4e3a9e8305ebe7918baebeddf6a3848f5",
     "integration/e2e_fixtures.py": "cda262181159f7cc8daf0f47b2e9c9102252da6745be7db21442ef557f2bb01f",
 }
-route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "5474aa5224aa365538ef45a888466b8368eede3ce27bde3736115a35fa5854d8"}
+route_hashes = {**history_hashes, "app/routes/e2e_tests.py": "cc6693da4574ca84e5ab017aab83c16c00a790e158613677cca0590e9c7aa224"}
 progress_hashes = {
     **history_hashes,
     "app/admin_lead_progress.py": "903c78c516da098e1183abe7f025006bb1e4ba2af768c04aa1259e614a140c9d",
     "app/e2e_progress.py": "e7b59d5a4b706694a7832a81d78096827c02c27446635d6c03effacd77c7a7e8",
     "integration/lead_progress.py": "f6e8ead07310bf7531dc3a9cdfb63d32504ac2c457fd511f1312e8789d9e6828",
+}
+version_hashes = {
+    **route_hashes,
+    "app/e2e_versions.py": "ac054cdd20f25189cfc78234a152069ffd1403b423b2f67a4a8b2beb1cb4a126",
+    "app/e2e_release_records.py": "9905ab09869728beb64cf53b87e5d33a4b23b50d9c587494dd357e429eae034a",
+    "integration/e2e_versions.py": "58a058343a48b5094bdd9a56f772975bbeb609a98d5758db99754375340b51c9",
+}
+version_prefix = "integration.e2e_versions.ActualE2EVersionCases."
+lead_versions = {
+    "id": version_prefix + "test_actual_lead_execution_records_release_changes_once_and_read_never_retrofits_old_runs",
+    "cases": 4,
+}
+website_versions = {
+    "id": version_prefix + "test_actual_website_worker_records_release_and_api_preserves_owned_native_and_publication_versions",
+    "cases": 4,
 }
 live = {
     "id": "integration.lead_progress.ActualLeadProgressCases."
@@ -56,11 +71,11 @@ reviews = {
         "evidence": {"integration": [roles, legacy, invalid]},
     },
     ("dashboard-base", "app/routes/e2e_tests.py", "details"): {
-        "hashes": route_hashes,
+        "hashes": version_hashes,
         "reason": "Beide gültigen Laufarten und ursprüngliche Berichte unverändert, unbekannte/zu große/Unit-Kennungen sowie fremde Rollen abweisen.",
         "limits": [
             "Erhält die bisherigen Berichtproduzenten; deren Geschäfts- und Bildnachweise werden durch den neuen Endpunkt nicht neu erfunden."
         ],
-        "evidence": {"integration": [legacy, invalid, roles]},
+        "evidence": {"integration": [legacy, invalid, roles, lead_versions, website_versions]},
     },
 }

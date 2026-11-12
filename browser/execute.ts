@@ -5,6 +5,7 @@ import { inspectPreview } from "./preview.js";
 import { inspectLive } from "./live.js";
 import { acceptVersion, configureDomain, orderWebsite, requestUpdate } from "./portal.js";
 import { checkedPage, login, taskContext } from "./session.js";
+import { nativeVersions, pageVersion } from "./software-versions.js";
 
 export async function execute(task: BrowserTask): Promise<BrowserProof> {
   const proof: BrowserProof = {
@@ -18,6 +19,7 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
     checks: [],
     images: [],
     error: null,
+    software_versions: nativeVersions(),
   };
   let browser;
   try {
@@ -30,6 +32,7 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
       try {
         const page = await checkedPage(context, errors);
         await login(page, task);
+        await pageVersion(page, proof, "portal");
         if (task.operation === "accept") await acceptVersion(page, task, proof);
         if (task.operation === "order") await orderWebsite(page, task, proof);
         if (task.operation === "domain") await configureDomain(page, task, proof);

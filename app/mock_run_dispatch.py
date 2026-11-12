@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 
 from app.build_progress import check_job_lease
 from app.database import database
+from app.e2e_release_records import record_mock_execution
 from app.job_deferred import JobDeferred
 from app.mock_preview_retirement import retire_case_preview
 from app.mock_run_business import configure_case_domain, inspect_case_invoice, inspect_case_live, order_case, pay_case
@@ -59,6 +60,7 @@ def advance_mock_run(payload):
         run = database.session.get(MockRun, identifier)
         if not run or run.active_slot is None:
             return
+        record_mock_execution(run)
         if run.status == "RESETTING":
             try:
                 reset_mock_run(identifier)

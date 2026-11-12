@@ -7,6 +7,7 @@ from test_plan.domain_dns_probe import behaviors as domain_dns_probe_behaviors
 from test_plan.domain_mutations_review import behaviors as domain_mutations_review_behaviors
 from test_plan.e2e_history_control import behaviors as e2e_history_control_behaviors
 from test_plan.e2e_selections import behaviors as e2e_selection_behaviors
+from test_plan.e2e_versions import behaviors as e2e_version_behaviors
 from test_plan.foundation import behaviors as foundation_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_artifacts import behaviors as hosting_artifact_behaviors
@@ -39,6 +40,7 @@ behaviors.extend(queue_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(hosting_artifact_behaviors)
 behaviors.extend(live_lead_progress_behaviors)
+behaviors.extend(e2e_version_behaviors)
 behaviors.extend(media_behaviors)
 behaviors.extend(preview_acceptance_behaviors)
 behaviors.extend(retirement_behaviors)

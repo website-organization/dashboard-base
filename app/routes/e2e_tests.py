@@ -7,8 +7,10 @@ from app.access import require_role
 from app.admin_test_runs import test_run_record
 from app.database import database
 from app.e2e_history import e2e_history, history_query, history_summary
+from app.e2e_release_records import mock_recorded_versions
 from app.e2e_sequence_state import begin_sequence, cancel_sequence
 from app.e2e_sequence_views import e2e_catalog, sequence_by_id, sequence_page, sequence_record
+from app.e2e_versions import recorded_versions
 from app.mock_run_views import run_record
 from app.models import Job, MockRun
 from app.requests import json_body
@@ -64,9 +66,14 @@ def details(identifier):
     if row is None:
         abort(404)
     summary = history_summary(row)
-    lead, website = None, None
+    lead, website, started_at, versions = None, None, None, []
     if summary["scenario"] == "lead-flow":
-        lead = test_run_record(database.session.get(Job, int(identifier.removeprefix("lead-"))))
+        job = database.session.get(Job, int(identifier.removeprefix("lead-")))
+        lead = test_run_record(job)
+        started_at = job.payload.get("execution_started_at")
+        versions = recorded_versions(job.payload.get("backend_versions"), [job.payload.get("report", {}).get("software_versions", [])])
     else:
-        website = run_record(database.session.get(MockRun, identifier.removeprefix("website-")))
-    return jsonify(summary=summary, lead=lead, website=website)
+        run = database.session.get(MockRun, identifier.removeprefix("website-"))
+        website = run_record(run)
+        started_at, versions = run.report.get("started_at"), mock_recorded_versions(run)
+    return jsonify(summary=summary, lead=lead, website=website, started_at=started_at, software_versions=versions)

@@ -17,6 +17,7 @@ from app.test_cases.domain_dns_values import DomainDnsFreshnessCases
 from app.test_cases.domain_identity import DomainIdentityCases
 from app.test_cases.domain_protocol import DomainProtocolCases
 from app.test_cases.domain_receipts import DomainReceiptCases
+from app.test_cases.e2e_versions import E2EVersionCases
 from app.test_cases.frontend import FrontendCases
 from app.test_cases.git_credentials import GitCredentialCases
 from app.test_cases.gmail_client import GmailClientCases
@@ -128,7 +129,8 @@ groups = [
     (
         "reports",
         "Vollständigkeit und Isolation der Testberichte",
-        [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases, LeadStepEvidenceCases, LeadProgressCases, LeadProgressFileCases],
+        [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases, LeadStepEvidenceCases]
+        + [LeadProgressCases, LeadProgressFileCases, E2EVersionCases],
     ),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     (

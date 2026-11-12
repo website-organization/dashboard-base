@@ -1,0 +1,5 @@
+type: object
+required: [component, release]
+properties:
+  component: {type: string, maxLength: 120}
+  release: {type: string, maxLength: 120}
