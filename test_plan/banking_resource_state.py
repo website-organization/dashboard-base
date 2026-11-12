@@ -78,7 +78,7 @@ behaviors = [
         ],
         "dependencies": ["Tatsächliches Node/V8 und TypeScript-Bundle; nur Browserspeicherzugriff durch isolierten In-Memory-Speicher ersetzt"],
         "state_changes": "Eigener isolierter Speicher; globale Testgrenze nach jedem Ausgang auf vorherigen Zustand zurücksetzen",
-        "browser_evidence": ["Eigene17-Fälle-Prüfung mit tatsächlichen DOM-Feldern: Seiten-/Filter-/Größengrenzen und spätes Auswahlfeld bestanden"],
+        "browser_evidence": ["goal-table-state-real-dom.json"],
         "additional_required": [
             "Erhaltene Filter und geöffnete Details bei automatischer Aktualisierung im vollständigen E2E-Katalog erneut abnehmen"
         ],
