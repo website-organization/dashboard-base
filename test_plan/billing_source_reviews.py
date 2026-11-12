@@ -5,7 +5,7 @@ billing_hashes = {
 }
 validation_hashes = {
     "app/billing_settings_validation.py": "85d4ead72a486c8a4e6d0cbe8e7bb2fa6299da4adf049b7747feec41e560eb4b",
-    "app/test_cases/billing_validation.py": "ae8a608abf6a1f471242e47a484a04551b555570b279a32bd69312930fc41763",
+    "app/test_cases/billing_validation.py": "e16a91c73377c1dbbfa83910e6d12d971cb67e360a94cd2c3a52813d761fdc92",
     "app/test_cases/billing.py": "063235be1ea7f75d3d03b9980c70860c9cc092b35e56a6bd721311f73cdb5cbf",
 }
 
@@ -29,7 +29,10 @@ reviews = {
     ("dashboard-base", "app/billing_settings_validation.py", "validate_profile"): {
         "hashes": validation_hashes,
         "reason": "Exakte Felder, Typen und Zeichen-/Längenklassen, echte Mailparser, Steuergrenzen, Normalisierung und unveränderte Eingabe.",
-        "limits": ["Prüft Feldformat und Rechnungsreife; tatsächliche Bank-/Steueridentität und DB-Versionierung sind separate Regeln."],
+        "limits": [
+            "Gemeinsame Typ-/Zeichenklassen repräsentativ prüfen; jedes Feld behält eigene Typ-/Steuerzeichen-/UTF8- und Längenwachen.",
+            "Prüft Feldformat und Rechnungsreife; tatsächliche Bank-/Steueridentität und DB-Versionierung sind separate Regeln.",
+        ],
         "uncovered_reason": "Der leere Ländercode erreicht den Format-Zweig nicht: die davor geprüften acht Betreiberpflichtfelder weisen ihn ab.",
         "evidence": {
             "unit": [
@@ -37,7 +40,7 @@ reviews = {
                 {"id": "billing-characters", "cases": 2},
                 {"id": "billing-country-and-email-format", "cases": 9},
                 {"id": "billing-email-exact-length-boundary", "cases": 3},
-                {"id": "billing-field-types-encoding-and-controls", "cases": 130},
+                {"id": "billing-field-types-encoding-and-controls", "cases": 46},
                 {"id": "billing-missing-extra-and-wrong-container", "cases": 5},
                 {"id": "billing-required-operator-and-normalization", "cases": 8},
                 {"id": "billing-tax-boundary-and-missing-fields", "cases": 5},

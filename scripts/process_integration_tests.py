@@ -53,6 +53,9 @@ def main():
         "integration.website_sequence_processes",
         "integration.website_build_processes",
         "integration.website_guard_processes",
+        "integration.website_credentials_processes",
+        "integration.website_credential_inputs",
+        "integration.website_remote_release_processes",
     ]
     selected = sys.argv[1:] or catalog
     if any(module not in catalog for module in selected):
