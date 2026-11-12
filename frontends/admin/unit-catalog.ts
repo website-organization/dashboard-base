@@ -1,4 +1,6 @@
 import type { AdminTestDefinition } from "./generated/models/AdminTestDefinition";
+import { savedState, saveState } from "./table-state";
+import "./unit-catalog.css";
 
 export function unitCatalog(
   definitions: AdminTestDefinition[],
@@ -8,8 +10,14 @@ export function unitCatalog(
   const groups = [...new Set(definitions.map((definition) => definition.group))];
   return groups.map((group) => {
     const selected = definitions.filter((definition) => definition.group === group);
-    const section = document.createElement("section");
+    const section = document.createElement("details");
     section.className = "unit-group";
+    section.dataset.unitCatalogGroup = group;
+    section.open = savedState("unit-catalog-groups")[group] === true;
+    section.addEventListener("toggle", () => {
+      saveState("unit-catalog-groups", { ...savedState("unit-catalog-groups"), [group]: section.open });
+    });
+    const summary = document.createElement("summary");
     const header = document.createElement("header");
     const title = document.createElement("h3");
     title.textContent = `${selected[0].group_name} · ${selected.length} Prüfungen`;
@@ -20,7 +28,8 @@ export function unitCatalog(
     button.textContent = "Bereich starten";
     button.setAttribute("aria-label", `${selected[0].group_name} vollständig starten`);
     button.addEventListener("click", () => void start(selected.map((definition) => definition.id)).catch(failed));
-    header.append(title, button);
+    summary.append(title);
+    header.append(button);
     const list = document.createElement("ul");
     list.className = "test-catalog";
     for (const definition of selected) {
@@ -41,7 +50,7 @@ export function unitCatalog(
       item.append(label, single);
       list.append(item);
     }
-    section.append(header, list);
+    section.append(summary, header, list);
     return section;
   });
 }
