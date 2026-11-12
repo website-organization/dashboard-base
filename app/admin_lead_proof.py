@@ -5,20 +5,20 @@ from io import BytesIO
 
 from PIL import Image
 
-lead_checks = {
-    "desktop_draft": "Desktop-Entscheidung bleibt bis zum Speichern unverändert",
-    "desktop_saved": "Desktop-Änderung wird gemeinsam gespeichert",
-    "mobile_saved": "Mobile Entscheidung wird direkt gespeichert",
-    "mobile_undo": "Mobile Entscheidung kann rückgängig gemacht werden",
-    "mobile_resaved": "Zurückgesetzter Kontakt kann erneut bearbeitet werden",
-    "admin_processed": "Bearbeitete Kontakte erscheinen mit vollständigem Objekt im Admin",
-}
+from app.admin_lead_labels import lead_checks
+from app.admin_lead_steps import validate_lead_steps
+
 lead_images = {"lead-desktop", "lead-mobile", "lead-admin"}
 
 
 def validate_lead_proof(value, state, identifier):
     fields = {"id", "jobId", "status", "checkedAt", "checks", "images", "error"}
-    if not isinstance(value, dict) or set(value) != fields or value["id"] != state["task_id"] or value["jobId"] != identifier:
+    if (
+        not isinstance(value, dict)
+        or set(value) not in (fields, fields | {"steps"})
+        or value["id"] != state["task_id"]
+        or value["jobId"] != identifier
+    ):
         raise ValueError("Browserbericht gehört nicht zum eigenen Testlauf")
     if type(value["jobId"]) is not int or value["status"] not in {"PASSED", "FAILED"}:
         raise ValueError("Browserbericht hat einen ungültigen Status")
@@ -31,6 +31,7 @@ def validate_lead_proof(value, state, identifier):
         raise ValueError("Browserbericht enthält fremde Prüfungen")
     if len(checks) != len(set(checks)):
         raise ValueError("Browserbericht enthält doppelte Prüfungen")
+    validate_lead_steps(value)
     error = value["error"]
     if error is not None and (not isinstance(error, str) or not re.fullmatch(r"[A-Z_]{1,80}", error)):
         raise ValueError("Browserfehler enthält unerlaubte Angaben")

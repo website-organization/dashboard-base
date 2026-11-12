@@ -1,12 +1,14 @@
 import json
 from datetime import UTC, datetime
+from time import perf_counter
 
 from flask import current_app, g
 from sqlalchemy import select
 
 from app.admin_lead_fixture import lead_browser_request, prepare_lead_fixture
-from app.admin_lead_proof import lead_checks, validate_lead_proof
+from app.admin_lead_proof import validate_lead_proof
 from app.admin_lead_recovery import finish_lead_result, lead_browser_directories
+from app.admin_lead_steps import lead_result_checks
 from app.admin_test_runner import save_test_report
 from app.build_progress import check_job_lease
 from app.database import database
@@ -55,16 +57,23 @@ def advance_lead_test():
         raise
     except Exception:
         error = "LEAD_BROWSER_PROOF_INVALID"
-    checks = (
-        [{"id": key, "name": lead_checks[key], "status": "PASSED", "duration_ms": None, "message": None} for key in proof["checks"]] if proof else []
-    )
+    checks = lead_result_checks(proof)
     passed = bool(proof and proof["status"] == "PASSED" and not error)
+    business_checked = passed
+    started = perf_counter()
     customers = database.session.scalar(select(Customer.id).where(Customer.target_id.in_(state["targets"])))
     targets = list(database.session.scalars(select(Target).where(Target.id.in_(state["targets"]))))
     if passed and (customers or len(targets) != 2 or any(target.telephone_status != "REJECTED" or target.email_approved for target in targets)):
         passed, error = False, "LEAD_BUSINESS_STATE_INVALID"
-    if passed:
-        checks.append({"id": "no_customer", "name": "Ablehnung erzeugt keinen Kunden", "status": "PASSED", "duration_ms": None, "message": None})
+    checks.append(
+        {
+            "id": "no_customer",
+            "name": "Ablehnung erzeugt keinen Kunden",
+            "status": "PASSED" if passed else "FAILED" if business_checked else "SKIPPED",
+            "duration_ms": round((perf_counter() - started) * 1000) if business_checked else None,
+            "message": None if passed else "LEAD_BUSINESS_STATE_INVALID" if business_checked else "Vorausgehender Ablauf nicht bestanden.",
+        }
+    )
     result = {
         "status": "PASSED" if passed else "FAILED",
         "checks": checks,

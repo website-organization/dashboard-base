@@ -17,6 +17,7 @@ export interface LeadProof {
   status: "PASSED" | "FAILED";
   checkedAt: string;
   checks: string[];
+  steps: { id: (typeof leadChecks)[number]; status: "PASSED" | "FAILED"; duration_ms: number }[];
   images: { name: string; content: string }[];
   error: string | null;
 }

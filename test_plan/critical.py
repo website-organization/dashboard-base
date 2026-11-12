@@ -11,6 +11,7 @@ from test_plan.foundation import behaviors as foundation_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
 from test_plan.http_warning_import import behaviors as http_warning_import_behaviors
+from test_plan.lead_step_evidence import behaviors as lead_step_evidence_behaviors
 from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.media_inventory import behaviors as media_inventory_behaviors
@@ -55,3 +56,4 @@ behaviors.extend(domain_dns_probe_behaviors)
 behaviors.extend(domain_mutations_review_behaviors)
 behaviors.extend(e2e_history_control_behaviors)
 behaviors.extend(e2e_selection_behaviors)
+behaviors.extend(lead_step_evidence_behaviors)

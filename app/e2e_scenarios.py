@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from werkzeug.exceptions import HTTPException
 
-from app.admin_lead_proof import lead_checks
+from app.admin_lead_labels import lead_checks
 from app.database import database
 from app.mock_run_views import browser_ready
 from app.mock_setup import verify_mock_setup

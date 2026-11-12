@@ -27,6 +27,7 @@ def main():
         "integration.e2e_sequence_api",
         "integration.e2e_sequence_recovery",
         "integration.e2e_sequence_cleanup",
+        "integration.lead_measurements",
         "integration.payment_import",
         "integration.payment_reconciliation",
         "integration.portal_updates",

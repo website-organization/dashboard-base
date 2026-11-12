@@ -30,6 +30,7 @@ from app.test_cases.hosting_rules import HostingRuleCases
 from app.test_cases.incoming_mail import IncomingMailCases
 from app.test_cases.invoice_proof import InvoiceProofCases
 from app.test_cases.job_rules import JobRuleCases
+from app.test_cases.lead_step_evidence import LeadStepEvidenceCases
 from app.test_cases.mail_messages import MailMessageCases
 from app.test_cases.mail_outbox import MailOutboxCases
 from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
@@ -121,7 +122,11 @@ groups = [
     ("frontend", "Frontend-Logik und API-Transport", [FrontendCases]),
     ("access", "Sitzung, CSRF und Anfragevalidierung", [AccessBoundaryCases]),
     ("payments", "Zahlungszuordnung und Erstattungen", [PaymentRuleCases, InvoiceProofCases]),
-    ("reports", "Vollständigkeit und Isolation der Testberichte", [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases]),
+    (
+        "reports",
+        "Vollständigkeit und Isolation der Testberichte",
+        [ReportIntegrityCases, SourceCoverageMappingCases, SourceReviewCases, LeadStepEvidenceCases],
+    ),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
     (
         "media",
