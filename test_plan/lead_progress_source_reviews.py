@@ -3,7 +3,7 @@ hashes = {
     "app/test_cases/lead_progress.py": "a8526664a87c7c7f8553d9e858bfb6c3149aa47f025f4c20bcee888b8aaf9a20",
     "app/test_cases/lead_progress_files.py": "a1fb2894f7cbb030c388e71efa3372791ac9b7a37cecee840831a025926c1c62",
     "app/test_cases/lead_progress_fixture.py": "08ee71a30686561905f8c6a1479f05c5c75f125cfd69b45f6b3a4f833d09c93b",
-    "app/unit_groups.py": "ab5f9215547f6460c51cf768be42ff08468c95532a94271afe916a91402005c9",
+    "app/unit_groups.py": "5d6db11eed51bdcc35e4436ace5813cb98321f4e7678b509731ccc30439713f8",
 }
 prefix = "reports-live-"
 invalid = {"id": prefix + "lead-progress-rejects-foreign-malformed-or-impossible-progress-without-changing-report", "cases": 26}

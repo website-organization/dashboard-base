@@ -63,6 +63,7 @@ from app.test_cases.source_process_transport import SourceProcessTransportCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_review import SourceReviewCases
 from app.test_cases.source_transport import SourceTransportCases
+from app.test_cases.update_content import UpdateContentCases
 from app.test_cases.worker_bootstrap import WorkerBootstrapCases
 from app.test_cases.workflow_failures import WorkflowFailureCases
 from app.test_cases.workflow_matching import WorkflowMatchingCases
@@ -96,6 +97,7 @@ groups = [
         [WorkspaceFileCases, WorkspaceChangeCases, WorkspaceMediaCases, WorkspaceSourceCases, WorkspaceMediaPlanCases],
     ),
     ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases, SourceBehaviorCases, SourceResourceCases]),
+    ("update-content", "Inhalte und Funktionsgrenzen bei Website-Änderungen", [UpdateContentCases]),
     (
         "http",
         "Öffentliche Websites und Mailtransport",

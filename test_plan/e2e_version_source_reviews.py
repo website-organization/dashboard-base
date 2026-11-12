@@ -1,7 +1,7 @@
 hashes = {
     "app/e2e_versions.py": "ac054cdd20f25189cfc78234a152069ffd1403b423b2f67a4a8b2beb1cb4a126",
     "app/test_cases/e2e_versions.py": "c46b852942a0ff27e842e6a388da34eb0bc7cc464c4f58f76ee6a10a61a4df21",
-    "app/unit_groups.py": "ab5f9215547f6460c51cf768be42ff08468c95532a94271afe916a91402005c9",
+    "app/unit_groups.py": "5d6db11eed51bdcc35e4436ace5813cb98321f4e7678b509731ccc30439713f8",
 }
 prefix = "reports-"
 format_check = {"id": prefix + "software-release-requires-full-lowercase-commit-or-explicit-local-without-trailing-data", "cases": 17}

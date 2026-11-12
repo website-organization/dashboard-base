@@ -28,6 +28,7 @@ from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
+from test_plan.update_content import behaviors as update_content_behaviors
 from test_plan.worker_mail_services import behaviors as worker_mail_services_behaviors
 from test_plan.workspace_media_cache import behaviors as workspace_media_cache_behaviors
 
@@ -49,6 +50,7 @@ behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
+behaviors.extend(update_content_behaviors)
 behaviors.extend(runner_measurement_retirement_behaviors)
 behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)
