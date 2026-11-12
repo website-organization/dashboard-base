@@ -11,6 +11,7 @@ behaviors = [
             "app/portal_acceptance_state.py",
             "app/website_publication.py",
             "app/website_artifact.py",
+            "app/artifact_archive.py",
             "app/preview_version_lock.py",
         ],
         "expected": "Nur aktuelle autorisierte Version annehmen; veränderte Pakete, fremde/abgelaufene Tokens und widerrufene Zugänge ablehnen",

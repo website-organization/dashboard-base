@@ -7,6 +7,8 @@ behaviors = [
             "app/routes/preview_deletion.py",
             "app/preview_deletion.py",
             "app/demo_retirement.py",
+            "app/demo_cleanup.py",
+            "app/routes/demo_cleanup.py",
             "app/demo_cleanup_schedule.py",
             "app/demo_source_cleanup.py",
             "app/website_repository.py",
@@ -30,6 +32,7 @@ behaviors = [
             "integration.retirement_requests.ActualRetirementRequestCases",
             "integration.retirement_source.ActualRetirementSourceCases",
         ],
+        "browser_evidence": ["goal-diagnostics-full-download-proof.json", "goal-form-repair-update-01-final-proof.json"],
         "additional_required": [
             "Vollständiger externer Hosting-/Workflow-Bereinigungsablauf und UI-Löschung mit/ohne Liveseite in E2E prüfen",
             "Weitere Git-/Runnerfehlerpfade und Endzustände des vollständigen Retirement-Koordinators gesondert erfassen",

@@ -1,4 +1,5 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
+from test_plan.admin_browser_adapters import behaviors as admin_browser_adapter_behaviors
 from test_plan.banking_resource_state import behaviors as banking_resource_state_behaviors
 from test_plan.browser_verification_tiers import behaviors as browser_verification_tier_behaviors
 from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
@@ -22,19 +23,24 @@ from test_plan.live_lead_progress import behaviors as live_lead_progress_behavio
 from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.media_inventory import behaviors as media_inventory_behaviors
+from test_plan.mock_runtime_adapters import behaviors as mock_runtime_adapter_behaviors
 from test_plan.orders import behaviors as order_behaviors
 from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.preview_release import behaviors as preview_release_behaviors
+from test_plan.preview_update_workers import behaviors as preview_update_worker_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
 from test_plan.probe_processes import behaviors as probe_process_behaviors
 from test_plan.queue import behaviors as queue_behaviors
+from test_plan.recovery_boundaries import behaviors as recovery_boundary_behaviors
 from test_plan.retirement import behaviors as retirement_behaviors
 from test_plan.retirement_workflow import behaviors as retirement_workflow_behaviors
 from test_plan.runner_measurement_retirement import behaviors as runner_measurement_retirement_behaviors
+from test_plan.runtime_adapters import behaviors as runtime_adapter_behaviors
 from test_plan.runtime_readiness_diagnostics import behaviors as runtime_readiness_diagnostic_behaviors
 from test_plan.source_build import behaviors as source_build_behaviors
+from test_plan.subscription_period import behaviors as subscription_period_behaviors
 from test_plan.unit_history import behaviors as unit_history_behaviors
 from test_plan.update_content import behaviors as update_content_behaviors
 from test_plan.update_queue import behaviors as update_queue_behaviors
@@ -45,12 +51,14 @@ from test_plan.workspace_media_cache import behaviors as workspace_media_cache_b
 
 behaviors = list(foundation_behaviors)
 behaviors.extend(browser_verification_tier_behaviors)
+behaviors.extend(admin_browser_adapter_behaviors)
 behaviors.extend(access_payment_behaviors)
 behaviors.extend(freelancer_statistics_behaviors)
 behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
 behaviors.extend(portal_behaviors)
 behaviors.extend(queue_behaviors)
+behaviors.extend(recovery_boundary_behaviors)
 behaviors.extend(job_inventory_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(hosting_artifact_behaviors)
@@ -63,6 +71,7 @@ behaviors.extend(retirement_behaviors)
 behaviors.extend(retirement_workflow_behaviors)
 behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
+behaviors.extend(subscription_period_behaviors)
 behaviors.extend(payment_inventory_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
@@ -72,9 +81,11 @@ behaviors.extend(runner_measurement_retirement_behaviors)
 behaviors.extend(collector_lead_history_behaviors)
 behaviors.extend(http_warning_import_behaviors)
 behaviors.extend(preview_warning_access_behaviors)
+behaviors.extend(preview_update_worker_behaviors)
 behaviors.extend(workspace_media_cache_behaviors)
 behaviors.extend(banking_resource_state_behaviors)
 behaviors.extend(media_inventory_behaviors)
+behaviors.extend(mock_runtime_adapter_behaviors)
 behaviors.extend(worker_mail_services_behaviors)
 behaviors.extend(probe_process_behaviors)
 behaviors.extend(domain_dns_probe_behaviors)
@@ -84,6 +95,7 @@ behaviors.extend(e2e_selection_behaviors)
 behaviors.extend(lead_step_evidence_behaviors)
 behaviors.extend(website_phase_report_behaviors)
 behaviors.extend(runtime_readiness_diagnostic_behaviors)
+behaviors.extend(runtime_adapter_behaviors)
 behaviors.extend(hosting_sampler_video_behaviors)
 behaviors.extend(website_shared_behaviors)
 behaviors.extend(unit_history_behaviors)

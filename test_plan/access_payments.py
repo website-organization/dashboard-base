@@ -21,7 +21,15 @@ behaviors = [
     {
         "id": "payments",
         "purpose": "Zuordnung idempotent halten und Erstattungen eindeutig mit ursprünglicher Zahlung verknüpfen",
-        "sources": ["app/payment_matching.py", "app/payment_balance.py", "app/payment_review.py", "app/payment_coverage.py", "app/bank_store.py"],
+        "sources": [
+            "app/payment_matching.py",
+            "app/payment_balance.py",
+            "app/payment_review.py",
+            "app/payment_coverage.py",
+            "app/payment_lock.py",
+            "app/payment_reconciliation.py",
+            "app/bank_store.py",
+        ],
         "expected": "Originale Bankwerte erhalten; keine Zuordnung ohne eindeutige Referenz/Währung und keine doppelt verwendete Erstattungsreferenz",
         "input_classes": [
             "zugeordnet/ignoriert/unzugeordnet/Erstattung",

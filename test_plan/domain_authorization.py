@@ -55,7 +55,7 @@ behaviors = [
         "id": "deployment-receipt-filesystem-and-domain-git",
         "catalog_group": "domain",
         "purpose": "Nur aktuelle vertrauenswürdige Deploymentdateien übernehmen und ausschließlich eigene Domainvorgaben atomar pushen",
-        "sources": ["app/domain_receipts.py", "app/domain_repository.py", "app/domain_completion.py"],
+        "sources": ["app/domain_receipts.py", "app/domain_repository.py", "app/domain_completion.py", "app/domain_publication.py"],
         "expected": "FIFO sofort ablehnen, Identitäten/Rechte/Zeitgrenzen prüfen, fremde Gitänderungen und Produktionsdateien erhalten",
         "input_classes": [
             "Nachweis fehlt/APPLIED/FAILED/REMOVED; falsche Identität, Version, Typen, Duplikate und ungültiges UTF-8",

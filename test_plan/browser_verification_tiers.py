@@ -1,5 +1,22 @@
 behaviors = [
     {
+        "id": "admin-browser-response-order-and-busy-actions",
+        "purpose": "Veraltete Zahlungs-/Mailantworten verwerfen und doppelte Formularaktionen während laufender Antwort verhindern",
+        "sources": ["frontends/admin/payments.ts", "frontends/admin/mail.ts"],
+        "expected": "Neueste Filterantwort bleibt sichtbar; aktive Aktion ist als beschäftigt markiert und erzeugt keinen Doppelaufruf",
+        "input_classes": [
+            "ältere verzögerte gegenüber neuerer fertiger GET-Antwort; tatsächliche Formularaktion und erneuter Klick während Wartezustand",
+            "Zahlungsfilter needs_review=false; tatsächliche Desktop1440-/Mobil320-Darstellung ohne Überbreite",
+        ],
+        "dependencies": ["echter öffentlicher Admin im Browser; ausschließlich GET-Antworten mit eigenen isolierten Zeilen kontrolliert"],
+        "state_changes": "Nur DOM-Zustand; keine Geschäftszeilen geschrieben; kontrollierte Routen entfernt und echte Seite neu geladen",
+        "verification_tier": "BROWSER_WITH_ISOLATED_GET_RESPONSES",
+        "unit_scope_decision": "Antwortreihenfolge und DOM-Aktionsschutz am tatsächlichen Modul prüfen statt einer nachgebauten Unit-Fixture.",
+        "limits": ["Kein Zahlungs-/Versandlauf oder serverseitiger Berechtigungsnachweis; diese Grenzen haben eigene SQL-/Geschäftstests"],
+        "browser_evidence": ["goal-admin-stale-response-browser.json"],
+        "additional_required": [],
+    },
+    {
         "id": "freelancer-browser-workspace-with-real-persistence",
         "purpose": "Desktopentwürfe, gemeinsames Speichern und mobile Entscheidung/Rücknahme tatsächlich bedienen",
         "sources": [

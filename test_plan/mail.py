@@ -28,6 +28,8 @@ behaviors = [
             "app/mail_state.py",
             "app/mail_recovery.py",
             "app/mail_recovery_state.py",
+            "app/mail_inventory.py",
+            "app/mail_queue.py",
             "app/routes/mail.py",
         ],
         "expected": "Ein Versand; unbekannte Ergebnisse nicht blind wiederholen; geänderte oder fremde Entwürfe bewahren und sperren",
@@ -63,7 +65,7 @@ behaviors = [
         "id": "mail-inbox-history-and-portal-only-updates",
         "catalog_group": "mail",
         "purpose": "Postfachfortschritt atomar speichern und eingehende Kundenmails niemals als Portal-Änderungsauftrag ausführen",
-        "sources": ["app/mail_receive.py", "app/mail_sync.py", "app/mail_inbox_state.py"],
+        "sources": ["app/mail_receive.py", "app/mail_sync.py", "app/mail_inbox_state.py", "app/mail_schedule.py"],
         "expected": "Eindeutiger Empfangsnachweis ohne Inhaltskopie/Updateauftrag; fehlerhafte Synchronisationsseite vollständig zurückrollen",
         "input_classes": [
             "legitime Kundenmail mit Kundenkennung, wiederholter Abruf und genau ein Hash-/Auditnachweis ohne Änderungsauftrag",
