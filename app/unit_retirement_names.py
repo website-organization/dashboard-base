@@ -1,0 +1,17 @@
+retirement_test_names = {
+    "workflow_dispatch_persists_before_exact_post_and_reuses_returned_run_without_second_submission": "Workflow vor Versand dauerhaft merken",
+    "workflow_missing_dispatch_reply_waits_for_registration_without_resubmitting": "Unklare Workflow-Einreichung ohne Doppelstart prüfen",
+    "workflow_registration_recovers_matching_run_before_reading_its_bound_completion": "Bereits eingereichten Workflow wieder aufnehmen",
+    "workflow_cancel_is_submitted_once_for_active_owned_run_and_never_dispatches_an_unstarted_run": "Eigenen Workflow genau einmal abbrechen",
+    "workflow_rejected_and_uncertain_dispatch_failures_have_distinct_persisted_retry_state": "Ablehnung von unklarem Versand unterscheiden",
+    "workflow_invalid_dispatch_and_stored_ids_never_become_assigned_or_successful": "Ungültige Workflowkennungen konsequent abweisen",
+    "workflow_completion_requires_exact_integer_id_operation_event_and_branch": "Workflowabschluss an Auftrag und Repositoryzweig binden",
+    "workflow_unsuccessful_terminal_run_is_excluded_from_retry_or_returns_cancelled_without_success": "Fehlgeschlagene Workflows nicht grün melden",
+    "workflow_transport_binds_repository_credentials_fixed_host_and_exact_json": "Bereinigungsworkflow an Repository und Dienstzugang binden",
+    "workflow_transport_exact_body_limit_and_malformed_json_never_become_partial_success": "GitHub-Antwortgröße und JSON exakt prüfen",
+    "workflow_http_and_transport_errors_preserve_only_status_and_close_without_retry": "GitHub-Fehler ohne vertrauliche Antwort behandeln",
+    "workflow_missing_or_unprotected_credentials_and_foreign_scope_never_open_connection": "Fremde Workflowziele vor Verbindung abweisen",
+    "workflow_matching_paginates_fixed_scope_and_ignores_foreign_failed_and_noninteger_ids": "Nur eigene passende Workflowläufe zuordnen",
+    "workflow_matching_empty_short_and_ten_full_pages_are_distinct_bounded_outcomes": "Workflow-Suche seitenweise begrenzen",
+    "workflow_matching_malformed_provider_pages_never_become_empty_search_success": "Defekte GitHub-Suchergebnisse nicht als leer melden",
+}

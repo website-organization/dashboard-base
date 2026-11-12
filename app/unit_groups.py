@@ -59,6 +59,10 @@ from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_review import SourceReviewCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.worker_bootstrap import WorkerBootstrapCases
+from app.test_cases.workflow_failures import WorkflowFailureCases
+from app.test_cases.workflow_matching import WorkflowMatchingCases
+from app.test_cases.workflow_state import WorkflowStateCases
+from app.test_cases.workflow_transport import WorkflowTransportCases
 from app.test_cases.workspace_changes import WorkspaceChangeCases
 from app.test_cases.workspace_files import WorkspaceFileCases
 from app.test_cases.workspace_media import WorkspaceMediaCases
@@ -66,6 +70,11 @@ from app.test_cases.workspace_media_plan import WorkspaceMediaPlanCases
 from app.test_cases.workspace_sources import WorkspaceSourceCases
 
 groups = [
+    (
+        "retirement",
+        "Vorschau-Löschung und Workflowzuordnung",
+        [WorkflowTransportCases, WorkflowMatchingCases, WorkflowStateCases, WorkflowFailureCases],
+    ),
     ("billing", "Preise und Rechnungssteller", [BillingValidationCases, MoneyProperties]),
     ("orders", "Bestellung und Rechnungsanschrift", [CustomerOrderCases]),
     (

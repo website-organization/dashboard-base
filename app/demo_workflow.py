@@ -46,7 +46,12 @@ def retirement_workflow(payload, cancel=False):
     if type(run_id) is not int or run_id <= 0:
         raise ValueError("Eindeutige GitHub-Workflow-Kennung erforderlich")
     run = workflow_request("GET", prefix + f"runs/{run_id}")
-    if not isinstance(run, dict) or run.get("id") != run_id or run.get("display_title") != "Retire demo " + payload["operation"]:
+    if (
+        not isinstance(run, dict)
+        or type(run.get("id")) is not int
+        or run["id"] != run_id
+        or run.get("display_title") != "Retire demo " + payload["operation"]
+    ):
         raise WorkflowUnavailable()
     if run.get("event") != "workflow_dispatch" or run.get("head_branch") != "main":
         raise WorkflowUnavailable()
