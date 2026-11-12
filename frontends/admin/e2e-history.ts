@@ -15,7 +15,7 @@ interface E2EClients {
 }
 type HistoryParameters = NonNullable<Parameters<E2ETestsApi["getE2EHistory"]>[0]>;
 
-export function e2eHistory(clients: E2EClients): () => Promise<void> {
+export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>; open: (run: E2ERunSummary) => void } {
   const parameters: HistoryParameters = { page: 1, pageSize: 10 };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let revision = 0;
@@ -110,5 +110,5 @@ export function e2eHistory(clients: E2EClients): () => Promise<void> {
     await refresh();
   });
   window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
-  return refresh;
+  return { refresh, open };
 }

@@ -17,7 +17,8 @@ export const e2eHistoryLayout = `<section aria-labelledby="e2e-history-title"><h
 
 export function e2eLayout(catalog: string): string {
   return (
-    `<div id="e2e-active" class="e2e-active" aria-label="Aktive E2E-Läufe"></div>
+    `<div id="e2e-sequence-active" class="e2e-active" aria-label="Aktive E2E-Auswahlaufträge"></div>
+<div id="e2e-active" class="e2e-active" aria-label="Aktive E2E-Läufe"></div>
 <div id="e2e-action-status" role="status" aria-live="polite"></div>` +
     sectionLayout("e2e", "E2E-Ansichten", [
       { id: "catalog", label: "Katalog", content: catalog },

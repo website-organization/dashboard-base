@@ -1,0 +1,7 @@
+type: object
+required: [scenario, run_id, status, completed_at]
+properties:
+  scenario: {type: string}
+  run_id: {type: string, nullable: true}
+  status: {type: string, enum: [PASSED, FAILED, CANCELLED, SKIPPED]}
+  completed_at: {type: string, format: date-time, nullable: true}

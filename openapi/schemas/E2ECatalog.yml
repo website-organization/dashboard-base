@@ -1,0 +1,6 @@
+type: object
+required: [tests]
+properties:
+  tests:
+    type: array
+    items: {$ref: ./E2EDefinition.yml}

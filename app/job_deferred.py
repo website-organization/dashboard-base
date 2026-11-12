@@ -1,6 +1,9 @@
 class JobDeferred(RuntimeError):
     def __init__(self, reason, delay=30):
         reasons = {
+            "E2E_RUNTIME_PENDING",
+            "E2E_CHILD_PENDING",
+            "E2E_PREREQUISITE_PENDING",
             "ADMIN_LEAD_BROWSER_PENDING",
             "ADMIN_LEAD_BROWSER_UNAVAILABLE",
             "ADMIN_LEAD_CLEANUP_PENDING",

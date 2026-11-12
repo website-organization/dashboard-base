@@ -1,4 +1,5 @@
 kind_labels = {
+    "E2E_SEQUENCE": "E2E-Auswahl nacheinander ausführen",
     "BUILD": "Website erstellen",
     "UPDATE": "Website ändern",
     "PREVIEW": "Vorschau prüfen",
@@ -18,6 +19,9 @@ kind_labels = {
 }
 status_labels = {"PENDING": "Wartet", "RUNNING": "Läuft", "DONE": "Erfolgreich", "FAILED": "Fehlgeschlagen", "CANCELLED": "Abgebrochen"}
 wait_labels = {
+    "E2E_RUNTIME_PENDING": "Wartet auf frühere Tests und deren Bereinigung",
+    "E2E_CHILD_PENDING": "Wartet auf den zugeordneten Test und dessen Bereinigung",
+    "E2E_PREREQUISITE_PENDING": "Wartet auf die Voraussetzungen des nächsten E2E-Tests",
     "ADMIN_LEAD_BROWSER_PENDING": "Wartet auf die Browserprüfung des Lead-Ablaufs",
     "ADMIN_LEAD_BROWSER_UNAVAILABLE": "Browser-Runner für die Lead-Prüfung ist nicht verfügbar",
     "ADMIN_LEAD_CLEANUP_PENDING": "Wartet auf die Bereinigung des Lead-Tests",

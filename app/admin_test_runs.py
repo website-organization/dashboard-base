@@ -41,7 +41,7 @@ def test_catalog():
     return {"unit_tests": unit_catalog(), "e2e_ready": browser_ready(), "runs": [test_run_record(job) for job in jobs]}
 
 
-def begin_test_run(body, actor_id):
+def begin_test_run(body, actor_id, sequence_id=None):
     key, suite = body.get("request_key"), body.get("suite")
     selected = body.get("test_ids")
     if body.get("confirmed") is not True or not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key):
@@ -66,7 +66,7 @@ def begin_test_run(body, actor_id):
         return existing
     if suite == "lead-flow" and not browser_ready():
         abort(503, "Der E2E-Browser muss bereit sein.")
-    require_idle_test_runtime()
+    require_idle_test_runtime(sequence_id)
     payload = {
         "suite": suite,
         "test_ids": selected,

@@ -1,0 +1,14 @@
+type: object
+required: [id, status, requested_at, completed_at, test_ids, results, current_run, wait_reason, error]
+properties:
+  id: {type: integer, minimum: 1}
+  status: {type: string, enum: [QUEUED, RUNNING, WAITING, CLEANING, CANCELLING, PASSED, FAILED, CANCELLED]}
+  requested_at: {type: string, format: date-time}
+  completed_at: {type: string, format: date-time, nullable: true}
+  test_ids: {type: array, items: {type: string}}
+  results: {type: array, items: {$ref: ./E2ESequenceResult.yml}}
+  current_run:
+    allOf: [{$ref: ./E2ERunSummary.yml}]
+    nullable: true
+  wait_reason: {type: string, nullable: true}
+  error: {type: string, nullable: true}

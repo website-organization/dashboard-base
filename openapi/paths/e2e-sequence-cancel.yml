@@ -1,0 +1,18 @@
+post:
+  tags: [E2ETests]
+  operationId: cancelE2ESelection
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/TestCancellationRequest.yml}
+  responses:
+    "200":
+      description: Abbruch gespeichert; aktive Kindbereinigung wird abgewartet und übrige Szenarien bleiben ungeprüft
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ESequence.yml}
+    default: {$ref: ../responses/error.yml}

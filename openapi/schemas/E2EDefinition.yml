@@ -1,0 +1,14 @@
+type: object
+required: [id, name, group, group_name, description, steps, ready, unavailable_reason, last_run]
+properties:
+  id: {type: string}
+  name: {type: string}
+  group: {type: string}
+  group_name: {type: string}
+  description: {type: string}
+  steps: {type: array, items: {type: string}}
+  ready: {type: boolean}
+  unavailable_reason: {type: string, nullable: true}
+  last_run:
+    allOf: [{$ref: ./E2ERunSummary.yml}]
+    nullable: true

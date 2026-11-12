@@ -1,0 +1,12 @@
+get:
+  tags: [E2ETests]
+  operationId: getE2ESequence
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+  responses:
+    "200":
+      description: Ausgewählte Szenarien mit tatsächlichen Kindläufen und abgeschlossenen Ergebnissen; ausschließlich Admin
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2ESequence.yml}
+    default: {$ref: ../responses/error.yml}

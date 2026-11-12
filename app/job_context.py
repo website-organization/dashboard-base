@@ -2,7 +2,7 @@ from sqlalchemy import String, and_, case, cast, or_, select
 
 from app.models import Customer, CustomerOrder, Domain, Invoice, Job, Target, UpdateRequest, WebsiteBuild
 
-system_kinds = {"WEBSITE_HEALTH", "BANK_SYNC", "MAIL_SYNC", "MAIL_RECEIVE", "HOSTING_SYNC", "SYSTEM_MAIL", "ADMIN_TEST", "MOCK_RUN"}
+system_kinds = {"WEBSITE_HEALTH", "BANK_SYNC", "MAIL_SYNC", "MAIL_RECEIVE", "HOSTING_SYNC", "SYSTEM_MAIL", "ADMIN_TEST", "MOCK_RUN", "E2E_SEQUENCE"}
 
 
 def payload_owner(model, key):

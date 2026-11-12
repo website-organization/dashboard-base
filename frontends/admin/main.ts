@@ -20,6 +20,7 @@ import { previewPasswordSettings } from "./preview-password";
 import { AdminTestsApi } from "./generated/apis/AdminTestsApi";
 import { E2ETestsApi } from "./generated/apis/E2ETestsApi";
 import { e2eHistory } from "./e2e-history";
+import { e2eCatalog } from "./e2e-catalog";
 import { element, onAction } from "../shared/elements";
 import { startLogin } from "../shared/login";
 import { layout } from "./layout";
@@ -38,7 +39,6 @@ import { adminNavigation } from "./navigation";
 import { customerTable } from "./customers";
 import { setupNavigation } from "./setup";
 import { mockWebsites } from "./mock-websites";
-import { mockRuns } from "./mock-runs";
 import { importConfirmation } from "./import-toast";
 import { adminTests } from "./tests";
 import "../shared/style.css";
@@ -75,10 +75,10 @@ startLogin(
     const refreshBilling = billingSettings(new BillingSettingsApi(options), refreshOffer);
     const refreshHosting = hostingSettings(new HostingApi(options));
     const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
-    const refreshMockRuns = mockRuns(new MockRunsApi(options));
     const refreshPreviewPassword = previewPasswordSettings(new AdminPreviewApi(options));
     const refreshTests = adminTests(new AdminTestsApi(options));
-    const refreshE2E = e2eHistory({ history: new E2ETestsApi(options), tests: new AdminTestsApi(options), websites: new MockRunsApi(options) });
+    const e2e = e2eHistory({ history: new E2ETestsApi(options), tests: new AdminTestsApi(options), websites: new MockRunsApi(options) });
+    const refreshCatalog = e2eCatalog(new E2ETestsApi(options), e2e.open);
     const refreshCustomers = customerTable(new AdminCustomersApi(options), new TargetsApi(options), new MailApi(options), details);
     onAction("#refresh-targets", refreshFreelancers);
     onAction("#upload", async () => {
@@ -104,9 +104,9 @@ startLogin(
       refreshHosting(),
       refreshCustomers(),
       refreshMockWebsites(),
-      refreshMockRuns(),
       refreshTests(),
-      refreshE2E(),
+      e2e.refresh(),
+      refreshCatalog(),
       refreshPreviewPassword(),
     ]);
   },
