@@ -34,7 +34,7 @@ export class E2ETestsApi {
   }
   async getE2EHistory(
     parameters: {
-      scenario?: "ALL" | "website-flow" | "lead-flow";
+      scenario?: "ALL" | "website-flow" | "lead-flow" | "website-preview-flow" | "website-update-flow";
       status?: "ALL" | "QUEUED" | "RUNNING" | "RESETTING" | "CANCELLING" | "PASSED" | "FAILED" | "CANCELLED";
       fromDate?: string;
       toDate?: string;

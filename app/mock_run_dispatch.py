@@ -14,6 +14,7 @@ from app.mock_run_business import configure_case_domain, inspect_case_invoice, i
 from app.mock_run_prepare import prepare_case
 from app.mock_run_preview import accept_case_version, inspect_case_preview, request_case_update, wait_initial_mail
 from app.mock_run_reset import begin_reset, reset_mock_run
+from app.mock_step_runtime import record_case_event, record_cleanup_pause, start_case_step
 from app.models import MockRun, MockRunSite
 
 steps = {
@@ -64,16 +65,16 @@ def advance_mock_run(payload):
         if run.status == "RESETTING":
             try:
                 reset_mock_run(identifier)
-            except JobDeferred:
+            except JobDeferred as error:
+                database.session.rollback()
+                record_cleanup_pause(identifier, error.reason)
                 raise
             except Exception as error:
                 database.session.rollback()
-                run = database.session.get(MockRun, identifier)
-                run.report = {**run.report, "reset_error": type(error).__name__}
-                check_job_lease(lock=True)
-                database.session.commit()
+                record_cleanup_pause(identifier, "MOCK_SCENARIO_PENDING", type(error).__name__)
                 raise JobDeferred("MOCK_SCENARIO_PENDING", 30) from None
         else:
+            case_id, stage = None, None
             try:
                 if datetime.now(UTC) - run.created_at > timedelta(hours=2):
                     raise TimeoutError("Gesamttest überschreitet das Zeitlimit")
@@ -85,13 +86,18 @@ def advance_mock_run(payload):
                     action = steps.get(case.stage)
                     if action is None:
                         raise ValueError("Unbekannter Mock-Testschritt")
+                    case_id, stage = case.id, case.stage
+                    start_case_step(case.id)
                     action(case)
                 else:
                     begin_reset(identifier)
-            except JobDeferred:
+            except JobDeferred as error:
+                database.session.rollback()
+                record_case_event(case_id, stage, wait_reason=error.reason)
                 raise
             except Exception as error:
                 database.session.rollback()
+                record_case_event(case_id, stage, error=type(error).__name__)
                 begin_reset(identifier, type(error).__name__)
         database.session.expire_all()
         if database.session.get(MockRun, identifier).active_slot is not None:

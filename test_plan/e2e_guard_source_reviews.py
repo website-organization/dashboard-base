@@ -10,7 +10,7 @@ guard_hashes.update(
     {
         "integration/e2e_sequences.py": "a89feaf8c8ee643c32d591142278a5afe0c3cdb0c6bb16b7e9307207294b7885",
         "integration/e2e_sequence_recovery.py": "af6191c564a6ec1c471f6c5028c4c2d3419094d645c725f8894f742bb1bfbf5a",
-        "integration/e2e_sequence_fixtures.py": "0eb4b371196d89dccb6b5cdd577a9f6939dbce839016e4ef6ca03e974712917b",
+        "integration/e2e_sequence_fixtures.py": "6712cf87572df57a4201ec7b56b43934746765a504fc0f0efc61d7682e9ca4d4",
     }
 )
 guard_cases = [

@@ -28,7 +28,7 @@ export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>;
   ]);
   async function cancel(run: E2ERunSummary): Promise<void> {
     element("#e2e-action-status").textContent = "";
-    if (run.scenario === "website-flow") {
+    if (run.id.startsWith("website-")) {
       await clients.websites.cancelMockRun({ runId: run.id.slice(8), testCancellationRequest: { confirmed: true } });
     } else {
       await clients.tests.cancelAdminTest({ identifier: Number(run.id.slice(5)), testCancellationRequest: { confirmed: true } });

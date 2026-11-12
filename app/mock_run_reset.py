@@ -13,6 +13,8 @@ from app.mock_reset_database import reset_case_database
 from app.mock_reset_source import purge_mock_preview, remove_mock_source
 from app.mock_reset_state import prepare_case_reset, reset_domain, reset_guard
 from app.mock_setup import verify_mock_setup
+from app.mock_step_plan import website_scenario
+from app.mock_step_runtime import close_active_case_steps, complete_step_evidence, start_cleanup_step
 from app.models import Customer, MockBrowserTask, MockRun, MockRunSite, MockSite
 
 
@@ -20,6 +22,7 @@ def begin_reset(run_id, error=None):
     run = database.session.scalar(select(MockRun).where(MockRun.id == run_id).with_for_update())
     if not run or run.active_slot != 1:
         return
+    close_active_case_steps(run, error)
     run.status, run.stage = "RESETTING", "RESETTING"
     if error and run.error is None:
         run.error = error[:160]
@@ -47,7 +50,7 @@ def reset_case(case):
         reset_domain(case.id)
     elif case.stage == "RESET_FILES":
         retirement = None
-        if case.slug == "target-mock-site-02" and case.report.get("complete") is True:
+        if case.slug == "target-mock-site-02" and case.report.get("complete") is True and website_scenario(case.report) == "website-flow":
             try:
                 retirement = verify_preview_retirement(case.id, False)
             except (JobDeferred, JobLeaseLost):
@@ -88,6 +91,7 @@ def reset_mock_run(run_id):
     cases = database.session.scalars(select(MockRunSite).where(MockRunSite.run_id == run_id).order_by(MockRunSite.id)).all()
     if not run or run.status != "RESETTING" or len(cases) != 2:
         raise ValueError("Eindeutiger aktiver Mock-Reset fehlt")
+    start_cleanup_step(run)
     case = next((case for case in cases if case.stage != "RESET_COMPLETE"), None)
     if case:
         reset_case(case)
@@ -96,8 +100,10 @@ def reset_mock_run(run_id):
     verify_mock_setup(sites)
     if database.session.scalar(select(Customer.id).where(Customer.target_id.in_([site.target_id for site in sites]))):
         raise ValueError("Mock-Kundenzuordnung wurde nicht vollständig zurückgesetzt")
+    completed = datetime.now(UTC)
+    complete_step_evidence(run, cases, completed)
     run.status = "PASSED" if run.error is None and all(case.report.get("complete") is True for case in cases) else "FAILED"
-    run.active_slot, run.stage, run.completed_at = None, "COMPLETE", datetime.now(UTC)
+    run.active_slot, run.stage, run.completed_at = None, "COMPLETE", completed
     run.updated_at = run.completed_at
     check_job_lease(lock=True)
     database.session.commit()

@@ -1,0 +1,23 @@
+.mock-step-list {
+  padding-left: 1.25rem;
+}
+.mock-step-list > li {
+  margin: 0.8rem 0;
+  overflow-wrap: anywhere;
+}
+.mock-step-list > li[data-state="PASSED"] > p {
+  color: #176d3b;
+}
+.mock-step-list > li[data-state="FAILED"] > p,
+.mock-step-list > li[data-state="RETRYING"] > p {
+  color: #a72b23;
+}
+.mock-step-list > li[data-state="RUNNING"] > p,
+.mock-step-list > li[data-state="WAITING"] > p {
+  color: #245c8d;
+}
+.mock-step-list > li[data-state="NOT_RUN"] > p,
+.mock-step-list > li[data-state="NOT_RECORDED"] > p,
+.mock-step-list > li[data-state="CANCELLED"] > p {
+  color: #59616b;
+}

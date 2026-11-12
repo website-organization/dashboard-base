@@ -57,7 +57,7 @@ class E2ESequenceCase(E2EControlCase):
         else:
             child.status, child.active_slot, child.completed_at = status, None, datetime.now(UTC)
             for case in database.session.scalars(select(MockRunSite).where(MockRunSite.run_id == child.id)):
-                case.stage, case.report = "RESET_COMPLETE", {"complete": status == "PASSED"}
+                case.stage, case.report = "RESET_COMPLETE", {**case.report, "complete": status == "PASSED"}
             job = database.session.scalar(select(Job).where(Job.deduplication_key == "mock-run:" + child.id))
             job.status, job.finished_at = "DONE", datetime.now(UTC)
         database.session.commit()

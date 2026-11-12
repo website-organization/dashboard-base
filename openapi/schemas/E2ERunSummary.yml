@@ -2,7 +2,7 @@ type: object
 required: [id, scenario, status, requested_at, completed_at]
 properties:
   id: {type: string, pattern: '^(website-[a-f0-9]{32}|lead-[1-9][0-9]{0,9})$'}
-  scenario: {type: string, enum: [website-flow, lead-flow]}
+  scenario: {type: string, enum: [website-flow, lead-flow, website-preview-flow, website-update-flow]}
   status: {type: string, enum: [QUEUED, RUNNING, RESETTING, CANCELLING, PASSED, FAILED, CANCELLED]}
   requested_at: {type: string, format: date-time}
   completed_at: {type: string, format: date-time, nullable: true}

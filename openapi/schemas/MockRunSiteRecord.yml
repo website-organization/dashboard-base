@@ -31,3 +31,17 @@ properties:
   browser_checks:
     type: array
     items: { $ref: ./MockBrowserCheck.yml }
+  step_evidence:
+    type: array
+    maxItems: 14
+    items: {$ref: ./E2EPhaseRecord.yml}
+  build_diagnostics:
+    type: array
+    items:
+      type: object
+      required: [build_id, status, commit, details_json]
+      properties:
+        build_id: {type: integer, minimum: 1}
+        status: {type: string}
+        commit: {type: string, nullable: true}
+        details_json: {type: string}

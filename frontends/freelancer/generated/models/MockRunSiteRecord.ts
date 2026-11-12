@@ -1,3 +1,5 @@
+import type { MockRunSiteRecordBuildDiagnosticsInner } from "./MockRunSiteRecordBuildDiagnosticsInner";
+import type { E2EPhaseRecord } from "./E2EPhaseRecord";
 import type { MockBrowserCheck } from "./MockBrowserCheck";
 import type { MockScreenshot } from "./MockScreenshot";
 export interface MockRunSiteRecord {
@@ -14,4 +16,6 @@ export interface MockRunSiteRecord {
   retirement_source_preserved: boolean | null;
   screenshots: Array<MockScreenshot>;
   browser_checks: Array<MockBrowserCheck>;
+  step_evidence?: Array<E2EPhaseRecord>;
+  build_diagnostics?: Array<MockRunSiteRecordBuildDiagnosticsInner>;
 }

@@ -4,7 +4,7 @@ get:
   parameters:
     - name: scenario
       in: query
-      schema: {type: string, enum: [ALL, website-flow, lead-flow], default: ALL}
+      schema: {type: string, enum: [ALL, website-flow, lead-flow, website-preview-flow, website-update-flow], default: ALL}
     - name: status
       in: query
       schema: {type: string, enum: [ALL, QUEUED, RUNNING, RESETTING, CANCELLING, PASSED, FAILED, CANCELLED], default: ALL}

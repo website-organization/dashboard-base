@@ -1,6 +1,7 @@
 type: object
 required: [summary, lead, website]
 properties:
+  report_url: {type: string}
   started_at: {type: string, format: date-time, nullable: true}
   software_versions:
     type: array

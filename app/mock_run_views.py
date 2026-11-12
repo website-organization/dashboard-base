@@ -6,6 +6,9 @@ from sqlalchemy import select
 
 from app.database import database
 from app.mock_browser_files import browser_directories
+from app.mock_step_plan import case_step_plan, website_scenario
+from app.mock_step_records import recorded_cleanup, recorded_steps
+from app.mock_step_views import mock_run_logs, recorded_build_diagnostics
 from app.models import MockBrowserTask, MockRun, MockRunSite
 
 
@@ -64,6 +67,8 @@ def case_record(case):
         "retirement_source_preserved": case.report.get("preview_retirement", {}).get("source_preserved"),
         "screenshots": images,
         "browser_checks": checks,
+        "step_evidence": recorded_steps(case.report, case_step_plan(case.slug, website_scenario(case.report))),
+        "build_diagnostics": recorded_build_diagnostics(case),
     }
 
 
@@ -79,6 +84,8 @@ def run_record(run):
         "updated_at": run.updated_at.isoformat(),
         "completed_at": run.completed_at.isoformat() if run.completed_at else None,
         "cases": [case_record(case) for case in cases],
+        "cleanup_step": recorded_cleanup(run.report),
+        **mock_run_logs(run.id),
     }
 
 

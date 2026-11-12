@@ -1,0 +1,18 @@
+get:
+  tags: [E2EReports]
+  operationId: downloadE2ERunReport
+  parameters:
+    - name: identifier
+      in: path
+      required: true
+      schema: {type: string, pattern: '^(website-[a-f0-9]{32}|lead-[1-9][0-9]{0,9})$'}
+  responses:
+    "200":
+      description: Geschützter vollständiger JSON-Bericht mit allen eigenen Ereignissen bis zur aufgezeichneten Protokollgrenze
+      headers:
+        Content-Disposition:
+          schema: {type: string}
+      content:
+        application/json:
+          schema: {$ref: ../schemas/E2EFullReport.yml}
+    default: {$ref: ../responses/error.yml}

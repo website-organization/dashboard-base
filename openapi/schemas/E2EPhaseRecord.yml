@@ -1,0 +1,31 @@
+type: object
+required:
+  - id
+  - name
+  - mode
+  - status
+  - started_at
+  - updated_at
+  - completed_at
+  - duration_ms
+  - attempts
+  - wait_reason
+  - error
+  - retry_count
+  - last_error
+  - timing_error
+properties:
+  id: {type: string}
+  name: {type: string}
+  mode: {type: string, enum: [REAL, PARTIAL_MOCK, MOCKED]}
+  status: {type: string, enum: [NOT_RUN, NOT_RECORDED, RUNNING, WAITING, RETRYING, PASSED, FAILED, CANCELLED]}
+  started_at: {type: string, format: date-time, nullable: true}
+  updated_at: {type: string, format: date-time, nullable: true}
+  completed_at: {type: string, format: date-time, nullable: true}
+  duration_ms: {type: integer, minimum: 0, nullable: true}
+  attempts: {type: integer, minimum: 0}
+  wait_reason: {type: string, nullable: true}
+  error: {type: string, nullable: true}
+  retry_count: {type: integer, minimum: 0}
+  last_error: {type: string, nullable: true}
+  timing_error: {type: string, nullable: true}

@@ -1,0 +1,5 @@
+.e2e-run-dialog > header h2 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
