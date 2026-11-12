@@ -4,10 +4,12 @@ from test_plan.e2e_guard_source_reviews import reviews as e2e_guard_reviews
 from test_plan.e2e_history_source_reviews import reviews as e2e_history_reviews
 from test_plan.e2e_version_source_reviews import reviews as e2e_version_reviews
 from test_plan.form_feedback_source_reviews import reviews as form_feedback_reviews
+from test_plan.freelancer_statistics_source_reviews import reviews as freelancer_statistics_reviews
 from test_plan.hosting_artifact_source_reviews import reviews as hosting_artifact_reviews
 from test_plan.hosting_overview_source_reviews import reviews as hosting_overview_reviews
 from test_plan.lead_evidence_source_reviews import reviews as lead_evidence_reviews
 from test_plan.lead_progress_source_reviews import reviews as lead_progress_reviews
+from test_plan.payment_inventory_source_reviews import reviews as payment_inventory_reviews
 from test_plan.payment_source_reviews import reviews as payment_reviews
 from test_plan.retirement_workflow_source_reviews import reviews as retirement_workflow_reviews
 from test_plan.unit_history_source_reviews import reviews as unit_history_reviews
@@ -26,11 +28,13 @@ reviews = {
     **e2e_history_reviews,
     **e2e_version_reviews,
     **form_feedback_reviews,
+    **freelancer_statistics_reviews,
     **hosting_artifact_reviews,
     **hosting_overview_reviews,
     **lead_evidence_reviews,
     **lead_progress_reviews,
     **payment_reviews,
+    **payment_inventory_reviews,
     **retirement_workflow_reviews,
     **unit_history_reviews,
     **update_content_reviews,

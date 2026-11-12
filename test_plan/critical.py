@@ -9,6 +9,7 @@ from test_plan.e2e_history_control import behaviors as e2e_history_control_behav
 from test_plan.e2e_selections import behaviors as e2e_selection_behaviors
 from test_plan.e2e_versions import behaviors as e2e_version_behaviors
 from test_plan.foundation import behaviors as foundation_behaviors
+from test_plan.freelancer_statistics import behaviors as freelancer_statistics_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_artifacts import behaviors as hosting_artifact_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
@@ -20,6 +21,7 @@ from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.media_inventory import behaviors as media_inventory_behaviors
 from test_plan.orders import behaviors as order_behaviors
+from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
@@ -39,6 +41,7 @@ from test_plan.workspace_media_cache import behaviors as workspace_media_cache_b
 
 behaviors = list(foundation_behaviors)
 behaviors.extend(access_payment_behaviors)
+behaviors.extend(freelancer_statistics_behaviors)
 behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
 behaviors.extend(portal_behaviors)
@@ -53,6 +56,7 @@ behaviors.extend(retirement_behaviors)
 behaviors.extend(retirement_workflow_behaviors)
 behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
+behaviors.extend(payment_inventory_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
 behaviors.extend(update_content_behaviors)

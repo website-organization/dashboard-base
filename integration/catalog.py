@@ -19,6 +19,8 @@ catalog = [
     "integration.website_scenarios",
     "integration.payment_import",
     "integration.payment_reconciliation",
+    "integration.payment_inventory",
+    "integration.freelancer_statistics",
     "integration.portal_updates",
     "integration.queue_lifecycle",
     "integration.queue_concurrency",
