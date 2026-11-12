@@ -23,6 +23,8 @@ behaviors = [
             "frontends/admin/tests.ts",
             "frontends/admin/test-layout.ts",
             "frontends/admin/unit-cases.ts",
+            "frontends/admin/unit-catalog.ts",
+            "frontends/admin/test-report.ts",
         ],
         "expected": "Auswahl und aufgeklappte Berichte erhalten; aktive Prüfung sichtbar; alte Ergebnisse und Downloads zugänglich",
         "input_classes": [
@@ -31,12 +33,16 @@ behaviors = [
             "unveränderter Bericht bei Aktualisierung, aufgeklappte Eingabefälle, Download und 320px-Mobilansicht",
         ],
         "dependencies": ["tatsächlicher Playwright-Browser", "echte lokale API und eigener isolierter Unit-Lauf"],
+        "verification_tier": "BROWSER_AND_API_INTEGRATION",
+        "unit_scope_decision": "Katalog-/Berichts-DOM nicht als künstliches Dokument nachbauen; echte Starts, Ergebnisse und Downloads prüfen.",
         "state_changes": "Nur eigene Unit-Aufträge und gespeicherte Navigationsansicht; keine Geschäftsdaten durch Unit-Prüfungen ändern",
         "browser_evidence": [
             "goal-unit-history-navigation.json",
             "goal-unit-history-local-unit-result.json",
             "goal-unit-history-cancel-result.json",
+            "goal-unit-history-public-result.json",
+            "goal-reduced-billing-public-unit-result.json",
         ],
-        "additional_required": ["Nach Veröffentlichung dieselbe Katalog-/Verlaufssteuerung gegen den tatsächlichen öffentlichen Release prüfen"],
+        "additional_required": [],
     },
 ]

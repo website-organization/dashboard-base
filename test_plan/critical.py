@@ -1,5 +1,6 @@
 from test_plan.access_payments import behaviors as access_payment_behaviors
 from test_plan.banking_resource_state import behaviors as banking_resource_state_behaviors
+from test_plan.browser_verification_tiers import behaviors as browser_verification_tier_behaviors
 from test_plan.collector_lead_history import behaviors as collector_lead_history_behaviors
 from test_plan.controller import behaviors as controller_behaviors
 from test_plan.domain_authorization import behaviors as domain_authorization_behaviors
@@ -9,17 +10,20 @@ from test_plan.e2e_history_control import behaviors as e2e_history_control_behav
 from test_plan.e2e_selections import behaviors as e2e_selection_behaviors
 from test_plan.e2e_versions import behaviors as e2e_version_behaviors
 from test_plan.foundation import behaviors as foundation_behaviors
+from test_plan.freelancer_statistics import behaviors as freelancer_statistics_behaviors
 from test_plan.frontend_values import behaviors as frontend_value_behaviors
 from test_plan.hosting_artifacts import behaviors as hosting_artifact_behaviors
 from test_plan.hosting_reservations import behaviors as hosting_reservation_behaviors
 from test_plan.hosting_sampler_video import behaviors as hosting_sampler_video_behaviors
 from test_plan.http_warning_import import behaviors as http_warning_import_behaviors
+from test_plan.job_inventory import behaviors as job_inventory_behaviors
 from test_plan.lead_step_evidence import behaviors as lead_step_evidence_behaviors
 from test_plan.live_lead_progress import behaviors as live_lead_progress_behaviors
 from test_plan.mail import behaviors as mail_behaviors
 from test_plan.media import behaviors as media_behaviors
 from test_plan.media_inventory import behaviors as media_inventory_behaviors
 from test_plan.orders import behaviors as order_behaviors
+from test_plan.payment_inventory import behaviors as payment_inventory_behaviors
 from test_plan.portal import behaviors as portal_behaviors
 from test_plan.preview_acceptance import behaviors as preview_acceptance_behaviors
 from test_plan.preview_warning_access import behaviors as preview_warning_access_behaviors
@@ -38,11 +42,14 @@ from test_plan.worker_mail_services import behaviors as worker_mail_services_beh
 from test_plan.workspace_media_cache import behaviors as workspace_media_cache_behaviors
 
 behaviors = list(foundation_behaviors)
+behaviors.extend(browser_verification_tier_behaviors)
 behaviors.extend(access_payment_behaviors)
+behaviors.extend(freelancer_statistics_behaviors)
 behaviors.extend(controller_behaviors)
 behaviors.extend(frontend_value_behaviors)
 behaviors.extend(portal_behaviors)
 behaviors.extend(queue_behaviors)
+behaviors.extend(job_inventory_behaviors)
 behaviors.extend(hosting_reservation_behaviors)
 behaviors.extend(hosting_artifact_behaviors)
 behaviors.extend(live_lead_progress_behaviors)
@@ -53,6 +60,7 @@ behaviors.extend(retirement_behaviors)
 behaviors.extend(retirement_workflow_behaviors)
 behaviors.extend(domain_authorization_behaviors)
 behaviors.extend(order_behaviors)
+behaviors.extend(payment_inventory_behaviors)
 behaviors.extend(mail_behaviors)
 behaviors.extend(source_build_behaviors)
 behaviors.extend(update_content_behaviors)
