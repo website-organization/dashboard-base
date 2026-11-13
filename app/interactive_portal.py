@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 
 from app.database import database
+from app.interactive_browser import finish_requested_browser
 from app.interactive_definition import interactive_control
 from app.interactive_state import interactive_permission, interactive_transition, save_interactive_control
 from app.mock_browser import run_browser_step
@@ -18,6 +19,7 @@ def accept_interactive_version(case, updated=False):
         select(PortalAcceptance).where(PortalAcceptance.customer_id == case.customer_id, PortalAcceptance.build_id == selected["build_id"])
     )
     if valid_acceptance(acceptance) and acceptance.publication == selected["publication"]:
+        finish_requested_browser(case, "accept", selected)
         interactive_transition(case, "UPDATED_LIVE" if updated else "ORDER")
     elif interactive_permission(case):
         accept_case_version(case, updated)
@@ -26,6 +28,7 @@ def accept_interactive_version(case, updated=False):
 def order_interactive_case(case):
     order = database.session.scalar(select(CustomerOrder).where(CustomerOrder.customer_id == case.customer_id))
     if order is not None:
+        finish_requested_browser(case, "order", case.report["initial"])
         interactive_transition(case, "INVOICE", order_id=order.id)
     elif interactive_permission(case):
         order_case(case)
@@ -39,6 +42,7 @@ def pay_interactive_case(case):
 def configure_interactive_domain(case):
     domain = database.session.scalar(select(Domain).where(Domain.customer_id == case.customer_id))
     if domain and domain.hostname == "live-" + case.slug + ".bievjucs-websites.de" and domain.dns_ready:
+        finish_requested_browser(case, "domain", case.report["initial"])
         interactive_transition(case, "LIVE", domain_id=domain.id, dns_checked_at=domain.dns_checked_at.isoformat())
     elif interactive_permission(case):
         configure_case_domain(case)
@@ -73,6 +77,7 @@ def request_interactive_update(case):
     if control["updates"] >= goal:
         interactive_transition(case, "COMPLETE", complete=True)
         return
+    selected = case.report["updated" if control["updates"] else "initial"]
     query = (
         select(UpdateRequest)
         .join(PortalRequest)
@@ -81,12 +86,12 @@ def request_interactive_update(case):
     )
     requests = list(database.session.scalars(query))
     if not requests and interactive_permission(case):
-        selected = case.report["updated" if control["updates"] else "initial"]
         run_browser_step(case.id, "update", publication_version(selected["build_id"], selected["publication"]))
         requests = list(database.session.scalars(query))
     if len(requests) > 1:
         raise ValueError("Mehrere neue interaktive Promptaufträge müssen getrennt geprüft werden")
     if requests:
+        finish_requested_browser(case, "update", selected)
         interactive_transition(case, "UPDATED_BUILD", update_request_id=requests[0].id)
 
 

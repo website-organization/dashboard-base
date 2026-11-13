@@ -25,6 +25,8 @@ def reset_interactive_run(run):
         raise ValueError("Der eigene interaktive Testkunde wurde nicht vollständig bereinigt")
     control = interactive_control(run.report)
     result = control.get("result", "CANCELLED")
+    if run.error and result in {"PASSED", "REJECTED"}:
+        result = "FAILED"
     archive = {
         "branch": interactive_branches[control["branch_index"]] if control["mode"] == "AUTOMATIC" else "INTERACTIVE",
         "result": result,
