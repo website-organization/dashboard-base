@@ -11,8 +11,9 @@ properties:
     items:
       type: object
       additionalProperties: false
-      required: [filename, content_type, size]
+      required: [filename, content_type, size, url]
       properties:
         filename: {type: string}
         content_type: {type: string}
         size: {type: integer, minimum: 0}
+        url: {type: string, nullable: true}

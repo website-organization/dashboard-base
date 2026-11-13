@@ -1,3 +1,4 @@
+import { liveView } from "../shared/live-view";
 import { AuthenticationApi } from "./generated/apis/AuthenticationApi";
 import { LeadsApi } from "./generated/apis/LeadsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
@@ -24,6 +25,15 @@ startLogin(
       location.reload();
     });
     await startLeadWorkspace(leads, new ProgressApi(options));
+    liveView({
+      element: element("#application"),
+      tables: ["users"],
+      refresh: async () => {
+        const current = await authentication.getSession();
+        token = current.csrf_token;
+        element("#username").textContent = current.username;
+      },
+    });
   },
   (value) => {
     token = value;

@@ -4,6 +4,7 @@ from sqlalchemy.orm import defer
 
 from app.access import require_role
 from app.database import database
+from app.mail_attachments import mail_attachment
 from app.mail_detail import mail_detail
 from app.mail_errors import MailConfigurationError, MailContextUnavailable, MailProviderError
 from app.mail_inventory import mail_record
@@ -47,6 +48,15 @@ def get_mail_delivery(delivery_id):
     if delivery is None:
         abort(404, "Nachricht nicht gefunden")
     return jsonify(mail_detail(delivery))
+
+
+@mail.get("/mail-deliveries/<int:delivery_id>/attachments/<int:part_id>")
+@require_role("ADMIN")
+def get_mail_attachment(delivery_id, part_id):
+    delivery = database.session.get(MailDelivery, delivery_id) if delivery_id <= 2147483647 else None
+    if delivery is None:
+        abort(404, "Nachricht nicht gefunden")
+    return mail_attachment(delivery, part_id)
 
 
 def recovery_response(delivery_id, token=None):

@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import type { MailApi } from "./generated/apis/MailApi";
@@ -38,6 +39,7 @@ export function customerTable(
       counter.textContent = String(response.counts[panel.id] ?? 0);
       element(`#customers-tab-${panel.id}`).replaceChildren(document.createTextNode(panel.label + " "), counter);
     }
+    if (unchanged(element("#customers"), [category, page, size, response])) return;
     const columns = element("#customer-columns");
     columns.replaceChildren();
     for (const title of customerColumns(category)) {
@@ -48,7 +50,11 @@ export function customerTable(
     }
     const body = element<HTMLTableSectionElement>("#customers");
     body.replaceChildren();
-    for (const customer of response.items) customerRow(body.insertRow(), customer, targets, mail, website);
+    for (const customer of response.items) {
+      const row = body.insertRow();
+      row.id = `admin-customer-${customer.customer_id}`;
+      customerRow(row, customer, targets, mail, website);
+    }
     element("#customer-empty").hidden = total !== 0;
     element("#customer-empty").textContent =
       category === "DEMO_REVIEW" ? "Keine Demo ist aktuell bereit zur Admin-Abnahme." : "Keine passenden Kunden.";
@@ -81,9 +87,5 @@ export function customerTable(
     if (page * tablePageSize("#customer-size") < total) page++;
     await refresh();
   });
-  const timer = setInterval(() => {
-    if (!document.hidden && !element("#panel-customers").hidden) void refresh().catch(showError);
-  }, 15000);
-  window.addEventListener("pagehide", () => clearInterval(timer), { once: true });
   return refresh;
 }

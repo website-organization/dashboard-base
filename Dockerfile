@@ -4,9 +4,11 @@ WORKDIR /web
 COPY package.json .
 RUN npm install --package-lock=false --no-audit --no-fund
 COPY frontends/customer frontends/customer
+COPY frontends/shared frontends/shared
 COPY frontends/admin/generated frontends/admin/generated
-COPY vite.portal.config.ts .
+COPY vite.portal.config.ts vite.order.config.ts ./
 RUN npm run build:portal
+RUN npm run build:order
 COPY fixtures/mock-websites fixtures/mock-websites
 COPY scripts/build_mock_originals.ts scripts/build_mock_originals.ts
 RUN node --import tsx scripts/build_mock_originals.ts
@@ -67,6 +69,7 @@ COPY app app
 COPY .test-assets/controller controller-test-source
 COPY .test-assets/websites website-test-source
 COPY --from=portal-assets /web/dist/portal app/static/portal
+COPY --from=portal-assets /web/dist/order app/static/order
 COPY --from=portal-assets /web/dist/mock-originals app/static/mock-originals
 COPY --from=portal-assets /web/dist/mock-browser/browser browser
 COPY --from=portal-assets /web/dist/units unit-assets
@@ -74,5 +77,5 @@ COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .
 USER dashboard
-EXPOSE 5000
-CMD ["gunicorn", "--config", "gunicorn_conf.py", "app:create_app()"]
+EXPOSE 5000 5001
+CMD ["python", "-m", "app.serve"]

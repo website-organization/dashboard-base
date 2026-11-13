@@ -2,6 +2,7 @@ openapi: 3.0.3
 info: {title: Website-Projekt Dashboard API, version: 0.1.0}
 security: [{cookieAuth: []}]
 paths:
+  /api/live: {$ref: ./paths/live-events.yml}
   /api/admin/preview-password: {$ref: ./paths/admin-preview-password.yml}
   /api/tests: {$ref: ./paths/admin-tests.yml}
   /api/tests/history: {$ref: ./paths/admin-unit-history.yml}
@@ -58,6 +59,7 @@ paths:
   /api/payments/{payment_id}/assignment: {$ref: ./paths/payment-assignment.yml}
   /api/payments/{payment_id}/reviews: {$ref: ./paths/payment-reviews.yml}
   /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
+  /api/mail-deliveries/{delivery_id}/attachments/{part_id}: {$ref: ./paths/mail-attachment.yml}
   /api/mail-deliveries/{delivery_id}: {$ref: ./paths/mail-detail.yml}
   /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
   /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
@@ -87,15 +89,13 @@ paths:
   /api/jobs/{job_id}/logs: {$ref: ./paths/job-logs.yml}
   /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
 components:
-  securitySchemes:
-    mockReviewToken: {type: apiKey, in: header, name: Authorization, description: Versionsgebundener eigener Mock-Browser-Prüfschritt}
-    previewPassword: {type: http, scheme: bearer}
-    previewSession: {type: apiKey, in: cookie, name: website_preview}
-    cookieAuth: {type: apiKey, in: cookie, name: session}
-    csrfToken: {type: apiKey, in: header, name: X-CSRF-Token}
-  schemas: {
+  securitySchemes: {
+    mockReviewToken: {type: apiKey, in: header, name: Authorization, description: Versionsgebundener eigener Mock-Browser-Prüfschritt},
+    previewPassword: {type: http, scheme: bearer}, previewSession: {type: apiKey, in: cookie, name: website_preview},
+    cookieAuth: {type: apiKey, in: cookie, name: session}, csrfToken: {type: apiKey, in: header, name: X-CSRF-Token}}
+  schemas: {LiveChange: {$ref: ./schemas/LiveChange.yml},
     InteractiveTestRun: {$ref: ./schemas/InteractiveTestRun.yml}, InteractiveTestPage: {$ref: ./schemas/InteractiveTestPage.yml},
-    InteractiveScreenshot: {$ref: ./schemas/InteractiveScreenshot.yml},
+    InteractiveScreenshot: {$ref: ./schemas/InteractiveScreenshot.yml}, MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},
     InteractiveTestEvent: {$ref: ./schemas/InteractiveTestEvent.yml}, InteractiveTestBranch: {$ref: ./schemas/InteractiveTestBranch.yml},
     AdminPreviewSettings: {$ref: ./schemas/AdminPreviewSettings.yml}, AdminPreviewGenerate: {$ref: ./schemas/AdminPreviewGenerate.yml},
     AdminTestScreenshot: {$ref: ./schemas/AdminTestScreenshot.yml}, TestCancellationRequest: {$ref: ./schemas/TestCancellationRequest.yml},
@@ -110,7 +110,6 @@ components:
     E2ESequence: {$ref: ./schemas/E2ESequence.yml}, E2ESequencePage: {$ref: ./schemas/E2ESequencePage.yml},
     E2ESequenceResult: {$ref: ./schemas/E2ESequenceResult.yml}, E2ESelectionRequest: {$ref: ./schemas/E2ESelectionRequest.yml},
     MailDeliveryDetail: {$ref: ./schemas/MailDeliveryDetail.yml}, MockWebsite: {$ref: ./schemas/MockWebsite.yml},
-    MockWebsiteCatalog: {$ref: ./schemas/MockWebsiteCatalog.yml},
     MockRunStatus: {$ref: ./schemas/MockRunStatus.yml}, MockRunRecord: {$ref: ./schemas/MockRunRecord.yml},
     MockRunSiteRecord: {$ref: ./schemas/MockRunSiteRecord.yml}, MockRunRequest: {$ref: ./schemas/MockRunRequest.yml},
     MockBrowserCheck: {$ref: ./schemas/MockBrowserCheck.yml}, MockScreenshot: {$ref: ./schemas/MockScreenshot.yml},

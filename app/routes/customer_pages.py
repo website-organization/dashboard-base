@@ -10,37 +10,12 @@ from werkzeug.exceptions import HTTPException
 from app.customer_domain import check_domain, configure_domain, domain_details
 from app.customer_offer import customer_details, load_customer
 from app.customer_orders import billing_fields, confirm_order
+from app.customer_page_labels import domain_failure_labels, domain_status_labels, status_labels
 from app.database import database
+from app.live_access import remember_live_customer
 from app.models import CustomerOrder, Invoice, Target
 
 customer_pages = Blueprint("customer_pages", __name__, url_prefix="/customer", static_folder="../static/customer", static_url_path="/assets")
-status_labels = {
-    "NOT_REQUESTED": "Noch keine Rechnung angefordert",
-    "REQUESTED": "Rechnung angefordert",
-    "OPEN": "Rechnung offen",
-    "PARTIAL": "Teilzahlung eingegangen",
-    "PAID": "Bezahlt",
-    "OVERPAID": "Überzahlung eingegangen",
-    "REVERSED": "Zahlung zurückgebucht",
-}
-domain_failure_labels = {
-    "DNS_UNAVAILABLE": "Eine öffentliche DNS-Abfrage war nicht möglich. Bitte später erneut prüfen.",
-    "IPV4_MISMATCH": "Der A-Eintrag zeigt noch nicht ausschließlich auf den angegebenen Server.",
-    "IPV6_MISMATCH": "Ein AAAA-Eintrag zeigt auf ein anderes als das vorgesehene IPv6-Ziel.",
-    "OWNERSHIP_MISSING": "Der bestätigende TXT-Eintrag fehlt oder enthält noch einen anderen Wert.",
-}
-domain_status_labels = {
-    "NOT_REQUESTED": "Die Domain wurde noch nicht zugeordnet.",
-    "WAITING_PAYMENT": "Die Freischaltung wartet auf die bestätigte Zahlung.",
-    "WAITING_DNS": "Die erforderlichen DNS-Einträge sind noch nicht bestätigt.",
-    "WAITING_PREVIEW": "Die Website-Vorschau muss noch freigegeben werden.",
-    "WAITING_CAPACITY": "Die Veröffentlichung wartet auf geeignete Hosting-Kapazität. Eine bestehende Live-Website bleibt erreichbar.",
-    "QUEUED": "Die Freischaltung wird vorbereitet.",
-    "WAITING_DEPLOYMENT": "Die Domainzuordnung wird übernommen.",
-    "VERIFYING": "HTTPS und die ausgelieferte Website werden geprüft.",
-    "LIVE": "Ihre Domain ist mit geprüftem HTTPS freigeschaltet.",
-    "FAILED": "Die Freischaltung konnte nicht abgeschlossen werden.",
-}
 
 
 def page(customer_id, error=None, status=200):
@@ -58,6 +33,7 @@ def page(customer_id, error=None, status=200):
         else None
     )
     customer = load_customer(customer_id)
+    remember_live_customer(customer)
     target = database.session.get(Target, customer.target_id)
     billing = view["billing"] or {field: request.form.get(field, "DE" if field == "country_code" else "") for field in billing_fields}
     if not billing["email"]:
@@ -65,6 +41,7 @@ def page(customer_id, error=None, status=200):
     response = render_template(
         "customer.html",
         view=view,
+        live_customer_id=customer.id,
         billing=billing,
         status_label=status_labels.get(view["status"], "Rechnungsstatus wird geprüft"),
         error=error,
@@ -144,6 +121,8 @@ def check_customer_domain(customer_id):
 
 @customer_pages.after_request
 def protect_page(response):
-    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    )
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response

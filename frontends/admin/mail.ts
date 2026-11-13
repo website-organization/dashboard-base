@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { MailApi } from "./generated/apis/MailApi";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { MailDeliveryRecord } from "./generated/models/MailDeliveryRecord";
@@ -36,9 +37,11 @@ export function mailTable(client: MailApi, customers: AdminCustomersApi): () => 
       return;
     }
     const body = element<HTMLTableSectionElement>("#mail-deliveries");
+    if (unchanged(body, [page, response])) return;
     body.replaceChildren();
     for (const message of response.items) {
       const row = body.insertRow();
+      row.id = `admin-mail-${message.id}`;
       row.insertCell().append(actionLink(message.customer_id, () => customerDetails(customers, message.customer_id)));
       cell(row, message.template === "PREVIEW" ? "Vorschaulink" : message.template === "INVOICE" ? "Rechnung" : "Sonstiges");
       cell(row, message.recipient);

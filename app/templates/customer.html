@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="dashboard-release" content="{{ config['DASHBOARD_RELEASE'] }}" />
+    <script type="module" src="/static/order/order.js"></script>
+    <link rel="stylesheet" href="/static/order/order.css" />
     <title>Ihre Website · Secret Webdesign</title>
     <link rel="stylesheet" href="{{ url_for('customer_pages.static', filename='style.css') }}" />
   </head>
   <body>
-    <main>
+    <main data-live-customer="{{ live_customer_id }}">
       <header>
         <p class="eyebrow">Secret Webdesign</p>
         <h1>Ihre neue Website</h1>

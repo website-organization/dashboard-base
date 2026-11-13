@@ -31,6 +31,7 @@ build-frontends:
     npm run build:admin
     npm run build:freelancer
     npm run build:portal
+    npm run build:order
     just build-mock-originals
 
 build-mock-originals:
@@ -141,3 +142,9 @@ check-devops repository:
 
 check-static-nginx repository:
     .venv/bin/python scripts/check_static_nginx.py "$1"
+
+build-order:
+    npm run build:order
+
+live-health:
+    curl --fail --silent --show-error --write-out '%{http_code}\n' http://127.0.0.1:5001/health

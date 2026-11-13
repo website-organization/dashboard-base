@@ -5,7 +5,6 @@ import { interactiveRun, type InteractiveAction } from "./interactive-render";
 import "./interactive-tests.css";
 
 export function interactiveTests(client: InteractiveTestsApi): () => Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> | undefined;
   let repeat = false;
   let busy = false;
@@ -58,7 +57,6 @@ export function interactiveTests(client: InteractiveTestsApi): () => Promise<voi
       repeat = true;
       return pending;
     }
-    clearTimeout(timer);
     pending = (async () => {
       do {
         repeat = false;
@@ -66,7 +64,6 @@ export function interactiveTests(client: InteractiveTestsApi): () => Promise<voi
       } while (repeat);
     })().finally(() => {
       pending = undefined;
-      timer = setTimeout(() => void refresh().catch(showError), 3000);
     });
     return pending;
   }
@@ -88,6 +85,5 @@ export function interactiveTests(client: InteractiveTestsApi): () => Promise<voi
     }
   });
   onAction("#interactive-refresh", refresh);
-  window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
   return refresh;
 }

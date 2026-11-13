@@ -1,0 +1,13 @@
+get:
+  tags: [Mail]
+  operationId: viewMailAttachment
+  parameters:
+    - {name: delivery_id, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+    - {name: part_id, in: path, required: true, schema: {type: integer, minimum: 0}}
+  responses:
+    "200":
+      description: Unverändertes PDF aus dem integritätsgeprüften Nachrichteninhalt, nur für Admin; inline im Browser ansehbar.
+      content:
+        application/pdf:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
@@ -40,8 +41,13 @@ export function websiteTable(
       return;
     }
     const body = element<HTMLTableSectionElement>("#websites");
+    if (unchanged(body, [view, page, size, response])) return;
     body.replaceChildren();
-    for (const site of response.items) websiteRow(body.insertRow(), site, view, targets, customers, details);
+    for (const site of response.items) {
+      const row = body.insertRow();
+      row.id = `admin-website-${site.slug}`;
+      websiteRow(row, site, view, targets, customers, details);
+    }
     element("#website-empty").hidden = total !== 0;
     element("#website-page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Websites`;
     element<HTMLButtonElement>("#website-previous").disabled = page === 1;
@@ -74,9 +80,5 @@ export function websiteTable(
     if (page * tablePageSize("#website-size") < total) page++;
     await refresh();
   });
-  const timer = setInterval(() => {
-    if (!document.hidden && !element("#panel-websites").hidden) void refresh().catch(showError);
-  }, 15000);
-  window.addEventListener("pagehide", () => clearInterval(timer), { once: true });
   return refresh;
 }

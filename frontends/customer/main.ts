@@ -1,3 +1,4 @@
+import { liveView } from "../shared/live-view";
 import { PortalStatusApi } from "../admin/generated/apis/PortalStatusApi";
 import { PortalUpdatesApi } from "../admin/generated/apis/PortalUpdatesApi";
 import { ApiError } from "../admin/generated/runtime";
@@ -17,8 +18,8 @@ let csrf = node<HTMLInputElement>('#composer [name="csrf_token"]').value;
 const options = { csrfToken: () => csrf };
 const statusApi = new PortalStatusApi(options);
 const updateApi = new PortalUpdatesApi(options);
-let timer = 0;
-let loading = false;
+let loading: Promise<void> | undefined;
+let repeat = false;
 let networkError = false;
 
 function notice(message: string): void {
@@ -27,11 +28,7 @@ function notice(message: string): void {
   setText(target, message);
 }
 
-async function refresh(): Promise<void> {
-  if (loading) return;
-  window.clearTimeout(timer);
-  loading = true;
-  let delay = 3000;
+async function load(): Promise<void> {
   try {
     const state = await statusApi.getCustomerPortalState();
     if (networkError) notice("");
@@ -39,20 +36,30 @@ async function refresh(): Promise<void> {
     csrf = state.csrf_token;
     for (const field of document.querySelectorAll<HTMLInputElement>('input[name="csrf_token"]')) field.value = csrf;
     renderState(state);
-    delay = state.active_request ? 1000 : 3000;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) window.location.assign("/portal/login");
     else {
       networkError = true;
       notice("Der aktuelle Stand konnte nicht geladen werden. Wir versuchen es gleich erneut.");
     }
-    delay = 5000;
-  } finally {
-    loading = false;
-    timer = window.setTimeout(() => {
-      if (!document.hidden) void refresh();
-    }, delay);
+    throw error;
   }
+}
+
+function refresh(): Promise<void> {
+  if (loading) {
+    repeat = true;
+    return loading;
+  }
+  loading = (async () => {
+    do {
+      repeat = false;
+      await load();
+    } while (repeat);
+  })().finally(() => {
+    loading = undefined;
+  });
+  return loading;
 }
 
 async function submit(form: HTMLFormElement): Promise<void> {
@@ -100,7 +107,26 @@ document.addEventListener("submit", (event) => {
 document.addEventListener("change", (event) => {
   if (event.target instanceof HTMLInputElement && event.target.name === "attachments" && event.target.form) renderFiles(event.target.form);
 });
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) void refresh();
+liveView({
+  element: node(".portal-shell"),
+  tables: [
+    "customers",
+    "targets",
+    "website_builds",
+    "update_requests",
+    "portal_requests",
+    "portal_uploads",
+    "jobs",
+    "domains",
+    "invoices",
+    "payments",
+    "customer_subscriptions",
+    "portal_acceptances",
+    "website_health",
+    "publications",
+    "offer_settings",
+    "billing_settings",
+  ],
+  refresh,
 });
-void refresh();
+void refresh().catch(() => undefined);

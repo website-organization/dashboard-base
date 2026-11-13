@@ -1,3 +1,4 @@
+import { liveLeads } from "./lead-live";
 import type { LeadsApi } from "./generated/apis/LeadsApi";
 import type { LeadDecisionChange } from "./generated/models/LeadDecisionChange";
 import type { LeadWorkflow } from "./generated/models/LeadWorkflow";
@@ -14,6 +15,8 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
   let records: TargetRecord[] = [];
   let workflow: LeadWorkflow = { revision: 0, undo_target_id: null, focus_target_id: null };
   let busy = true;
+  let refreshRevision = 0;
+  let draftRevision: number | null = null;
   const drafts = new Map<number, LeadDecisionChange>();
   const statistics = leadStatistics(progress);
   const dialog = leadDialog();
@@ -29,13 +32,16 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
   }
 
   function draftChanged(decision: LeadDecisionChange): void {
+    if (!drafts.size) draftRevision = workflow.revision;
     drafts.set(decision.target_id, decision);
     element(`#desktop-lead-${decision.target_id}`).classList.add("lead-draft");
     updateDraftCount();
   }
 
   async function refresh(): Promise<void> {
-    [records, workflow] = await Promise.all([api.listLeads(), api.getLeadWorkflow()]);
+    const requested = ++refreshRevision;
+    const result = await Promise.all([api.listLeads(), api.getLeadWorkflow()]);
+    if (requested === refreshRevision) [records, workflow] = result;
   }
 
   async function action(callback: () => Promise<void>): Promise<void> {
@@ -112,8 +118,11 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
 
   onAction("#save-leads", () =>
     action(async () => {
-      const result = await api.saveLeadDecisions({ leadDecisionBatchRequest: { revision: workflow.revision, changes: [...drafts.values()] } });
+      const result = await api.saveLeadDecisions({
+        leadDecisionBatchRequest: { revision: draftRevision ?? workflow.revision, changes: [...drafts.values()] },
+      });
       drafts.clear();
+      draftRevision = null;
       await refresh();
       notice(`${result.changed} Änderungen gespeichert.`);
     }),
@@ -122,6 +131,7 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
   window.addEventListener("beforeunload", (event) => {
     if (drafts.size) event.preventDefault();
   });
+  liveLeads({ busy: () => busy, version: () => JSON.stringify([records, workflow]), refresh, draw, statistics });
   draw();
   try {
     await refresh();

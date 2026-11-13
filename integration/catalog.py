@@ -1,4 +1,9 @@
 catalog = [
+    "integration.mail_attachments",
+    "integration.live_order_access",
+    "integration.live_network",
+    "integration.live_stream",
+    "integration.live_notifications",
     "integration.mock_freelancer",
     "integration.interactive_control",
     "integration.interactive_api",

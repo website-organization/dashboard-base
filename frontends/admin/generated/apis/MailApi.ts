@@ -51,4 +51,13 @@ export class MailApi {
     const body = parameters.mailResumeRequest;
     return request(this.options, path, "POST", query, body, headers);
   }
+  async viewMailAttachment(parameters: { deliveryId: number; partId: number }): Promise<Blob> {
+    const path = "/api/mail-deliveries/{delivery_id}/attachments/{part_id}"
+      .replace("{" + "delivery_id" + "}", encodeURIComponent(String(parameters.deliveryId)))
+      .replace("{" + "part_id" + "}", encodeURIComponent(String(parameters.partId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
 }

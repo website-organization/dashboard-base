@@ -18,7 +18,6 @@ type HistoryParameters = NonNullable<Parameters<E2ETestsApi["getE2EHistory"]>[0]
 
 export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>; open: (run: E2ERunSummary) => void } {
   const parameters: HistoryParameters = { page: 1, pageSize: 10 };
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let revision = 0;
   let historyVersion = "";
   let refreshDetails = (): Promise<void> => Promise.resolve();
@@ -69,7 +68,6 @@ export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>;
   }
   async function refresh(): Promise<void> {
     const current = ++revision;
-    clearTimeout(timer);
     try {
       const data = await clients.history.getE2EHistory({ ...parameters });
       if (current !== revision) return;
@@ -88,8 +86,6 @@ export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>;
       await refreshDetails();
     } catch (error) {
       if (current === revision) element("#e2e-history-status").textContent = error instanceof Error ? error.message : "Verlauf nicht verfügbar.";
-    } finally {
-      if (current === revision) timer = setTimeout(() => void refresh(), 5000);
     }
   }
   element<HTMLFormElement>("#e2e-history-filters").addEventListener("submit", (event) => {
@@ -110,6 +106,5 @@ export function e2eHistory(clients: E2EClients): { refresh: () => Promise<void>;
     parameters.page = (parameters.page ?? 1) + 1;
     await refresh();
   });
-  window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
   return { refresh, open };
 }

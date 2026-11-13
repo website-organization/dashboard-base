@@ -8,7 +8,6 @@ import { unitPanels } from "./unit-layout";
 import { unitActive, unitHistoryPage, unitReports } from "./unit-history";
 
 export function adminTests(client: AdminTestsApi): () => Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> | undefined;
   let repeat = false;
   let page = 1;
@@ -46,7 +45,6 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
       }
       unitHistoryPage(history);
     }
-    if (active) timer = setTimeout(() => void refresh().catch(failed), 1000);
   }
   function cancel(identifier: number): void {
     void client
@@ -63,14 +61,12 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
   }
   function failed(error: unknown): void {
     element("#unit-test-status").textContent = error instanceof Error ? error.message : "Teststatus konnte nicht geladen werden.";
-    timer = setTimeout(() => void refresh().catch(failed), 5000);
   }
   function refresh(): Promise<void> {
     if (pending) {
       repeat = true;
       return pending;
     }
-    clearTimeout(timer);
     pending = (async () => {
       do {
         repeat = false;
@@ -100,6 +96,5 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
   onAction("#unit-start-all", () =>
     start([...element("#unit-test-catalog").querySelectorAll<HTMLInputElement>("input")].map((input) => input.value)),
   );
-  window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
   return refresh;
 }

@@ -1,3 +1,4 @@
+import { liveView } from "../shared/live-view";
 import type { JobsApi } from "./generated/apis/JobsApi";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
@@ -97,5 +98,6 @@ export function jobDialog(
     dialog.scrollTop = scroll;
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
+  liveView({ element: dialog, tables: ["jobs", "job_logs", "job_attempts", "mock_runs", "mock_run_sites", "mock_browser_tasks"], refresh });
   return refresh;
 }

@@ -1,10 +1,6 @@
-import hashlib
-from email import policy
-from email.parser import BytesParser
 from html.parser import HTMLParser
 
-from flask import abort
-
+from app.mail_attachments import attachment_records, stored_message
 from app.mail_inventory import mail_record
 
 
@@ -38,17 +34,12 @@ def decoded_body(part):
 
 
 def mail_detail(delivery):
-    if not delivery.content or hashlib.sha256(delivery.content).hexdigest() != delivery.content_sha256:
-        abort(503, "Der gespeicherte Nachrichteninhalt ist nicht unverändert verfügbar.")
-    message = BytesParser(policy=policy.default).parsebytes(delivery.content)
+    message = stored_message(delivery)
     body = message.get_body(preferencelist=("plain", "html"))
     content = decoded_body(body) if body else ""
     if body and body.get_content_type() == "text/html":
         parser = MessageText()
         parser.feed(content)
         content = "".join(parser.fragments).strip()
-    attachments = [
-        {"filename": part.get_filename() or "Anhang", "content_type": part.get_content_type(), "size": len(part.get_payload(decode=True) or b"")}
-        for part in message.iter_attachments()
-    ]
+    attachments = attachment_records(delivery, message)
     return {"delivery": mail_record(delivery), "sender": delivery.sender, "subject": delivery.subject, "text": content, "attachments": attachments}

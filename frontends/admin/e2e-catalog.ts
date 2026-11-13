@@ -11,7 +11,6 @@ export function e2eCatalog(client: E2ETestsApi, open: (run: E2ERunSummary) => vo
   let version = "";
   let busy = false;
   let pending: Promise<void> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const requests = new Map<string, string>();
   const selected = new Set<string>();
   const queue = e2eSelections(client, open);
@@ -60,13 +59,10 @@ export function e2eCatalog(client: E2ETestsApi, open: (run: E2ERunSummary) => vo
       await queue.refresh();
     } catch (error) {
       failed(error);
-    } finally {
-      timer = setTimeout(() => void refresh(), 5000);
     }
   }
   function refresh(): Promise<void> {
     if (pending) return pending;
-    clearTimeout(timer);
     pending = load().finally(() => {
       pending = undefined;
     });
@@ -81,6 +77,5 @@ export function e2eCatalog(client: E2ETestsApi, open: (run: E2ERunSummary) => vo
   onAction("#e2e-start-selected", () => start(definitions.filter((test) => selected.has(test.id)).map((test) => test.id)));
   onAction("#e2e-start-all", () => start(definitions.map((test) => test.id)));
   onAction("#e2e-catalog-refresh", refresh);
-  window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
   return refresh;
 }

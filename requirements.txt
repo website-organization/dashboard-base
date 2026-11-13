@@ -19,3 +19,4 @@ idna==3.20
 coverage==7.17.1
 hypothesis==6.170.15
 sortedcontainers==2.4.0
+uvicorn==0.54.0
