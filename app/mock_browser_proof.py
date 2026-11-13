@@ -13,6 +13,7 @@ expected_checks = {
     "order": {"confirmed_order_submitted"},
     "domain": {"real_dns_checked"},
     "update": {"actual_portal_update_submitted", "actual_portal_image_uploaded"},
+    "reply": {"actual_portal_reply_submitted"},
     "live": {"live_page_desktop_mobile"},
 }
 update_content_checks = {"uploaded_image_preserved", "job_offer_rendered"}
@@ -31,6 +32,7 @@ expected_images = {
     "order": {"order-requested"},
     "domain": {"domain-dns-verified"},
     "update": {"portal-update-requested"},
+    "reply": {"portal-reply-requested"},
     "live": {"live-desktop", "live-mobile"},
 }
 expected_images["updated-preview"], expected_images["updated-live"] = expected_images["preview"], expected_images["live"]

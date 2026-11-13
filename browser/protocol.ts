@@ -2,7 +2,7 @@ import type { SoftwareVersion } from "./software-versions.js";
 import { contentChecks, type ContentChecks } from "./content-checks.js";
 
 export const slugs = ["target-mock-site-01", "target-mock-site-02", "target-mock-site-03"] as const;
-export const operations = ["preview", "review", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
+export const operations = ["preview", "review", "updated-preview", "accept", "order", "domain", "update", "reply", "live", "updated-live"] as const;
 
 export interface BrowserTask {
   id: string;
@@ -16,6 +16,7 @@ export interface BrowserTask {
   expiresAt: string;
   videoRequired?: true;
   contentChecks?: ContentChecks;
+  replyTo?: number;
 }
 
 export interface BrowserProof {
@@ -37,7 +38,7 @@ export function browserTask(value: unknown, id: string): BrowserTask {
   const record = value as Record<string, unknown>;
   const fields = "caseId,customerCode,expiresAt,id,operation,reviewToken,runId,slug,version";
   const keys = Object.keys(record)
-    .filter((key) => key !== "contentChecks")
+    .filter((key) => !["contentChecks", "replyTo"].includes(key))
     .sort()
     .join();
   if (![fields, fields + ",videoRequired"].includes(keys)) throw new Error("TASK_FIELDS");
@@ -46,6 +47,15 @@ export function browserTask(value: unknown, id: string): BrowserTask {
     contentChecks(record.contentChecks);
   }
   if ("videoRequired" in record && record.videoRequired !== true) throw new Error("TASK_VIDEO_VERSION");
+  if (record.operation === "reply") {
+    if (
+      record.slug !== "target-mock-site-03" ||
+      !Number.isSafeInteger(record.replyTo) ||
+      Number(record.replyTo) < 1 ||
+      Number(record.replyTo) > 2_147_483_647
+    )
+      throw new Error("TASK_REPLY_SCOPE");
+  } else if ("replyTo" in record) throw new Error("TASK_REPLY_SCOPE");
   if (record.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("TASK_ID");
   if (typeof record.runId !== "string" || !/^[a-f0-9]{32}$/.test(record.runId)) throw new Error("TASK_RUN");
   if (typeof record.caseId !== "number" || !Number.isSafeInteger(record.caseId) || record.caseId < 1) throw new Error("TASK_CASE");

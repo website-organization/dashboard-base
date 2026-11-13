@@ -8,6 +8,7 @@ from app.interactive_browser import require_completed_browser_tasks
 from app.interactive_definition import interactive_control, interactive_terminal
 from app.interactive_lead import assign_interactive_lead, observe_interactive_lead
 from app.interactive_portal import portal_steps
+from app.interactive_reply import answer_interactive_question
 from app.interactive_reset import reset_interactive_run
 from app.interactive_review import inspect_interactive_build, review_interactive_build
 from app.interactive_state import locked_interactive_run, record_interactive_event, save_interactive_control
@@ -23,6 +24,7 @@ interactive_handlers = {
     "ADMIN_REVIEW": review_interactive_build,
     "UPDATED_BUILD": lambda case: inspect_interactive_build(case, updated=True),
     "UPDATED_REVIEW": lambda case: review_interactive_build(case, updated=True),
+    "UPDATE_REPLY": answer_interactive_question,
     **portal_steps,
 }
 
@@ -30,7 +32,8 @@ interactive_handlers = {
 def finish_interactive_branch(run, case):
     control = interactive_control(run.report)
     if case.stage == "COMPLETE" and control["status"] not in interactive_terminal:
-        require_completed_browser_tasks(case)
+        recoveries = require_completed_browser_tasks(case)
+        case.report = {**case.report, "recovered_browser_proofs": recoveries}
         save_interactive_control(run, status="PASSED", continue_revision=None)
         record_interactive_event(run, "BRANCH_PASSED")
         database.session.commit()

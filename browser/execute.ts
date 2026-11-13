@@ -4,6 +4,7 @@ import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { inspectPreview } from "./preview.js";
 import { inspectLive } from "./live.js";
 import { acceptVersion, orderWebsite, requestUpdate } from "./portal.js";
+import { answerQuestion } from "./reply.js";
 import { configureDomain } from "./domain.js";
 import { browserFailureCode } from "./failure-code.js";
 import { checkedPage, login, screenshot, taskContext } from "./session.js";
@@ -40,6 +41,7 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
           if (task.operation === "order") await orderWebsite(page, task, proof);
           if (task.operation === "domain") await configureDomain(page, task, proof);
           if (task.operation === "update") await requestUpdate(page, task, proof);
+          if (task.operation === "reply") await answerQuestion(page, task, proof);
           assert.deepEqual(errors, [], "BROWSER_ERRORS");
         } catch (error) {
           if (task.operation === "domain") await screenshot(page, proof, "domain-failed").catch(() => undefined);

@@ -79,6 +79,8 @@ def run_browser_step(case_id, operation, version):
     }
     if video_required:
         content["videoRequired"] = True
+    if operation == "reply":
+        content["replyTo"] = case.report["reply"]["request_id"]
     checks = interactive_content_checks(case, run, version, operation)
     if checks is not None:
         content["contentChecks"] = checks
