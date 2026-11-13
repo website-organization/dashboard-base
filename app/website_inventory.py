@@ -33,7 +33,7 @@ def customer_websites():
     return {customer.slug: (customer, target, domain, invoice, build) for customer, target, domain, invoice, build in database.session.execute(query)}
 
 
-def website_inventory():
+def website_inventory(only_slug=None):
     customers = customer_websites()
     try:
         slugs = set(publication_slugs()) | set(customers)
@@ -41,6 +41,8 @@ def website_inventory():
         if not customers:
             raise
         slugs = set(customers)
+    if only_slug is not None:
+        slugs &= {only_slug}
     health = {(record.slug, record.mode): record for record in database.session.scalars(select(WebsiteHealth))}
     failures = {
         job.payload.get("build_id")

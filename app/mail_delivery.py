@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.gmail_client import GmailClient
+from app.interactive_mail import interactive_mail_delivery
 from app.mail_context import mail_context, mail_identity
 from app.mail_errors import MailContextUnavailable, MailDeliveryUncertain, MailProviderError
 from app.mail_message import mail_fingerprint
@@ -81,6 +82,8 @@ def dispatch_delivery(client, delivery, payload, customer):
 def deliver_mail(payload):
     key, customer = mail_identity(payload)
     with mail_lock(key):
+        if interactive_mail_delivery(payload, key, customer):
+            return
         if mock_invoice_delivery(payload, customer):
             return
         existing = database.session.scalar(select(MailDelivery).where(MailDelivery.business_key == key))

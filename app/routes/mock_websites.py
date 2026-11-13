@@ -6,6 +6,7 @@ from flask import Blueprint, abort, g, jsonify, request, send_file
 
 from app.access import require_role
 from app.database import database
+from app.interactive_definition import interactive_control
 from app.mock_preview_entry import mock_preview_entry
 from app.mock_run_reset import begin_reset
 from app.mock_run_state import begin_mock_run
@@ -64,6 +65,8 @@ def cancel(run_id):
     run = database.session.get(MockRun, run_id)
     if run is None:
         abort(404)
+    if interactive_control(run.report):
+        abort(409, "Interaktive Tests bitte im eigenen Testtab beenden oder ausdrücklich bereinigen.")
     begin_reset(run_id, "ADMIN_CANCELLED")
     return jsonify(run_record(run))
 

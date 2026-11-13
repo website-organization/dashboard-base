@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { build, createLogger } from "vite";
 
-for (const slug of ["target-mock-site-01-original", "target-mock-site-02-original"]) {
+for (const slug of ["target-mock-site-01-original", "target-mock-site-02-original", "target-mock-site-03-original"]) {
   const root = resolve("fixtures/mock-websites/all_websites", slug);
   const logger = createLogger();
   const entries = readdirSync(root, { withFileTypes: true })

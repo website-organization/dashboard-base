@@ -1,0 +1,55 @@
+type: object
+required:
+  - id
+  - mode
+  - status
+  - stage
+  - title
+  - role
+  - revision
+  - admin_changes
+  - updates
+  - created_at
+  - updated_at
+  - cleanup_status
+  - cleanup_error
+  - error
+  - cleaned
+  - customer_url
+  - customer_code
+  - freelancer_username
+  - original_url
+  - live_url
+  - report_url
+  - screenshots
+  - events
+  - branches
+  - mocked
+  - software_versions
+properties:
+  id: {type: string}
+  mode: {type: string, enum: [INTERACTIVE, AUTOMATIC]}
+  status: {type: string, enum: [RUNNING, PAUSED, PASSED, REJECTED, FAILED, CANCELLED, CLEANING]}
+  stage: {type: string}
+  title: {type: string}
+  role: {type: string, enum: [ADMIN, FREELANCER, CUSTOMER, SYSTEM]}
+  revision: {type: integer}
+  admin_changes: {type: integer}
+  updates: {type: integer}
+  created_at: {type: string, format: date-time}
+  updated_at: {type: string, format: date-time}
+  cleanup_status: {type: string, nullable: true}
+  cleanup_error: {type: string, nullable: true}
+  error: {type: string, nullable: true}
+  cleaned: {type: boolean}
+  customer_url: {type: string, nullable: true}
+  customer_code: {type: string, nullable: true}
+  freelancer_username: {type: string}
+  original_url: {type: string}
+  live_url: {type: string}
+  report_url: {type: string}
+  screenshots: {type: array, items: {$ref: ./InteractiveScreenshot.yml}}
+  events: {type: array, items: {$ref: ./InteractiveTestEvent.yml}}
+  branches: {type: array, items: {$ref: ./InteractiveTestBranch.yml}}
+  mocked: {type: array, items: {type: string}}
+  software_versions: {type: array, items: {$ref: ./E2ESoftwareVersion.yml}}

@@ -1,7 +1,7 @@
 import type { SoftwareVersion } from "./software-versions.js";
 
-export const slugs = ["target-mock-site-01", "target-mock-site-02"] as const;
-export const operations = ["preview", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
+export const slugs = ["target-mock-site-01", "target-mock-site-02", "target-mock-site-03"] as const;
+export const operations = ["preview", "review", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
 
 export interface BrowserTask {
   id: string;
@@ -42,7 +42,7 @@ export function browserTask(value: unknown, id: string): BrowserTask {
   if (!slugs.some((slug) => slug === record.slug) || !operations.some((operation) => operation === record.operation)) throw new Error("TASK_SCOPE");
   if (typeof record.customerCode !== "string" || !/^[A-Za-z0-9_-]{10}$/.test(record.customerCode)) throw new Error("TASK_CUSTOMER");
   if (
-    record.operation === "preview"
+    record.operation === "preview" || record.operation === "review"
       ? typeof record.reviewToken !== "string" || !/^[a-f0-9]{64}$/.test(record.reviewToken)
       : record.reviewToken !== null
   )

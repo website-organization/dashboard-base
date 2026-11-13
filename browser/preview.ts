@@ -75,12 +75,14 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
     try {
       const page = await checkedPage(context, errors);
       let preview;
-      if (task.operation === "preview") {
-        const denied = await page.request.get(`https://vorschau.${task.slug}.bievjucs-websites.de/`, {
-          headers: { Authorization: "Bearer " + task.customerCode },
-          maxRedirects: 0,
-        });
-        assert.equal(denied.status(), 401, "CUSTOMER_ACTIVE_BEFORE_ADMIN");
+      if (task.operation === "preview" || task.operation === "review") {
+        if (task.operation === "preview") {
+          const denied = await page.request.get(`https://vorschau.${task.slug}.bievjucs-websites.de/`, {
+            headers: { Authorization: "Bearer " + task.customerCode },
+            maxRedirects: 0,
+          });
+          assert.equal(denied.status(), 401, "CUSTOMER_ACTIVE_BEFORE_ADMIN");
+        }
         const entry = await page.request.post(portal + `/api/mock-websites/browser-tasks/${task.id}/preview-entry`, {
           data: {},
           headers: { Authorization: "MockReview " + task.reviewToken },
@@ -118,5 +120,5 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
   if (task.operation === "updated-preview") {
     proof.checks.push("uploaded_image_preserved", "job_offer_rendered");
     if (task.videoRequired) proof.checks.push("uploaded_video_preserved", "uploaded_video_playable");
-  } else proof.checks.push("customer_blocked_before_admin");
+  } else if (task.operation === "preview") proof.checks.push("customer_blocked_before_admin");
 }

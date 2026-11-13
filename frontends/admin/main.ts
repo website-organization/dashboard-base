@@ -19,6 +19,8 @@ import { AdminPreviewApi } from "./generated/apis/AdminPreviewApi";
 import { previewPasswordSettings } from "./preview-password";
 import { AdminTestsApi } from "./generated/apis/AdminTestsApi";
 import { E2ETestsApi } from "./generated/apis/E2ETestsApi";
+import { InteractiveTestsApi } from "./generated/apis/InteractiveTestsApi";
+import { interactiveTests } from "./interactive-tests";
 import { e2eHistory } from "./e2e-history";
 import { e2eCatalog } from "./e2e-catalog";
 import { element, onAction } from "../shared/elements";
@@ -77,6 +79,7 @@ startLogin(
     const refreshMockWebsites = mockWebsites(new MockWebsitesApi(options), refreshFreelancers);
     const refreshPreviewPassword = previewPasswordSettings(new AdminPreviewApi(options));
     const refreshTests = adminTests(new AdminTestsApi(options));
+    const refreshInteractiveTests = interactiveTests(new InteractiveTestsApi(options));
     const e2e = e2eHistory({ history: new E2ETestsApi(options), tests: new AdminTestsApi(options), websites: new MockRunsApi(options) });
     const refreshCatalog = e2eCatalog(new E2ETestsApi(options), e2e.open);
     const refreshCustomers = customerTable(new AdminCustomersApi(options), new TargetsApi(options), new MailApi(options), details);
@@ -105,6 +108,7 @@ startLogin(
       refreshCustomers(),
       refreshMockWebsites(),
       refreshTests(),
+      refreshInteractiveTests(),
       e2e.refresh(),
       refreshCatalog(),
       refreshPreviewPassword(),

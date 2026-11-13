@@ -84,3 +84,6 @@ class FrontendCases(unittest.TestCase):
 
     def test_website_file_scope(self):
         self.exercise("website-file-scope")
+
+    def test_interactive_update_cycles(self):
+        self.exercise("interactive-update-cycles")

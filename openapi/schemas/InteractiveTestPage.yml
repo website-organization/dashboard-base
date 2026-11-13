@@ -1,0 +1,5 @@
+type: object
+required: [runs, prerequisite_error]
+properties:
+  runs: {type: array, items: {$ref: ./InteractiveTestRun.yml}}
+  prerequisite_error: {type: string, nullable: true}

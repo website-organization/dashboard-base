@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.build_creation import request_build
 from app.database import database
 from app.demo_work import demo_jobs
+from app.interactive_access import guard_interactive_business
 from app.job_history import requeue_job
 from app.job_retry import prepare_build_retry
 from app.models import AuditLog, Customer, Job, JobLog, Target
@@ -53,6 +54,7 @@ def preparation_details(customer):
 
 
 def lock_review_customer(customer, expected):
+    guard_interactive_business(customer)
     database.session.execute(select(Target).where(Target.id == customer.target_id).with_for_update())
     customer = database.session.scalar(select(Customer).where(Customer.id == customer.id).with_for_update().execution_options(populate_existing=True))
     build = latest_build(customer)

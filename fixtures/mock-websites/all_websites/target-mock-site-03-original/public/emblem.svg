@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Fiktives Firmenzeichen">
+  <rect x="5" y="5" width="110" height="110" fill="#bfff55" stroke="#8a225f" stroke-width="8" />
+  <path d="M25 24 95 96M95 24 25 96" fill="none" stroke="#432864" stroke-width="4" />
+  <circle cx="20" cy="20" r="7" fill="#ea55b5" /><circle cx="100" cy="100" r="7" fill="#ea55b5" />
+</svg>

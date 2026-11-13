@@ -1,0 +1,8 @@
+type: object
+required: [branch, result, admin_changes, updates, cleaned_at]
+properties:
+  branch: {type: string}
+  result: {type: string}
+  admin_changes: {type: integer}
+  updates: {type: integer}
+  cleaned_at: {type: string, format: date-time}

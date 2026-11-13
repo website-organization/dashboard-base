@@ -6,6 +6,8 @@ from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories
+from app.mock_catalog import mock_definitions
+from app.mock_freelancer import remove_mock_freelancer
 from app.mock_preview_retirement import verify_preview_retirement
 from app.mock_reset_artifacts import remove_mock_archives
 from app.mock_reset_ci import wait_mock_publication_ci
@@ -101,12 +103,14 @@ def reset_mock_run(run_id):
     if case:
         reset_case(case)
         return
-    sites = database.session.scalars(select(MockSite).order_by(MockSite.slug)).all()
+    sites = database.session.scalars(select(MockSite).where(MockSite.slug.in_(mock_definitions)).order_by(MockSite.slug)).all()
     verify_mock_setup(sites)
     if database.session.scalar(select(Customer.id).where(Customer.target_id.in_([site.target_id for site in sites]))):
         raise ValueError("Mock-Kundenzuordnung wurde nicht vollständig zurückgesetzt")
     completed = datetime.now(UTC)
     complete_step_evidence(run, cases, completed)
+    removed = remove_mock_freelancer(sites, run.requested_by, run.id)
+    run.report = {**run.report, "freelancer_cleanup": {"removed": True, "user_id": removed}}
     run.status = "PASSED" if run.error is None and all(case.report.get("complete") is True for case in cases) else "FAILED"
     run.active_slot, run.stage, run.completed_at = None, "COMPLETE", completed
     run.updated_at = run.completed_at

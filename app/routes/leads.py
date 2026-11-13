@@ -27,7 +27,9 @@ def reserve_leads():
         return jsonify(reserved=0)
     lock_freelancer()
     available = select(Target).where(
-        Target.telephone_status == "NOT_CALLED", ~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists()
+        Target.telephone_status == "NOT_CALLED",
+        ~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists(),
+        ~select(MockSite.slug).where(MockSite.target_id == Target.id).exists(),
     )
     selected = database.session.scalars(available.limit(max(0, 10 - open_lead_count())).with_for_update(skip_locked=True, of=Target)).all()
     database.session.add_all([LeadAssignment(target_id=target.id, freelancer_id=g.user.id) for target in selected])

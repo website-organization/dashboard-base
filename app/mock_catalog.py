@@ -1,3 +1,5 @@
+from app.interactive_definition import interactive_definition, interactive_slug
+
 mock_definitions = {
     "target-mock-site-01": {
         "name": "target_mock_site_01",
@@ -12,17 +14,18 @@ mock_definitions = {
         "phone_number": "+49 0000 000002",
     },
 }
-mock_original_slugs = frozenset(slug + "-original" for slug in mock_definitions)
-mock_live_hostnames = frozenset("live-" + slug + ".bievjucs-websites.de" for slug in mock_definitions)
+all_mock_definitions = {**mock_definitions, interactive_slug: interactive_definition}
+mock_original_slugs = frozenset(slug + "-original" for slug in all_mock_definitions)
+mock_live_hostnames = frozenset("live-" + slug + ".bievjucs-websites.de" for slug in all_mock_definitions)
 
 
 def mock_original_url(slug):
-    if slug not in mock_definitions:
+    if slug not in all_mock_definitions:
         raise ValueError("Unbekannte Mock-Website")
     return "https://" + slug + "-original.bievjucs-websites.de/"
 
 
 def mock_live_hostname(slug):
-    if slug not in mock_definitions:
+    if slug not in all_mock_definitions:
         raise ValueError("Unbekannte Mock-Website")
     return "live-" + slug + ".bievjucs-websites.de"

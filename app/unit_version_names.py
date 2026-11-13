@@ -1,4 +1,5 @@
 version_test_names = {
+    "interactive_update_cycles": "Interaktive Änderungsrunden und Bildnamen getrennt und versionsgebunden prüfen",
     "website_file_scope": "Website-Builddateien und Medien gegen Bereichsausbrüche abgrenzen",
     "browser_video_contract": "Videoanforderungen nativer Browseraufträge versionsgebunden prüfen",
     "browser_failure_codes": "Technische Browserfehler ohne private Diagnosedaten erhalten",

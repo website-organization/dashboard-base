@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 
 from app.database import database
+from app.interactive_definition import interactive_control, interactive_terminal
 from app.job_history import requeue_job
 from app.models import Job, JobLog, MockRun
 from app.queue import enqueue
@@ -11,6 +12,10 @@ from app.queue import enqueue
 def schedule_mock_recovery():
     run = database.session.scalar(select(MockRun).where(MockRun.active_slot == 1).with_for_update(skip_locked=True))
     if run is None:
+        database.session.rollback()
+        return
+    control = interactive_control(run.report)
+    if control and control["status"] in interactive_terminal and run.status != "RESETTING":
         database.session.rollback()
         return
     key = "mock-run:" + run.id
@@ -23,8 +28,9 @@ def schedule_mock_recovery():
     if job is None and database.session.scalar(select(Job.id).where(Job.deduplication_key == key)):
         database.session.rollback()
         return
-    run.status, run.stage = "RESETTING", "RESETTING"
-    run.error = run.error or "WORKER_INTERRUPTED"
+    if not control:
+        run.status, run.stage = "RESETTING", "RESETTING"
+        run.error = run.error or "WORKER_INTERRUPTED"
     run.updated_at = datetime.now(UTC)
     if job is None:
         enqueue("MOCK_RUN", key, {"run_id": run.id})

@@ -90,5 +90,7 @@ def run_record(run):
 
 
 def run_status():
-    runs = database.session.scalars(select(MockRun).order_by(MockRun.created_at.desc(), MockRun.id.desc()).limit(10))
+    runs = database.session.scalars(
+        select(MockRun).where(~MockRun.report.has_key("interactive")).order_by(MockRun.created_at.desc(), MockRun.id.desc()).limit(10)
+    )
     return {"runtime_ready": browser_ready(), "runs": [run_record(run) for run in runs]}

@@ -4,6 +4,27 @@ from integration.controller_retirement_fixtures import ControllerRetirementCase
 
 
 class ActualControllerMockRetirementCases(ControllerRetirementCase):
+    def test_third_interactive_mock_is_retired_only_when_disabled_and_preserves_both_existing_mock_sites(self):
+        fixture = self.fixture("third-interactive")
+        originals = [self.add_site(fixture, f"target-mock-site-{number}") for number in ("01", "02")]
+        original_bytes = [self.archive_rules.tree_manifest(value.release) for value in originals]
+        third = self.add_site(fixture, "target-mock-site-03")
+        host = "live-target-mock-site-03.bievjucs-websites.de"
+        records = {
+            "active": {"hostname": host, "enabled": True, "artifact": third.descriptor},
+            "disabled": {"hostname": host, "enabled": False, "artifact": None},
+        }
+        self.retirement.retire_disabled_mocks(records, fixture.storage, fixture.state)
+        self.assertTrue(third.release.is_dir())
+        del records["active"]
+        for _ in range(2):
+            self.retirement.retire_disabled_mocks(records, fixture.storage, fixture.state)
+            self.assertFalse(third.site.exists())
+            self.assertFalse(third.manifest.exists())
+            self.assertEqual([self.archive_rules.tree_manifest(value.release) for value in originals], original_bytes)
+            self.assertTrue(all(value.manifest.is_file() for value in originals))
+            self.assert_foreign_preserved(fixture)
+
     def test_only_inactive_fixed_mock_is_removed_and_repeated_disabled_records_are_safe(self):
         fixture = self.fixture("owned-retirement")
         first = self.add_site(fixture)

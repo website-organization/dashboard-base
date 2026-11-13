@@ -1,0 +1,46 @@
+.interactive-run {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.interactive-phase {
+  font-weight: 700;
+}
+
+.interactive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.interactive-run pre {
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.interactive-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.interactive-gallery img {
+  display: block;
+  max-width: 100%;
+  max-height: 20rem;
+  object-fit: contain;
+}
+
+@media (max-width: 40rem) {
+  .admin-tabs[aria-label="Testarten"] {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
