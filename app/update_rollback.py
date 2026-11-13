@@ -100,6 +100,9 @@ def rollback_portal_update(build_id, failure):
             with website_repository(progress.brief["slug"], **runner_options()) as repository:
                 recovery = restore_update_source(progress, repository)
             progress.save("RESTORED", recovery=recovery)
+        active = published_website(progress.brief["slug"])
+        if not active or any(active[key] != recovery["publication"][key] for key in ("commit", "sequence", "source_tree")):
+            raise PublicationUnavailable("Die bestätigte Rücknahme ist nicht mehr als Vorschau aktiv")
         wait_for_customer(
             {"update_request_id": progress.brief["update_request_id"]},
             "Die Änderung wurde zurückgenommen, weil dadurch Inhalte abgeschnitten oder nicht mehr erreichbar waren. "

@@ -1,20 +1,40 @@
 from datetime import UTC, datetime
+from unittest.mock import patch
 
+from app.build_progress import JobLeaseLost
 from app.database import database
 from app.interactive_browser import require_completed_browser_tasks
 from app.interactive_definition import interactive_control
-from app.interactive_reply import answer_interactive_question, recover_interactive_update
+from app.interactive_reply import answer_interactive_question, observe_update_question, recover_interactive_update
 from app.mock_browser_failures import BrowserStepFailure
 from app.mock_reset_evidence import build_reset_evidence
 from app.mock_reset_source import own_source_versions
 from app.models import PortalRequest, UpdateRequest, WebsiteBuild
 from app.update_rollback import rollback_portal_update
 from app.website_build import runner_options
+from app.website_publication import PublicationUnavailable
 from app.website_repository import website_repository
 from integration.interactive_rollback_fixtures import InteractiveRollbackCase
 
 
 class ActualInteractiveRollbackCases(InteractiveRollbackCase):
+    def test_restart_after_verified_restore_before_question_resumes_without_duplicate_commit(self):
+        build = database.session.get(WebsiteBuild, self.progress.build_id)
+        with patch("app.update_rollback.wait_for_customer", side_effect=JobLeaseLost()), self.assertRaises(JobLeaseLost):
+            recover_interactive_update(self.case, build, self.version, BrowserStepFailure("TEXT_CLIPPED"))
+        self.assertEqual(build.review["recovery"]["state"], "RESTORED")
+        self.assertEqual(self.preview.read_bytes(), self.before)
+        self.assertIsNone(self.portal.question)
+        commit = self.source.git(self.source.remote, "rev-parse", "main")
+        with patch("app.update_rollback.published_website", return_value=None), self.assertRaises(PublicationUnavailable):
+            observe_update_question(self.case)
+        self.assertIsNone(self.portal.question)
+        database.session.expire_all()
+        self.assertTrue(observe_update_question(self.case))
+        self.assertEqual(self.source.git(self.source.remote, "rev-parse", "main"), commit)
+        self.assertEqual((self.case.stage, interactive_control(self.run.report)["status"]), ("UPDATE_REPLY", "PAUSED"))
+        self.assertIn("zurückgenommen", self.portal.question)
+
     def test_rejected_layout_restores_real_source_and_publication_keeps_failed_proof_and_continues_same_run(self):
         previous_proof = dict(self.task.proof)
         build = database.session.get(WebsiteBuild, self.progress.build_id)

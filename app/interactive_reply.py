@@ -37,7 +37,8 @@ def observe_update_question(case):
     if build is None:
         return False
     recovery = (build.review or {}).get("recovery")
-    if recovery and recovery["state"] != "RESTORED":
+    update = database.session.get(UpdateRequest, identifier)
+    if recovery and (recovery["state"] != "RESTORED" or update.status not in {"WAITING_REPLY", "ANSWERED"}):
         recovery = rollback_portal_update(build.id, recovery["failure"])
     update = database.session.get(UpdateRequest, identifier)
     if update.status not in {"WAITING_REPLY", "ANSWERED"}:
