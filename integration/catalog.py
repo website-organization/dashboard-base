@@ -5,6 +5,8 @@ catalog = [
     "integration.interactive_mail",
     "integration.interactive_lifecycle",
     "integration.interactive_builds",
+    "integration.interactive_failures",
+    "integration.interactive_inventory",
     "integration.preview_worker",
     "integration.update_generation",
     "integration.demo_schedule",

@@ -8,14 +8,15 @@ from app.database import database
 from app.demo_preparation import active_demo_jobs
 from app.mail_inventory import mail_record
 from app.mock_run_checks import waiting
-from app.models import Customer, MailDelivery
+from app.models import Customer, MailDelivery, PortalAcceptance
+from app.portal_acceptance_state import valid_acceptance
 from app.website_inventory import website_inventory
 
 stage_categories = {
     "INITIAL_BUILD": {"DEMO_PREPARING", "DEMO_UPDATING"},
     "ADMIN_REVIEW": {"DEMO_REVIEW"},
-    "INITIAL_ACCEPT": {"MAIL_SENT"},
-    "ORDER": {"MAIL_SENT"},
+    "INITIAL_ACCEPT": {"MAIL_SENT", "INVOICE_REQUESTED"},
+    "ORDER": {"MAIL_SENT", "INVOICE_REQUESTED"},
     "INVOICE": {"INVOICE_REQUESTED"},
     "PAYMENT": {"INVOICE_REQUESTED"},
     "DOMAIN": {"PAID_DNS_PENDING", "LIVE_PREPARING", "LIVE"},
@@ -72,8 +73,17 @@ def interactive_view_evidence(case, stage, report):
         raise ValueError("Interaktive Vorschau muss auf dem Dashboard-Server bleiben")
     if stage == "INITIAL_ACCEPT":
         selected = report["initial"]["publication"]
-        if not website["preview_available"] or website["preview_commit"] != selected["commit"] or website["preview_sequence"] != selected["sequence"]:
+        if website["preview_commit"] != selected["commit"] or website["preview_sequence"] != selected["sequence"]:
             raise ValueError("Versendete eigene Demo-Version fehlt unter Demowebsites")
+        if not website["preview_available"]:
+            acceptance = database.session.scalar(
+                select(PortalAcceptance).where(
+                    PortalAcceptance.customer_id == case.customer_id, PortalAcceptance.build_id == report["initial"]["build_id"]
+                )
+            )
+            if not valid_acceptance(acceptance) or acceptance.publication != selected:
+                raise ValueError("Geschlossene interaktive Vorschau besitzt keine gültige Annahme der versendeten Version")
+            result["accepted_before_observation"] = True
         result["mail"] = interactive_sent_mail(case)
     elif (
         not website["production_available"] or website["mode"] != "LIVE" or not website["hosting_ipv4"] or website["hosting_ipv4"] == "31.70.152.194"
