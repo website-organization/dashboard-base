@@ -1,6 +1,8 @@
 from sqlalchemy import select
 
 from app.database import database
+from app.interactive_recovery_archive import archived_browser_recovery, browser_recovery_receipt
+from app.interactive_recovery_proof import recovered_browser_failure
 from app.mock_browser import run_browser_step
 from app.mock_run_checks import publication_version
 from app.models import MockBrowserTask
@@ -18,8 +20,12 @@ def finish_requested_browser(case, operation, selected):
 
 
 def require_completed_browser_tasks(case):
-    incomplete = database.session.scalar(
-        select(MockBrowserTask.id).where(MockBrowserTask.case_id == case.id, MockBrowserTask.status != "PASSED").limit(1)
-    )
-    if incomplete is not None:
-        raise ValueError("Angeforderte Browsernachweise sind noch nicht vollständig bestanden")
+    incomplete = database.session.scalars(select(MockBrowserTask).where(MockBrowserTask.case_id == case.id, MockBrowserTask.status != "PASSED"))
+    receipts = []
+    for task in incomplete:
+        if archived_browser_recovery(case, task):
+            continue
+        if not recovered_browser_failure(case, task):
+            raise ValueError("Angeforderte Browsernachweise sind noch nicht vollständig bestanden")
+        receipts.append(browser_recovery_receipt(task))
+    return receipts

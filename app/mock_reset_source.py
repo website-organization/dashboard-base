@@ -15,14 +15,16 @@ from app.website_repository import website_repository
 def own_source_versions(repository, customer_id):
     trees, commits = set(), []
     for build in database.session.scalars(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer_id)):
-        if not isinstance(build.commit_sha, str) or not re.fullmatch(r"[a-f0-9]{40}", build.commit_sha):
-            continue
-        try:
-            if repository.git("merge-base", build.commit_sha, "origin/main") == build.commit_sha:
-                trees.add(repository.git("rev-parse", f"{build.commit_sha}:all_websites/{repository.slug}"))
-                commits.append(build.commit_sha)
-        except RunnerCommandError:
-            continue
+        recovery = (build.review or {}).get("recovery", {})
+        for commit in [build.commit_sha, recovery.get("commit")]:
+            if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+                continue
+            try:
+                if repository.git("merge-base", commit, "origin/main") == commit:
+                    trees.add(repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}"))
+                    commits.append(commit)
+            except RunnerCommandError:
+                continue
     return trees, sorted(set(commits))
 
 

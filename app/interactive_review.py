@@ -3,8 +3,10 @@ import hashlib
 from app.demo_preparation import active_demo_jobs, change_review_demo
 from app.interactive_builds import completed_admin_changes, interactive_build
 from app.interactive_definition import interactive_branches, interactive_control
+from app.interactive_reply import observe_update_question, recover_interactive_update
 from app.interactive_state import interactive_permission, interactive_transition, save_interactive_control
 from app.mock_browser import run_browser_step
+from app.mock_browser_failures import BrowserStepFailure
 from app.mock_run_checks import publication_version, waiting
 from app.mock_run_state import owned_run_site
 from app.preview_approval import approve_preview
@@ -15,6 +17,8 @@ from app.website_publication import PublicationUnavailable
 
 def inspect_interactive_build(case, updated=False):
     case, run, _, customer = owned_run_site(case.id)
+    if updated and observe_update_question(case):
+        return
     build = interactive_build(case, customer, updated)
     if build and build.status in {"SOURCE_REVIEW", "VALIDATION_FAILED", "WAITING_REPLY", "FAILED"}:
         raise ValueError("Die interaktive Website-Erstellung benötigt eine Fehlerprüfung")
@@ -29,7 +33,14 @@ def inspect_interactive_build(case, updated=False):
     except PublicationUnavailable:
         waiting(False, "PREVIEW", {"build_id": build.id})
     waiting(state["reason"] is None, "PREVIEW", {"build_id": build.id})
-    proof = run_browser_step(case.id, "review", publication_version(build.id, publication))
+    version = publication_version(build.id, publication)
+    try:
+        proof = run_browser_step(case.id, "review", version)
+    except BrowserStepFailure as error:
+        if not updated:
+            raise
+        recover_interactive_update(case, build, version, error)
+        return
     save_interactive_control(run, admin_changes=len(completed))
     interactive_transition(
         case,
