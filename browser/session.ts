@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
-import { checkReadableLayout } from "./layout.js";
+import { screenshotImage } from "./screenshot.js";
 import { pageVersion } from "./software-versions.js";
 
 export const portal = "https://kunden.bievjucs-websites.de";
@@ -39,12 +39,8 @@ export async function screenshot(page: Page, proof: BrowserProof, name: string):
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  if (!fits) throw new Error("LAYOUT_OVERFLOW");
-  const content = await page.screenshot({ type: "jpeg", quality: 75, fullPage: true });
-  if (content.byteLength > 1_048_576) throw new Error("SCREENSHOT_LIMIT");
+  const content = await screenshotImage(page);
   proof.images.push({ name, content: content.toString("base64") });
-  await checkReadableLayout(page);
 }
 
 export async function checkedPage(context: BrowserContext, errors: string[]): Promise<Page> {

@@ -1,6 +1,9 @@
 import type { Page } from "playwright";
 
 export async function checkReadableLayout(page: Page): Promise<void> {
+  const viewport = page.viewportSize();
+  const fits = viewport && (await page.evaluate((width) => document.documentElement.scrollWidth <= width, viewport.width));
+  if (!fits) throw new Error("LAYOUT_OVERFLOW");
   const clipped = await page.evaluate(() => {
     for (const element of document.querySelectorAll<HTMLElement>("h1, h2, h3, button")) {
       const style = getComputedStyle(element);
