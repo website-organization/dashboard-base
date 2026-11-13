@@ -29,7 +29,7 @@ class RollbackProgress(BuildProgress):
             raise PublicationUnavailable("Nur die eigene neueste, noch nicht angenommene Änderung darf zurückgenommen werden")
 
 
-def restore_update_source(progress, repository):
+def restore_update_source(progress, repository, validate=None):
     recovery = progress.state["recovery"]
     marker = f"Website-Build: {progress.build_id}/{recovery['token']}"
     commit = published_build(repository, marker)
@@ -46,6 +46,8 @@ def restore_update_source(progress, repository):
     if not commit:
         repository.git("restore", "--source=" + recovery["base_sha"], "--staged", "--worktree", "--", path)
         repository.prepare()
+        if validate:
+            validate(repository, base_tree)
         checks = repository.check_lint(recovery["rejected_commit"])
         progress.save("RESTORING", checks={**progress.state["checks"], **checks})
         commit = publish_build(

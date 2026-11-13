@@ -1,0 +1,13 @@
+get:
+  tags: [LiveUpdates]
+  operationId: streamLiveChanges
+  description: Authentifizierter SSE-Kanal; change-Ereignisse enthalten LiveChange. Nach Wiederverbindung aktuellen Stand abgleichen.
+  parameters:
+    - {name: customer, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 8}}
+  responses:
+    "200":
+      description: Eigene Ereignisse; heartbeat bestätigt die Verbindung, session-ended eine abgelaufene oder entzogene Sitzung.
+      content:
+        text/event-stream:
+          schema: {type: string}
+    default: {$ref: ../responses/error.yml}

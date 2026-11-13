@@ -1,3 +1,4 @@
+import { liveView } from "../shared/live-view";
 import type { E2ETestsApi } from "./generated/apis/E2ETestsApi";
 import type { E2ERunDetail } from "./generated/models/E2ERunDetail";
 import type { E2ERunSummary } from "./generated/models/E2ERunSummary";
@@ -105,5 +106,6 @@ export function e2eRunDialog(client: E2ETestsApi, summary: E2ERunSummary, cancel
     { once: true },
   );
   void refresh();
+  liveView({ element: dialog, tables: ["jobs", "job_logs", "job_attempts", "mock_runs", "mock_run_sites", "mock_browser_tasks"], refresh });
   return refresh;
 }

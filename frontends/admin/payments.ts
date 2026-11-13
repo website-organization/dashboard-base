@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { PaymentsApi } from "./generated/apis/PaymentsApi";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { MailApi } from "./generated/apis/MailApi";
@@ -30,9 +31,11 @@ export function paymentTable(client: PaymentsApi, customers: AdminCustomersApi, 
       return;
     }
     const body = element<HTMLTableSectionElement>("#payments");
+    if (unchanged(body, [page, response])) return;
     body.replaceChildren();
     for (const record of response.items) {
       const row = body.insertRow();
+      row.id = `admin-payment-${record.id}`;
       for (const value of [
         `${record.id} · ${new Date(record.booking_date).toLocaleDateString("de-DE", { timeZone: "UTC" })}`,
         `${record.amount.replace(".", ",")} ${record.currency}`,

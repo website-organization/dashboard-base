@@ -1,10 +1,19 @@
+import { liveSettings } from "../shared/live-settings";
 import type { OfferSettingsApi } from "./generated/apis/OfferSettingsApi";
 import type { OfferSettingsRecord } from "./generated/models/OfferSettingsRecord";
 import { element, onAction } from "../shared/elements";
 
 export function offerSettings(client: OfferSettingsApi): () => Promise<void> {
   let version: number | null = null;
+  const live = liveSettings(
+    element<HTMLFormElement>("#offer-settings"),
+    ["offer_settings", "billing_settings"],
+    () => client.getOfferSettings(),
+    show,
+    element("#offer-save-result"),
+  );
   function show(settings: OfferSettingsRecord): void {
+    if (!live.accept(settings)) return;
     version = settings.version;
     element<HTMLInputElement>("#offer-setup").value = settings.setup_amount;
     element<HTMLInputElement>("#offer-annual").value = settings.annual_amount;

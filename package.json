@@ -7,6 +7,7 @@
     "dev:freelancer": "vite --mode freelancer --host 127.0.0.1 --port 5174 --strictPort",
     "build:admin": "vite build --mode admin",
     "build:freelancer": "vite build --mode freelancer",
+    "build:order": "vite build --config vite.order.config.ts",
     "build:portal": "vite build --config vite.portal.config.ts",
     "build:mock-browser": "tsc --project tsconfig.mock-browser.json",
     "build:unit": "vite build --config vite.unit.config.ts"

@@ -13,6 +13,7 @@ required:
   - requests
   - preview_version
   - acceptance_token
+  - undo_token
   - preview_accepted
   - accepted_at
   - accepted_version
@@ -28,6 +29,7 @@ properties:
   preview_url: {type: string, nullable: true}
   preview_version: {type: string, nullable: true}
   acceptance_token: {type: string, nullable: true}
+  undo_token: {type: string, nullable: true}
   preview_accepted: {type: boolean}
   accepted_at: {type: string, format: date-time, nullable: true}
   accepted_version: {type: string, nullable: true}

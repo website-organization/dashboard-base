@@ -82,8 +82,5 @@ export function hostingSettings(client: HostingApi): () => Promise<void> {
       throw error;
     }
   });
-  window.setInterval(() => {
-    if (!document.hidden && !element("#panel-hosting").hidden) void refresh().catch(showError);
-  }, 30000);
   return refresh;
 }

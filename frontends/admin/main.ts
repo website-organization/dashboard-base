@@ -1,3 +1,4 @@
+import { connectAdminLive } from "./live";
 import "./hosting.css";
 import { AuthenticationApi } from "./generated/apis/AuthenticationApi";
 import { FreelancersApi } from "./generated/apis/FreelancersApi";
@@ -95,6 +96,22 @@ startLogin(
     onAction("#logout", async () => {
       await authentication.logout();
       location.reload();
+    });
+    connectAdminLive({
+      leads: refreshTargets,
+      freelancers: refreshFreelancers,
+      customers: refreshCustomers,
+      websites: refreshWebsites,
+      email: refreshMail,
+      jobs: refreshJobs,
+      payments: refreshPayments,
+      hosting: refreshHosting,
+      unit: refreshTests,
+      interactive: refreshInteractiveTests,
+      history: e2e.refresh,
+      catalog: refreshCatalog,
+      mock: refreshMockWebsites,
+      previewPassword: refreshPreviewPassword,
     });
     await Promise.all([
       refreshFreelancers(),

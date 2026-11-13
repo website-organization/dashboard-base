@@ -11,6 +11,7 @@ export interface PortalState {
   preview_url: string | null;
   preview_version: string | null;
   acceptance_token: string | null;
+  undo_token: string | null;
   preview_accepted: boolean;
   accepted_at: string | null;
   accepted_version: string | null;

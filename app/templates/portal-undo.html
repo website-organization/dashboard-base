@@ -1,0 +1,10 @@
+<form id="undo-preview" action="/portal/undo" method="post" data-version="{{ state.preview_version or '' }}" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  <input type="hidden" name="confirmation_token" value="{{ state.undo_token or '' }}" />
+  <label class="acceptance-choice">
+    <input name="confirmed" type="checkbox" value="true" required />
+    <span>Die letzte Demo-Änderung zurücknehmen und den vorherigen Stand wiederherstellen.</span>
+  </label>
+  <p class="hint">Ihre Live-Website bleibt unverändert. Die Rücknahme erscheint als Auftrag im Verlauf.</p>
+  <button type="submit">Letzte Demo-Änderung rückgängig</button>
+</form>

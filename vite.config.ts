@@ -18,6 +18,14 @@ export default defineConfig(({ mode }) => {
     root: resolve("frontends", mode),
     publicDir: resolve("frontends", "public"),
     build: { outDir: resolve("dist", mode), emptyOutDir: true },
-    server: { proxy: { "/api": proxy, "^/customer(?:/|$)": proxy } },
+    server: {
+      proxy: {
+        "/api/live": { target: "http://127.0.0.1:5001", xfwd: true },
+        "/api": proxy,
+        "/static": proxy,
+        "^/customer(?:/|$)": proxy,
+        "^/portal(?:/|$)": proxy,
+      },
+    },
   };
 });

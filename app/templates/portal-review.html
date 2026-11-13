@@ -7,9 +7,11 @@
     <title>Admin-Abnahme · {{ target.contact_person }}</title>
     <link rel="icon" href="/static/public/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/portal/portal.css" />
+    <link rel="stylesheet" href="/static/order/order.css" />
+    <script type="module" src="/static/order/order.js"></script>
   </head>
   <body>
-    <main class="portal-shell review-shell">
+    <main class="portal-shell review-shell" data-live-review="true">
       <nav class="topbar" aria-label="Admin-Abnahme">
         <a class="brand" href="https://admin.bievjucs-websites.de"><span class="brand-mark">b.</span><span>Zur Administration</span></a>
         <form action="/portal/logout" method="post">
@@ -23,12 +25,13 @@
       {% if error %}
       <p class="notice" role="alert">{{ error }}</p>
       {% endif %} {% include 'portal-review-preparation.html' %}
-      <section class="card">
+      <section class="card" aria-labelledby="review-status-title">
+        <h2 id="review-status-title">Freigabe der Demo</h2>
         {% if state.status == 'APPROVED' %}
-        <h2>Demo freigegeben</h2>
+        <h3>Demo freigegeben</h3>
         <p>Die Kundenkennung ist freigeschaltet. Der Versand der Vorschau-E-Mail ist beauftragt.</p>
         {% elif state.can_approve %}
-        <h2>Desktop und Mobil prüfen</h2>
+        <h3>Desktop und Mobil prüfen</h3>
         <p>Öffne die Vorschau und prüfe beide Ansichten. Die Freigabe gilt ausschließlich für den angezeigten Stand.</p>
         <p>Version {{ state.commit[:8] }} · Veröffentlichung {{ state.sequence }}</p>
         <form action="/portal/review/{{customer.access_code}}/approve" method="post">
@@ -51,7 +54,7 @@
           <p><button type="submit">Demo passt – E-Mail an Kunden</button></p>
         </form>
         {% else %}
-        <h2>Demo noch nicht abnahmebereit</h2>
+        <h3>Demo noch nicht abnahmebereit</h3>
         <p>{{ state.reason }}</p>
         <p>Prüfe den Stand unter „Demo-Vorbereitung“. Erst eine erfolgreich erstellte und geprüfte Vorschau kann freigegeben werden.</p>
         {% endif %}

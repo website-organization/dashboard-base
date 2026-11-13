@@ -1,0 +1,41 @@
+import { configureLiveEvents } from "../shared/live-events";
+import { refreshLiveDocument } from "../shared/live-document";
+import { liveView } from "../shared/live-view";
+
+const main = document.querySelector<HTMLElement>("main[data-live-customer], main[data-live-review]");
+if (!main) throw new Error("Kundenbereich nicht verfügbar.");
+if (main.dataset.liveCustomer) {
+  configureLiveEvents("/api/live?" + new URLSearchParams({ customer: main.dataset.liveCustomer }).toString());
+}
+function edited(event: Event): void {
+  const target = event.target;
+  if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && target.form) {
+    target.form.dataset.liveEdited = "true";
+  }
+}
+document.addEventListener("input", edited);
+document.addEventListener("change", edited);
+liveView({
+  element: main,
+  tables: [
+    "customers",
+    "targets",
+    "customer_orders",
+    "customer_subscriptions",
+    "invoices",
+    "payments",
+    "domains",
+    "portal_acceptances",
+    "portal_requests",
+    "website_builds",
+    "update_requests",
+    "jobs",
+    "job_logs",
+    "website_health",
+    "publications",
+    "offer_settings",
+    "billing_settings",
+    "admin_preview_settings",
+  ],
+  refresh: () => refreshLiveDocument(main),
+});

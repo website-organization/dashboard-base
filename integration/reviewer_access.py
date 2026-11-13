@@ -2,11 +2,23 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from app.database import database
+from app.live_access import live_identity
 from app.models import PortalLoginLimit
 from integration.reviewer_fixtures import ReviewerAccessCase
 
 
 class ActualReviewerAccessCases(ReviewerAccessCase):
+    def test_reviewer_page_receives_events_and_password_rotation_revokes_stream_access(self):
+        self.assertEqual(self.login(self.password).status_code, 303)
+        response = self.browser.get(self.route)
+        self.assertIn(b"/static/order/order.js", response.data)
+        self.assertIn("connect-src 'self'", response.headers["Content-Security-Policy"])
+        headers = {"cookie": "session=" + self.browser.get_cookie("session").value}
+        self.assertEqual(live_identity(self.application, headers), "admin")
+        changed = self.client.post("/api/admin/preview-password", json={"confirmed": True, "version": 1}, headers=self.headers)
+        self.assertEqual(changed.status_code, 200)
+        self.assertIsNone(live_identity(self.application, headers))
+
     def test_actual_failed_reviewer_login_is_limited_and_exact_fifteen_minutes_reopens_window(self):
         for attempt in range(10):
             with self.subTest(attempt=attempt + 1):

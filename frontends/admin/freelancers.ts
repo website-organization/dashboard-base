@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { FreelancersApi } from "./generated/apis/FreelancersApi";
 import type { ProgressApi } from "./generated/apis/ProgressApi";
 import { cell, element, onAction } from "../shared/elements";
@@ -11,6 +12,7 @@ export function freelancerTable(client: FreelancersApi, progress: ProgressApi, c
     const [credentials, statistics] = await Promise.all([client.listFreelancers(), progress.getProgress()]);
     if (requested !== revision) return;
     const body = element<HTMLTableSectionElement>("#freelancers");
+    if (unchanged(body, [credentials, statistics])) return;
     body.replaceChildren();
     const selector = element<HTMLSelectElement>("#freelancer-filter");
     const current = selector.dataset.restoredValue ?? selector.value;
@@ -20,6 +22,7 @@ export function freelancerTable(client: FreelancersApi, progress: ProgressApi, c
       selector.add(new Option(freelancer.username, String(freelancer.id)));
       const counts = statistics.find((entry) => entry.id === freelancer.id);
       const row = body.insertRow();
+      row.id = `admin-freelancer-${freelancer.id}`;
       row.insertCell().append(actionLink(freelancer.username, () => freelancerStatistics(progress, freelancer.id, freelancer.username)));
       for (const value of [
         freelancer.password,

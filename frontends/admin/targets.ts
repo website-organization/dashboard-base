@@ -1,3 +1,4 @@
+import { unchanged } from "../shared/live-view";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import { element, onAction, showError } from "../shared/elements";
 import { tablePageSize, tableState } from "./table-state";
@@ -69,9 +70,11 @@ export function targetTable(client: TargetsApi): () => Promise<void> {
       return;
     }
     const body = element<HTMLTableSectionElement>("#targets");
+    if (unchanged(body, [workflow, page, size, response, element("#freelancer-filter").textContent])) return;
     body.replaceChildren();
     for (const target of response.items) {
       const row = body.insertRow();
+      row.id = `admin-lead-${target.id}`;
       const owner = Array.from(element<HTMLSelectElement>("#freelancer-filter").options).find(
         (option) => option.value === String(target.freelancer_id),
       );

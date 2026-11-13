@@ -117,8 +117,5 @@ export function jobTable(clients: JobClients): () => Promise<void> {
     if (page * tablePageSize("#job-size") < total) page++;
     await refresh();
   });
-  window.setInterval(() => {
-    if (!document.hidden && !element("#panel-jobs").hidden) void refresh().catch(showError);
-  }, 5000);
   return refresh;
 }

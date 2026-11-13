@@ -1,3 +1,4 @@
+import { liveSettings } from "../shared/live-settings";
 import type { BillingSettingsApi } from "./generated/apis/BillingSettingsApi";
 import type { BillingSettingsRecord } from "./generated/models/BillingSettingsRecord";
 import { element, onAction } from "../shared/elements";
@@ -20,6 +21,13 @@ const fields = [
 
 export function billingSettings(client: BillingSettingsApi, changed: () => Promise<void>): () => Promise<void> {
   let version: number | null = null;
+  const live = liveSettings(
+    element<HTMLFormElement>("#billing-settings"),
+    ["offer_settings", "billing_settings"],
+    () => client.getBillingSettings(),
+    show,
+    element("#billing-save-result"),
+  );
   function showTaxKind(): void {
     element("#billing-tax-kind").textContent = element<HTMLInputElement>("#billing-tax_included").checked
       ? "Inklusive: Die eingetragenen Angebotspreise sind Endpreise mit Umsatzsteuer."
@@ -27,6 +35,7 @@ export function billingSettings(client: BillingSettingsApi, changed: () => Promi
   }
   element("#billing-tax_included").addEventListener("change", showTaxKind);
   function show(settings: BillingSettingsRecord): void {
+    if (!live.accept(settings)) return;
     version = settings.version;
     for (const [field] of fields) element<HTMLInputElement | HTMLTextAreaElement>(`#billing-${field}`).value = settings[field];
     element<HTMLInputElement>("#billing-tax_included").checked = settings.tax_included;
