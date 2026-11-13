@@ -1,4 +1,5 @@
 import type { SoftwareVersion } from "./software-versions.js";
+import { contentChecks, type ContentChecks } from "./content-checks.js";
 
 export const slugs = ["target-mock-site-01", "target-mock-site-02", "target-mock-site-03"] as const;
 export const operations = ["preview", "review", "updated-preview", "accept", "order", "domain", "update", "live", "updated-live"] as const;
@@ -14,6 +15,7 @@ export interface BrowserTask {
   version: string;
   expiresAt: string;
   videoRequired?: true;
+  contentChecks?: ContentChecks;
 }
 
 export interface BrowserProof {
@@ -34,7 +36,15 @@ export function browserTask(value: unknown, id: string): BrowserTask {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("TASK_INVALID");
   const record = value as Record<string, unknown>;
   const fields = "caseId,customerCode,expiresAt,id,operation,reviewToken,runId,slug,version";
-  if (![fields, fields + ",videoRequired"].includes(Object.keys(record).sort().join())) throw new Error("TASK_FIELDS");
+  const keys = Object.keys(record)
+    .filter((key) => key !== "contentChecks")
+    .sort()
+    .join();
+  if (![fields, fields + ",videoRequired"].includes(keys)) throw new Error("TASK_FIELDS");
+  if ("contentChecks" in record) {
+    if (record.slug !== "target-mock-site-03" || !["review", "live"].includes(String(record.operation))) throw new Error("CONTENT_CHECKS_SCOPE");
+    contentChecks(record.contentChecks);
+  }
   if ("videoRequired" in record && record.videoRequired !== true) throw new Error("TASK_VIDEO_VERSION");
   if (record.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("TASK_ID");
   if (typeof record.runId !== "string" || !/^[a-f0-9]{32}$/.test(record.runId)) throw new Error("TASK_RUN");
