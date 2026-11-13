@@ -10,6 +10,7 @@ from app.mock_run_state import owned_run_site
 from app.preview_approval import approve_preview
 from app.preview_approval_state import latest_build, matches_approval, review_context
 from app.preview_requirements import manual_checks
+from app.website_publication import PublicationUnavailable
 
 
 def inspect_interactive_build(case, updated=False):
@@ -17,12 +18,17 @@ def inspect_interactive_build(case, updated=False):
     build = interactive_build(case, customer, updated)
     if build and build.status in {"SOURCE_REVIEW", "VALIDATION_FAILED", "WAITING_REPLY", "FAILED"}:
         raise ValueError("Die interaktive Website-Erstellung benötigt eine Fehlerprüfung")
-    waiting(build is not None and build.status == "PUSHED", "UPDATE" if updated else "BUILD")
+    kind = "UPDATE" if build and build.update_request_id else "BUILD"
+    payload = {"update_request_id": build.update_request_id} if kind == "UPDATE" else {"build_id": build.id} if build else {}
+    waiting(build is not None and build.status == "PUSHED", kind, payload)
     completed = completed_admin_changes(case)
     if updated and build.update_request_id != case.report["update_request_id"]:
         case.report = {**case.report, "update_request_id": build.update_request_id}
-    state, _, _, publication, _ = review_context(case.slug)
-    waiting(state["reason"] is None)
+    try:
+        state, _, _, publication, _ = review_context(case.slug)
+    except PublicationUnavailable:
+        waiting(False, "PREVIEW", {"build_id": build.id})
+    waiting(state["reason"] is None, "PREVIEW", {"build_id": build.id})
     proof = run_browser_step(case.id, "review", publication_version(build.id, publication))
     save_interactive_control(run, admin_changes=len(completed))
     interactive_transition(

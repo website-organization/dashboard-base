@@ -47,7 +47,10 @@ def configure_interactive_domain(case):
 def inspect_interactive_live(case, updated=False):
     case, run, _, _ = owned_run_site(case.id)
     selected = case.report["updated" if updated else "initial"]
-    waiting(live_version(case, selected["publication"]))
+    domain = database.session.scalar(select(Domain).where(Domain.customer_id == case.customer_id))
+    waiting(
+        live_version(case, selected["publication"]), "PUBLISH", {"domain_id": domain.id, "generation": domain.publish_generation} if domain else {}
+    )
     proof = run_browser_step(case.id, "live", publication_version(selected["build_id"], selected["publication"]))
     completed = list(case.report.get("completed_update_builds", []))
     if updated and selected["build_id"] not in completed:
