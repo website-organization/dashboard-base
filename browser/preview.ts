@@ -5,6 +5,7 @@ import { currentVersion } from "./portal.js";
 import { checkReadableLayout } from "./layout.js";
 import { inspectUpdateContent } from "./update-content.js";
 import { inspectUpdateVideo } from "./video-content.js";
+import { inspectRequestedContent } from "./content-checks.js";
 import { checkedPage, login, portal, screenshot, taskContext } from "./session.js";
 
 export async function websiteFunctions(page: Page, task: BrowserTask): Promise<void> {
@@ -105,6 +106,7 @@ export async function inspectPreview(browser: Browser, task: BrowserTask, proof:
       }
       await preview.waitForURL(`https://vorschau.${task.slug}.bievjucs-websites.de/`);
       await preview.waitForLoadState("networkidle");
+      await inspectRequestedContent(preview, task.contentChecks);
       if (task.operation === "updated-preview") {
         await inspectUpdateContent(preview, task);
         if (task.videoRequired) await inspectUpdateVideo(preview, task);

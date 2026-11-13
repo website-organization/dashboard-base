@@ -32,4 +32,15 @@ export async function browserVideoContract(): Promise<void> {
   await example("Keine unbekannte zusätzliche Protokollfassung annehmen", () => {
     assert.throws(() => browserTask({ ...legacy, videoRequired: true, otherVersion: 1 }, id), /TASK_FIELDS/);
   });
+  const review = { ...legacy, slug: "target-mock-site-03", operation: "review", reviewToken: "a".repeat(64) };
+  const content = { texts: ["Own previous text"], images: [{ alt: "Own previous image", sha256: "c".repeat(64) }] };
+  await example("Interaktive Browserprüfung verlangt auch frühere Texte und unveränderte Bilder", () => {
+    assert.deepEqual(browserTask({ ...review, contentChecks: content }, id).contentChecks, content);
+    assert.throws(() => browserTask({ ...legacy, contentChecks: content }, id), /CONTENT_CHECKS_SCOPE/);
+  });
+  for (const value of [null, [], {}, { texts: [], images: [], extra: true }, { texts: [1], images: [] }, { texts: [], images: [{}] }]) {
+    await example(`Ungültige Inhaltsprüfung abweisen ${JSON.stringify(value)}`, () => {
+      assert.throws(() => browserTask({ ...review, contentChecks: value }, id), /CONTENT_CHECKS_/);
+    });
+  }
 }

@@ -88,7 +88,11 @@ export async function requestUpdate(page: Page, task: BrowserTask, proof: Browse
       ? `Binde das angehängte MP4 unverändert als sichtbares lokales Video mit controls und aria-label „${marker} Video“ ein. `
       : "") +
     `Ergänze einen Bereich Stellenangebot mit dem wörtlichen Text „${updateJobText(task)}“. ` +
-    "Erhalte alle anderen Inhalte und Funktionen.";
+    "Erhalte alle anderen Inhalte und Funktionen." +
+    (task.slug === "target-mock-site-03"
+      ? " Füge einen zusätzlichen eigenen Absatz und ein zusätzliches Bild hinzu. " +
+        "Frühere Mock-Update-Texte und -Bilder müssen unverändert sichtbar bleiben."
+      : "");
   if (!(await page.locator("#portal-requests").getByText(prompt, { exact: true }).count())) {
     await page.locator("#prompt").fill(prompt);
     await page

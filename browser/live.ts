@@ -4,6 +4,7 @@ import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { checkedPage, screenshot, taskContext } from "./session.js";
 import { inspectUpdateContent } from "./update-content.js";
 import { inspectUpdateVideo } from "./video-content.js";
+import { inspectRequestedContent } from "./content-checks.js";
 
 export async function inspectLive(browser: Browser, task: BrowserTask, proof: BrowserProof): Promise<void> {
   for (const mobile of [false, true]) {
@@ -13,6 +14,7 @@ export async function inspectLive(browser: Browser, task: BrowserTask, proof: Br
       const page = await checkedPage(context, errors);
       const response = await page.goto(`https://live-${task.slug}.bievjucs-websites.de/`);
       assert.equal(response?.status(), 200, "LIVE_PAGE_FAILED");
+      await inspectRequestedContent(page, task.contentChecks);
       if (task.operation === "updated-live") {
         await inspectUpdateContent(page, task);
         if (task.videoRequired) await inspectUpdateVideo(page, task);

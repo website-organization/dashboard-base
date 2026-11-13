@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.build_progress import check_job_lease
 from app.database import database
+from app.interactive_content import interactive_content_checks
 from app.job_deferred import JobDeferred
 from app.mock_browser_failures import BrowserStepFailure, proof_failure_code, reject_browser_task
 from app.mock_browser_files import browser_directories, publish_browser_request
@@ -78,6 +79,9 @@ def run_browser_step(case_id, operation, version):
     }
     if video_required:
         content["videoRequired"] = True
+    checks = interactive_content_checks(case, run, version, operation)
+    if checks is not None:
+        content["contentChecks"] = checks
     publish_browser_request(requests, task.id, content)
     database.session.rollback()
     raise JobDeferred("MOCK_BROWSER_PENDING", 2)
