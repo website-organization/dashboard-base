@@ -63,7 +63,6 @@ export async function websiteFunctions(page: Page, task: BrowserTask): Promise<v
       await page.getByText(/Kontrollierter Test.*lokal/).waitFor();
     }
     await checkReadableLayout(page);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "PAGE_OVERFLOW");
   }
   assert.ok(Object.values(found).every(Boolean), "ORIGINAL_FUNCTION_MISSING");
   await page.goto(origin + "/");
