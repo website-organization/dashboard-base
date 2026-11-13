@@ -60,7 +60,10 @@ def review_interactive_build(case, updated=False):
     if not updated and branch == "CHANGES" and control["admin_changes"] < 3:
         ordinal = control["admin_changes"] + 1
         key = hashlib.sha256(f"interactive-admin:{run.id}:{ordinal}".encode()).hexdigest()[:32]
-        prompt = f"Ergänze auf der Startseite den sichtbaren Satz: Interaktive Adminänderung {ordinal} {run.id[:6]}. Erhalte alle Funktionen."
+        prompt = (
+            f"Ergänze auf der Startseite einen zusätzlichen Absatz mit dem sichtbaren Satz: Interaktive Adminänderung {ordinal} {run.id[:6]}. "
+            "Erhalte alle vorhandenen Inhalte, Bilder und Funktionen. Die zuvor ergänzten Absätze müssen unverändert sichtbar bleiben."
+        )
         change_review_demo(customer, run.requested_by, build.id, prompt, key)
         return
     approve_preview(
