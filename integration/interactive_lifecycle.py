@@ -10,6 +10,27 @@ from integration.interactive_fixtures import InteractiveCase
 
 
 class InteractiveLifecycleCases(InteractiveCase):
+    def test_cleanup_ci_failure_cannot_be_cleared_by_starting_the_next_automatic_branch(self):
+        run = self.start_interactive("AUTOMATIC")
+        case = self.interactive_case(run)
+        for _ in range(12):
+            if case.stage == "RESET_COMPLETE":
+                break
+            self.advance_interactive(run)
+        self.assertEqual(case.stage, "RESET_COMPLETE")
+        self.assertEqual(interactive_control(run.report)["branch_index"], 0)
+        run.error = "MOCK_WEBSITE_CI_FAILED"
+        case.report = {**case.report, "reset_ci": {"failed_commits": ["a" * 40]}}
+        database.session.commit()
+        self.advance_interactive(run)
+        control = interactive_control(run.report)
+        self.assertIsNone(run.active_slot)
+        self.assertEqual((run.status, control["status"]), ("FAILED", "FAILED"))
+        self.assertEqual((run.error, control["branch_index"]), ("MOCK_WEBSITE_CI_FAILED", 0))
+        self.assertEqual(control["branches"][0]["result"], "FAILED")
+        self.assertEqual(control["branches"][0]["report"]["reset_ci"]["failed_commits"], ["a" * 40])
+        self.assertFalse(any(event["event"] == "NEXT_AUTOMATIC_BRANCH" for event in control["events"]))
+
     def test_unknown_stage_in_automatic_mode_fails_and_still_cleans_its_own_data(self):
         run = self.start_interactive("AUTOMATIC")
         case = self.interactive_case(run)

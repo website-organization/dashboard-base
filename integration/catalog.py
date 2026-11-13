@@ -8,6 +8,7 @@ catalog = [
     "integration.interactive_failures",
     "integration.interactive_inventory",
     "integration.interactive_content",
+    "integration.interactive_browser_observation",
     "integration.preview_worker",
     "integration.update_generation",
     "integration.demo_schedule",

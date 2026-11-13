@@ -4,6 +4,7 @@ from werkzeug.exceptions import HTTPException
 from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
 from app.e2e_release_records import record_mock_execution
+from app.interactive_browser import require_completed_browser_tasks
 from app.interactive_definition import interactive_control, interactive_terminal
 from app.interactive_lead import assign_interactive_lead, observe_interactive_lead
 from app.interactive_portal import portal_steps
@@ -29,6 +30,7 @@ interactive_handlers = {
 def finish_interactive_branch(run, case):
     control = interactive_control(run.report)
     if case.stage == "COMPLETE" and control["status"] not in interactive_terminal:
+        require_completed_browser_tasks(case)
         save_interactive_control(run, status="PASSED", continue_revision=None)
         record_interactive_event(run, "BRANCH_PASSED")
         database.session.commit()
