@@ -8,6 +8,7 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.e2e_release_records import record_mock_execution
+from app.interactive_definition import interactive_control
 from app.job_deferred import JobDeferred
 from app.mock_browser_failures import BrowserStepFailure
 from app.mock_preview_retirement import retire_case_preview
@@ -61,6 +62,11 @@ def advance_mock_run(payload):
         check_job_lease()
         run = database.session.get(MockRun, identifier)
         if not run or run.active_slot is None:
+            return
+        if interactive_control(run.report):
+            from app.interactive_runtime import advance_interactive_run
+
+            advance_interactive_run(identifier)
             return
         record_mock_execution(run)
         if run.status == "RESETTING":

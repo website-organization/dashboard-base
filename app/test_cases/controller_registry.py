@@ -76,7 +76,9 @@ class ControllerRegistryCases(unittest.TestCase):
         self.assertEqual(len(self.registry.parse_registry([registry_entry(inactive), registry_entry(inactive, "b" * 64)])), 2)
 
     def test_public_hostname_and_preview_domains_remain_separate(self):
-        for hostname in ["example.org", "xn--bcher-kva.de", "a" * 63 + ".de", "live-target-mock-site-01.bievjucs-websites.de"]:
+        for hostname in ["example.org", "xn--bcher-kva.de", "a" * 63 + ".de"] + [
+            f"live-target-mock-site-{number}.bievjucs-websites.de" for number in ("01", "02", "03")
+        ]:
             with self.subTest(hostname=hostname):
                 self.assertTrue(self.registry.valid_hostname(hostname))
         for hostname in [
@@ -90,6 +92,7 @@ class ControllerRegistryCases(unittest.TestCase):
             "bad-.org",
             "a" * 64 + ".de",
             "bievjucs-websites.de",
+            "live-target-mock-site-04.bievjucs-websites.de",
             "vorschau.own-site.bievjucs-websites.de",
             "x.local",
             "x.onion",

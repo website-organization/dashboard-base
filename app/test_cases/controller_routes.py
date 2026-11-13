@@ -36,7 +36,8 @@ class ControllerRouteCases(unittest.TestCase):
     def test_preview_tree_requires_pinned_local_release(self):
         self.published_site(self.root)
         (self.root / ".ignored").touch()
-        (self.root / "target-mock-site-01-original").mkdir()
+        for number in ("01", "02", "03"):
+            (self.root / f"target-mock-site-{number}-original").mkdir()
         (self.root / "half-prepared").mkdir()
         self.assertEqual(self.preview.published_slugs(self.root), ["own-unit-site"])
         for index, mutation in enumerate(["relative-escape", "regular-current", "linked-release", "missing-index"]):

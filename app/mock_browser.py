@@ -72,7 +72,7 @@ def run_browser_step(case_id, operation, version):
         "slug": case.slug,
         "operation": operation,
         "customerCode": customer.access_code,
-        "reviewToken": mock_preview_token(task, run) if operation == "preview" else None,
+        "reviewToken": mock_preview_token(task, run) if operation in {"preview", "review"} else None,
         "version": version,
         "expiresAt": task.expires_at.isoformat(),
     }

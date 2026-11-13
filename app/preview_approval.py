@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.build_progress import build_lock
 from app.database import database
 from app.domain_requests import request_customer_domain
+from app.interactive_access import guard_interactive_business
 from app.mail_queue import queue_preview_mail
 from app.models import AuditLog, Customer, Target
 from app.payment_coverage import domain_payment
@@ -27,6 +28,7 @@ def approve_preview(slug, body, actor_id, paid_customer_id=None):
     with build_lock(body["build_id"]), health_lock(slug):
         customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
         if customer:
+            guard_interactive_business(customer)
             database.session.execute(select(Target).where(Target.id == customer.target_id).with_for_update())
             database.session.execute(select(Customer).where(Customer.id == customer.id).with_for_update())
         database.session.expire_all()

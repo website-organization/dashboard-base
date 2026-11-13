@@ -8,7 +8,11 @@ from sqlalchemy import select, text
 from app.build_progress import check_job_lease
 from app.database import database
 from app.e2e_readiness import website_runtime_unavailable
-from app.mock_setup import verify_mock_setup
+from app.interactive_definition import interactive_control
+from app.interactive_setup import verify_interactive_setup
+from app.interactive_state import interactive_transition
+from app.mock_catalog import mock_definitions
+from app.mock_setup import prepare_mock_sites, verify_mock_setup
 from app.mock_step_evidence import finish_step, queue_step
 from app.mock_step_plan import next_case_step, website_scenario
 from app.mock_step_values import measured_report
@@ -32,7 +36,7 @@ def begin_mock_run(actor_id, request_key, sequence_id=None, scenario="website-fl
     existing = database.session.scalar(select(MockRun).where(MockRun.request_key == request_key))
     if existing:
         try:
-            same = existing.requested_by == actor.id and website_scenario(existing.report) == scenario
+            same = not interactive_control(existing.report) and existing.requested_by == actor.id and website_scenario(existing.report) == scenario
         except ValueError:
             same = False
         database.session.rollback()
@@ -40,7 +44,7 @@ def begin_mock_run(actor_id, request_key, sequence_id=None, scenario="website-fl
             abort(409, "Testauftrag gehört zu einem anderen Admin oder Ablauf.")
         return existing
     require_idle_test_runtime(sequence_id)
-    sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
+    sites = prepare_mock_sites(actor.id)
     verify_mock_setup(sites)
     reason = website_runtime_unavailable()
     if reason:
@@ -83,8 +87,13 @@ def owned_run_site(identifier, locked=False):
         raise ValueError("Aktiver zugeordneter Mock-Gesamttest fehlt")
     if website_scenario(case.report) != website_scenario(run.report):
         raise ValueError("Testwebsite gehört zu einem anderen gewählten Ablauf")
-    sites = list(database.session.scalars(select(MockSite).order_by(MockSite.slug)))
-    verify_mock_setup(sites)
+    if interactive_control(run.report):
+        interactive_site = verify_interactive_setup()
+        if case.slug != interactive_site.slug:
+            raise ValueError("Interaktiver Testlauf darf nur seine eigene dritte Mockwebsite verwenden")
+    else:
+        sites = list(database.session.scalars(select(MockSite).where(MockSite.slug.in_(mock_definitions)).order_by(MockSite.slug)))
+        verify_mock_setup(sites)
     site = database.session.get(MockSite, case.slug)
     customer = database.session.get(Customer, case.customer_id) if case.customer_id else None
     if not site or case.customer_id and (not customer or customer.target_id != site.target_id or customer.slug != site.slug):
@@ -100,6 +109,9 @@ def save_mock_step(case, stage, **proof):
         raise ValueError("Mock-Testlauf wurde geändert")
     if {"scenario", "step_evidence_version", "step_evidence"} & proof.keys():
         raise ValueError("Eigene Ablauf- und Zeitnachweise dürfen nicht durch Geschäftsdaten ersetzt werden")
+    if interactive_control(run.report):
+        interactive_transition(owned, stage, **proof)
+        return
     stage = next_case_step(owned.slug, owned.stage, stage, website_scenario(run.report))
     if stage == "COMPLETE":
         proof = {**proof, "complete": True}

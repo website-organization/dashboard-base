@@ -1,0 +1,25 @@
+parameters:
+  - {name: identifier, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+  - {name: action, in: path, required: true, schema: {type: string, enum: [continue, cancel, cleanup]}}
+post:
+  tags: [InteractiveTests]
+  operationId: controlInteractiveTest
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [revision, confirmed]
+          properties:
+            revision: {type: integer, minimum: 0}
+            confirmed: {type: boolean, enum: [true]}
+  responses:
+    "200":
+      description: Aktuelle Version kontrolliert fortgesetzt, beendet oder zur Bereinigung vorgemerkt
+      content:
+        application/json:
+          schema: {$ref: ../schemas/InteractiveTestRun.yml}
+    default: {$ref: ../responses/error.yml}

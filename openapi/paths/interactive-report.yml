@@ -1,0 +1,12 @@
+parameters:
+  - {name: identifier, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+get:
+  tags: [InteractiveTests]
+  operationId: downloadInteractiveTestReport
+  responses:
+    "200":
+      description: Vollständiger tatsächlicher Laufbericht einschließlich simulierter Teile und Bereinigung; nur Admin
+      content:
+        application/json:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

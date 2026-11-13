@@ -26,7 +26,7 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
   let browser;
   try {
     browser = await chromium.launch({ headless: true, chromiumSandbox: true });
-    if (task.operation === "preview" || task.operation === "updated-preview") await inspectPreview(browser, task, proof);
+    if (["preview", "review", "updated-preview"].includes(task.operation)) await inspectPreview(browser, task, proof);
     else if (task.operation === "live" || task.operation === "updated-live") await inspectLive(browser, task, proof);
     else {
       const context = await taskContext(browser, task, false);

@@ -3,11 +3,13 @@ import type { Page } from "playwright";
 import type { BrowserTask } from "./protocol.js";
 
 export function updateMarker(task: BrowserTask): string {
-  return `Mock-Update ${task.slug.slice(-2)} ${task.runId.slice(0, 6)}`;
+  const cycle = task.slug === "target-mock-site-03" ? ` ${task.version.split(":")[0]}` : "";
+  return `Mock-Update ${task.slug.slice(-2)} ${task.runId.slice(0, 6)}${cycle}`;
 }
 
 export function updateImageName(task: BrowserTask): string {
-  return `mock-update-${task.slug.slice(-2)}-${task.runId.slice(0, 6)}.png`;
+  const cycle = task.slug === "target-mock-site-03" ? `-${task.version.split(":")[0]}` : "";
+  return `mock-update-${task.slug.slice(-2)}-${task.runId.slice(0, 6)}${cycle}.png`;
 }
 
 export function updateJobText(task: BrowserTask): string {

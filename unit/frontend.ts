@@ -11,6 +11,7 @@ import { softwareReleaseValues, softwareVersionSnapshots } from "./software-vers
 import { browserFailureCodes } from "./browser-failure";
 import { browserVideoContract } from "./browser-video-contract";
 import { websiteFileScope } from "./website-scope";
+import { interactiveUpdateCycles } from "./interactive-updates";
 
 const checks: { name: string; status: "PASSED" | "FAILED"; duration_ms: number; message: string | null }[] = [];
 
@@ -49,6 +50,7 @@ const scenarios: Record<string, () => Promise<void>> = {
   "browser-failure-codes": browserFailureCodes,
   "browser-video-contract": browserVideoContract,
   "website-file-scope": websiteFileScope,
+  "interactive-update-cycles": interactiveUpdateCycles,
 };
 const selected = process.argv[2];
 assert(Object.hasOwn(scenarios, selected), "Unbekannte Frontend-Prüfung");

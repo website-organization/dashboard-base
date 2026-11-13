@@ -1,0 +1,32 @@
+import type { InteractiveTestEvent } from "./InteractiveTestEvent";
+import type { InteractiveTestBranch } from "./InteractiveTestBranch";
+import type { E2ESoftwareVersion } from "./E2ESoftwareVersion";
+import type { InteractiveScreenshot } from "./InteractiveScreenshot";
+export interface InteractiveTestRun {
+  id: string;
+  mode: "INTERACTIVE" | "AUTOMATIC";
+  status: "RUNNING" | "PAUSED" | "PASSED" | "REJECTED" | "FAILED" | "CANCELLED" | "CLEANING";
+  stage: string;
+  title: string;
+  role: "ADMIN" | "FREELANCER" | "CUSTOMER" | "SYSTEM";
+  revision: number;
+  admin_changes: number;
+  updates: number;
+  created_at: string;
+  updated_at: string;
+  cleanup_status: string | null;
+  cleanup_error: string | null;
+  error: string | null;
+  cleaned: boolean;
+  customer_url: string | null;
+  customer_code: string | null;
+  freelancer_username: string;
+  original_url: string;
+  live_url: string;
+  report_url: string;
+  screenshots: Array<InteractiveScreenshot>;
+  events: Array<InteractiveTestEvent>;
+  branches: Array<InteractiveTestBranch>;
+  mocked: Array<string>;
+  software_versions: Array<E2ESoftwareVersion>;
+}

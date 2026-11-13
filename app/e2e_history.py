@@ -40,7 +40,7 @@ def history_query():
             website_status.label("status"),
             MockRun.created_at.label("requested_at"),
             MockRun.completed_at.label("completed_at"),
-        ),
+        ).where(~MockRun.report.has_key("interactive")),
     ).subquery()
 
 

@@ -1,0 +1,33 @@
+get:
+  tags: [InteractiveTests]
+  operationId: getInteractiveTests
+  responses:
+    "200":
+      description: Eigene interaktive Testläufe einschließlich dauerhaft gespeicherter Haltepunkte
+      content:
+        application/json:
+          schema: {$ref: ../schemas/InteractiveTestPage.yml}
+    default: {$ref: ../responses/error.yml}
+post:
+  tags: [InteractiveTests]
+  operationId: startInteractiveTest
+  security: [{cookieAuth: [], csrfToken: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [mode, request_key, confirmed]
+          properties:
+            mode: {type: string, enum: [INTERACTIVE, AUTOMATIC]}
+            request_key: {type: string, pattern: '^[a-f0-9]{32}$'}
+            confirmed: {type: boolean, enum: [true]}
+  responses:
+    "202":
+      description: Genau ein eigener Testlauf persistent angelegt; Wiederholung mit gleicher Kennung bleibt idempotent
+      content:
+        application/json:
+          schema: {$ref: ../schemas/InteractiveTestRun.yml}
+    default: {$ref: ../responses/error.yml}

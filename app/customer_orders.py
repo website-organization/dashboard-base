@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app.customer_offer import load_customer, verify_confirmation
 from app.database import database
+from app.interactive_access import guard_interactive_business
 from app.models import AuditLog, CustomerOrder
 from app.offer_terms import price_fields, terms, text_fields
 from app.portal_acceptance_state import ordering_ready
@@ -50,6 +51,7 @@ def confirm_order(customer_id, body):
     if not isinstance(body, dict) or set(body) != {"confirmation_token", "confirmed", "billing"} or body["confirmed"] is not True:
         abort(400, "Der verbindliche Kauf muss ausdrücklich bestätigt werden")
     signed = verify_confirmation(customer_id, body["confirmation_token"])
+    guard_interactive_business(load_customer(customer_id))
     customer = load_customer(customer_id, locked=True)
     existing = database.session.scalar(select(CustomerOrder).where(CustomerOrder.customer_id == customer.id))
     if existing:

@@ -25,7 +25,7 @@ def mock_preview_entry(identifier, authorization):
     if not isinstance(authorization, str) or not re.fullmatch(r"MockReview [a-f0-9]{64}", authorization):
         abort(403, "Versionsgebundener Browser-Prüfzugang erforderlich")
     task = database.session.get(MockBrowserTask, identifier)
-    if not task or task.operation != "preview" or task.status != "PENDING" or task.expires_at <= datetime.now(UTC):
+    if not task or task.operation not in {"preview", "review"} or task.status != "PENDING" or task.expires_at <= datetime.now(UTC):
         abort(403, "Aktiver eigener Browser-Prüfschritt erforderlich")
     case, run, _, customer = owned_run_site(task.case_id)
     expected = "MockReview " + mock_preview_token(task, run)

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Leistungen · Radwerk Beispiel</title>
+    <link rel="icon" href="/emblem.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body class="radwerk">
+    <div class="frame">
+      <header>
+        <img src="/emblem.svg" alt="Fiktives Firmenzeichen von Radwerk Beispiel" width="100" height="100" />
+        <p class="brand">Radwerk Beispiel</p>
+        <p class="stamp">Wir bringen Ihr Fahrrad wieder in Schwung!</p>
+        <nav aria-label="Hauptnavigation">
+          <a href="index.html">Start</a>
+          <a href="leistungen.html" aria-current="page">Leistungen &amp; Preise</a>
+          <a href="kontakt.html">Kontakt &amp; Team</a>
+          <a href="impressum.html">Impressum</a>
+        </nav>
+      </header>
+      <main>
+        <h1>Leistungen und Preise</h1>
+        <table>
+          <caption>
+            Unsere fiktive Musterpreisliste
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Leistung</th>
+              <th scope="col">Hinweis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Inspektion &amp; Pflege</td>
+              <td>Standardleistung nach Wunsch</td>
+            </tr>
+            <tr>
+              <td>Bremsen &amp; Schaltung</td>
+              <td>Ausführliche Beratung inklusive</td>
+            </tr>
+            <tr>
+              <td>Tourenrad-Aufbau</td>
+              <td>Spezialleistung nach Absprache</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2>Musterpreis berechnen</h2>
+        <p>Grundpauschale 10 EUR + 30 EUR pro Einheit. Die optionale Ergänzung kostet 15 EUR.</p>
+        <form id="calculator" action="leistungen.html#preis" method="get" data-base="10" data-rate="30">
+          <label for="hours">Behandlungseinheiten</label>
+          <input id="hours" name="hours" type="number" value="1" min="1" max="8" step="1" required />
+          <label><input id="extra" name="extra" type="checkbox" value="yes" /> Optionale Ergänzung (+15 EUR)</label>
+          <button type="submit">Musterpreis berechnen</button>
+          <output id="preis" for="hours extra" aria-live="polite">40,00 EUR</output>
+        </form>
+        <p>Die Berechnung ist eine lokale Demonstration und kein verbindliches Angebot.</p>
+        <p><a href="kontakt.html">Zur Testanfrage</a></p>
+      </main>
+      <footer>
+        <p class="test-note">Fiktive Testwebsite für den kontrollierten Website-Ablauf. Keine echten Aufträge oder Termine.</p>
+        <p>Radwerk Beispiel · Lina Beispiel · Testweg 33 · 00000 Fantasiehausen</p>
+        <p><a href="impressum.html">Impressum &amp; Datenschutz</a> · <a href="kontakt.html">Kontakt</a></p>
+      </footer>
+    </div>
+  </body>
+</html>

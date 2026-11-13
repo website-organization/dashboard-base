@@ -5,6 +5,7 @@ from flask import abort
 from sqlalchemy import select
 
 from app.database import database
+from app.interactive_access import guard_interactive_business
 from app.models import Customer, PortalRequest, PortalUpload, UpdateRequest
 from app.portal_access import updates_available
 from app.portal_documents import validate_document_pages
@@ -51,6 +52,7 @@ def authorized_portal_update(update, depth=0):
 def submit_portal_update(customer, prompt, key, uploads, reply_to=None):
     from app.portal_questions import reply_context
 
+    guard_interactive_business(customer)
     customer = database.session.scalar(select(Customer).where(Customer.id == customer.id).with_for_update())
     prompt = validated_prompt(prompt, attachment_reply=reply_to is not None and bool(uploads))
     key = validated_request_key(key)

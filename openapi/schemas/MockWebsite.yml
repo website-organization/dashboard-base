@@ -6,5 +6,5 @@ properties:
   original_url: {type: string, format: uri}
   live_hostname: {type: string}
   target_id: {type: integer}
-  freelancer_id: {type: integer}
-  freelancer_username: {type: string}
+  freelancer_id: {type: integer, nullable: true}
+  freelancer_username: {type: string, nullable: true}

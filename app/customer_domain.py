@@ -13,6 +13,7 @@ from app.domain_requests import request_domain_publish
 from app.domain_state import domain_payment
 from app.domain_tokens import domain_form_token, verify_domain_form
 from app.hosting_allocation import customer_hosting_addresses, ensure_customer_hosting
+from app.interactive_access import guard_interactive_business
 from app.mock_identity import mock_domain_token
 from app.models import AuditLog, CustomerOrder, Domain
 
@@ -56,6 +57,7 @@ def domain_details(customer_id):
 
 def configure_domain(customer_id, value):
     verify_domain_form(customer_id, value)
+    guard_interactive_business(load_customer(customer_id))
     if value.get("confirmed") is not True:
         abort(400, "Domainzuordnung ausdrücklich bestätigen")
     try:
@@ -90,6 +92,7 @@ def configure_domain(customer_id, value):
 
 def check_domain(customer_id, value):
     verify_domain_form(customer_id, value)
+    guard_interactive_business(load_customer(customer_id))
     customer, domain = domain_context(customer_id, locked=True)
     if not domain or domain.version != value["version"]:
         abort(409, "Aktuelle Domainzuordnung fehlt; bitte neu laden")

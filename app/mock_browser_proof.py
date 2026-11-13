@@ -23,6 +23,7 @@ video_checks = {
 }
 expected_checks["updated-preview"] = expected_checks["preview"] | update_content_checks
 expected_checks["updated-live"] = expected_checks["live"] | update_content_checks
+expected_checks["review"] = set(expected_checks["preview"])
 expected_checks["preview"].add("customer_blocked_before_admin")
 expected_images = {
     "preview": {"preview-desktop", "preview-mobile"},
@@ -33,6 +34,7 @@ expected_images = {
     "live": {"live-desktop", "live-mobile"},
 }
 expected_images["updated-preview"], expected_images["updated-live"] = expected_images["preview"], expected_images["live"]
+expected_images["review"] = expected_images["preview"]
 
 
 def browser_proof(value, task, run_id, *, video_required=False):
@@ -65,7 +67,7 @@ def browser_proof(value, task, run_id, *, video_required=False):
         raise ValueError("Browsernachweis enthält fremde Prüfpunkte")
     if value["status"] == "PASSED" and (value["error"] is not None or set(value["checks"]) != checks):
         raise ValueError("Browserprüfung ist nicht vollständig bestanden")
-    minimum = 2 if task.operation in {"preview", "updated-preview", "live", "updated-live"} else 1
+    minimum = 2 if task.operation in {"preview", "review", "updated-preview", "live", "updated-live"} else 1
     if not isinstance(value["images"], list) or not (minimum if value["status"] == "PASSED" else 0) <= len(value["images"]) <= 4:
         raise ValueError("Browser-Screenshots fehlen oder sind zu umfangreich")
     names = set()

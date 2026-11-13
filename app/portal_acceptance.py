@@ -6,6 +6,7 @@ from app.build_progress import build_lock
 from app.database import database
 from app.demo_access import preview_identity
 from app.domain_requests import request_customer_domain
+from app.interactive_access import guard_interactive_business
 from app.models import AuditLog, PortalAcceptance, Target
 from app.portal_acceptance_state import acceptance_digest, valid_acceptance
 from app.portal_access import portal_customer
@@ -35,6 +36,7 @@ def signed_acceptance(customer, token):
 
 
 def accept_preview(customer, token, confirmed):
+    guard_interactive_business(customer)
     if confirmed is not True:
         abort(400, "Bitte bestätigen Sie ausdrücklich, dass Sie diese Vorschau annehmen.")
     selected = signed_acceptance(customer, token)

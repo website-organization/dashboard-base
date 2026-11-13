@@ -1,4 +1,10 @@
 catalog = [
+    "integration.mock_freelancer",
+    "integration.interactive_control",
+    "integration.interactive_api",
+    "integration.interactive_mail",
+    "integration.interactive_lifecycle",
+    "integration.interactive_builds",
     "integration.preview_worker",
     "integration.update_generation",
     "integration.demo_schedule",

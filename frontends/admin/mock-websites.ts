@@ -17,7 +17,7 @@ export function mockWebsites(client: MockWebsitesApi, contactsChanged: () => Pro
       original.rel = "noopener noreferrer";
       original.textContent = "Originalseite öffnen";
       const contact = document.createElement("p");
-      contact.textContent = `Lead ${site.target_id} · Freelancer ${site.freelancer_username}`;
+      contact.textContent = `Lead ${site.target_id} · Freelancer: ${site.freelancer_username ?? "Wird beim Teststart angelegt"}`;
       const domain = document.createElement("p");
       domain.textContent = `Vorgesehene Test-Livedomain: ${site.live_hostname}`;
       item.append(name, original, contact, domain);
@@ -26,7 +26,7 @@ export function mockWebsites(client: MockWebsitesApi, contactsChanged: () => Pro
     element<HTMLButtonElement>("#mock-setup").hidden = catalog.configured;
     element("#mock-status").textContent = catalog.configured
       ? "Die beiden Testkontakte sind eingerichtet und ausschließlich dem eigenen Freelancer zugeordnet."
-      : "Die Testkontakte sind noch nicht eingerichtet.";
+      : "Die Testzugänge werden bei der Einrichtung oder beim nächsten Teststart angelegt.";
   }
   async function refresh(): Promise<void> {
     show(await client.getMockWebsites());
