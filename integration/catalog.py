@@ -1,4 +1,5 @@
 catalog = [
+    "integration.preview_undo",
     "integration.mail_attachments",
     "integration.live_order_access",
     "integration.live_network",

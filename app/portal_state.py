@@ -8,6 +8,7 @@ from app.portal_access import portal_csrf, updates_available
 from app.portal_candidate import candidate_token, preview_candidate
 from app.portal_progress import preview_message
 from app.portal_records import customer_requests
+from app.preview_undo_state import undo_token
 from app.website_publication import PublicationUnavailable, published_website
 
 
@@ -40,6 +41,7 @@ def customer_state(customer):
         "preview_url": "/portal/preview" if ready else None,
         "preview_version": f"{candidate['build_id']}:{candidate['publication']['commit']}:{candidate['publication']['sequence']}" if ready else None,
         "acceptance_token": candidate_token(candidate),
+        "undo_token": undo_token(candidate),
         "preview_accepted": bool(closed),
         "accepted_at": accepted.accepted_at.isoformat() if valid_acceptance(accepted) else None,
         "accepted_version": accepted_version,

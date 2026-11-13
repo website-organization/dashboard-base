@@ -19,7 +19,21 @@ type Views = {
   previewPassword: Refresh;
 };
 
-const business = ["customers", "targets", "lead_assignments", "website_builds", "update_requests", "domains", "invoices", "jobs"];
+const business = [
+  "customers",
+  "targets",
+  "lead_assignments",
+  "website_builds",
+  "update_requests",
+  "domains",
+  "invoices",
+  "jobs",
+  "customer_orders",
+  "customer_subscriptions",
+  "portal_requests",
+  "portal_acceptances",
+  "mail_deliveries",
+];
 const tests = ["jobs", "job_logs", "mock_runs", "mock_run_sites", "mock_browser_tasks", "mock_sites", "users", ...business];
 
 export function connectAdminLive(views: Views): void {

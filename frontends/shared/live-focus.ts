@@ -7,7 +7,8 @@ export function retainLiveFocus(container: HTMLElement): () => void {
   const controls = "a, button, input, select, textarea, summary";
   const position = row ? [...row.querySelectorAll(controls)].indexOf(active) : -1;
   const selection =
-    active instanceof HTMLInputElement && ["text", "search", "tel", "url", "password"].includes(active.type)
+    active instanceof HTMLTextAreaElement ||
+    (active instanceof HTMLInputElement && ["text", "search", "tel", "url", "password"].includes(active.type))
       ? ([active.selectionStart, active.selectionEnd] as const)
       : null;
   return () => {
@@ -25,6 +26,6 @@ export function retainLiveFocus(container: HTMLElement): () => void {
               )
             : undefined;
     target?.focus({ preventScroll: true });
-    if (selection && target instanceof HTMLInputElement) target.setSelectionRange(...selection);
+    if (selection && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.setSelectionRange(...selection);
   };
 }

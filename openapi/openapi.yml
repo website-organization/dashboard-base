@@ -27,6 +27,7 @@ paths:
   /portal/state: {$ref: ./paths/portal-state.yml}
   /portal/updates: {$ref: ./paths/portal-updates.yml}
   /portal/accept: {$ref: ./paths/portal-accept.yml}
+  /portal/undo: {$ref: ./paths/portal-undo.yml}
   /portal/preview: {$ref: ./paths/portal-preview.yml}
   /portal/review/{code}: {$ref: ./paths/portal-review.yml}
   /portal/review/{code}/login: {$ref: ./paths/portal-review-login.yml}

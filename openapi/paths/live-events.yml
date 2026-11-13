@@ -6,7 +6,7 @@ get:
     - {name: customer, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 8}}
   responses:
     "200":
-      description: Ereignisstrom nur für eigene berechtigte Daten; session-ended signalisiert eine abgelaufene oder entzogene Sitzung.
+      description: Eigene Ereignisse; heartbeat bestätigt die Verbindung, session-ended eine abgelaufene oder entzogene Sitzung.
       content:
         text/event-stream:
           schema: {type: string}

@@ -93,6 +93,9 @@ class LiveNotificationTests(IntegrationCase):
             event = {"schema": hub.schema, "table": "jobs", "audiences": ["admin"]}
             hub.publish({**event, "schema": "different"})
             self.assertTrue(queue.empty())
+            for invalid in [None, [], 1, {**event, "table": []}, {**event, "audiences": None}, {**event, "audiences": [1]}]:
+                hub.publish(invalid)
+            self.assertTrue(queue.empty())
             hub.publish(event)
             hub.publish({**event, "table": "targets"})
             self.assertEqual(queue.qsize(), 1)

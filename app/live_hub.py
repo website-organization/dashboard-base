@@ -22,7 +22,6 @@ class LiveHub:
         self.listeners = {}
         self.ready = asyncio.Event()
         self.identifier = secrets.token_hex(12)
-        self.sequence = 0
         self.task = None
 
     def subscribe(self, identity):
@@ -31,12 +30,16 @@ class LiveHub:
         return queue
 
     def publish(self, notification):
+        if not isinstance(notification, dict):
+            return
         if notification.get("schema") != self.schema:
             return
-        self.sequence += 1
-        event = {"revision": f"{self.identifier}:{self.sequence}", "tables": [notification["table"]]}
+        table, audiences = notification.get("table"), notification.get("audiences")
+        if not isinstance(table, str) or not isinstance(audiences, list) or not all(isinstance(value, str) for value in audiences):
+            return
+        event = {"revision": secrets.token_hex(16), "tables": [table]}
         for queue, identity in tuple(self.listeners.items()):
-            if identity not in notification["audiences"] and "everyone" not in notification["audiences"]:
+            if identity not in audiences and "everyone" not in audiences:
                 continue
             value = event
             if queue.full():

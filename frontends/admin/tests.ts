@@ -12,6 +12,7 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
   let repeat = false;
   let page = 1;
   let reportsVersion = "";
+  let catalogVersion = "";
   const requests = new Map<string, string>();
   async function start(testIds: string[]): Promise<void> {
     const selection = JSON.stringify(testIds);
@@ -26,8 +27,14 @@ export function adminTests(client: AdminTestsApi): () => Promise<void> {
     const [data, history] = await Promise.all([client.getAdminTests(), client.getAdminUnitHistory({ page, pageSize: 10 })]);
     const active = data.runs.some(activeTest) || history.active.length > 0;
     const catalog = element("#unit-test-catalog");
-    if (!catalog.children.length) {
+    const signature = JSON.stringify(data.unit_tests);
+    if (signature !== catalogVersion) {
+      const selected = new Set([...catalog.querySelectorAll<HTMLInputElement>("input:checked")].map((input) => input.value));
       catalog.replaceChildren(...unitCatalog(data.unit_tests, start, failed));
+      if (catalogVersion) {
+        for (const input of catalog.querySelectorAll<HTMLInputElement>("input")) input.checked = selected.has(input.value);
+      }
+      catalogVersion = signature;
     }
     element<HTMLButtonElement>("#unit-start").disabled = active;
     element<HTMLButtonElement>("#unit-start-all").disabled = active;

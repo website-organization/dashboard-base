@@ -6,6 +6,7 @@ from app.database import database
 from app.demo_access import preview_identity
 from app.models import Customer, User
 from app.portal_access import portal_customer
+from app.portal_review_access import reviewer
 
 
 def remember_live_customer(customer):
@@ -30,6 +31,8 @@ def live_identity(application, headers, customer_id=None):
             if user and user.role in {"ADMIN", "FREELANCER"}:
                 return "admin" if user.role == "ADMIN" else "freelancer:" + str(user.id)
             return None
+        if reviewer() is not None:
+            return "admin"
         try:
             return "customer:" + portal_customer().id
         except HTTPException:

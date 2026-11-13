@@ -2,6 +2,7 @@ import type { PortalState } from "../admin/generated/models/PortalState";
 import { renderAcceptance } from "./acceptance";
 import { germanDate, node, setText } from "./dom";
 import { renderRequests } from "./requests";
+import { renderUndo } from "./undo";
 
 let lastVersion: string | null = null;
 
@@ -38,4 +39,5 @@ export function renderState(state: PortalState): void {
   setText(node("#composer-state"), state.active_request ? "Ihre Änderung wird gerade umgesetzt." : "");
   renderRequests(state.requests, state.csrf_token, state.updates_available && !state.active_request);
   renderAcceptance(state);
+  renderUndo(state);
 }

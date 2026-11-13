@@ -88,7 +88,9 @@ class LiveApplication:
                     pending.cancel()
                     with suppress(asyncio.CancelledError):
                         await pending
-                    await send({"type": "http.response.body", "body": b": heartbeat\n\n", "more_body": True})
+                    await asyncio.wait_for(
+                        send({"type": "http.response.body", "body": b"event: heartbeat\ndata: {}\n\n", "more_body": True}), timeout=10
+                    )
         finally:
             self.hub.listeners.pop(queue, None)
             for task in (pending, disconnected):

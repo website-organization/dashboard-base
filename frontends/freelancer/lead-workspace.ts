@@ -27,8 +27,13 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
   }
 
   function updateDraftCount(): void {
-    element("#draft-count").textContent = drafts.size ? `${drafts.size} nicht gespeicherte Änderungen am Desktop.` : "Alle Änderungen gespeichert.";
-    element<HTMLButtonElement>("#save-leads").disabled = busy || !drafts.size;
+    const unavailable = [...drafts.keys()].some((id) => !records.some((record) => record.id === id));
+    element("#draft-count").textContent = unavailable
+      ? "Ein bearbeiteter Lead wurde neu zugeordnet. Ihre Eingabe bleibt erhalten; Speichern ist für diesen Stand gesperrt."
+      : drafts.size
+        ? `${drafts.size} nicht gespeicherte Änderungen am Desktop.`
+        : "Alle Änderungen gespeichert.";
+    element<HTMLButtonElement>("#save-leads").disabled = busy || !drafts.size || unavailable;
   }
 
   function draftChanged(decision: LeadDecisionChange): void {

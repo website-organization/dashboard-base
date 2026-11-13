@@ -3,6 +3,7 @@ import { PortalStatusApi } from "../admin/generated/apis/PortalStatusApi";
 import { PortalUpdatesApi } from "../admin/generated/apis/PortalUpdatesApi";
 import { ApiError } from "../admin/generated/runtime";
 import { submitAcceptance } from "./acceptance";
+import { submitUndo } from "./undo";
 import { node, requestKey, setText } from "./dom";
 import { renderState } from "./state";
 import { renderFiles, selectedFiles, validateFiles } from "./uploads";
@@ -95,6 +96,10 @@ async function submit(form: HTMLFormElement): Promise<void> {
 }
 
 document.addEventListener("submit", (event) => {
+  if (event.target instanceof HTMLFormElement && event.target.id === "undo-preview") {
+    event.preventDefault();
+    void submitUndo(event.target, csrf, notice, refresh);
+  }
   if (event.target instanceof HTMLFormElement && event.target.id === "accept-preview") {
     event.preventDefault();
     void submitAcceptance(event.target, csrf, notice, refresh);

@@ -32,10 +32,12 @@ export function jobDialog(
   dialog.addEventListener("close", () => document.getElementById(`job-details-${identifier}`)?.focus());
   let previous = "";
   let busy = false;
+  let revision = 0;
   async function refresh(): Promise<void> {
     if (!dialog.isConnected || busy) return;
+    const requested = ++revision;
     const details = await clients.jobs.getJobDetails({ jobId: identifier });
-    if (!dialog.isConnected || busy) return;
+    if (!dialog.isConnected || busy || requested !== revision) return;
     const timing = body.querySelector<HTMLElement>("[data-job-time]");
     if (timing) timing.textContent = jobTiming(details.job);
     const serialized = JSON.stringify(details);

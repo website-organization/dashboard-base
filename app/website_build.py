@@ -40,6 +40,11 @@ def create_website(payload):
     with build_lock(build_id):
         progress = BuildProgress(payload)
         with website_repository(progress.brief["slug"], **options) as repository:
+            if progress.state.get("undo"):
+                from app.preview_undo_build import restore_demo
+
+                restore_demo(payload, repository)
+                return
             commit = published_build(repository, progress.marker)
             while not commit:
                 try:

@@ -1,0 +1,21 @@
+post:
+  tags: [PortalUndo]
+  operationId: undoCustomerPortalPreview
+  requestBody:
+    required: true
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: [csrf_token, confirmation_token, confirmed]
+          properties:
+            csrf_token: {type: string, maxLength: 100}
+            confirmation_token: {type: string, maxLength: 12000}
+            confirmed: {type: boolean}
+  responses:
+    "202":
+      description: Versionsgebundene Rücknahme der letzten Demo-Änderung gespeichert; Live-Website unverändert
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PortalSubmission.yml}
+    default: {$ref: ../responses/error.yml}

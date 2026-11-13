@@ -114,7 +114,8 @@ def approve(code):
 @portal_review.after_request
 def protect(response):
     response.headers["Content-Security-Policy"] = (
-        "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; "
+        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     )
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     return response

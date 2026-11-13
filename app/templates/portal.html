@@ -45,7 +45,7 @@
             <span>{{ 'Vorschau ansehen' if state.preview_available else 'Vorschau derzeit nicht verfügbar' }}</span>
           </a>
           <div id="preview-progress" class="progress" aria-hidden="true" hidden></div>
-          {% include 'portal-acceptance.html' %}
+          {% include 'portal-acceptance.html' %} {% include 'portal-undo.html' %}
           <div class="guide">
             <p id="subscription-label" class="hint">Ihr Website-Bereich</p>
             <h3>So einfach geht's</h3>

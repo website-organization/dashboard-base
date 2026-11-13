@@ -4,7 +4,9 @@ import "./live-connection.css";
 const listeners = new Set<(tables: string[]) => void>();
 let connection: EventSource | undefined;
 let fallback = 0;
+let reconnect = 0;
 let connected = false;
+let lastActivity = 0;
 let indicator: HTMLParagraphElement | undefined;
 let endpoint = "/api/live";
 
@@ -14,6 +16,7 @@ function signal(tables: string[] = ["*"]): void {
 
 function status(available: boolean): void {
   connected = available;
+  if (available) lastActivity = Date.now();
   if (!indicator) {
     indicator = document.createElement("p");
     indicator.className = "live-connection";
@@ -41,7 +44,9 @@ function open(): void {
   });
   connection.addEventListener("change", (event: MessageEvent<string>) => {
     try {
-      signal(decode(event.data).tables);
+      const change = decode(event.data);
+      status(true);
+      signal(change.tables);
     } catch {
       status(false);
       signal();
@@ -51,10 +56,27 @@ function open(): void {
     closeLiveEvents();
     location.reload();
   });
-  connection.addEventListener("error", () => status(false));
-  fallback = window.setInterval(() => {
-    if (!connected && !document.hidden) signal();
-  }, 5000);
+  connection.addEventListener("heartbeat", () => status(true));
+  const source = connection;
+  source.addEventListener("error", () => {
+    if (connection !== source) return;
+    status(false);
+    if (source.readyState === EventSource.CLOSED) {
+      connection = undefined;
+      reconnect = window.setTimeout(open, 1000);
+    }
+  });
+  if (!fallback) {
+    fallback = window.setInterval(() => {
+      if (connected && Date.now() - lastActivity > 35000) {
+        connection?.close();
+        connection = undefined;
+        status(false);
+        open();
+      }
+      if (!connected && !document.hidden) signal();
+    }, 5000);
+  }
 }
 
 export function closeLiveEvents(): void {
@@ -62,6 +84,8 @@ export function closeLiveEvents(): void {
   connection = undefined;
   connected = false;
   window.clearInterval(fallback);
+  window.clearTimeout(reconnect);
+  fallback = 0;
 }
 
 export function configureLiveEvents(address: string): void {

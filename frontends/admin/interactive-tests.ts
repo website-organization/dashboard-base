@@ -36,6 +36,12 @@ export function interactiveTests(client: InteractiveTestsApi): () => Promise<voi
     unavailable = data.prerequisite_error;
     const container = element("#interactive-runs");
     const focused = document.activeElement?.id;
+    const present = new Set(data.runs.map((run) => run.id));
+    for (const identifier of versions.keys()) {
+      if (present.has(identifier)) continue;
+      container.querySelector(`[data-run-id="${identifier}"]`)?.remove();
+      versions.delete(identifier);
+    }
     for (const [index, run] of data.runs.entries()) {
       const version = JSON.stringify(run);
       if (versions.get(run.id) === version) continue;
