@@ -2,6 +2,7 @@ from flask import abort
 from sqlalchemy import select
 
 from app.database import database
+from app.interactive_completion import interactive_cleanup_result
 from app.interactive_definition import interactive_control, interactive_terminal
 from app.interactive_state import locked_interactive_run, record_interactive_event, save_interactive_control
 from app.job_deferred import JobDeferred
@@ -38,7 +39,8 @@ def apply_interactive_action(identifier, action, body, actor_id):
                 save_interactive_control(run, status="CANCELLED", result="CANCELLED", continue_revision=None)
             else:
                 record_interactive_event(run, "CLEANUP_REQUESTED", actor_id=actor_id)
-                result = control.get("result") or (control["status"] if control["status"] in interactive_terminal else "CANCELLED")
+                case = database.session.scalars(select(MockRunSite).where(MockRunSite.run_id == run.id)).one()
+                result = interactive_cleanup_result(run, case)
                 save_interactive_control(run, status="CLEANING", result=result, continue_revision=None)
             database.session.commit()
             if action == "cleanup" or action == "cancel" and control["mode"] == "AUTOMATIC":

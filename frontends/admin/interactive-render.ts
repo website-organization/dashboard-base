@@ -52,7 +52,7 @@ export function interactiveRun(run: InteractiveTestRun, action: (run: Interactiv
   actions.className = "interactive-actions";
   for (const [value, label, allowed] of [
     ["continue", "▶ Play / Continue", run.status === "PAUSED"],
-    ["cancel", "Beenden", ["RUNNING", "PAUSED"].includes(run.status)],
+    ["cancel", "Abbrechen", ["RUNNING", "PAUSED"].includes(run.status)],
     ["cleanup", "Bereinigen", !run.cleaned && run.status !== "CLEANING"],
   ] as const) {
     const button = document.createElement("button");

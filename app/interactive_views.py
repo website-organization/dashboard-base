@@ -25,6 +25,8 @@ def interactive_run_record(run):
         for index, item in enumerate((task.proof or {}).get("images", []))
     ]
     title, role = interactive_steps.get(case.stage, ("Eigene Daten werden bereinigt", "SYSTEM"))
+    if control["mode"] == "INTERACTIVE" and case.stage == "UPDATE":
+        title = "Weitere Promptänderung starten oder Lauf bereinigen"
     if run.active_slot is None:
         title, role = "Testdaten und Veröffentlichungen bereinigt", "SYSTEM"
     elif run.status == "RESETTING":

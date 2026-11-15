@@ -73,8 +73,7 @@ def inspect_interactive_live(case, updated=False):
 def request_interactive_update(case):
     case, run, _, _ = owned_run_site(case.id)
     control = interactive_control(run.report)
-    goal = 3 if control["mode"] == "AUTOMATIC" else 1
-    if control["updates"] >= goal:
+    if control["mode"] == "AUTOMATIC" and control["updates"] >= 3:
         interactive_transition(case, "COMPLETE", complete=True)
         return
     selected = case.report["updated" if control["updates"] else "initial"]

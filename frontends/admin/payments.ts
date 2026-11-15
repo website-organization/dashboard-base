@@ -36,8 +36,9 @@ export function paymentTable(client: PaymentsApi, customers: AdminCustomersApi, 
     for (const record of response.items) {
       const row = body.insertRow();
       row.id = `admin-payment-${record.id}`;
+      const booking = new Date(record.booking_date).toLocaleDateString("de-DE", { timeZone: "UTC" });
       for (const value of [
-        `${record.id} · ${new Date(record.booking_date).toLocaleDateString("de-DE", { timeZone: "UTC" })}`,
+        `${record.simulated ? "Testzahlung · " : ""}${record.id} · ${booking}`,
         `${record.amount.replace(".", ",")} ${record.currency}`,
         record.reference,
       ])

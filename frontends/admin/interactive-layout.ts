@@ -2,7 +2,7 @@ export const interactiveLayout = `
   <section class="interactive-tests" aria-labelledby="interactive-title">
     <h2 id="interactive-title">Interaktive Tests</h2>
     <p>Mit dem eigenen Mock-Freelancer, Admin und Kunden Schritt für Schritt bis zur aktiven Liveseite.</p>
-    <p>Interaktiv bleiben Ergebnisse und Testdaten bis „Bereinigen“ erhalten.
+    <p>Interaktiv sind beliebig viele Promptupdates möglich. Der Lauf endet erst mit „Bereinigen“.
       Vollautomatisch werden die verschiedenen Wege nacheinander geprüft und die eigenen Daten bereinigt.</p>
     <p>Nur Zahlung und externer Mailversand sind simuliert. Rechnungen, Website-Erstellung und Veröffentlichungen sind echt.</p>
     <div class="form-row">
