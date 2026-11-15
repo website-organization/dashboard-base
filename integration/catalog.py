@@ -10,6 +10,7 @@ catalog = [
     "integration.interactive_open_ended",
     "integration.interactive_payments",
     "integration.interactive_completion",
+    "integration.interactive_update_boundary",
     "integration.interactive_api",
     "integration.interactive_mail",
     "integration.interactive_lifecycle",

@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.database import database
 from app.interactive_browser import finish_requested_browser
@@ -9,7 +9,7 @@ from app.mock_run_business import configure_case_domain, inspect_case_invoice, o
 from app.mock_run_checks import live_version, publication_version, waiting
 from app.mock_run_preview import accept_case_version, wait_initial_mail
 from app.mock_run_state import owned_run_site
-from app.models import CustomerOrder, Domain, PortalAcceptance, PortalRequest, UpdateRequest
+from app.models import CustomerOrder, Domain, PortalAcceptance, PortalRequest, UpdateRequest, WebsiteBuild
 from app.portal_acceptance_state import valid_acceptance
 
 
@@ -60,7 +60,8 @@ def inspect_interactive_live(case, updated=False):
     if updated and selected["build_id"] not in completed:
         completed.append(selected["build_id"])
     save_interactive_control(run, updates=len(completed))
-    baseline = database.session.scalar(select(func.max(UpdateRequest.id)).where(UpdateRequest.customer_id == case.customer_id)) or 0
+    build = database.session.get(WebsiteBuild, selected["build_id"])
+    baseline = max(case.report.get("update_baseline_id", 0), build.update_request_id or 0)
     interactive_transition(
         case,
         "UPDATE",
