@@ -58,7 +58,13 @@ def pay_mock_invoice(case_id):
             database.session.add(AuditLog(action="MOCK_PAYMENT_EVALUATED", entity="mock-case:" + str(case.id)))
         case.report = {
             **case.report,
-            "payment": {"status": "MOCKED", "transaction_id": identifier, "invoice_id": invoice.id, "amount": str(invoice.amount)},
+            "payment": {
+                "status": "MOCKED",
+                "payment_id": payment.id,
+                "transaction_id": identifier,
+                "invoice_id": invoice.id,
+                "amount": str(invoice.amount),
+            },
         }
         check_job_lease(lock=True)
         database.session.commit()

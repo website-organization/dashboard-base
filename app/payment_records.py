@@ -34,6 +34,7 @@ def payment_record(payment):
         "customer_id": customer.access_code if customer else None,
         "invoice_delivery_id": delivery,
         "id": payment.id,
+        "simulated": transaction.account == "MOCK-ACCEPTANCE-LEDGER",
         "version": payment.version,
         "amount": f"{payment.amount:.2f}",
         "currency": payment.currency,

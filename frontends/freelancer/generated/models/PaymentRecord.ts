@@ -2,6 +2,7 @@ export interface PaymentRecord {
   customer_id: string | null;
   invoice_delivery_id: number | null;
   id: number;
+  simulated: boolean;
   version: number;
   amount: string;
   currency: string;

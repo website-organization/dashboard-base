@@ -3,6 +3,7 @@ required:
   - customer_id
   - invoice_delivery_id
   - id
+  - simulated
   - version
   - amount
   - currency
@@ -23,6 +24,7 @@ properties:
   customer_id: {type: string, nullable: true}
   invoice_delivery_id: {type: integer, nullable: true}
   id: {type: integer}
+  simulated: {type: boolean, description: Simulierte Testzahlung ohne echten Bankumsatz}
   version: {type: integer}
   amount: {type: string}
   currency: {type: string}

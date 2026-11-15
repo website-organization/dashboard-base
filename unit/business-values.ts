@@ -7,6 +7,7 @@ import { example } from "./frontend";
 function payment(changes: Partial<PaymentRecord> = {}): PaymentRecord {
   return {
     id: 1,
+    simulated: false,
     version: 1,
     customer_id: null,
     invoice_delivery_id: null,
