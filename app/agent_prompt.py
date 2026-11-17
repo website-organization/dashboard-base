@@ -1,3 +1,6 @@
+from app.agent_files import media_extensions, text_extensions
+
+
 def agent_instructions(brief):
     page_scope = "Wenn page_routes vorliegt, erstelle jede dort angegebene HTML-Seite und leite interne Links auf diese lokalen Pfade um. "
     if brief.get("generation_batch"):
@@ -16,8 +19,12 @@ def agent_instructions(brief):
         "Verwende vorhandene Texte und Funktionen; die Originalmedien sind freigegeben. "
         "Gib Dateiänderungen als JSON gemäß Schema zurück; Pfade sind relativ zum Website-Verzeichnis. "
         "Verwende beispielsweise index.html oder assets/main.ts, ohne all_websites/<slug>/ vor dem Dateinamen. "
+        "Erstelle keine dist-, node_modules- oder all_websites-Verzeichnisse innerhalb der Website. "
         "Jede Textdatei hat höchstens 150 Zeilen und 150 Zeichen pro Zeile. "
         "Verwende TypeScript statt JavaScript, zentrale Build-Konfigurationen und separate CSS-Dateien. "
+        f"Unter files sind nur diese Textdateiendungen erlaubt: {', '.join(sorted(text_extensions))}. "
+        f"Unter media sind nur diese lokalen Dateiendungen erlaubt: {', '.join(sorted(media_extensions))}. "
+        "Übernimm keine .asp-, .aspx-, .php- oder .js-Dateiendungen aus Original-URLs für neue lokale Dateien. "
         "Formatiere HTML mit Prettier: zwei Leerzeichen, doppelte Attribut-Anführungszeichen und Void-Elemente wie <meta ... />. "
         "Escape kaufmännische Und-Zeichen in HTML als &amp;; Telefonnummern in tel-Links mit geschützten Leerzeichen setzen. "
         "Die gerenderten Texte bleiben dabei unverändert. "

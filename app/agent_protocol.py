@@ -1,5 +1,18 @@
+import re
+
 from app.agent_clarification import AgentClarification
-from app.agent_files import AgentFileError, AgentFileLimitError, AgentResponseError, scoped_changes
+from app.agent_files import AgentFileError, AgentFileLimitError, AgentResponseError, media_extensions, scoped_changes, text_extensions
+
+
+def path_schema(text=False, media=False):
+    suffixes = [re.escape(extension) for extension in sorted(text_extensions)] if text else []
+    if media:
+        suffixes.extend(
+            "".join(f"[{letter}{letter.upper()}]" if letter.isalpha() else re.escape(letter) for letter in extension)
+            for extension in sorted(media_extensions)
+        )
+    return {"type": "string", "minLength": 1, "maxLength": 150, "pattern": f"({'|'.join(suffixes)})$"}
+
 
 change_schema = {
     "type": "object",
@@ -9,18 +22,18 @@ change_schema = {
             "maxItems": 200,
             "items": {
                 "type": "object",
-                "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+                "properties": {"path": path_schema(text=True), "content": {"type": "string"}},
                 "required": ["path", "content"],
                 "additionalProperties": False,
             },
         },
-        "delete": {"type": "array", "maxItems": 200, "items": {"type": "string"}},
+        "delete": {"type": "array", "maxItems": 200, "items": path_schema(text=True, media=True)},
         "media": {
             "type": "array",
             "maxItems": 200,
             "items": {
                 "type": "object",
-                "properties": {"path": {"type": "string"}, "url": {"type": "string"}},
+                "properties": {"path": path_schema(media=True), "url": {"type": "string"}},
                 "required": ["path", "url"],
                 "additionalProperties": False,
             },
@@ -62,4 +75,4 @@ def parse_response(response, slug, portal=False):
     except AgentFileLimitError:
         raise
     except AgentFileError as error:
-        raise AgentResponseError(str(error)) from None
+        raise AgentResponseError(str(error), error.path) from None

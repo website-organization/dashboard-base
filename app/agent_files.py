@@ -8,7 +8,9 @@ media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", 
 
 
 class AgentFileError(ValueError):
-    pass
+    def __init__(self, message="", path="index.html"):
+        super().__init__(message)
+        self.path = path if isinstance(path, str) and re.fullmatch(r"[A-Za-z0-9_./-]{1,150}", path) else "index.html"
 
 
 class AgentResponseError(AgentFileError):
@@ -34,11 +36,11 @@ def website_path(value, media=False):
     extensions = text_extensions | media_extensions if media else text_extensions
     allowed = path.suffix in extensions or media and path.suffix.lower() in media_extensions
     if not allowed or any(part.lower() in {"node_modules", "all_websites", "dist"} for part in path.parts):
-        raise AgentFileError("Nur Website-Inhalte sind erlaubt")
+        raise AgentFileError("Nur Website-Inhalte sind erlaubt", value)
     if path.name.lower() in {"package.json", "package-lock.json", "npm-shrinkwrap.json", "tsconfig.json", "jsconfig.json", "deno.json"}:
-        raise AgentFileError("Paket- und Build-Konfigurationen gehören ins Repository-Root")
+        raise AgentFileError("Paket- und Build-Konfigurationen gehören ins Repository-Root", value)
     if ".config." in path.name.lower() or path.name.lower().startswith("tsconfig."):
-        raise AgentFileError("Build-Konfigurationen dürfen nicht vom Agenten verändert werden")
+        raise AgentFileError("Build-Konfigurationen dürfen nicht vom Agenten verändert werden", value)
     return value
 
 
