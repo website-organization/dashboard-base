@@ -6,7 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
-from app.generation_batches import generate_batches, generation_batch_size
+from app.generation_batches import generate_batches
+from app.generation_scope import generation_batch_size
 from app.source_brief import compact_source, repair_source
 from app.source_reader import SourceReader
 from app.source_routes import page_routes
