@@ -1,4 +1,5 @@
 transport_test_names = {
+    "missing_linked_pages_are_recorded_but_root_and_other_errors_still_fail": "Fehlende Unterseiten erfassen und übrige Website weiter einlesen",
     "media_process_preserves_verified_frame_hash_and_uses_private_bounded_child_transport": "Medienprozess und Originalhash getrennt prüfen",
     "media_process_malformed_metadata_types_never_escape_as_unhandled_protocol_errors": "Fehlerhafte Medienmetadaten sicher abweisen",
     "media_process_frame_header_binary_size_and_input_deadline_are_bounded": "Medienprotokoll und Eingabefrist exakt begrenzen",

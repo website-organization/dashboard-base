@@ -6,7 +6,7 @@ from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
 from app.source_document import SourceDocument
-from app.source_http import SourceUnavailable, fetch_public
+from app.source_http import SourceHttpError, SourceUnavailable, fetch_public
 from app.source_scripts import collect_scripts
 from app.source_styles import collect_styles
 
@@ -37,11 +37,18 @@ def collect_source(url):
     deadline = time.monotonic() + 90
     pages, pending, requested, collected = [], [url], {url}, set()
     origin, stylesheets, scripts, documents = None, {}, {}, {}
+    unavailable_pages = []
     while pending:
         if len(pages) >= 20 or time.monotonic() > deadline:
             raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
         requested_url = pending.pop(0)
-        page = source_document(requested_url, timeout=min(20, deadline - time.monotonic()))
+        try:
+            page = source_document(requested_url, timeout=min(20, deadline - time.monotonic()))
+        except SourceHttpError as error:
+            if not pages or error.status not in {404, 410}:
+                raise
+            unavailable_pages.append({"url": requested_url, "status": error.status})
+            continue
         target = urlsplit(page["url"])
         if origin is None:
             origin = target
@@ -80,4 +87,7 @@ def collect_source(url):
             pending.append(address)
         if len(json.dumps(pages, ensure_ascii=True).encode()) > 1024 * 1024:
             raise SourceUnavailable("Website-Inhalte sind zu umfangreich")
-    return {"source_url": pages[0]["url"], "pages": pages}
+    result = {"source_url": pages[0]["url"], "pages": pages}
+    if unavailable_pages:
+        result["unavailable_pages"] = unavailable_pages
+    return result

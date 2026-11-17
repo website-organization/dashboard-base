@@ -13,6 +13,12 @@ class SourceUnavailable(RuntimeError):
     pass
 
 
+class SourceHttpError(SourceUnavailable):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"Website antwortet mit HTTP {status}")
+
+
 def public_address(url):
     if not isinstance(url, str):
         raise SourceUnavailable("Website-URL muss Text sein")
@@ -94,7 +100,9 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
                 current = urldefrag(urljoin(current, location))[0]
                 continue
             encoding = response.getheader("Content-Encoding", "identity").lower()
-            if response.status != 200 or encoding not in ({"identity", "gzip", "x-gzip"} if allow_gzip else {"identity"}):
+            if response.status != 200:
+                raise SourceHttpError(response.status)
+            if encoding not in ({"identity", "gzip", "x-gzip"} if allow_gzip else {"identity"}):
                 raise SourceUnavailable("Website-Antwort ist nicht direkt lesbar")
             content_type = response.getheader("Content-Type", "")
             chunks, total = [], 0
