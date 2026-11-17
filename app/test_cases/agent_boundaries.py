@@ -8,6 +8,24 @@ from app.website_limits import maximum_website_files
 
 
 class AgentBoundaryCases(unittest.TestCase):
+    def test_generation_requires_every_scoped_html_page_and_preserves_additional_files(self):
+        paths = ["index.html", "pages/page-2.html"]
+        response = {"files": [{"path": "assets/main.css", "content": "body { color: blue; }"}], "delete": [], "media": []}
+        contents = {path: f"<p>{path}</p>" for path in paths}
+        for pages in [None, {}, {"index.html": "<p>Start</p>"}, {**contents, paths[1]: " "}, {**contents, "other.html": "<p>Fremd</p>"}]:
+            body = response if pages is None else {**response, "pages": pages}
+            with self.subTest(pages=pages), self.assertRaises(AgentFileError):
+                parse_response(body, "own-site", pages=paths)
+        body = {**response, "pages": contents}
+        original = deepcopy(body)
+        parsed = parse_response(body, "own-site", pages=paths)
+        files, deleted = change_set({key: value for key, value in parsed.items() if key != "media"})
+        self.assertEqual(set(files), {*paths, "assets/main.css"})
+        self.assertEqual(files[paths[1]], contents[paths[1]].encode())
+        self.assertEqual(deleted, set())
+        self.assertEqual(body, original)
+        self.assertEqual(response_schema(pages=paths)["properties"]["pages"]["required"], paths)
+
     def test_slug_format_and_length(self):
         for value in ["site", "site-1", "a" * 80]:
             with self.subTest(value=value):

@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.generation_batches import generate_batches
-from app.generation_scope import generation_batch_size
+from app.generation_scope import batch_context, generation_batch_bytes, generation_batch_size
 from app.job_retry import build_retry_blocker
 from app.source_routes import page_routes
 from app.test_cases.source_fixtures import source_page
@@ -12,6 +12,30 @@ from app.website_validation import SiteValidationError
 
 
 class GenerationBatchRepairCases(WorkspaceCase):
+    def test_large_source_page_splits_batches_and_old_verified_scope_remains_retryable(self):
+        progress = self.progress()
+        previous = batch_context(progress.state)
+        script = {"url": None, "text": "a" * generation_batch_bytes, "external": False}
+        progress.state["source"]["pages"][0]["scripts"] = [script]
+        feedback = {"step": "agent-output", "issues": [{"path": "index.html", "code": "batch-page-missing"}], "generation_batch": previous}
+        progress.state["validation_error"] = feedback
+        build = SimpleNamespace(status="VALIDATION_FAILED", commit_sha=None, review=progress.state)
+        self.assertEqual(batch_context(progress.state)["end"], 1)
+        self.assertIsNone(build_retry_blocker(build))
+        briefs = []
+
+        def generate(current, workspace, brief, feedback):
+            briefs.append(brief)
+            return self.response(brief)
+
+        with patch("app.generation_batches.requested_changes", side_effect=generate):
+            request_generation(progress, self.workspace, feedback)
+        self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, 1])
+        self.assertEqual(briefs[0]["generation_batch"]["paths"], ["index.html"])
+        self.assertEqual(briefs[0]["validation_feedback"]["generation_batch"], briefs[0]["generation_batch"])
+        self.assertEqual(len(self.workspace.files()), len(progress.state["source"]["pages"]))
+        self.assertEqual(progress.state["source"]["pages"][0]["scripts"], [script])
+
     def progress(self):
         pages = []
         for index in range(generation_batch_size + 1):

@@ -1,4 +1,6 @@
 transport_test_names = {
+    "generation_requires_every_scoped_html_page_and_preserves_additional_files": "Alle HTML-Pflichtseiten im Agentenergebnis verlangen",
+    "large_source_page_splits_batches_and_old_verified_scope_remains_retryable": "Große Quellseiten einzeln und alte Abschnitte erneut bearbeiten",
     "first_batch_repairs_missing_entry_with_same_complete_section_and_preserves_all_pages": "Startseite im aktuellen Abschnitt korrigieren",
     "empty_later_section_cannot_advance_checkpoint_or_discard_earlier_pages": "Leere Folgeabschnitte ohne falschen Fortschritt korrigieren",
     "exhausted_initial_section_stays_retryable_without_candidate_and_never_switches_to_global_generation": "Ersten Abschnitt sicher erneut starten",

@@ -49,7 +49,12 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             raise SiteValidationError(progress.state["generation_feedback"])
         brief = source_batch(progress, start, end)
         if progress.state.get("generation_feedback"):
-            brief["validation_feedback"] = progress.state["generation_feedback"]
+            previous = progress.state["generation_feedback"]
+            previous_paths = previous.get("generation_batch", {}).get("paths", [])
+            issues = [
+                issue for issue in previous.get("issues", []) if issue.get("path") not in previous_paths or issue.get("path") in context["paths"]
+            ]
+            brief["validation_feedback"] = {**previous, "generation_batch": context, "issues": issues}
             brief["task"] += " Korrigiere den gemeldeten Fehler ausschließlich innerhalb dieses Abschnitts."
         response = None
         try:

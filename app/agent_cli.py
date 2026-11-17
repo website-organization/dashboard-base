@@ -62,6 +62,7 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
         raise CodexAuthenticationRequired("ChatGPT-Anmeldung erforderlich")
     original = workspace.fingerprint()
     instructions = agent_instructions(brief)
+    pages = tuple((brief.get("generation_batch") or {}).get("paths", []))
     prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": workspace.snapshot()}, ensure_ascii=True)
     if len(prompt.encode()) > 16 * 1024 * 1024:
         raise AgentFileError("Agent-Eingabe ist zu groß")
@@ -69,7 +70,7 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     if schema.is_symlink() or output.is_symlink():
         raise AgentFileError("Agent-Protokolldateien dürfen keine Verknüpfungen sein")
     output.unlink(missing_ok=True)
-    schema.write_text(json.dumps(response_schema(bool(brief.get("portal_request")))))
+    schema.write_text(json.dumps(response_schema(bool(brief.get("portal_request")), pages)))
     schema.chmod(0o600)
     with TemporaryFile() as diagnostics:
         process = subprocess.Popen(
@@ -104,4 +105,4 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
         response = json.loads(output.read_text())
     except (ValueError, UnicodeError):
         raise CodexExecutionError("Ungültige strukturierte Agent-Antwort") from None
-    return parse_response(response, workspace.slug, bool(brief.get("portal_request")))
+    return parse_response(response, workspace.slug, bool(brief.get("portal_request")), pages)
