@@ -1,7 +1,7 @@
 import hashlib
 
 from app.demo_preparation import active_demo_jobs, change_review_demo
-from app.interactive_builds import completed_admin_changes, interactive_build
+from app.interactive_builds import admin_change_requests, completed_admin_changes, interactive_build
 from app.interactive_definition import interactive_branches, interactive_control
 from app.interactive_reply import observe_update_question, recover_interactive_update
 from app.interactive_state import interactive_permission, interactive_transition, save_interactive_control
@@ -17,7 +17,8 @@ from app.website_publication import PublicationUnavailable
 
 def inspect_interactive_build(case, updated=False):
     case, run, _, customer = owned_run_site(case.id)
-    if updated and observe_update_question(case):
+    identifier = case.report["update_request_id"] if updated else max(admin_change_requests(case), default=0)
+    if observe_update_question(case, identifier):
         return
     build = interactive_build(case, customer, updated)
     if build and build.status in {"SOURCE_REVIEW", "VALIDATION_FAILED", "WAITING_REPLY", "FAILED"}:
@@ -52,6 +53,8 @@ def inspect_interactive_build(case, updated=False):
 
 def review_interactive_build(case, updated=False):
     case, run, _, customer = owned_run_site(case.id)
+    if not updated and observe_update_question(case, max(admin_change_requests(case), default=0)):
+        return
     completed_admin_changes(case)
     selected = case.report["updated" if updated else "initial"]
     build = latest_build(customer)

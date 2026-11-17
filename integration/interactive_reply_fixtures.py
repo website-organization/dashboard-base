@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from app.database import database
 from app.interactive_definition import interactive_control
-from app.models import Job, UpdateRequest, WebsiteBuild
+from app.models import AuditLog, Job, UpdateRequest, WebsiteBuild
 from app.portal_updates import submit_portal_update
 from app.preview_requirements import manual_checks
 from integration.interactive_browser_fixtures import InteractiveBrowserCase
@@ -26,7 +26,12 @@ class InteractiveReplyCase(InteractiveBrowserCase):
         self.portal.question, self.update.status, self.build.status = "Was soll sichtbar bleiben?", "WAITING_REPLY", "WAITING_REPLY"
         database.session.commit()
 
-    def submit_answer(self):
+    def admin_question(self, stage="ADMIN_REVIEW"):
+        self.case.stage = stage
+        database.session.add(AuditLog(action="REQUEST_ADMIN_DEMO_CHANGE", entity=str(self.portal.id)))
+        self.question()
+
+    def submit_answer(self, key="d" * 32):
         self.client.get("/portal/login")
         with self.client.session_transaction() as session:
             csrf = session["portal_csrf"]
@@ -35,7 +40,7 @@ class InteractiveReplyCase(InteractiveBrowserCase):
             csrf = session["portal_csrf"]
         response = self.client.post(
             "/portal/updates",
-            data={"csrf_token": csrf, "request_key": "d" * 32, "prompt": "Alle Inhalte erreichbar lassen", "reply_to": str(self.portal.id)},
+            data={"csrf_token": csrf, "request_key": key, "prompt": "Alle Inhalte erreichbar lassen", "reply_to": str(self.portal.id)},
         )
         self.assertEqual(response.status_code, 202)
         return response.json["id"]
