@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from app.agent_apply import apply_agent_response
+from app.agent_errors import CodexOutputLimit
 from app.agent_generation import requested_changes
 from app.generation_scope import batch_context, pending_generation
 from app.source_brief import compact_source
@@ -64,6 +65,20 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             missing = [path for path in context["paths"] if not (workspace.site / path).is_file() or not (workspace.site / path).stat().st_size]
             if missing:
                 raise SiteValidationError({"step": "agent-output", "issues": [{"path": path, "code": "batch-page-missing"} for path in missing]})
+        except CodexOutputLimit:
+            if end - start <= 1:
+                raise
+            progress.save(
+                "GENERATING",
+                generation_batch_limit=max(1, (end - start) // 2),
+                generation_output_reductions=progress.state.get("generation_output_reductions", 0) + 1,
+                generation_feedback=None,
+                generation_repair_round=0,
+                repair_round=0,
+                feedback=None,
+                validation_error=None,
+            )
+            continue
         except SiteValidationError as error:
             batch_error(progress, context, error, response)
             continue

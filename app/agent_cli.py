@@ -95,10 +95,11 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait(timeout=5)
             raise
-        if process.returncode:
-            raise cli_failure(diagnostics)
+        failure = cli_failure(diagnostics) if process.returncode else None
     if workspace.fingerprint() != original:
         raise AgentFileError("Agent hat Dateien außerhalb des Änderungsschemas verändert")
+    if failure is not None:
+        raise failure
     if not output.is_file() or output.is_symlink() or output.stat().st_size > 2 * 1024 * 1024:
         raise CodexExecutionError("Begrenzte strukturierte Agent-Antwort fehlt")
     output.chmod(0o600)

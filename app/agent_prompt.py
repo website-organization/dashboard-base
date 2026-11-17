@@ -6,8 +6,9 @@ def agent_instructions(brief):
     if brief.get("generation_batch"):
         page_scope = (
             "Bearbeite den aktuellen Abschnitt aus generation_batch.paths; liefere jede seiner HTML-Pflichtseiten nichtleer zurück. "
-            "Gib diese HTML-Pflichtseiten unter pages als Zuordnung von Dateipfad zu vollständigem HTML-Inhalt zurück. "
-            "Unter files stehen ausschließlich zusätzliche Dateien; wiederhole die Pflichtseiten dort nicht. "
+            "Gib diese HTML-Pflichtseiten unter pages als Zuordnung von Dateipfad zu einer Liste einzelner HTML-Zeilen zurück. "
+            "Zusätzliche Dateien stehen unter files mit path und lines; wiederhole die Pflichtseiten dort nicht. "
+            "Jede Zeilenliste enthält höchstens 150 Strings mit jeweils höchstens 150 Zeichen und ohne eingebettete Zeilenumbrüche. "
             "Übrige HTML-Dateien sind in website_files nur mit Pfad, Prüfsumme und Größe aufgeführt; erhalte diese vorhandenen Dateien. "
             "page_routes ist die vollständige Linkzuordnung des gesamten Auftritts; alle übrigen Seiten folgen in späteren Abschnitten. "
             "Gemeinsame CSS-/TypeScript-Dateien und zusätzliche HTML-Abschnitte für lange Texte sind erlaubt, etwa pages/page-6-abschnitt-2.html. "

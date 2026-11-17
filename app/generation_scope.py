@@ -22,8 +22,11 @@ def batch_context(state):
         raise ValueError("Offener Website-Abschnitt erforderlich")
     source = state["source"]
     start = state.get("generation_next_page") or 0
+    limit = state.get("generation_batch_limit", generation_batch_size)
+    if type(limit) is not int or not 1 <= limit <= generation_batch_size:
+        raise ValueError("Gültige Website-Abschnittsgröße erforderlich")
     end, size = start, 0
-    for page in source["pages"][start : start + generation_batch_size]:
+    for page in source["pages"][start : start + limit]:
         weight = len(json.dumps(page, ensure_ascii=True).encode())
         if end > start and size + weight > generation_batch_bytes:
             break
