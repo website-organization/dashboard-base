@@ -14,6 +14,10 @@ class CodexExecutionError(RuntimeError):
     pass
 
 
+class CodexOutputLimit(RuntimeError):
+    pass
+
+
 class CodexUsageLimit(RuntimeError):
     pass
 
@@ -29,6 +33,8 @@ class CodexConfigurationError(RuntimeError):
 def cli_failure(diagnostics):
     diagnostics.seek(max(0, diagnostics.tell() - 131072))
     message = diagnostics.read().lower()
+    if any(line.lstrip().startswith(b"error: incomplete response returned, reason: max_output_tokens") for line in message.splitlines()):
+        return CodexOutputLimit("Agent-Ausgabelimit erreicht")
     categories = [
         (CodexAuthenticationRequired, [b"not logged in", b"refresh token", b"401 unauthorized", b"authentication required"]),
         (CodexUsageLimit, [b"usage limit", b"rate limit", b"quota exceeded", b"429 too many"]),

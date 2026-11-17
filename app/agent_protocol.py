@@ -11,16 +11,11 @@ from app.agent_files import (
     scoped_changes,
     text_extensions,
 )
+from app.agent_line_protocol import line_list_schema, page_response
 
 
-def file_content_schema(required=False):
-    line = rf"[^\r\n]{{0,{maximum_line_characters}}}"
-    result = {
-        "type": "string",
-        "maxLength": maximum_file_lines * (maximum_line_characters + 2),
-        "pattern": rf"^(?:{line}\r?\n){{0,{maximum_file_lines - 1}}}{line}(?:\r?\n)?$",
-    }
-    return {**result, **({"minLength": 1} if required else {})}
+def file_content_schema():
+    return {"type": "string", "maxLength": maximum_file_lines * (maximum_line_characters + 2)}
 
 
 def path_schema(text=False, media=False):
@@ -77,25 +72,20 @@ def response_schema(portal=False, pages=()):
         return schema
     page_schema = {
         "type": "object",
-        "properties": {path: file_content_schema(required=True) for path in pages},
+        "properties": {path: line_list_schema(required=True) for path in pages},
         "required": list(pages),
         "additionalProperties": False,
     }
-    return {**schema, "properties": {**schema["properties"], "pages": page_schema}, "required": [*schema["required"], "pages"]}
-
-
-def page_response(response, pages):
-    values = response.get("pages") if isinstance(response, dict) else None
-    if not isinstance(values, dict) or set(values) != set(pages):
-        raise AgentFileError("Alle HTML-Pflichtseiten des aktuellen Abschnitts sind erforderlich")
-    for path in pages:
-        if not isinstance(values[path], str) or not values[path].strip():
-            raise AgentFileError("HTML-Pflichtseite des aktuellen Abschnitts fehlt", path)
-    if not isinstance(response.get("files"), list):
-        raise AgentFileError("Zusätzliche Website-Dateiliste erforderlich")
-    result = {key: value for key, value in response.items() if key != "pages"}
-    result["files"] = [{"path": path, "content": values[path]} for path in pages] + response["files"]
-    return result
+    files = {
+        **schema["properties"]["files"],
+        "items": {
+            "type": "object",
+            "properties": {"path": path_schema(text=True), "lines": line_list_schema()},
+            "required": ["path", "lines"],
+            "additionalProperties": False,
+        },
+    }
+    return {**schema, "properties": {**schema["properties"], "pages": page_schema, "files": files}, "required": [*schema["required"], "pages"]}
 
 
 def validated_response(response, slug, portal=False, pages=()):

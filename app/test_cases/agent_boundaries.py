@@ -40,9 +40,10 @@ class AgentBoundaryCases(unittest.TestCase):
 
     def test_generation_requires_every_scoped_html_page_and_preserves_additional_files(self):
         paths = ["index.html", "pages/page-2.html"]
-        response = {"files": [{"path": "assets/main.css", "content": "body { color: blue; }"}], "delete": [], "media": []}
-        contents = {path: f"<p>{path}</p>" for path in paths}
-        for pages in [None, {}, {"index.html": "<p>Start</p>"}, {**contents, paths[1]: " "}, {**contents, "other.html": "<p>Fremd</p>"}]:
+        response = {"files": [{"path": "assets/main.css", "lines": ["body { color: blue; }"]}], "delete": [], "media": []}
+        contents = {path: [f"<p>{path}</p>"] for path in paths}
+        invalid = [None, {}, {"index.html": ["Start"]}, {**contents, paths[1]: [" "]}, {**contents, "other.html": ["Fremd"]}]
+        for pages in [*invalid, {**contents, paths[1]: ["a\nb"]}]:
             body = response if pages is None else {**response, "pages": pages}
             with self.subTest(pages=pages), self.assertRaises(AgentFileError):
                 parse_response(body, "own-site", pages=paths)
@@ -51,7 +52,7 @@ class AgentBoundaryCases(unittest.TestCase):
         parsed = parse_response(body, "own-site", pages=paths)
         files, deleted = change_set({key: value for key, value in parsed.items() if key != "media"})
         self.assertEqual(set(files), {*paths, "assets/main.css"})
-        self.assertEqual(files[paths[1]], contents[paths[1]].encode())
+        self.assertEqual(files[paths[1]], ("\n".join(contents[paths[1]]) + "\n").encode())
         self.assertEqual(deleted, set())
         self.assertEqual(body, original)
         self.assertEqual(response_schema(pages=paths)["properties"]["pages"]["required"], paths)
@@ -79,12 +80,13 @@ class AgentBoundaryCases(unittest.TestCase):
             website_path("media/video.mp4")
 
     def test_text_line_character_and_utf8_boundaries(self):
-        schema = response_schema()["properties"]["files"]["items"]["properties"]["content"]
+        schema = response_schema(pages=["index.html"])["properties"]["files"]["items"]["properties"]["lines"]
         for value in ["", "äöü", "a" * 150, "\n".join("a" for _ in range(150))]:
             with self.subTest(value=value):
                 self.assertEqual(website_text(value), value.encode())
-                self.assertIsNotNone(re.fullmatch(schema["pattern"], value))
-                self.assertLessEqual(len(value), schema["maxLength"])
+                self.assertLessEqual(len(value.splitlines()), schema["maxItems"])
+                self.assertTrue(all(re.fullmatch(schema["items"]["pattern"], line) for line in value.splitlines()))
+                self.assertTrue(all(len(line) <= schema["items"]["maxLength"] for line in value.splitlines()))
         for value, actual in [
             ("a" * 151, {"bytes": 151, "lines": 1, "longest_line": 151}),
             ("\n".join("a" for _ in range(151)), {"bytes": 301, "lines": 151, "longest_line": 1}),
@@ -93,7 +95,8 @@ class AgentBoundaryCases(unittest.TestCase):
                 with self.assertRaises(AgentFileLimitError) as failure:
                     website_text(value)
                 self.assertEqual(failure.exception.actual, actual)
-                self.assertIsNone(re.fullmatch(schema["pattern"], value))
+                rows = value.splitlines()
+                self.assertTrue(len(rows) > schema["maxItems"] or any(len(line) > schema["items"]["maxLength"] for line in rows))
         for value in [None, 1, "\x00", "\ud800"]:
             with self.subTest(value=value), self.assertRaises(AgentFileError):
                 website_text(value)
