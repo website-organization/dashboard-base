@@ -2,6 +2,7 @@ from flask import abort
 from sqlalchemy import select
 
 from app.database import database
+from app.generation_scope import retryable_generation_failure
 from app.models import JobLog, UpdateRequest, WebsiteBuild
 
 
@@ -13,7 +14,8 @@ def build_retry_blocker(build):
         return "Bereits veröffentlichte Build-Ergebnisse dürfen nicht verworfen werden"
     if build.status == "SOURCE_REVIEW" and "response" in review:
         return "Bereits erzeugte Build-Ergebnisse dürfen nicht als neue Quelle angefordert werden"
-    if build.status == "VALIDATION_FAILED" and ("response" not in review or not isinstance(review.get("validation_error"), dict)):
+    candidate = "response" in review or retryable_generation_failure(review)
+    if build.status == "VALIDATION_FAILED" and (not candidate or not isinstance(review.get("validation_error"), dict)):
         return "Gespeicherte Website und Prüfungsfehler fehlen für eine erneute Korrektur"
     return None
 
@@ -57,6 +59,7 @@ def prepare_build_retry(job):
         stage, event = "PENDING", "SOURCE_RELOAD_REQUESTED"
     else:
         review.update(repair_round=0, feedback=review["validation_error"], validation_error=None)
+        review.update(generation_repair_round=0, generation_feedback=None)
         stage, event = "REPAIR_PENDING", "REPAIR_RETRY_REQUESTED"
     build.review = {**review, "stage": stage}
     build.status = stage

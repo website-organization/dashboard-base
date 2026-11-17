@@ -1,4 +1,7 @@
 transport_test_names = {
+    "first_batch_repairs_missing_entry_with_same_complete_section_and_preserves_all_pages": "Startseite im aktuellen Abschnitt korrigieren",
+    "empty_later_section_cannot_advance_checkpoint_or_discard_earlier_pages": "Leere Folgeabschnitte ohne falschen Fortschritt korrigieren",
+    "exhausted_initial_section_stays_retryable_without_candidate_and_never_switches_to_global_generation": "Ersten Abschnitt sicher erneut starten",
     "repair_source_selects_reported_pages_and_preserves_original_indices": "Website-Korrekturen an ursprüngliche betroffene Seiten binden",
     "generation_batches_resume_from_saved_complete_sections_without_losing_pages": "Website-Abschnitte nach Unterbrechung vollständig fortsetzen",
     "compact_source_references_are_lossless_and_leave_original_snapshot_unchanged": "Gemeinsame Quelldaten verlustfrei zusammenfassen",

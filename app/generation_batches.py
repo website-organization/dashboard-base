@@ -2,10 +2,10 @@ from datetime import UTC, datetime
 
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
+from app.generation_scope import batch_context, pending_generation
 from app.source_brief import compact_source
 from app.source_routes import page_routes
-
-generation_batch_size = 12
+from app.website_validation import SiteValidationError
 
 
 def source_batch(progress, start, end):
@@ -24,16 +24,44 @@ def source_batch(progress, start, end):
     }
 
 
-def generate_batches(progress, workspace, snapshot):
+def batch_error(progress, context, error, response):
+    feedback = {**error.feedback, "generation_batch": context}
+    if response is not None:
+        feedback["returned_paths"] = [entry["path"] for entry in response["files"]][:30]
+        feedback["returned_file_count"] = len(response["files"])
+    attempts = progress.state.get("generation_repair_round", 0)
+    if attempts >= 2:
+        progress.save("VALIDATION_FAILED", repair_round=2, generation_feedback=feedback, feedback=feedback, validation_error=feedback)
+        raise SiteValidationError(feedback) from error
+    progress.save("GENERATING", generation_feedback=feedback, generation_repair_round=attempts + 1, repair_round=0)
+
+
+def generate_batches(progress, workspace, snapshot, feedback=None):
     source = progress.state["source"]
     total = len(source["pages"])
-    start = progress.state.get("generation_next_page", 0)
-    while start < total:
-        end = min(start + generation_batch_size, total)
+    if feedback and not progress.state.get("generation_feedback"):
+        progress.save("GENERATING", generation_feedback=feedback)
+    while pending_generation(progress.state):
+        context = batch_context(progress.state)
+        start, end = context["start"], context["end"]
         progress.verify()
-        response = requested_changes(progress, workspace, source_batch(progress, start, end), None)
-        deleted = set(response["delete"])
-        plan = apply_agent_response(workspace, source, response)
+        if progress.state.get("generation_repair_round", 0) >= 2 and progress.state.get("repair_round", 0) >= 2:
+            raise SiteValidationError(progress.state["generation_feedback"])
+        brief = source_batch(progress, start, end)
+        if progress.state.get("generation_feedback"):
+            brief["validation_feedback"] = progress.state["generation_feedback"]
+            brief["task"] += " Korrigiere den gemeldeten Fehler ausschließlich innerhalb dieses Abschnitts."
+        response = None
+        try:
+            response = requested_changes(progress, workspace, brief, None)
+            deleted = set(response["delete"])
+            plan = apply_agent_response(workspace, source, response)
+            missing = [path for path in context["paths"] if not (workspace.site / path).is_file() or not (workspace.site / path).stat().st_size]
+            if missing:
+                raise SiteValidationError({"step": "agent-output", "issues": [{"path": path, "code": "batch-page-missing"} for path in missing]})
+        except SiteValidationError as error:
+            batch_error(progress, context, error, response)
+            continue
         combined = {entry["path"]: entry for entry in progress.state.get("media_plan", []) if entry["path"] not in deleted}
         combined.update({entry["path"]: entry for entry in plan})
         progress.save(
@@ -41,8 +69,10 @@ def generate_batches(progress, workspace, snapshot):
             response=snapshot(workspace, progress.state["base_names"]),
             media_plan=list(combined.values()),
             generation_next_page=end,
+            generation_feedback=None,
+            generation_repair_round=0,
+            repair_round=0,
             feedback=None,
             validation_error=None,
             generated_at=datetime.now(UTC).isoformat(),
         )
-        start = end

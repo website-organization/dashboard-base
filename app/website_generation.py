@@ -4,7 +4,8 @@ from app.agent_apply import apply_agent_response
 from app.agent_files import change_set
 from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
-from app.generation_batches import generate_batches, generation_batch_size
+from app.generation_batches import generate_batches
+from app.generation_scope import pending_generation
 from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
@@ -28,8 +29,8 @@ def saved_response(workspace, original_names):
 
 def request_generation(progress, workspace, feedback=None):
     progress.verify()
-    if not feedback and len(progress.state["source"]["pages"]) > generation_batch_size:
-        generate_batches(progress, workspace, saved_response)
+    if pending_generation(progress.state):
+        generate_batches(progress, workspace, saved_response, feedback)
         return
     brief = {
         **progress.brief,
