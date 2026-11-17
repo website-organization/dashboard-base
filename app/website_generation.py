@@ -4,9 +4,11 @@ from app.agent_apply import apply_agent_response
 from app.agent_files import change_set
 from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
+from app.generation_batches import generate_batches, generation_batch_size
 from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
+from app.source_brief import compact_source, repair_source
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
@@ -26,13 +28,17 @@ def saved_response(workspace, original_names):
 
 def request_generation(progress, workspace, feedback=None):
     progress.verify()
+    if not feedback and len(progress.state["source"]["pages"]) > generation_batch_size:
+        generate_batches(progress, workspace, saved_response)
+        return
     brief = {
         **progress.brief,
-        "original_website": progress.state["source"],
+        "original_website": compact_source(progress.state["source"]),
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
     }
     if feedback:
+        brief["original_website"] = repair_source(progress.state["source"], feedback)
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     response = requested_changes(progress, workspace, brief, feedback)
@@ -80,7 +86,7 @@ def generate_website(progress, repository, directory):
         prepared = False
         while True:
             try:
-                if "response" not in progress.state or progress.state.get("feedback"):
+                if "response" not in progress.state or progress.state.get("feedback") or progress.state["stage"] == "GENERATING":
                     repository.prepare()
                     request_generation(progress, workspace, progress.state.get("feedback"))
                 media_checks = media_assets(progress, workspace)

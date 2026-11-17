@@ -1,0 +1,36 @@
+import json
+from collections import Counter
+
+from app.source_routes import page_routes
+
+shared_fields = ("links", "media", "forms", "interactive_elements", "scripts")
+
+
+def compact_source(source):
+    records = [entry for page in source["pages"] for field in shared_fields for entry in page.get(field, [])]
+    keys = [json.dumps(entry, sort_keys=True, ensure_ascii=True) for entry in records]
+    counts = Counter(keys)
+    shared = {key: index for index, key in enumerate(dict.fromkeys(key for key in keys if counts[key] > 1 and len(key) > 64))}
+    if not shared:
+        return source
+    pages = []
+    for page in source["pages"]:
+        compact = dict(page)
+        for field in shared_fields:
+            compact[field] = []
+            for entry in page.get(field, []):
+                key = json.dumps(entry, sort_keys=True, ensure_ascii=True)
+                compact[field].append({"source_ref": shared[key]} if key in shared else entry)
+        pages.append(compact)
+    return {**source, "pages": pages, "shared_values": [json.loads(key) for key in shared]}
+
+
+def repair_source(source, feedback):
+    routes = page_routes(source)
+    paths = {issue.get("path") for issue in feedback.get("issues", [])}
+    indices = {issue["source_page"] for issue in feedback.get("issues", []) if type(issue.get("source_page")) is int}
+    indices.update(index for index, page in enumerate(source["pages"]) if routes[page["url"]] in paths)
+    if not indices:
+        indices.update(range(min(12, len(source["pages"]))))
+    selected = [{**page, "source_page_index": index} for index, page in enumerate(source["pages"]) if index in indices]
+    return compact_source({**source, "pages": selected})

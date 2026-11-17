@@ -6,6 +6,7 @@ from itertools import product
 from app.agent_files import AgentFileError
 from app.agent_workspace import agent_workspace
 from app.test_cases.workspace_fixtures import WorkspaceCase, mebibyte
+from app.website_limits import maximum_website_files
 
 
 class WorkspaceSourceCases(WorkspaceCase):
@@ -62,16 +63,16 @@ class WorkspaceSourceCases(WorkspaceCase):
             self.assertEqual(list(self.parent.iterdir()), [])
 
     def test_workspace_copy_enforces_file_count_and_individual_media_size(self):
-        for index in range(200):
+        for index in range(maximum_website_files):
             (self.source / f"own-{index:03}.txt").write_bytes(b"Own")
         with self.assertRaises(AgentFileError), agent_workspace("own-site", self.source, directory=self.parent):
             self.fail("Oversized source yielded a workspace")
-        (self.source / "own-199.txt").unlink()
+        (self.source / f"own-{maximum_website_files - 1:03}.txt").unlink()
         with agent_workspace("own-site", self.source, directory=self.parent) as workspace:
-            self.assertEqual(len(workspace.files()), 200)
-        (self.source / "own-198.txt").unlink()
+            self.assertEqual(len(workspace.files()), maximum_website_files)
+        (self.source / f"own-{maximum_website_files - 2:03}.txt").unlink()
         with agent_workspace("own-site", self.source, directory=self.parent) as workspace:
-            self.assertEqual(len(workspace.files()), 199)
+            self.assertEqual(len(workspace.files()), maximum_website_files - 1)
         for path in self.source.glob("own-*.txt"):
             path.unlink()
         for difference in [-1, 0, 1]:

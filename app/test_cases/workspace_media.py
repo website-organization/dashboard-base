@@ -2,6 +2,7 @@ import stat
 
 from app.agent_files import AgentFileError
 from app.test_cases.workspace_fixtures import WorkspaceCase, mebibyte
+from app.website_limits import maximum_website_files
 
 
 class WorkspaceMediaCases(WorkspaceCase):
@@ -41,10 +42,10 @@ class WorkspaceMediaCases(WorkspaceCase):
             self.assertEqual(self.workspace.files(), before)
 
     def test_workspace_media_count_and_total_bytes_include_existing_text(self):
-        for index in range(198):
+        for index in range(maximum_website_files - 2):
             self.write(f"own-{index:03}.png", b"Own")
         self.workspace.receive_media({"last.png": b"Own"})
-        self.assertEqual(len(self.workspace.files()), 200)
+        self.assertEqual(len(self.workspace.files()), maximum_website_files)
         before = self.workspace.files()
         with self.assertRaises(AgentFileError):
             self.workspace.receive_media({"extra.png": b"Own"})

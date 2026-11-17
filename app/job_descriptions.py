@@ -44,6 +44,7 @@ wait_labels = {
 stage_labels = {
     "PENDING": "Website-Auftrag eingereiht",
     "SOURCE_READY": "Ausgangswebsite eingelesen",
+    "GENERATING": "Website-Abschnitte werden erstellt",
     "GENERATED": "Website-Dateien erzeugt",
     "FORMATTED": "Website-Dateien formatiert",
     "PREPARED": "Website-Prüfungen abgeschlossen",

@@ -1,6 +1,8 @@
 import re
 from pathlib import PurePosixPath
 
+from app.website_limits import maximum_website_files, maximum_website_text_bytes
+
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
 media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3", ".pdf"}
 
@@ -56,7 +58,9 @@ def website_text(value):
 def change_set(value):
     if not isinstance(value, dict) or set(value) != {"files", "delete"}:
         raise AgentFileError("Dateiänderungen und explizite Löschliste erforderlich")
-    if not isinstance(value["files"], list) or not isinstance(value["delete"], list) or len(value["files"]) + len(value["delete"]) > 200:
+    if not isinstance(value["files"], list) or not isinstance(value["delete"], list):
+        raise AgentFileError("Website-Dateilisten erforderlich")
+    if len(value["files"]) + len(value["delete"]) > maximum_website_files:
         raise AgentFileError("Zu viele Website-Dateiänderungen")
     files, deleted = {}, set()
     for entry in value["files"]:
@@ -74,7 +78,7 @@ def change_set(value):
         if path in deleted or path in files:
             raise AgentFileError("Widersprüchliche Dateiänderungen")
         deleted.add(path)
-    if sum(map(len, files.values())) > 2 * 1024 * 1024:
+    if sum(map(len, files.values())) > maximum_website_text_bytes:
         raise AgentFileError("Website-Änderungen sind zu groß")
     if "index.html" in deleted:
         raise AgentFileError("Website-Einstiegsseite darf nicht gelöscht werden")

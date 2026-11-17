@@ -2,6 +2,7 @@ import signal
 import subprocess
 
 from app.source_http import SourceUnavailable
+from app.source_limits import maximum_source_output_bytes, maximum_source_pages
 from app.source_process import collect_public_source
 from app.test_cases.probe_process_fixtures import ProbeProcessCase
 from app.test_cases.source_fixtures import source_page
@@ -18,7 +19,7 @@ class SourceProcessTransportCases(ProbeProcessCase):
 
     def test_source_child_preserves_complete_page_result_and_forwards_only_bounded_request_and_tls_environment(self):
         self.assertEqual(collect_public_source(self.url), self.result)
-        self.assert_transport(self.module, {"url": self.url}, 95)
+        self.assert_transport(self.module, {"url": self.url}, 115)
 
     def test_source_child_rejects_malformed_or_incomplete_snapshot_instead_of_persisting_partial_source(self):
         for value in [
@@ -45,18 +46,18 @@ class SourceProcessTransportCases(ProbeProcessCase):
                 collect_public_source(self.url)
 
     def test_source_child_output_page_count_and_input_deadline_have_exact_independent_limits(self):
-        for size in [2 * 1024 * 1024 - 1, 2 * 1024 * 1024, 2 * 1024 * 1024 + 1]:
+        for size in [maximum_source_output_bytes - 1, maximum_source_output_bytes, maximum_source_output_bytes + 1]:
             self.output(self.result, size)
             with self.subTest(bytes=size):
-                if size > 2 * 1024 * 1024:
+                if size > maximum_source_output_bytes:
                     with self.assertRaises(SourceUnavailable):
                         collect_public_source(self.url)
                 else:
                     self.assertEqual(collect_public_source(self.url), self.result)
-        for count in [19, 20, 21]:
+        for count in [maximum_source_pages - 1, maximum_source_pages, maximum_source_pages + 1]:
             self.output({**self.result, "pages": [self.page] * count})
             with self.subTest(pages=count):
-                if count > 20:
+                if count > maximum_source_pages:
                     with self.assertRaises(SourceUnavailable):
                         collect_public_source(self.url)
                 else:

@@ -1,13 +1,14 @@
 import re
 
 from app.site_health_result import inspection_result
+from app.source_limits import maximum_source_pages, maximum_source_requests
 
 
 def source_result(value):
     if not isinstance(value, dict) or not {"source_url", "pages"} <= set(value) <= {"source_url", "pages", "unavailable_pages"}:
         return False
     unavailable = value.get("unavailable_pages", [])
-    if not isinstance(unavailable, list) or len(unavailable) > 20:
+    if not isinstance(unavailable, list) or len(unavailable) > maximum_source_requests:
         return False
     for entry in unavailable:
         if not isinstance(entry, dict) or set(entry) != {"url", "status"}:
@@ -19,7 +20,7 @@ def source_result(value):
     if not isinstance(value["source_url"], str) or not 0 < len(value["source_url"]) <= 4096:
         return False
     pages = value["pages"]
-    if not isinstance(pages, list) or not 0 < len(pages) <= 20:
+    if not isinstance(pages, list) or not 0 < len(pages) <= maximum_source_pages:
         return False
     for page in pages:
         if not isinstance(page, dict) or not isinstance(page.get("title"), str) or type(page.get("viewport")) is not bool:

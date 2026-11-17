@@ -6,13 +6,15 @@ from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
 from app.source_document import SourceDocument
-from app.source_http import SourceHttpError, SourceUnavailable, fetch_public
+from app.source_http import SourceHttpError, SourceNotHtml, SourceUnavailable, fetch_public
+from app.source_limits import maximum_source_bytes, maximum_source_pages, maximum_source_requests
+from app.source_reader import SourceReader
 from app.source_scripts import collect_scripts
 from app.source_styles import collect_styles
 
 
 def source_document(url, timeout=20):
-    final, content_type, content = fetch_public(url, timeout=timeout)
+    final, content_type, content = fetch_public(url, timeout=timeout, html_only=True)
     message = Message()
     message["Content-Type"] = content_type
     if message.get_content_type() != "text/html":
@@ -33,21 +35,31 @@ def source_document(url, timeout=20):
     return result
 
 
-def collect_source(url):
-    deadline = time.monotonic() + 90
+def collect_source(url, parallel=False):
+    deadline = time.monotonic() + 110
+    with SourceReader(source_document, deadline, parallel) as reader:
+        return collect_pages(url, reader, deadline)
+
+
+def collect_pages(url, reader, deadline):
     pages, pending, requested, collected = [], [url], {url}, set()
     origin, stylesheets, scripts, documents = None, {}, {}, {}
     unavailable_pages = []
+    reader.submit(url)
     while pending:
-        if len(pages) >= 20 or time.monotonic() > deadline:
+        if len(pages) >= maximum_source_pages or time.monotonic() > deadline:
             raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
         requested_url = pending.pop(0)
         try:
-            page = source_document(requested_url, timeout=min(20, deadline - time.monotonic()))
+            page = reader.read(requested_url)
         except SourceHttpError as error:
             if not pages or error.status not in {404, 410}:
                 raise
             unavailable_pages.append({"url": requested_url, "status": error.status})
+            continue
+        except SourceNotHtml:
+            if not pages:
+                raise
             continue
         target = urlsplit(page["url"])
         if origin is None:
@@ -82,10 +94,11 @@ def collect_source(url):
             if address in requested or address in collected:
                 continue
             requested.add(address)
-            if len(requested) > 20:
+            if len(requested) > maximum_source_requests:
                 raise SourceUnavailable("Website enthält zu viele verknüpfte Seiten")
             pending.append(address)
-        if len(json.dumps(pages, ensure_ascii=True).encode()) > 1024 * 1024:
+            reader.submit(address)
+        if len(json.dumps(pages, ensure_ascii=True).encode()) > maximum_source_bytes:
             raise SourceUnavailable("Website-Inhalte sind zu umfangreich")
     result = {"source_url": pages[0]["url"], "pages": pages}
     if unavailable_pages:
