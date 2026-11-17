@@ -4,6 +4,7 @@ from app.source_http import SourceUnavailable
 from app.source_preservation import check_source_preservation, form_signature, normalized_text
 from app.source_routes import page_routes, routed_address
 from app.test_cases.source_fixtures import SourceCase, source_page, viewport
+from app.website_validation import SiteValidationError
 
 
 class SourcePreservationCases(SourceCase):
@@ -111,4 +112,8 @@ class SourcePreservationCases(SourceCase):
         self.assertEqual(self.issue_codes(source), ["unexpected-form"])
         source = {"pages": [source_page("".join(f"<p>Eigener fehlender Inhalt {index}</p>" for index in range(40)))]}
         self.files({"index.html": viewport})
-        self.assertEqual(self.issue_codes(source), ["original-text-missing"] * 30)
+        with self.assertRaises(SiteValidationError) as failure:
+            check_source_preservation(self.workspace, source)
+        self.assertEqual([issue["code"] for issue in failure.exception.feedback["issues"]], ["original-text-missing"] * 30)
+        self.assertEqual(failure.exception.feedback["issue_count"], 40)
+        self.assertEqual(failure.exception.feedback["omitted_issues"], 10)

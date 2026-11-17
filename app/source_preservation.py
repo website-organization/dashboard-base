@@ -90,7 +90,10 @@ def check_source_preservation(workspace, source):
         if any(form_signature(form) not in original_forms for form in page["forms"]):
             issues.append({"path": path, "code": "unexpected-form"})
     if issues:
-        raise SiteValidationError({"step": "content", "issues": issues[:30]})
+        feedback = {"step": "content", "issues": issues[:30]}
+        if len(issues) > 30:
+            feedback.update(issue_count=len(issues), omitted_issues=len(issues) - 30)
+        raise SiteValidationError(feedback)
     return {
         "original_text": "PASSED",
         "original_links": "PASSED",
