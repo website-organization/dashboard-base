@@ -7,10 +7,13 @@ from app.preview_approval_state import latest_build
 
 
 def admin_change_requests(case):
-    requests = select(PortalRequest.id).where(PortalRequest.customer_id == case.customer_id)
-    identifiers = {str(value) for value in database.session.scalars(requests)}
+    requests = list(database.session.scalars(select(PortalRequest).where(PortalRequest.customer_id == case.customer_id)))
+    identifiers = {str(value.id) for value in requests}
     events = database.session.scalars(select(AuditLog.entity).where(AuditLog.action == "REQUEST_ADMIN_DEMO_CHANGE", AuditLog.entity.in_(identifiers)))
-    return list(database.session.scalars(select(PortalRequest.update_request_id).where(PortalRequest.id.in_([int(value) for value in events]))))
+    selected = {int(value) for value in events}
+    while children := {value.id for value in requests if value.reply_to_id in selected} - selected:
+        selected |= children
+    return [value.update_request_id for value in requests if value.id in selected]
 
 
 def completed_admin_changes(case):

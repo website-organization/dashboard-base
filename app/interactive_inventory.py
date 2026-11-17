@@ -30,7 +30,7 @@ def interactive_customer_view(case, stage):
     allowed = stage_categories.get(stage)
     if allowed is None:
         return None
-    if stage == "INITIAL_BUILD" and case.stage == "ADMIN_REVIEW":
+    if stage == "INITIAL_BUILD" and case.stage in {"ADMIN_REVIEW", "UPDATE_REPLY"}:
         allowed = allowed | {"DEMO_REVIEW"}
     customer = database.session.get(Customer, case.customer_id)
     if customer is None:

@@ -19,7 +19,10 @@ def pause_for_update_reply(case, build, recovery=None):
         raise ValueError("Die eigene offene Kundenrückfrage fehlt")
     selected = case.report["updated" if case.report.get("completed_update_builds") else "initial"]
     publication = recovery["publication"] if recovery else selected["publication"]
-    reply = {"request_id": portal.id, "build_id": build.id, "publication": publication}
+    return_stage = "INITIAL_BUILD" if case.stage in {"INITIAL_BUILD", "ADMIN_REVIEW"} else "UPDATED_BUILD"
+    if case.stage == "UPDATE_REPLY":
+        return_stage = case.report["reply"].get("return_stage", "UPDATED_BUILD")
+    reply = {"request_id": portal.id, "build_id": build.id, "publication": publication, "return_stage": return_stage}
     histories = list(case.report.get("recovered_updates", []))
     if recovery and not any(item["build_id"] == build.id for item in histories):
         histories.append({"build_id": build.id, "update_request_id": build.update_request_id, **recovery})
@@ -29,8 +32,8 @@ def pause_for_update_reply(case, build, recovery=None):
     interactive_permission(case)
 
 
-def observe_update_question(case):
-    identifier = case.report["update_request_id"]
+def observe_update_question(case, identifier=None):
+    identifier = case.report["update_request_id"] if identifier is None else identifier
     build = database.session.scalar(
         select(WebsiteBuild).where(WebsiteBuild.customer_id == case.customer_id, WebsiteBuild.update_request_id == identifier)
     )
@@ -73,4 +76,7 @@ def answer_interactive_question(case):
         raise ValueError("Die eigene Kundenrückfrage besitzt mehrere Antworten")
     if replies:
         finish_requested_browser(case, "reply", selected)
-        interactive_transition(case, "UPDATED_BUILD", update_request_id=replies[0].update_request_id)
+        return_stage = selected.get("return_stage", "UPDATED_BUILD")
+        if return_stage == "INITIAL_BUILD" and observe_update_question(case, replies[0].update_request_id):
+            return
+        interactive_transition(case, return_stage, update_request_id=replies[0].update_request_id)
