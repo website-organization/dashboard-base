@@ -1,9 +1,12 @@
+import json
+
 from app.probe_protocol import source_result
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
 
 generation_batch_size = 12
+generation_batch_bytes = 128 * 1024
 
 
 def pending_generation(state):
@@ -19,19 +22,32 @@ def batch_context(state):
         raise ValueError("Offener Website-Abschnitt erforderlich")
     source = state["source"]
     start = state.get("generation_next_page") or 0
-    end = min(start + generation_batch_size, len(source["pages"]))
+    end, size = start, 0
+    for page in source["pages"][start : start + generation_batch_size]:
+        weight = len(json.dumps(page, ensure_ascii=True).encode())
+        if end > start and size + weight > generation_batch_bytes:
+            break
+        end, size = end + 1, size + weight
     routes = page_routes(source)
     return {"start": start, "end": end, "total": len(source["pages"]), "paths": [routes[page["url"]] for page in source["pages"][start:end]]}
 
 
 def retryable_generation_failure(state):
     feedback = state.get("validation_error")
-    if not pending_generation(state) or not isinstance(feedback, dict):
+    if not pending_generation(state) or not isinstance(feedback, dict) or not source_result(state["source"]):
         return False
     try:
         context = batch_context(state)
         if "generation_batch" in feedback:
-            return feedback["generation_batch"] == context
+            previous = feedback["generation_batch"]
+            if not isinstance(previous, dict) or any(type(previous.get(key)) is not int for key in ["start", "end", "total"]):
+                return False
+            end = previous["end"]
+            if not context["start"] < end <= min(context["start"] + generation_batch_size, context["total"]):
+                return False
+            routes = page_routes(state["source"])
+            paths = [routes[page["url"]] for page in state["source"]["pages"][context["start"] : end]]
+            return previous == {**context, "end": end, "paths": paths}
         return context["start"] == 0 and "response" not in state and feedback.get("step") == "agent-output" and source_result(state["source"])
     except (KeyError, TypeError, ValueError, SourceUnavailable):
         return False

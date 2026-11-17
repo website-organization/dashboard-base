@@ -44,17 +44,44 @@ change_schema = {
 }
 
 
-def response_schema(portal=False):
-    if not portal:
-        return change_schema
-    return {
-        **change_schema,
-        "properties": {**change_schema["properties"], "question": {"type": ["string", "null"], "maxLength": 300}},
-        "required": [*change_schema["required"], "question"],
+def response_schema(portal=False, pages=()):
+    schema = (
+        {
+            **change_schema,
+            "properties": {**change_schema["properties"], "question": {"type": ["string", "null"], "maxLength": 300}},
+            "required": [*change_schema["required"], "question"],
+        }
+        if portal
+        else change_schema
+    )
+    if not pages:
+        return schema
+    page_schema = {
+        "type": "object",
+        "properties": {path: {"type": "string", "minLength": 1} for path in pages},
+        "required": list(pages),
+        "additionalProperties": False,
     }
+    return {**schema, "properties": {**schema["properties"], "pages": page_schema}, "required": [*schema["required"], "pages"]}
 
 
-def validated_response(response, slug, portal=False):
+def page_response(response, pages):
+    values = response.get("pages") if isinstance(response, dict) else None
+    if not isinstance(values, dict) or set(values) != set(pages):
+        raise AgentFileError("Alle HTML-Pflichtseiten des aktuellen Abschnitts sind erforderlich")
+    for path in pages:
+        if not isinstance(values[path], str) or not values[path].strip():
+            raise AgentFileError("HTML-Pflichtseite des aktuellen Abschnitts fehlt", path)
+    if not isinstance(response.get("files"), list):
+        raise AgentFileError("Zusätzliche Website-Dateiliste erforderlich")
+    result = {key: value for key, value in response.items() if key != "pages"}
+    result["files"] = [{"path": path, "content": values[path]} for path in pages] + response["files"]
+    return result
+
+
+def validated_response(response, slug, portal=False, pages=()):
+    if pages:
+        response = page_response(response, pages)
     if not portal:
         return scoped_changes(response, slug)
     if not isinstance(response, dict) or set(response) != {"files", "delete", "media", "question"}:
@@ -69,9 +96,9 @@ def validated_response(response, slug, portal=False):
     return scoped_changes({name: value for name, value in response.items() if name != "question"}, slug)
 
 
-def parse_response(response, slug, portal=False):
+def parse_response(response, slug, portal=False, pages=()):
     try:
-        return validated_response(response, slug, portal)
+        return validated_response(response, slug, portal, pages)
     except AgentFileLimitError:
         raise
     except AgentFileError as error:
