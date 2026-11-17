@@ -12,11 +12,21 @@ Python mit Ruff einschließlich ungenutzter Imports und Variablen sowie Ruff-For
 TypeScript mit type-aware ESLint, ungenutzten Imports, Standard-Fehlerregeln, Importprüfung und vollständigem Typecheck prüfen.
 HTML mit html-validate und Prettier prüfen. TSX zusätzlich mit JSX-Barrierefreiheitsregeln prüfen.
 Linting und Formatprüfung müssen ohne Fehler und Warnungen bestehen. Keine Regelunterdrückung oder stillen Autofixes verwenden.
-Jede neue oder geänderte Funktion vor Abnahme tatsächlich manuell mit passenden Justfile-Rezepten prüfen.
+Prüfe neue oder geänderte Funktionen durch passende vorhandene Tests oder eine gezielte manuelle Prüfung.
+Alle Tests lokal in Docker ausführen; CI- oder Produktionsläufe ersetzen diese lokale Prüfung nicht.
+Vor jedem Push die für die Änderung erforderlichen Prüfungen lokal erfolgreich abschließen und gefundene Fehler beheben.
+GitHub Actions nicht als erste Testumgebung oder für wiederholte Fehlersuche verwenden; unnötige CI-Läufe vermeiden.
+GitHub Actions auf Image-Build, Veröffentlichung und Deployment-Referenzen beschränken; Qualitätsprüfungen lokal ausführen.
 Bei UI-Funktionen erforderlichenfalls zusätzlich im Browser klicken. Fehler beheben und erneut prüfen.
-Nur erfolgreich manuell geprüfte Funktionen als fertig markieren. Keine Unit- oder End-to-End-Test-Suite erstellen.
+Nur erfolgreich geprüfte Funktionen als fertig markieren. Keine Unit- oder End-to-End-Test-Suite erstellen.
 Ausnahme laut Karte Kundenseite: begrenzten Admin-Gesamttest der zwei Mock-Kunden mit Zahlungs- und Versand-Mocks erstellen.
 Ausnahmen laut Karten 70, 80 und 81: risikobasierte Unit-, Integrations- und End-to-End-Prüfungen mit Steuerung und Berichten im Admin.
 Testumfang aus Funktionen, Geschäftsregeln und Risiken ableiten; keine feste Testanzahl als Obergrenze vorgeben.
+Prüfe das geänderte Verhalten und unmittelbar betroffene Abläufe mit dem kleinsten aussagekräftigen Prüfumfang.
+Nutze vorhandene Tests. Ergänze neue Tests nur für relevante, bislang nicht abgedeckte Fälle.
+Wiederhole keine vollständigen Geschäftsabläufe, wenn gezielte Prüfungen die Änderung ausreichend absichern.
+Breitere Prüfungen nur bei konkreten Risiken, festgestellten Fehlern oder ausdrücklichen Abnahmekriterien durchführen.
+Nach erfolgreichen Prüfungen nur erneut testen, wenn weitere Änderungen oder neue Erkenntnisse dies rechtfertigen.
+Reguläre CI-Checks und ausdrücklich verlangte Abnahmekriterien bleiben verbindlich.
 API-Vertrag als versioniertes OpenAPI-YAML pflegen und Clients ausschließlich über just generate-openapi neu generieren.
 Generated Code niemals manuell bearbeiten. API-Typen und Endpunkt-Clients nicht manuell duplizieren.
