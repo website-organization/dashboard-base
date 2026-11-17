@@ -1,7 +1,7 @@
 from flask import current_app
 
 from app.agent_cli import generate_changes
-from app.agent_files import AgentFileLimitError, AgentResponseError
+from app.agent_files import AgentFileLimitError, AgentResponseError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters
 from app.website_validation import SiteValidationError
 
 
@@ -20,7 +20,9 @@ def requested_changes(progress, workspace, brief, feedback):
             timeout=current_app.config["CODEX_TIMEOUT"],
         )
     except AgentFileLimitError as error:
-        raise SiteValidationError({"step": "agent-output", "issues": [{"path": error.path, "code": "file-limits"}]}) from None
+        limits = {"bytes": maximum_file_text_bytes, "lines": maximum_file_lines, "longest_line": maximum_line_characters}
+        issue = {"path": error.path, "code": "file-limits", "actual": error.actual, "limits": limits}
+        raise SiteValidationError({"step": "agent-output", "issues": [issue]}) from None
     except AgentResponseError as error:
         raise SiteValidationError(
             {"step": "agent-output", "issues": [{"path": error.path, "code": "invalid-file-response", "message": str(error)}]}

@@ -8,6 +8,7 @@ def agent_instructions(brief):
             "Bearbeite den aktuellen Abschnitt aus generation_batch.paths; liefere jede seiner HTML-Pflichtseiten nichtleer zurück. "
             "Gib diese HTML-Pflichtseiten unter pages als Zuordnung von Dateipfad zu vollständigem HTML-Inhalt zurück. "
             "Unter files stehen ausschließlich zusätzliche Dateien; wiederhole die Pflichtseiten dort nicht. "
+            "Übrige HTML-Dateien sind in website_files nur mit Pfad, Prüfsumme und Größe aufgeführt; erhalte diese vorhandenen Dateien. "
             "page_routes ist die vollständige Linkzuordnung des gesamten Auftritts; alle übrigen Seiten folgen in späteren Abschnitten. "
             "Gemeinsame CSS-/TypeScript-Dateien und zusätzliche HTML-Abschnitte für lange Texte sind erlaubt, etwa pages/page-6-abschnitt-2.html. "
             "Überschreibe keine späteren Pflichtseiten. "
@@ -54,7 +55,8 @@ def agent_instructions(brief):
     if not brief.get("update_request_id"):
         instructions += (
             " Originaltexte und Original-Links müssen direkt im HTML stehen, nicht erst durch TypeScript eingefügt werden. "
-            "Verteile lange Texte bei Bedarf vollständig auf zusätzliche verlinkte HTML-Seiten mit eigenem Viewport. "
+            "Verteile lange Texte, umfangreiche Navigation und Produktlisten bei Bedarf vollständig auf zusätzliche verlinkte HTML-Seiten. "
+            "Jede zusätzliche HTML-Seite benötigt einen eigenen Viewport; behalte alle Originaltexte und Original-Links vollständig. "
             "Behalte dabei alle Pflichtseiten aus page_routes; erstelle keine eigenen Buildskripte. "
             "omitted_issues zählt weitere Prüfungsfehler: Erhalte stets den gesamten Originalinhalt, nicht nur die genannten Ausschnitte. "
             " Prüfe das Layout ab 320 Pixeln bis Desktopbreite: Überschriften und Bedienelemente dürfen nicht abgeschnitten werden. "

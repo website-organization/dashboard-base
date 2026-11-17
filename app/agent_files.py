@@ -5,6 +5,9 @@ from app.website_limits import maximum_website_files, maximum_website_text_bytes
 
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
 media_extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff2", ".mp4", ".svgz", ".avif", ".webm", ".ogg", ".wav", ".mp3", ".pdf"}
+maximum_file_lines = 150
+maximum_line_characters = 150
+maximum_file_text_bytes = 131072
 
 
 class AgentFileError(ValueError):
@@ -18,9 +21,9 @@ class AgentResponseError(AgentFileError):
 
 
 class AgentFileLimitError(AgentFileError):
-    def __init__(self, path="index.html"):
-        super().__init__("Website-Dateigrenze überschritten")
-        self.path = path
+    def __init__(self, path="index.html", actual=None):
+        super().__init__("Website-Dateigrenze überschritten", path)
+        self.actual = actual or {}
 
 
 def website_slug(value):
@@ -52,8 +55,9 @@ def website_text(value):
     except UnicodeError:
         raise AgentFileError("Ungültiger UTF-8-Inhalt") from None
     lines = value.splitlines()
-    if len(encoded) > 131072 or len(lines) > 150 or any(len(line) > 150 for line in lines):
-        raise AgentFileLimitError()
+    actual = {"bytes": len(encoded), "lines": len(lines), "longest_line": max(map(len, lines), default=0)}
+    if actual["bytes"] > maximum_file_text_bytes or actual["lines"] > maximum_file_lines or actual["longest_line"] > maximum_line_characters:
+        raise AgentFileLimitError(actual=actual)
     return encoded
 
 
@@ -73,8 +77,8 @@ def change_set(value):
             raise AgentFileError("Doppelte Dateiänderung")
         try:
             files[path] = website_text(entry["content"])
-        except AgentFileLimitError:
-            raise AgentFileLimitError(path) from None
+        except AgentFileLimitError as error:
+            raise AgentFileLimitError(path, error.actual) from None
     for entry in value["delete"]:
         path = website_path(entry, media=True)
         if path in deleted or path in files:
