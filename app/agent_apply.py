@@ -10,6 +10,6 @@ def apply_agent_response(workspace, source, response):
         workspace.apply(response)
     except AgentFileError as error:
         raise SiteValidationError(
-            {"step": "agent-output", "issues": [{"path": "index.html", "code": "invalid-file-response", "message": str(error)}]}
+            {"step": "agent-output", "issues": [{"path": error.path, "code": "invalid-file-response", "message": str(error)}]}
         ) from None
     return plan

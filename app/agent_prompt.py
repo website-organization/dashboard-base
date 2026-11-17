@@ -47,7 +47,7 @@ def agent_instructions(brief):
         "Übernimm deren Verhalten als lokale TypeScript-Implementierung; führe fremde Skripte niemals im Runner aus. "
         "Lade Originalskripte nicht extern nach und kopiere keine Analyse-, Tracking- oder Bibliotheks-Bundles. "
         "Jede HTML-Seite benötigt ein Viewport-Metaelement mit width=device-width. "
-        "Originalmedien aus original_website sind freigegeben; plane passende Medien unter media mit url und path. "
+        "Originalmedien und direkt verlinkte Original-Mediendateien aus original_website sind freigegeben; plane sie unter media mit url und path. "
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
         "Erhalte bei Korrekturen den Medienplan, sofern kein Medienfehler vorliegt. "

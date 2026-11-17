@@ -19,6 +19,7 @@ workspace_test_names = {
     "workspace_copy_enforces_file_count_and_individual_media_size": "Quellkopie an Datei- und Mediengrenze prüfen",
     "workspace_source_aggregate_limit_is_checked_before_yield_and_always_cleans_partial_copy": "Zu große Quellkopie vollständig verwerfen",
     "media_plan_preserves_declared_source_and_separates_text_deletion_and_media_paths": "Originalmedien nur aus deklarierter Quelle übernehmen",
+    "media_plan_accepts_only_exact_original_media_links": "Direkt verlinkte Originalmedien exakt übernehmen",
     "media_plan_shape_url_identity_and_list_count_boundaries": "Medienplan auf Form, URL und Anzahl prüfen",
     "media_plan_combined_change_count_has_one_shared_limit": "Text, Löschung und Medien gemeinsam begrenzen",
     "agent_apply_separates_media_plan_and_performs_actual_file_changes": "Agentenantwort tatsächlich in eigene Dateien übernehmen",

@@ -58,6 +58,23 @@ class WorkspaceMediaPlanCases(WorkspaceCase):
                 else:
                     self.assertEqual(len(media_changes(entries)), count)
 
+    def test_media_plan_accepts_only_exact_original_media_links(self):
+        urls = ["https://own.example.invalid/large.JPG?version=2", "https://own.example.invalid/original.svg"]
+        source = {"pages": [{"media": [], "links": [{"url": url} for url in [*urls, "https://own.example.invalid/page.html"]]}]}
+        response = self.change({"index.html": "Own index"})
+        for url, path in zip(urls, ["assets/large.jpg", "assets/original.svgz"], strict=True):
+            entry = {"path": path, "url": url}
+            self.assertEqual(source_media_plan([entry], source, response), [entry])
+            with self.assertRaises(AgentFileError) as failure:
+                source_media_plan([entry], source, self.change(deleted=[path]))
+            self.assertEqual(failure.exception.path, path)
+        for url in [urls[0].replace("version=2", "version=3"), "https://own.example.invalid/page.html"]:
+            before = self.workspace.files()
+            with self.subTest(url=url), self.assertRaises(SiteValidationError) as failure:
+                apply_agent_response(self.workspace, source, {**response, "media": [{"path": "own.png", "url": url}]})
+            self.assertEqual(failure.exception.feedback["issues"][0]["path"], "own.png")
+            self.assertEqual(self.workspace.files(), before)
+
     def test_media_plan_combined_change_count_has_one_shared_limit(self):
         response = self.change({"index.html": "Own index"})
         for count in [maximum_website_files - 2, maximum_website_files - 1, maximum_website_files]:
