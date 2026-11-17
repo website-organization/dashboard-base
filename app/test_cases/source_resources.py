@@ -33,13 +33,18 @@ class SourceResourceCases(unittest.TestCase):
         self.assertEqual(page["scripts"][2]["text"], "own()")
         self.assertEqual(repeated["scripts"], [{"url": "https://own.example.invalid/a.js", "text": None, "external": False, "shared": True}])
         fetch.assert_called_once_with("https://own.example.invalid/a.js", maximum_bytes=256 * 1024, timeout=15, allow_gzip=True)
+        for content in ['const label = "Schließen";'.encode(), 'const label = "Schließen";'.encode("cp1252")]:
+            page = {"url": "https://own.example.invalid/", "scripts": [{"url": "https://own.example.invalid/a.js", "text": ""}]}
+            with patch("app.source_scripts.fetch_public", return_value=("https://own.example.invalid/a.js", "text/javascript", content)):
+                collect_scripts(page, float("inf"), {})
+            self.assertEqual(page["scripts"][0]["text"], 'const label = "Schließen";')
 
     def test_script_collection_rejects_origin_mime_encoding_count_deadline_and_aggregate_overflow(self):
         url = "https://own.example.invalid/a.js"
         for final, mime, content in [
             ("https://foreign.example.invalid/a.js", "text/javascript", b"own()"),
             (url, "text/html", b"own()"),
-            (url, "text/javascript", b"\xff"),
+            (url, "text/javascript; charset=utf-8", b"\xff"),
             (url, "text/javascript; charset=invalid", b"own()"),
         ]:
             page = {"url": "https://own.example.invalid/", "scripts": [{"url": url, "text": ""}]}
