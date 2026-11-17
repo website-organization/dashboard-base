@@ -35,6 +35,10 @@ def agent_instructions(brief):
     )
     if not brief.get("update_request_id"):
         instructions += (
+            " Originaltexte und Original-Links müssen direkt im HTML stehen, nicht erst durch TypeScript eingefügt werden. "
+            "Verteile lange Texte bei Bedarf vollständig auf zusätzliche verlinkte HTML-Seiten mit eigenem Viewport. "
+            "Behalte dabei alle Pflichtseiten aus page_routes; erstelle keine eigenen Buildskripte. "
+            "omitted_issues zählt weitere Prüfungsfehler: Erhalte stets den gesamten Originalinhalt, nicht nur die genannten Ausschnitte. "
             " Prüfe das Layout ab 320 Pixeln bis Desktopbreite: Überschriften und Bedienelemente dürfen nicht abgeschnitten werden. "
             "Verhindere intrinsische Mindestbreiten in Grid/Flex mit min-width: 0 und minmax(0, 1fr), falls erforderlich. "
             "Lange Wörter müssen umbrechen können; overflow: hidden darf unpassenden Text niemals nur verdecken. "

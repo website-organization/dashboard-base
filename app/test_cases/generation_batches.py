@@ -89,3 +89,5 @@ class GenerationBatchCases(WorkspaceCase):
         result = repair_source(source, {"issues": [{"source_page": 23}, {"path": "pages/page-15.html"}]})
         self.assertEqual([page["source_page_index"] for page in result["pages"]], [14, 23])
         self.assertEqual(source, original)
+        small = self.source(3)
+        self.assertEqual(repair_source(small, {"issues": [{"source_page": 2}]}), small)

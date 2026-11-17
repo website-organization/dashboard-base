@@ -26,6 +26,8 @@ def compact_source(source):
 
 
 def repair_source(source, feedback):
+    if len(source["pages"]) <= 12:
+        return compact_source(source)
     routes = page_routes(source)
     paths = {issue.get("path") for issue in feedback.get("issues", [])}
     indices = {issue["source_page"] for issue in feedback.get("issues", []) if type(issue.get("source_page")) is int}
