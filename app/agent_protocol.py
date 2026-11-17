@@ -1,7 +1,26 @@
 import re
 
 from app.agent_clarification import AgentClarification
-from app.agent_files import AgentFileError, AgentFileLimitError, AgentResponseError, media_extensions, scoped_changes, text_extensions
+from app.agent_files import (
+    AgentFileError,
+    AgentFileLimitError,
+    AgentResponseError,
+    maximum_file_lines,
+    maximum_line_characters,
+    media_extensions,
+    scoped_changes,
+    text_extensions,
+)
+
+
+def file_content_schema(required=False):
+    line = rf"[^\r\n]{{0,{maximum_line_characters}}}"
+    result = {
+        "type": "string",
+        "maxLength": maximum_file_lines * (maximum_line_characters + 2),
+        "pattern": rf"^(?:{line}\r?\n){{0,{maximum_file_lines - 1}}}{line}(?:\r?\n)?$",
+    }
+    return {**result, **({"minLength": 1} if required else {})}
 
 
 def path_schema(text=False, media=False):
@@ -22,7 +41,7 @@ change_schema = {
             "maxItems": 200,
             "items": {
                 "type": "object",
-                "properties": {"path": path_schema(text=True), "content": {"type": "string"}},
+                "properties": {"path": path_schema(text=True), "content": file_content_schema()},
                 "required": ["path", "content"],
                 "additionalProperties": False,
             },
@@ -58,7 +77,7 @@ def response_schema(portal=False, pages=()):
         return schema
     page_schema = {
         "type": "object",
-        "properties": {path: {"type": "string", "minLength": 1} for path in pages},
+        "properties": {path: file_content_schema(required=True) for path in pages},
         "required": list(pages),
         "additionalProperties": False,
     }

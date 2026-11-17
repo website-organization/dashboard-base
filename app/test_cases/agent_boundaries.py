@@ -1,3 +1,4 @@
+import re
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
@@ -78,12 +79,21 @@ class AgentBoundaryCases(unittest.TestCase):
             website_path("media/video.mp4")
 
     def test_text_line_character_and_utf8_boundaries(self):
+        schema = response_schema()["properties"]["files"]["items"]["properties"]["content"]
         for value in ["", "äöü", "a" * 150, "\n".join("a" for _ in range(150))]:
             with self.subTest(value=value):
                 self.assertEqual(website_text(value), value.encode())
-        for value in ["a" * 151, "\n".join("a" for _ in range(151))]:
-            with self.subTest(length=len(value)), self.assertRaises(AgentFileLimitError):
-                website_text(value)
+                self.assertIsNotNone(re.fullmatch(schema["pattern"], value))
+                self.assertLessEqual(len(value), schema["maxLength"])
+        for value, actual in [
+            ("a" * 151, {"bytes": 151, "lines": 1, "longest_line": 151}),
+            ("\n".join("a" for _ in range(151)), {"bytes": 301, "lines": 151, "longest_line": 1}),
+        ]:
+            with self.subTest(length=len(value)):
+                with self.assertRaises(AgentFileLimitError) as failure:
+                    website_text(value)
+                self.assertEqual(failure.exception.actual, actual)
+                self.assertIsNone(re.fullmatch(schema["pattern"], value))
         for value in [None, 1, "\x00", "\ud800"]:
             with self.subTest(value=value), self.assertRaises(AgentFileError):
                 website_text(value)
