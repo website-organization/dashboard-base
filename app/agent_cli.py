@@ -11,6 +11,7 @@ from app.agent_errors import CodexAuthenticationRequired, CodexExecutionError, C
 from app.agent_files import AgentFileError
 from app.agent_images import image_inputs
 from app.agent_prompt import agent_instructions
+from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_protocol import parse_response, response_schema
 
 
@@ -63,7 +64,7 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     original = workspace.fingerprint()
     instructions = agent_instructions(brief)
     pages = tuple((brief.get("generation_batch") or {}).get("paths", []))
-    prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": workspace.snapshot()}, ensure_ascii=True)
+    prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": prompt_snapshot(workspace, brief)}, ensure_ascii=True)
     if len(prompt.encode()) > 16 * 1024 * 1024:
         raise AgentFileError("Agent-Eingabe ist zu groß")
     schema, output = workspace.root / "agent-schema.json", workspace.root / "agent-result.json"

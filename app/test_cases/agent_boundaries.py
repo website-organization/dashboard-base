@@ -1,13 +1,42 @@
 import unittest
 from copy import deepcopy
+from types import SimpleNamespace
 
 from app.agent_clarification import AgentClarification
 from app.agent_files import AgentFileError, AgentFileLimitError, change_set, scoped_changes, website_path, website_slug, website_text
+from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_protocol import parse_response, response_schema
 from app.website_limits import maximum_website_files
 
 
 class AgentBoundaryCases(unittest.TestCase):
+    def test_generation_context_preserves_all_files_but_reads_only_relevant_html_and_shared_assets(self):
+        paths = [
+            "index.html",
+            "pages/page-6.html",
+            "pages/page-7.html",
+            "pages/page-7-abschnitt-2.html",
+            "pages/page-2.html",
+            "pages/page-8.html",
+            "assets/main.css",
+            "assets/main.ts",
+        ]
+        entries = [{"path": path, "sha256": "b" * 64, "content": f"Eigener Inhalt für {path}"} for path in paths]
+        original = deepcopy(entries)
+        workspace = SimpleNamespace(snapshot=lambda: entries)
+        brief = {"generation_batch": {"start": 6, "end": 7, "paths": ["pages/page-7.html"]}}
+        result = {entry["path"]: entry for entry in prompt_snapshot(workspace, brief)}
+        self.assertEqual(set(result), set(paths))
+        for entry in entries:
+            if entry["path"] in {"pages/page-2.html", "pages/page-8.html"}:
+                self.assertNotIn("content", result[entry["path"]])
+                self.assertEqual(result[entry["path"]]["sha256"], entry["sha256"])
+                self.assertEqual(result[entry["path"]]["bytes"], len(entry["content"].encode()))
+            else:
+                self.assertEqual(result[entry["path"]], entry)
+        self.assertEqual(entries, original)
+        self.assertEqual(prompt_snapshot(workspace, {"update_request_id": 9}), original)
+
     def test_generation_requires_every_scoped_html_page_and_preserves_additional_files(self):
         paths = ["index.html", "pages/page-2.html"]
         response = {"files": [{"path": "assets/main.css", "content": "body { color: blue; }"}], "delete": [], "media": []}

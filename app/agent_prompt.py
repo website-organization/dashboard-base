@@ -8,6 +8,7 @@ def agent_instructions(brief):
             "Bearbeite den aktuellen Abschnitt aus generation_batch.paths; liefere jede seiner HTML-Pflichtseiten nichtleer zurück. "
             "Gib diese HTML-Pflichtseiten unter pages als Zuordnung von Dateipfad zu vollständigem HTML-Inhalt zurück. "
             "Unter files stehen ausschließlich zusätzliche Dateien; wiederhole die Pflichtseiten dort nicht. "
+            "Übrige HTML-Dateien sind in website_files nur mit Pfad, Prüfsumme und Größe aufgeführt; erhalte diese vorhandenen Dateien. "
             "page_routes ist die vollständige Linkzuordnung des gesamten Auftritts; alle übrigen Seiten folgen in späteren Abschnitten. "
             "Gemeinsame CSS-/TypeScript-Dateien und zusätzliche HTML-Abschnitte für lange Texte sind erlaubt, etwa pages/page-6-abschnitt-2.html. "
             "Überschreibe keine späteren Pflichtseiten. "

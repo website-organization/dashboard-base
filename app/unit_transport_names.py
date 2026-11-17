@@ -1,4 +1,5 @@
 transport_test_names = {
+    "generation_context_preserves_all_files_but_reads_only_relevant_html_and_shared_assets": "Dateibestand im Modellkontext erhalten",
     "generation_requires_every_scoped_html_page_and_preserves_additional_files": "Alle HTML-Pflichtseiten im Agentenergebnis verlangen",
     "large_source_page_splits_batches_and_old_verified_scope_remains_retryable": "Große Quellseiten einzeln und alte Abschnitte erneut bearbeiten",
     "first_batch_repairs_missing_entry_with_same_complete_section_and_preserves_all_pages": "Startseite im aktuellen Abschnitt korrigieren",
