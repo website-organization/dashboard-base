@@ -33,9 +33,18 @@ def media_changes(entries):
 def source_media_plan(plan, source, response):
     entries = media_changes(plan)
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
+    allowed.update(
+        link["url"]
+        for page in source["pages"]
+        for link in page.get("links", [])
+        if PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in media_extensions | {".svg"}
+    )
     occupied = {entry["path"] for entry in response["files"]} | set(response["delete"])
     if len(entries) + len(response["files"]) + len(response["delete"]) > maximum_website_files:
         raise AgentFileError("Zu viele kombinierte Website-Dateiänderungen")
-    if any(entry["url"] not in allowed or entry["path"] in occupied for entry in entries):
-        raise AgentFileError("Nur deklarierte Originalmedien in eigenen getrennten Mediendateien erlaubt")
+    for entry in entries:
+        if entry["url"] not in allowed:
+            raise AgentFileError("Medien-URL ist weder als Originalmedium noch als direkter Original-Medienlink deklariert", entry["path"])
+        if entry["path"] in occupied:
+            raise AgentFileError("Mediendatei darf nicht zugleich als Text geschrieben oder gelöscht werden", entry["path"])
     return entries
