@@ -10,7 +10,7 @@ def compact_source(source):
     records = [entry for page in source["pages"] for field in shared_fields for entry in page.get(field, [])]
     keys = [json.dumps(entry, sort_keys=True, ensure_ascii=True) for entry in records]
     counts = Counter(keys)
-    shared = {key: index for index, key in enumerate(dict.fromkeys(key for key in keys if counts[key] > 1 and len(key) > 64))}
+    shared = {key: str(index) for index, key in enumerate(dict.fromkeys(key for key in keys if counts[key] > 1 and len(key) > 64))}
     if not shared:
         return source
     pages = []
@@ -22,7 +22,7 @@ def compact_source(source):
                 key = json.dumps(entry, sort_keys=True, ensure_ascii=True)
                 compact[field].append({"source_ref": shared[key]} if key in shared else entry)
         pages.append(compact)
-    return {**source, "pages": pages, "shared_values": [json.loads(key) for key in shared]}
+    return {**source, "pages": pages, "shared_values": {identifier: json.loads(key) for key, identifier in shared.items()}}
 
 
 def repair_source(source, feedback):
