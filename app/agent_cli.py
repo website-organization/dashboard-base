@@ -63,7 +63,7 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     original = workspace.fingerprint()
     instructions = agent_instructions(brief)
     prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": workspace.snapshot()}, ensure_ascii=True)
-    if len(prompt.encode()) > 2 * 1024 * 1024:
+    if len(prompt.encode()) > 16 * 1024 * 1024:
         raise AgentFileError("Agent-Eingabe ist zu groß")
     schema, output = workspace.root / "agent-schema.json", workspace.root / "agent-result.json"
     if schema.is_symlink() or output.is_symlink():

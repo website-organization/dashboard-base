@@ -4,6 +4,7 @@ from copy import deepcopy
 from app.agent_clarification import AgentClarification
 from app.agent_files import AgentFileError, AgentFileLimitError, change_set, scoped_changes, website_path, website_slug, website_text
 from app.agent_protocol import parse_response, response_schema
+from app.website_limits import maximum_website_files
 
 
 class AgentBoundaryCases(unittest.TestCase):
@@ -50,13 +51,13 @@ class AgentBoundaryCases(unittest.TestCase):
             {"files": [{**entry, "extra": True}], "delete": []},
             {"files": [], "delete": [], "extra": True},
             {"files": None, "delete": []},
-            {"files": [], "delete": [f"x{i}.html" for i in range(201)]},
+            {"files": [], "delete": [f"x{i}.html" for i in range(maximum_website_files + 1)]},
         ]:
             with self.subTest(body=body), self.assertRaises(AgentFileError):
                 change_set(body)
-        files, deleted = change_set({"files": [entry], "delete": [f"x{i}.html" for i in range(199)]})
+        files, deleted = change_set({"files": [entry], "delete": [f"x{i}.html" for i in range(maximum_website_files - 1)]})
         self.assertEqual(files, {"x.html": b"a"})
-        self.assertEqual(len(deleted), 199)
+        self.assertEqual(len(deleted), maximum_website_files - 1)
 
     def test_scope_and_input_immutability(self):
         body = {"files": [{"path": "all_websites/own-site/index.html", "content": "Hallo"}], "delete": [], "media": []}

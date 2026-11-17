@@ -1,5 +1,6 @@
 from app.agent_files import AgentFileError
 from app.test_cases.workspace_fixtures import WorkspaceCase
+from app.website_limits import maximum_website_files
 
 
 class WorkspaceChangeCases(WorkspaceCase):
@@ -26,16 +27,16 @@ class WorkspaceChangeCases(WorkspaceCase):
         self.assertEqual(self.workspace.files(), before)
 
     def test_workspace_prospective_count_allows_replacement_at_limit_but_rejects_new_extra_file(self):
-        for index in range(199):
+        for index in range(maximum_website_files - 1):
             self.write(f"own-{index:03}.txt", b"Own")
         before = self.workspace.files()
         with self.assertRaises(AgentFileError):
             self.workspace.apply(self.change({"extra.txt": "Own extra"}))
         self.assertEqual(self.workspace.files(), before)
         self.workspace.apply(self.change({"own-198.txt": "Own replaced"}))
-        self.assertEqual(len(self.workspace.files()), 200)
+        self.assertEqual(len(self.workspace.files()), maximum_website_files)
         self.workspace.apply(self.change({"extra.txt": "Own replacement"}, ["own-198.txt"]))
-        self.assertEqual(len(self.workspace.files()), 200)
+        self.assertEqual(len(self.workspace.files()), maximum_website_files)
         self.assertEqual(self.workspace.files()["extra.txt"], b"Own replacement")
 
     def test_workspace_requires_entry_page_and_keeps_empty_change_idempotent(self):

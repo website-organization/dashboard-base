@@ -1,6 +1,7 @@
 from app.probe_protocol import source_result
 from app.source_crawl import collect_source, source_document
 from app.source_http import SourceUnavailable
+from app.source_limits import maximum_source_pages
 from app.test_cases.http_fixtures import HttpCase, HttpResponse, address
 
 
@@ -75,27 +76,41 @@ class SourceCrawlCases(HttpCase):
             with self.subTest(mime=mime, size=len(content)), self.assertRaises(SourceUnavailable):
                 source_document("https://own.example.invalid/")
 
-    def test_crawl_page_limit_accepts_nineteen_twenty_and_rejects_twenty_one_without_partial_success(self):
-        for count in [19, 20, 21]:
+    def test_crawl_page_limit_accepts_boundary_and_rejects_overflow_without_partial_success(self):
+        for count in [maximum_source_pages - 1, maximum_source_pages, maximum_source_pages + 1]:
             self.responses = [
                 HttpResponse((f"<p>Eigene Seite {index}</p>" + (f'<a href="/page-{index + 1}">Weiter</a>' if index < count - 1 else "")).encode())
                 for index in range(count)
             ]
             before = len(self.connections)
             with self.subTest(pages=count):
-                if count > 20:
+                if count > maximum_source_pages:
                     with self.assertRaises(SourceUnavailable):
                         collect_source("http://own.example.invalid/")
-                    self.assertEqual(len(self.connections) - before, 20)
+                    self.assertEqual(len(self.connections) - before, maximum_source_pages)
                 else:
                     self.assertEqual(len(collect_source("http://own.example.invalid/")["pages"]), count)
         self.assertTrue(all(connection.closed for connection in self.connections))
 
     def test_crawl_total_snapshot_limit_fails_before_returning_a_truncated_page_set(self):
         self.responses = [
-            HttpResponse((f"<p>Eigene Seite {index} " + "x" * 100000 + f'</p><a href="/page-{index + 1}">Weiter</a>').encode()) for index in range(20)
+            HttpResponse((f"<p>Eigene Seite {index} " + "x" * 500000 + f'</p><a href="/page-{index + 1}">Weiter</a>').encode()) for index in range(75)
         ]
         with self.assertRaisesRegex(SourceUnavailable, "Inhalte sind zu umfangreich"):
             collect_source("http://own.example.invalid/")
-        self.assertLess(len(self.connections), 20)
+        self.assertLess(len(self.connections), 75)
+        self.assertTrue(all(connection.closed for connection in self.connections))
+
+    def test_crawl_keeps_non_html_resource_links_without_reading_their_bodies(self):
+        self.responses = [
+            HttpResponse(b'<p>Start</p><a href="/image.asp?id=1">Bild</a><a href="/contact">Kontakt</a>'),
+            HttpResponse(headers={"Content-Type": "image/jpeg"}, failure=OSError("Binary body must not be read")),
+            HttpResponse(b"<p>Kontakt</p>"),
+        ]
+        source = collect_source("https://own.example.invalid/")
+        self.assertEqual(len(source["pages"]), 2)
+        self.assertEqual(source["pages"][0]["links"][0]["url"], "https://own.example.invalid/image.asp?id=1")
+        self.responses = [HttpResponse(headers={"Content-Type": "application/pdf"})]
+        with self.assertRaises(SourceUnavailable):
+            collect_source("https://own.example.invalid/")
         self.assertTrue(all(connection.closed for connection in self.connections))

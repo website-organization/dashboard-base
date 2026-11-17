@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.agent_files import AgentFileError, change_set, media_extensions, website_path, website_slug, website_text
+from app.website_limits import maximum_website_files
 
 
 class AgentWorkspace:
@@ -26,7 +27,7 @@ class AgentWorkspace:
             name = website_path(path.relative_to(self.site).as_posix(), media=True)
             size = path.stat().st_size
             total += size
-            if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or len(result) >= 200:
+            if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or len(result) >= maximum_website_files:
                 raise AgentFileError("Website-Workspace ist zu groß")
             result[name] = path.read_bytes()
         return result
@@ -56,7 +57,7 @@ class AgentWorkspace:
             raise AgentFileError("Website-Einstiegsseite fehlt")
         if any(name not in previous for name in deleted):
             raise AgentFileError("Explizit gelöschte Website-Datei fehlt")
-        if len(prospective) > 200 or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
+        if len(prospective) > maximum_website_files or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
             raise AgentFileError("Website-Workspace ist zu groß")
         names = set(prospective)
         if any(parent.as_posix() in names for name in names for parent in Path(name).parents if parent != Path(".")):
@@ -83,7 +84,7 @@ class AgentWorkspace:
             if Path(name).suffix.lower() not in media_extensions or not isinstance(content, bytes) or not 0 < len(content) <= 20 * 1024 * 1024:
                 raise AgentFileError("Begrenzte binäre Mediendatei erforderlich")
         prospective = {**previous, **replacements}
-        if len(prospective) > 200 or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
+        if len(prospective) > maximum_website_files or sum(map(len, prospective.values())) > 50 * 1024 * 1024:
             raise AgentFileError("Website-Medien überschreiten die Dateigrenzen")
         names = set(prospective)
         if any(parent.as_posix() in names for name in names for parent in Path(name).parents if parent != Path(".")):
@@ -115,7 +116,7 @@ def agent_workspace(slug, source=None, directory=None):
                 name = website_path(path.relative_to(origin).as_posix(), media=True)
                 size = path.stat().st_size
                 total, count = total + size, count + 1
-                if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or count > 200:
+                if size > 20 * 1024 * 1024 or total > 50 * 1024 * 1024 or count > maximum_website_files:
                     raise AgentFileError("Website-Workspace ist zu groß")
                 target = workspace.site / name
                 target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

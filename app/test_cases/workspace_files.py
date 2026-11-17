@@ -5,6 +5,7 @@ from copy import deepcopy
 
 from app.agent_files import AgentFileError
 from app.test_cases.workspace_fixtures import WorkspaceCase, mebibyte
+from app.website_limits import maximum_website_files
 
 
 class WorkspaceFileCases(WorkspaceCase):
@@ -41,14 +42,14 @@ class WorkspaceFileCases(WorkspaceCase):
         self.assertEqual(sentinel.read_bytes(), b"Own foreign sentinel")
 
     def test_workspace_file_count_and_individual_binary_size_have_exact_limits(self):
-        for index in range(200):
+        for index in range(maximum_website_files):
             self.write(f"own-{index:03}.txt", b"x")
         with self.assertRaises(AgentFileError):
             self.workspace.files()
-        (self.workspace.site / "own-199.txt").unlink()
-        self.assertEqual(len(self.workspace.files()), 200)
-        (self.workspace.site / "own-198.txt").unlink()
-        self.assertEqual(len(self.workspace.files()), 199)
+        (self.workspace.site / f"own-{maximum_website_files - 1:03}.txt").unlink()
+        self.assertEqual(len(self.workspace.files()), maximum_website_files)
+        (self.workspace.site / f"own-{maximum_website_files - 2:03}.txt").unlink()
+        self.assertEqual(len(self.workspace.files()), maximum_website_files - 1)
         for path in self.workspace.site.glob("own-*.txt"):
             path.unlink()
         for difference in [-1, 0, 1]:

@@ -2,10 +2,11 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from app.agent_files import AgentFileError, media_extensions, website_path
+from app.website_limits import maximum_website_files
 
 
 def media_changes(entries):
-    if not isinstance(entries, list) or len(entries) > 200:
+    if not isinstance(entries, list) or len(entries) > maximum_website_files:
         raise AgentFileError("Begrenzte Medienliste erforderlich")
     result, names = [], set()
     for entry in entries:
@@ -33,7 +34,7 @@ def source_media_plan(plan, source, response):
     entries = media_changes(plan)
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
     occupied = {entry["path"] for entry in response["files"]} | set(response["delete"])
-    if len(entries) + len(response["files"]) + len(response["delete"]) > 200:
+    if len(entries) + len(response["files"]) + len(response["delete"]) > maximum_website_files:
         raise AgentFileError("Zu viele kombinierte Website-Dateiänderungen")
     if any(entry["url"] not in allowed or entry["path"] in occupied for entry in entries):
         raise AgentFileError("Nur deklarierte Originalmedien in eigenen getrennten Mediendateien erlaubt")

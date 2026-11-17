@@ -9,9 +9,10 @@ from pathlib import Path
 from app.probe_protocol import source_result
 from app.source_crawl import collect_source
 from app.source_http import SourceUnavailable
+from app.source_limits import maximum_source_output_bytes
 
 
-def collect_public_source(url, timeout=95):
+def collect_public_source(url, timeout=115):
     if not isinstance(url, str) or len(url) > 4096 or type(timeout) not in {int, float} or not 0 < timeout <= 120:
         raise SourceUnavailable("Begrenzte Website-Quelle und Einlesezeit erforderlich")
     environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
@@ -36,7 +37,7 @@ def collect_public_source(url, timeout=95):
         if isinstance(error, subprocess.TimeoutExpired):
             raise SourceUnavailable("Gesamtes Einlesen der Website überschreitet das Zeitlimit") from None
         raise
-    if process.returncode or len(output) > 2 * 1024 * 1024:
+    if process.returncode or len(output) > maximum_source_output_bytes:
         raise SourceUnavailable("Website-Quelle konnte nicht vollständig eingelesen werden")
     try:
         result = json.loads(output)
@@ -50,6 +51,6 @@ def collect_public_source(url, timeout=95):
 if __name__ == "__main__":
     try:
         request = json.loads(sys.stdin.buffer.read(32768))
-        sys.stdout.write(json.dumps(collect_source(request["url"]), ensure_ascii=True))
+        sys.stdout.write(json.dumps(collect_source(request["url"], parallel=True), ensure_ascii=True))
     except (SourceUnavailable, ValueError, KeyError, TypeError):
         raise SystemExit(2) from None

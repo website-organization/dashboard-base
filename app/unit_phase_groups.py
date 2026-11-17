@@ -2,6 +2,7 @@ from app.test_cases.browser_video_proof import BrowserVideoProofCases
 from app.test_cases.domain_browser_failure import DomainBrowserFailureCases
 from app.test_cases.e2e_readiness import E2EReadinessCases
 from app.test_cases.form_feedback import FormRepairCases
+from app.test_cases.generation_batches import GenerationBatchCases
 from app.test_cases.mock_step_evidence import MockStepEvidenceCases
 from app.test_cases.mock_step_plan import MockStepPlanCases
 from app.test_cases.mock_step_queued import MockStepQueueCases
@@ -12,6 +13,7 @@ from app.test_cases.website_source import WebsiteSourceCases
 from app.test_cases.website_storage import WebsiteStorageCases
 
 phase_groups = [
+    ("generation", "Vollständige Erstellung großer Kundenwebsites", [GenerationBatchCases]),
     ("source-repair", "Formularübernahme und konkrete Reparaturhinweise", [FormRepairCases]),
     (
         "website-phases",

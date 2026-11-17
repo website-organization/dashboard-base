@@ -4,6 +4,7 @@ from app.agent_apply import apply_agent_response
 from app.agent_files import AgentFileError
 from app.agent_media import media_changes, source_media_plan
 from app.test_cases.workspace_fixtures import WorkspaceCase
+from app.website_limits import maximum_website_files
 from app.website_validation import SiteValidationError
 
 
@@ -48,10 +49,10 @@ class WorkspaceMediaPlanCases(WorkspaceCase):
                         media_changes([{**valid, "url": url}])
                 else:
                     self.assertEqual(media_changes([{**valid, "url": url}])[0]["url"], url)
-        for count in [199, 200, 201]:
+        for count in [maximum_website_files - 1, maximum_website_files, maximum_website_files + 1]:
             entries = [{"path": f"own-{index}.png", "url": self.url} for index in range(count)]
             with self.subTest(count=count):
-                if count > 200:
+                if count > maximum_website_files:
                     with self.assertRaises(AgentFileError):
                         media_changes(entries)
                 else:
@@ -59,10 +60,10 @@ class WorkspaceMediaPlanCases(WorkspaceCase):
 
     def test_media_plan_combined_change_count_has_one_shared_limit(self):
         response = self.change({"index.html": "Own index"})
-        for count in [198, 199, 200]:
+        for count in [maximum_website_files - 2, maximum_website_files - 1, maximum_website_files]:
             entries = [{"path": f"own-{index}.png", "url": self.url} for index in range(count)]
             with self.subTest(total=count + 1):
-                if count == 200:
+                if count == maximum_website_files:
                     with self.assertRaises(AgentFileError):
                         source_media_plan(entries, self.source, response)
                 else:

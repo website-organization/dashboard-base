@@ -1,4 +1,9 @@
 transport_test_names = {
+    "repair_source_selects_reported_pages_and_preserves_original_indices": "Website-Korrekturen an ursprüngliche betroffene Seiten binden",
+    "generation_batches_resume_from_saved_complete_sections_without_losing_pages": "Website-Abschnitte nach Unterbrechung vollständig fortsetzen",
+    "compact_source_references_are_lossless_and_leave_original_snapshot_unchanged": "Gemeinsame Quelldaten verlustfrei zusammenfassen",
+    "parallel_source_reader_fetches_four_pages_and_returns_each_owned_result": "Vier parallele Seitenabrufe eindeutig zuordnen",
+    "crawl_keeps_non_html_resource_links_without_reading_their_bodies": "Binäre CMS-Verweise erhalten und nicht als HTML einlesen",
     "missing_linked_pages_are_recorded_but_root_and_other_errors_still_fail": "Fehlende Unterseiten erfassen und übrige Website weiter einlesen",
     "media_process_preserves_verified_frame_hash_and_uses_private_bounded_child_transport": "Medienprozess und Originalhash getrennt prüfen",
     "media_process_malformed_metadata_types_never_escape_as_unhandled_protocol_errors": "Fehlerhafte Medienmetadaten sicher abweisen",
@@ -12,7 +17,7 @@ transport_test_names = {
     "actual_crawl_preserves_owned_pages_aliases_and_external_links_without_fetching_them": "Eigene Seiten samt Weiterleitungen und Links lesen",
     "crawl_rejects_linked_page_redirect_outside_original_origin": "Verknüpfte Seiten außerhalb freigegebener Website abweisen",
     "source_document_decodes_declared_or_meta_charset_and_rejects_unreadable_content": "Website-Zeichensatz ohne beschädigte Texte übernehmen",
-    "crawl_page_limit_accepts_nineteen_twenty_and_rejects_twenty_one_without_partial_success": "Seitenanzahl ohne Teilerfolg begrenzen",
+    "crawl_page_limit_accepts_boundary_and_rejects_overflow_without_partial_success": "Seitenanzahl ohne Teilerfolg begrenzen",
     "crawl_total_snapshot_limit_fails_before_returning_a_truncated_page_set": "Gesamten Website-Inhalt ohne stilles Abschneiden begrenzen",
     "google_request_uses_direct_nonredirecting_transport_and_exact_json": "Google-Anfrage ohne Proxy oder Weiterleitung senden",
     "google_response_requires_bounded_json_object_and_closes_every_response": "Google-Antwort auf JSON-Objekt und Größe begrenzen",

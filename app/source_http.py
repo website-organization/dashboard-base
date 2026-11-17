@@ -19,6 +19,10 @@ class SourceHttpError(SourceUnavailable):
         super().__init__(f"Website antwortet mit HTTP {status}")
 
 
+class SourceNotHtml(SourceUnavailable):
+    pass
+
+
 def public_address(url):
     if not isinstance(url, str):
         raise SourceUnavailable("Website-URL muss Text sein")
@@ -73,7 +77,7 @@ def pinned_connection(addresses):
     return connect
 
 
-def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
+def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False):
     deadline = time.monotonic() + timeout
     current = url
     for _ in range(6):
@@ -105,6 +109,8 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False):
             if encoding not in ({"identity", "gzip", "x-gzip"} if allow_gzip else {"identity"}):
                 raise SourceUnavailable("Website-Antwort ist nicht direkt lesbar")
             content_type = response.getheader("Content-Type", "")
+            if html_only and content_type.partition(";")[0].strip().lower() != "text/html":
+                raise SourceNotHtml("Verlinkte Ressource ist keine HTML-Seite")
             chunks, total = [], 0
             while True:
                 remaining = deadline - time.monotonic()
