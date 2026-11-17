@@ -4,8 +4,18 @@ from app.site_health_result import inspection_result
 
 
 def source_result(value):
-    if not isinstance(value, dict) or set(value) != {"source_url", "pages"}:
+    if not isinstance(value, dict) or not {"source_url", "pages"} <= set(value) <= {"source_url", "pages", "unavailable_pages"}:
         return False
+    unavailable = value.get("unavailable_pages", [])
+    if not isinstance(unavailable, list) or len(unavailable) > 20:
+        return False
+    for entry in unavailable:
+        if not isinstance(entry, dict) or set(entry) != {"url", "status"}:
+            return False
+        if not isinstance(entry["url"], str) or not 0 < len(entry["url"]) <= 4096:
+            return False
+        if type(entry["status"]) is not int or entry["status"] not in {404, 410}:
+            return False
     if not isinstance(value["source_url"], str) or not 0 < len(value["source_url"]) <= 4096:
         return False
     pages = value["pages"]

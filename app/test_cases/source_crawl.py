@@ -1,9 +1,32 @@
+from app.probe_protocol import source_result
 from app.source_crawl import collect_source, source_document
 from app.source_http import SourceUnavailable
 from app.test_cases.http_fixtures import HttpCase, HttpResponse, address
 
 
 class SourceCrawlCases(HttpCase):
+    def test_missing_linked_pages_are_recorded_but_root_and_other_errors_still_fail(self):
+        for status in [404, 410, 403, 503]:
+            self.responses = [
+                HttpResponse(b'<p>Start</p><a href="/missing">Defekt</a><a href="/contact">Kontakt</a>'),
+                HttpResponse(status=status),
+                HttpResponse(b"<p>Kontakt</p>"),
+            ]
+            with self.subTest(status=status):
+                if status in {404, 410}:
+                    source = collect_source("https://own.example.invalid/")
+                    self.assertTrue(source_result(source))
+                    self.assertEqual(len(source["pages"]), 2)
+                    self.assertEqual(source["unavailable_pages"], [{"url": "https://own.example.invalid/missing", "status": status}])
+                    self.assertEqual(source["pages"][0]["links"][0]["url"], "https://own.example.invalid/missing")
+                else:
+                    with self.assertRaises(SourceUnavailable):
+                        collect_source("https://own.example.invalid/")
+        self.responses = [HttpResponse(status=404)]
+        with self.assertRaises(SourceUnavailable):
+            collect_source("https://own.example.invalid/")
+        self.assertTrue(all(connection.closed for connection in self.connections))
+
     def test_actual_crawl_preserves_owned_pages_aliases_and_external_links_without_fetching_them(self):
         root = (
             '<p>Eigener Start</p><a href="/kontakt#address">Kontakt</a><a href="/alias">Alternative</a>'
