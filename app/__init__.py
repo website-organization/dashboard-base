@@ -56,7 +56,7 @@ def create_app(overrides=None):
         **publisher_settings(),
         CODEX_BINARY=os.environ.get("CODEX_BINARY", "codex"),
         CODEX_HOME=os.environ.get("CODEX_HOME"),
-        CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "240")),
+        CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "900")),
     )
     application.config.update(overrides or {})
     master_key = load_master_key(application.config)

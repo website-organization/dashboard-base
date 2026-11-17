@@ -10,6 +10,16 @@ def script_origin(address):
     return parsed.scheme, parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80)
 
 
+def script_text(content, message):
+    encoding = message.get_content_charset()
+    if encoding:
+        return content.decode(encoding)
+    try:
+        return content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return content.decode("windows-1252")
+
+
 def collect_scripts(page, deadline, cache):
     scripts, seen = [], set()
     for entry in page.get("scripts", []):
@@ -38,7 +48,7 @@ def collect_scripts(page, deadline, cache):
             if message.get_content_type() not in {"text/javascript", "application/javascript", "application/x-javascript", "text/ecmascript"}:
                 raise SourceUnavailable("Verknüpftes Website-Skript besitzt keinen JavaScript-Inhaltstyp")
             try:
-                cache[address] = {"url": final, "text": content.decode(message.get_content_charset() or "utf-8-sig"), "external": False}
+                cache[address] = {"url": final, "text": script_text(content, message), "external": False}
             except (UnicodeError, LookupError):
                 raise SourceUnavailable("Website-Skript konnte nicht eingelesen werden") from None
             if sum(len(value["text"].encode()) for value in cache.values()) > 512 * 1024:
