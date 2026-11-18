@@ -6,6 +6,7 @@ from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
 from app.source_page_scope import source_page_documents
 from app.source_routes import page_routes, routed_address, unsupported_functions
+from app.source_runtime_links import panorama_runtime_link
 from app.website_validation import SiteValidationError
 
 
@@ -41,11 +42,11 @@ def check_source_preservation(workspace, source):
     for name, content in files.items():
         if not name.endswith(".html"):
             continue
-        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False, browser_urls=True)
+        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
         parser.feed(content.decode("utf-8"))
         parser.close()
         documents[name] = parser.document()
-    original_links, original_forms = set(), set()
+    original_links, original_forms, runtime_links = set(), set(), False
     for page_index, page in enumerate(source["pages"]):
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()
@@ -62,7 +63,13 @@ def check_source_preservation(workspace, source):
         for link_index, link in enumerate(page["links"]):
             address = routed_address(link["url"], routes)
             original_links.add(address)
-            if address not in links:
+            dynamic = False
+            try:
+                dynamic = panorama_runtime_link(page, link)
+            except ValueError:
+                issues.append({"path": path, "code": "original-runtime-link-invalid", "source_page": page_index, "link_index": link_index})
+            runtime_links |= dynamic
+            if address not in links and not dynamic:
                 issues.append({"path": path, "code": "original-link-missing", "source_page": page_index, "link_index": link_index})
             destination = routes.get(urldefrag(link["url"])[0])
             language = languages.get(destination)
@@ -113,6 +120,7 @@ def check_source_preservation(workspace, source):
     return {
         "original_text": "PASSED",
         "original_links": "PASSED",
+        "original_runtime_links": "PENDING" if runtime_links else "NOT_REQUIRED",
         "original_forms": "PASSED",
         "viewport": "PASSED",
         "form_submission": "PENDING" if original_forms else "NOT_REQUIRED",

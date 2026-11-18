@@ -53,6 +53,7 @@ def agent_instructions(brief):
         f"{page_scope}"
         "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
         "Füge keine neuen externen Linkziele hinzu, auch keine zusätzlichen tel:- oder Kartenlinks. Übernimm nur vorhandene Originalziele exakt. "
+        "Links mit runtime.kind PANORAMA gehören zur Rundgangsbedienung; liefere sie über den gebundenen Viewer statt als ungültige HTML-URL. "
         "pages.language nennt die ursprüngliche Seitensprache: Erhalte sie im HTML-lang-Attribut und in der zugehörigen Navigation. "
         "Übersetze keine Originaltexte ungefragt und vermische keine Sprachversionen; Sprachwechsel müssen zur passenden lokalen Seite führen. "
         "content_state NAVIGATION_ONLY/SPARSE kennzeichnet inhaltsarme Originalseiten: Kopiere keine leere Inhaltsfläche. "

@@ -21,6 +21,7 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         template["source_tree"] = selected.publication["source_tree"]
         proof.update(build_id=selected.build.id, **{name: selected.publication[name] for name in ["commit", "sequence", "source_tree"]})
         review = {**selected.build.review, **template}
+        review["checks"] = {**review["checks"], "original_runtime_links": "PENDING"}
         review.pop("manual_approval")
         selected.build.review = review
         selected.customer.preview_status = "PENDING"
@@ -39,6 +40,7 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         external.assert_not_called()
         self.assertEqual(selected.build.review["preview"]["status"], "FUNCTIONS_PENDING")
         self.assertEqual(selected.customer.preview_status, "PENDING")
+        self.assertEqual(selected.build.review["checks"]["original_runtime_links"], "PENDING")
         self.assertFalse(review_context(selected.customer.slug)[0]["can_approve"])
         response = selected.admin_client.get("/api/admin/customers/" + selected.customer.access_code)
         self.assertEqual(response.status_code, 200)
@@ -79,6 +81,7 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         with patch("app.website_health.collect_site_health", return_value={"status": "PASSED", "failures": []}):
             check_preview(payload)
         self.assertEqual(selected.customer.preview_status, "REVIEW_PENDING")
+        self.assertEqual(selected.build.review["checks"]["original_runtime_links"], "PASSED")
         self.assertNotIn("function_error", selected.build.review["preview"])
         self.assertIsNone(selected.build.review["function_execution"]["current"])
         self.assertFalse((requests / (current["id"] + ".json")).exists())

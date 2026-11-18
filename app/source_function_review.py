@@ -9,6 +9,14 @@ from app.source_function_tours import source_function_tours
 source_function_policy = 1
 
 
+def completed_original_links(review, proof, build_id, publication):
+    checks = dict(review.get("checks", {}))
+    if checks.get("original_runtime_links") == "PENDING":
+        validate_source_function_review(review, proof, build_id, publication)
+        checks["original_runtime_links"] = "PASSED"
+    return checks
+
+
 def validate_source_function_review(review, proof, build_id, publication):
     fields = {"policy", "status", "build_id", "commit", "sequence", "source_tree", "source_sha256", "website_sha256", "planner_sha256", "pages"}
     if not isinstance(proof, dict) or set(proof) != fields or type(proof["policy"]) is not int or proof["policy"] != source_function_policy:
@@ -57,6 +65,8 @@ def source_function_review_error(build, publication):
         if type(review["source_function_policy"]) is not int or review["source_function_policy"] != source_function_policy:
             raise ValueError("Automatische Originalfunktionsprüfung hat keine gültige Prüfversion.")
         validate_source_function_review(review, review.get("source_functions"), build.id, publication)
+        if review.get("checks", {}).get("original_runtime_links") not in {None, "NOT_REQUIRED", "PASSED"}:
+            raise ValueError("Dynamische Originalverweise besitzen noch keinen abgeschlossenen Browsernachweis.")
     except (ValueError, TypeError, KeyError) as error:
         return "Automatische Originalfunktionsprüfung ist noch nicht bestanden. " + str(error)
     return None

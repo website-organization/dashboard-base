@@ -1,7 +1,7 @@
 source_test_names = {
+    "captured_runtime_navigation_stays_pending_without_reclassifying_static_or_unknown_original_links": "Dynamische Originalnavigation offen prüfen",
+    "pending_original_links_only_complete_after_current_full_desktop_mobile_function_proof": "Originalverweise mit Funktionsnachweis abschließen",
     "new_sections_reserve_paragraph_markup_and_layout_without_changing_saved_legacy_sections": "Absätze mit Layout-Platz vollständig aufteilen",
-    "missing_original_panorama_navigation_is_visible_lossless_bounded_and_idempotent": "Original-Rundgangslinks ohne Skript erhalten",
-    "generated_addresses_follow_browser_line_break_rules_without_accepting_unsafe_original_addresses": "Formatierte URLs browsergetreu prüfen",
     "precomputed_text_sections_expand_within_file_limits_and_preserve_all_reachable_original_paragraphs": "Originaltexte vollständig aufteilen",
     "planning_reads_the_actual_referenced_engine_and_styles_and_rejects_missing_or_escaping_entries": "Eingebundene Bibliotheken tatsächlich lesen",
     "snapshot_is_bound_to_its_own_job_view_content_worker_owner_and_execution_time": "Rundgangsbilder an den eigenen Browserauftrag binden",

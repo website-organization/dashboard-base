@@ -6,6 +6,7 @@ from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
+from app.source_function_review import completed_original_links
 
 
 def function_execution_context(build, publication):
@@ -59,5 +60,9 @@ def function_execution_context(build, publication):
 
 def save_function_execution(build, execution, proof=None):
     check_job_lease(lock=True)
-    build.review = {**build.review, "function_execution": execution, **({"source_functions": proof} if proof else {})}
+    review = {**build.review, "function_execution": execution, **({"source_functions": proof} if proof else {})}
+    if proof:
+        publication = {name: execution["identity"][name] for name in ["commit", "sequence", "source_tree"]}
+        review["checks"] = completed_original_links(review, proof, build.id, publication)
+    build.review = review
     database.session.commit()

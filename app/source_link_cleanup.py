@@ -2,7 +2,6 @@ from html.parser import HTMLParser
 from itertools import accumulate
 from urllib.parse import urljoin, urlsplit
 
-from app.source_panorama_navigation import complete_panorama_navigation
 from app.source_routes import page_routes, routed_address
 from app.website_form_transfer import transferred_source
 
@@ -52,7 +51,6 @@ class OriginalLinkCleanup(HTMLParser):
 
 
 def normalize_source_links(workspace, source):
-    navigation = complete_panorama_navigation(workspace, source)
     routes = page_routes(source)
     allowed = {routed_address(link["url"], routes) for page in source["pages"] for link in page["links"]}
     files, removed = [], 0
@@ -67,13 +65,12 @@ def normalize_source_links(workspace, source):
             removed += parser.removed_links
     if files:
         workspace.apply({"files": files, "delete": []})
-    paths = sorted(set(navigation["files"]) | {entry["path"] for entry in files})
-    return {**navigation, "removed_unapproved_links": removed, "files": paths}
+    return {"removed_unapproved_links": removed, "files": [entry["path"] for entry in files]}
 
 
 def prepare_source_links(progress, workspace, snapshot):
     cleanup = normalize_source_links(workspace, transferred_source(progress))
-    if cleanup["removed_unapproved_links"] or cleanup["added_original_panorama_links"]:
+    if cleanup["removed_unapproved_links"]:
         progress.save(
             "SOURCE_LINKS_READY",
             response=snapshot(workspace, progress.state["base_names"]),

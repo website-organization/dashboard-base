@@ -70,5 +70,7 @@ def collect_panorama(page, deadline, scripts, cache):
                     media.add(url)
         for entry in tour["navigation"]:
             if entry["url"] and entry["url"] not in links:
-                page["links"].append({"url": entry["url"], "text": entry["label"], "absolute": True})
+                page["links"].append(
+                    {"url": entry["url"], "text": entry["label"], "absolute": True, "runtime": {"kind": "PANORAMA", "initial": tour["initial"]}}
+                )
                 links.add(entry["url"])

@@ -76,7 +76,17 @@ class SourcePanoramaCases(TestCase):
         self.assertEqual(len(page["panoramas"][0]["scenes"]), 2)
         self.assertEqual(page["text"], [])
         self.assertEqual(page["implementation_text"], [warning])
-        self.assertEqual(page["links"], [{"url": "https://maps.example.invalid/route", "text": "Anfahrt", "absolute": True}])
+        self.assertEqual(
+            page["links"],
+            [
+                {
+                    "url": "https://maps.example.invalid/route",
+                    "text": "Anfahrt",
+                    "absolute": True,
+                    "runtime": {"kind": "PANORAMA", "initial": origin + "start.xml"},
+                }
+            ],
+        )
         self.assertEqual({entry["kind"] for entry in page["media"]}, {"panorama-face", "panorama-content", "panorama-ui"})
         source = {"source_url": origin, "pages": [page]}
         self.assertTrue(source_result(source))
