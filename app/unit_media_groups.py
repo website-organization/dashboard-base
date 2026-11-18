@@ -1,4 +1,5 @@
 from app.test_cases.media_http import MediaHttpCases
+from app.test_cases.media_pdf import MediaPdfCases
 from app.test_cases.media_processes import MediaProcessCases
 from app.test_cases.media_references import MediaReferenceCases
 from app.test_cases.media_report_protocol import MediaReportProtocolCases
@@ -10,6 +11,15 @@ media_groups = [
     (
         "media",
         "Medienprozesse und Fehlergrenzen",
-        [MediaProcessCases, MediaReportProtocolCases, MediaTransportCases, MediaReferenceCases, MediaSelectionCases, MediaSvgCases, MediaHttpCases],
+        [
+            MediaProcessCases,
+            MediaReportProtocolCases,
+            MediaTransportCases,
+            MediaReferenceCases,
+            MediaSelectionCases,
+            MediaSvgCases,
+            MediaHttpCases,
+            MediaPdfCases,
+        ],
     )
 ]

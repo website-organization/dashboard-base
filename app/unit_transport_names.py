@@ -1,4 +1,7 @@
 transport_test_names = {
+    "original_pdf_uses_actual_parser_preserves_all_bytes_and_has_no_upload_page_limit": "Original-PDF vollständig und unverändert übernehmen",
+    "invalid_encrypted_or_unreadable_original_pdf_is_rejected": "Defekte und verschlüsselte Original-PDFs abweisen",
+    "download_child_emits_original_pdf_bytes_and_exact_source_hash_despite_wrong_mime": "PDF-Download anhand tatsächlicher Dateidaten prüfen",
     "partial_media_repair_preserves_other_plans_and_deletes_only_known_pending_paths": "Übrige Medien bei Teilkorrekturen erhalten",
     "media_repair_keeps_unknown_deletion_and_foreign_source_protection": "Unbekannte Löschpfade und fremde Medien weiter abweisen",
     "media_feedback_includes_referencing_html_and_actual_original_page": "Medienkorrektur an betroffene HTML- und Originalseite binden",
