@@ -2,13 +2,14 @@ import { chromium, type Browser } from "playwright";
 import type { FunctionResult } from "./function-cases.js";
 import { executeFunctionCase } from "./function-cases.js";
 import { functionContext, inspectFunctionPage } from "./function-context.js";
+import { checkOriginalInformation } from "./function-information.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
 import type { SourceFunctionTask } from "./function-task.js";
 
 export interface SourceFunctionView {
   width: number;
   cases: FunctionResult[];
-  checks: { navigation: "PASSED" | "FAILED"; layout: "PASSED" | "FAILED"; resources: "PASSED" | "FAILED" };
+  checks: Record<"navigation" | "layout" | "resources" | "information", "PASSED" | "FAILED">;
 }
 
 export interface SourceFunctionProof {
@@ -32,15 +33,22 @@ export async function sourceFunctionScenario(
   for (const width of [1440, 390]) {
     if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
     const errors: string[] = [];
-    const context = await functionContext(browser, task, width, errors);
+    const images = new Map<string, string>();
+    const context = await functionContext(browser, task, width, errors, images);
     try {
       const page = await context.newPage();
-      const view: SourceFunctionView = { width, cases: [], checks: { navigation: "FAILED", layout: "FAILED", resources: "FAILED" } };
+      const view: SourceFunctionView = {
+        width,
+        cases: [],
+        checks: { navigation: "FAILED", layout: "FAILED", resources: "FAILED", information: "FAILED" },
+      };
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
         if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
-        view.checks = { navigation: "PASSED", ...(await inspectFunctionPage(page)) };
+        view.checks = { ...view.checks, navigation: "PASSED", ...(await inspectFunctionPage(page)) };
+        await checkOriginalInformation(page, task.origin, payload.information, images);
+        view.checks.information = "PASSED";
       } catch {
         errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
       }

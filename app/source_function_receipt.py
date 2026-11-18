@@ -23,7 +23,9 @@ def function_failure_details(proof, plan):
                 details.append(f"{result['id']} ({view['width']}px): {error}")
         checks = view.get("checks")
         if isinstance(checks, dict):
-            details.extend(f"{name} ({view['width']}px)" for name in ["navigation", "layout", "resources"] if checks.get(name) == "FAILED")
+            details.extend(
+                f"{name} ({view['width']}px)" for name in ["navigation", "layout", "resources", "information"] if checks.get(name) == "FAILED"
+            )
     return "; ".join(details[:3])
 
 

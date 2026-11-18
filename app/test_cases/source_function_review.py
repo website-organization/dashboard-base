@@ -7,6 +7,7 @@ from app.function_result_protocol import function_view_checks
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import source_function_review_error, validate_source_function_review
+from app.source_information_scope import source_information_scope
 from app.test_cases.function_case_protocol import function_case
 from app.test_cases.source_fixtures import source_page
 
@@ -39,6 +40,7 @@ def own_function_review():
         "source_function_policy": 1,
         "source": source,
         "source_tree": publication["source_tree"],
+        "response": {"files": [{"path": "index.html", "content": '<button id="calculate">Berechnen</button><output id="total">0</output>'}]},
         "source_functions": checked,
         "function_planning": {"policy": 1, "complete": True, **identity, "pages": {"0": plan}},
     }
@@ -46,6 +48,22 @@ def own_function_review():
 
 
 class SourceFunctionReviewCases(TestCase):
+    def test_visible_original_information_is_checked_only_on_its_reachable_sections(self):
+        review, _ = own_function_review()
+        review["source"]["pages"][0]["text"] = ["Original information"]
+        review["response"]["files"] = [
+            {"path": "index.html", "content": '<a href="index-part-1.html">Weiter</a>'},
+            {"path": "index-part-1.html", "content": '<p>Original information</p><a href="index-abschnitt-2.html">Weiter</a>'},
+            {"path": "index-abschnitt-2.html", "content": '<a href="index.html">Zurück</a>'},
+            {"path": "index-part-3.html", "content": "Unreachable information"},
+            {"path": "contact.html", "content": "Foreign original information"},
+        ]
+        expected = {"paths": ["index.html", "index-part-1.html", "index-abschnitt-2.html"], "texts": ["Original information"], "media": []}
+        self.assertEqual(source_information_scope(review, {"path": "index.html", "source_page": 0}), expected)
+        review["response"]["files"].pop(0)
+        with self.assertRaises(ValueError):
+            source_information_scope(review, {"path": "index.html", "source_page": 0})
+
     def test_complete_function_review_is_bound_to_original_planner_build_and_publication_without_mutating_evidence(self):
         review, publication = own_function_review()
         original = deepcopy(review)

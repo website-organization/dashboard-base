@@ -1,0 +1,32 @@
+import type { Page } from "playwright";
+import { inspectFunctionPage } from "./function-context.js";
+import { checkOriginalMedia, type FunctionMedia } from "./function-media.js";
+
+export interface FunctionInformation {
+  paths: string[];
+  texts: string[];
+  media: FunctionMedia[];
+}
+
+export async function checkOriginalInformation(
+  page: Page,
+  origin: string,
+  information: FunctionInformation,
+  images: Map<string, string>,
+): Promise<void> {
+  const visible: string[] = [];
+  const media = new Set<string>();
+  for (const path of information.paths) {
+    const destination = new URL(path, origin + "/").href;
+    const response = await page.goto(destination);
+    if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_INFORMATION_PAGE_UNAVAILABLE");
+    const checks = await inspectFunctionPage(page);
+    if (Object.values(checks).some((status) => status !== "PASSED")) throw new Error("FUNCTION_INFORMATION_PRESENTATION_FAILED");
+    visible.push(await page.locator("body").innerText());
+    for (const digest of await checkOriginalMedia(page, information.media, images)) media.add(digest);
+  }
+  const normalize = (text: string): string => text.normalize("NFKC").replace(/\s+/gu, " ").trim();
+  const content = normalize(visible.join(" "));
+  if (information.texts.some((text) => !content.includes(normalize(text)))) throw new Error("FUNCTION_INFORMATION_MISSING");
+  if (information.media.some((image) => !media.has(image.sha256))) throw new Error("FUNCTION_ORIGINAL_IMAGE_MISSING");
+}

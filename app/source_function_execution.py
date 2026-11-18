@@ -13,6 +13,7 @@ from app.source_function_files import function_payload_bytes, publish_function_p
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt, source_function_receipt
 from app.source_function_review import source_function_review_error, validate_source_function_review
+from app.source_information_scope import source_information_scope
 
 
 def remove_function_request(directory, identifier):
@@ -67,7 +68,13 @@ def run_source_function_checks(build, customer, publication):
                 continue
             if datetime.fromisoformat(current["expires_at"]) <= datetime.now(UTC):
                 failed_function_execution(build, execution, current, page["path"], "Gültigkeitsdauer des Browserauftrags überschritten", requests)
-        payload = {"source_sha256": inventory["source_sha256"], "plan_sha256": inventory_digest(plan), "path": page["path"], "cases": plan["cases"]}
+        payload = {
+            "source_sha256": inventory["source_sha256"],
+            "plan_sha256": inventory_digest(plan),
+            "path": page["path"],
+            "cases": plan["cases"],
+            "information": source_information_scope(build.review, page),
+        }
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

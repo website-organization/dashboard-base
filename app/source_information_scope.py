@@ -1,0 +1,35 @@
+import re
+from pathlib import PurePosixPath
+
+from app.source_document import SourceDocument
+from app.source_media_scope import source_media_scope, visible_source_media
+from app.source_page_scope import source_page_documents
+
+
+def source_information_scope(review, page):
+    path = page["path"]
+    original = review["source"]["pages"][page["source_page"]]
+    section = re.compile(re.escape(str(PurePosixPath(path).with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html")
+    documents = {}
+    for entry in review["response"]["files"]:
+        name = entry["path"]
+        if name != path and not section.fullmatch(name):
+            continue
+        if name in documents:
+            raise ValueError("Informationsprüfung enthält eine doppelte Website-Seite")
+        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
+        parser.feed(entry["content"])
+        parser.close()
+        documents[name] = parser.document()
+    own = source_page_documents(path, documents)
+    if path not in own:
+        raise ValueError("Veröffentlichte Pflichtseite fehlt vor der sichtbaren Informationsprüfung")
+    visible = visible_source_media(original)
+    texts = list(original["text"])
+    for entry in review.get("media_library", []):
+        facts = entry.get("source_information")
+        if facts and facts["kind"] == "TEXT_GRAPHIC" and visible & {entry["url"], *entry.get("source_urls", [])}:
+            if facts["uncertain"]:
+                raise ValueError("Original-Bildinformation ist noch ungeklärt")
+            texts.extend(facts["texts"])
+    return {"paths": list(own), "texts": texts, "media": source_media_scope(review, original)}

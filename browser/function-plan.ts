@@ -1,10 +1,13 @@
 import type { FunctionCase, FunctionStep } from "./function-cases.js";
+import type { FunctionInformation } from "./function-information.js";
+import type { FunctionMedia } from "./function-media.js";
 
 export interface FunctionPlanPayload {
   source_sha256: string;
   plan_sha256: string;
   path: string;
   cases: FunctionCase[];
+  information: FunctionInformation;
 }
 
 export function record(value: unknown): Record<string, unknown> {
@@ -22,6 +25,31 @@ export function digest(value: unknown): value is string {
 
 export function functionPath(value: unknown): value is string {
   return string(value, 150) && /^[A-Za-z0-9][A-Za-z0-9_/-]*\.html$/.test(value) && !value.split("/").some((part) => !part || part === "..");
+}
+
+export function functionInformation(value: unknown, path: string): FunctionInformation {
+  const information = record(value);
+  if (Object.keys(information).sort().join() !== "media,paths,texts") throw new Error("FUNCTION_INFORMATION_FIELDS");
+  const { paths, texts } = information;
+  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 512 || !paths.every(functionPath)) throw new Error("FUNCTION_INFORMATION_PATHS");
+  if (new Set(paths).size !== paths.length || !paths.includes(path)) throw new Error("FUNCTION_INFORMATION_SCOPE");
+  if (!Array.isArray(texts) || texts.length > 4096 || !texts.every((text): text is string => string(text, 262144)))
+    throw new Error("FUNCTION_INFORMATION_TEXTS");
+  if (!Array.isArray(information.media) || information.media.length > 1024) throw new Error("FUNCTION_INFORMATION_MEDIA");
+  const media = information.media.map((entry: unknown): FunctionMedia => {
+    const image = record(entry);
+    if (Object.keys(image).sort().join() !== "native_height,native_width,sha256" || !digest(image.sha256))
+      throw new Error("FUNCTION_INFORMATION_IMAGE");
+    const dimensions = [image.native_width, image.native_height];
+    if (
+      !dimensions.every((size) => size === null) &&
+      !dimensions.every((size) => typeof size === "number" && Number.isSafeInteger(size) && size > 0 && size <= 40_000_000)
+    )
+      throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
+    return image as unknown as FunctionMedia;
+  });
+  if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
+  return { paths, texts, media };
 }
 
 export function functionStep(value: unknown): FunctionStep {
@@ -64,10 +92,16 @@ export function functionCase(value: unknown, path: string): FunctionCase {
 
 export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const payload = record(value);
-  if (Object.keys(payload).sort().join() !== "cases,path,plan_sha256,source_sha256") throw new Error("FUNCTION_PLAN_FIELDS");
+  if (Object.keys(payload).sort().join() !== "cases,information,path,plan_sha256,source_sha256") throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
   const cases = payload.cases.map((scenario) => functionCase(scenario, String(payload.path)));
   if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("FUNCTION_PLAN_CASE_DUPLICATE");
-  return { source_sha256: payload.source_sha256, plan_sha256: payload.plan_sha256, path: payload.path, cases };
+  return {
+    source_sha256: payload.source_sha256,
+    plan_sha256: payload.plan_sha256,
+    path: payload.path,
+    cases,
+    information: functionInformation(payload.information, payload.path),
+  };
 }

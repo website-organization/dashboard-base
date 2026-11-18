@@ -1,8 +1,15 @@
 import type { Browser, BrowserContext, Page } from "playwright";
+import { createHash } from "node:crypto";
 import type { SourceFunctionTask } from "./function-task.js";
 import { checkReadableLayout } from "./layout.js";
 
-export async function functionContext(browser: Browser, task: SourceFunctionTask, width: number, errors: string[]): Promise<BrowserContext> {
+export async function functionContext(
+  browser: Browser,
+  task: SourceFunctionTask,
+  width: number,
+  errors: string[],
+  images: Map<string, string>,
+): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
     isMobile: width === 390,
@@ -27,7 +34,14 @@ export async function functionContext(browser: Browser, task: SourceFunctionTask
       if (response.status() >= 300 && response.status() < 400) {
         errors.push("FUNCTION_REDIRECT_BLOCKED");
         await route.abort("blockedbyclient");
-      } else await route.fulfill({ response });
+      } else {
+        if (response.status() === 200 && response.headers()["content-type"]?.startsWith("image/")) {
+          const content = await response.body();
+          if (content.byteLength > 20 * 1024 * 1024 || images.size >= 1024) throw new Error("FUNCTION_IMAGE_BOUNDARY");
+          images.set(request.url(), createHash("sha256").update(content).digest("hex"));
+        }
+        await route.fulfill({ response });
+      }
     } catch {
       errors.push("FUNCTION_RESOURCE_FAILED");
       await route.abort("failed").catch(() => undefined);

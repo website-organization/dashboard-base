@@ -25,7 +25,17 @@ class FunctionResultProtocolCases(TestCase):
 
     def test_function_proof_rejects_stale_plans_missing_views_foreign_cases_and_unexecuted_success(self):
         self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "PASSED")
-        for change in ["source", "plan", "missing_view", "duplicate_view", "missing_case", "foreign_case", "unexecuted", "presentation"]:
+        for change in [
+            "source",
+            "plan",
+            "missing_view",
+            "duplicate_view",
+            "missing_case",
+            "foreign_case",
+            "unexecuted",
+            "presentation",
+            "information",
+        ]:
             proof = deepcopy(self.proof)
             with self.subTest(change=change):
                 if change in {"source", "plan"}:
@@ -40,6 +50,8 @@ class FunctionResultProtocolCases(TestCase):
                     proof["views"][1]["cases"][0]["id"] = "foreign"
                 elif change == "presentation":
                     proof["views"][1]["checks"]["resources"] = "FAILED"
+                elif change == "information":
+                    proof["views"][1]["checks"].pop("information")
                 else:
                     proof["views"][1]["cases"][0]["completed_steps"] = 2
                 with self.assertRaises(ValueError):

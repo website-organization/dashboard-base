@@ -4,7 +4,7 @@ from app.function_case_protocol import validate_function_plan
 from app.source_function_inventory import inventory_digest
 
 function_widths = {1440, 390}
-function_view_checks = {"navigation": "PASSED", "layout": "PASSED", "resources": "PASSED"}
+function_view_checks = {"navigation": "PASSED", "layout": "PASSED", "resources": "PASSED", "information": "PASSED"}
 
 
 def function_result(value, scenario):
@@ -47,7 +47,7 @@ def validate_function_results(value, plan, inventory, page):
             raise ValueError("Browseransicht enthält fremde, doppelte oder fehlende Funktionsfälle")
         widths.add(width)
         if view["checks"] != function_view_checks:
-            raise ValueError("Tatsächlicher Seitenaufruf, Layout und Ressourcen sind nicht vollständig bestätigt")
+            raise ValueError("Seitenaufruf, sichtbare Originalinformationen, Layout und Ressourcen sind nicht vollständig bestätigt")
         recorded = set()
         for result in results:
             if not isinstance(result, dict) or not isinstance(result.get("id"), str) or result["id"] not in cases or result["id"] in recorded:

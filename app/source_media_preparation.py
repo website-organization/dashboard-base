@@ -81,7 +81,8 @@ def cached_source_images(progress):
 
 
 def prepare_source_media(progress, workspace):
-    if progress.state.get("source_media_version") == image_quality_policy and source_information_ready(progress.state):
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 1)
+    if media_ready and source_information_ready(progress.state):
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
@@ -127,11 +128,12 @@ def prepare_source_media(progress, workspace):
                 "width": width,
                 "height": height,
                 "quality": decision,
+                "sha256": hashlib.sha256(content).hexdigest(),
             }
         )
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
         if facts := information.get(asset.source_url):
-            library[-1].update(source_content=True, sha256=hashlib.sha256(content).hexdigest(), source_information=facts)
+            library[-1].update(source_content=True, source_information=facts)
         if related and all(visibility[url] for url in related):
             library[-1]["initially_hidden"] = True
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
@@ -141,6 +143,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
+        source_media_library_policy=1,
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,
