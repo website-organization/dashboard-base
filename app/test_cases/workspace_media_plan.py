@@ -60,15 +60,18 @@ class WorkspaceMediaPlanCases(WorkspaceCase):
 
     def test_media_plan_accepts_only_exact_original_media_links(self):
         urls = ["https://own.example.invalid/large.JPG?version=2", "https://own.example.invalid/original.svg"]
-        source = {"pages": [{"media": [], "links": [{"url": url} for url in [*urls, "https://own.example.invalid/page.html"]]}]}
+        urls.append("https://own.example.invalid/cmsimage.asp?id=5&size=3")
+        links = [{"url": url} for url in [*urls, "https://own.example.invalid/page.html"]]
+        source = {"pages": [{"media": [{"url": urls[2].replace("size=3", "size=2")}], "links": links}]}
         response = self.change({"index.html": "Own index"})
-        for url, path in zip(urls, ["assets/large.jpg", "assets/original.svgz"], strict=True):
+        for url, path in zip(urls, ["assets/large.jpg", "assets/original.svgz", "assets/full.jpg"], strict=True):
             entry = {"path": path, "url": url}
             self.assertEqual(source_media_plan([entry], source, response), [entry])
             with self.assertRaises(AgentFileError) as failure:
                 source_media_plan([entry], source, self.change(deleted=[path]))
             self.assertEqual(failure.exception.path, path)
-        for url in [urls[0].replace("version=2", "version=3"), "https://own.example.invalid/page.html"]:
+        invalid = [urls[0].replace("version=2", "version=3"), "https://own.example.invalid/page.html", urls[2].replace("id=5", "id=6")]
+        for url in invalid:
             before = self.workspace.files()
             with self.subTest(url=url), self.assertRaises(SiteValidationError) as failure:
                 apply_agent_response(self.workspace, source, {**response, "media": [{"path": "own.png", "url": url}]})
