@@ -52,6 +52,7 @@ from app.test_cases.source_coverage_mapping import SourceCoverageMappingCases
 from app.test_cases.source_crawl import SourceCrawlCases
 from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_process_transport import SourceProcessTransportCases
+from app.test_cases.source_redirect_cookies import SourceRedirectCookieCases
 from app.test_cases.source_review import SourceReviewCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.update_content import UpdateContentCases
@@ -100,6 +101,7 @@ groups = [
             SourceHttpLimitCases,
             SourceCrawlCases,
             SourceProcessTransportCases,
+            SourceRedirectCookieCases,
             SiteHealthTransportCases,
             HealthProcessTransportCases,
             GoogleTransportCases,

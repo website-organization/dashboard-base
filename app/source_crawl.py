@@ -5,6 +5,7 @@ import time
 from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
+from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
 from app.source_http import SourceHttpError, SourceNotHtml, SourceUnavailable, fetch_public
 from app.source_limits import maximum_source_bytes, maximum_source_pages, maximum_source_requests
@@ -14,7 +15,8 @@ from app.source_styles import collect_styles
 
 
 def source_document(url, timeout=20):
-    final, content_type, content = fetch_public(url, timeout=timeout, html_only=True)
+    cookies = RedirectCookies()
+    final, content_type, content = fetch_public(url, timeout=timeout, html_only=True, redirect_cookies=cookies)
     message = Message()
     message["Content-Type"] = content_type
     if message.get_content_type() != "text/html":
@@ -27,6 +29,7 @@ def source_document(url, timeout=20):
         parser.feed(text)
         parser.close()
         result = parser.document()
+        result["url"] = cookies.variant_url or final
         json.dumps(result, ensure_ascii=False).encode("utf-8")
     except (UnicodeError, LookupError, ValueError):
         raise SourceUnavailable("Website-Inhalt ist nicht als Text lesbar") from None
@@ -67,16 +70,17 @@ def collect_pages(url, reader, deadline):
         if (target.scheme, target.hostname, target.port) != (origin.scheme, origin.hostname, origin.port):
             raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
         canonical = urldefrag(page["url"])[0]
-        if canonical in collected:
-            existing = next(value for value in pages if urldefrag(value["url"])[0] == canonical or canonical in value["aliases"])
-            existing["aliases"] = sorted(set([*existing["aliases"], urldefrag(requested_url)[0]]))
-            continue
         fingerprint = hashlib.sha256(json.dumps({key: value for key, value in page.items() if key != "url"}, sort_keys=True).encode()).hexdigest()
         if fingerprint in documents:
             existing = documents[fingerprint]
             existing["aliases"] = sorted(set([*existing["aliases"], canonical, urldefrag(requested_url)[0]]))
             collected.add(canonical)
             continue
+        if canonical in collected:
+            canonical = urldefrag(requested_url)[0]
+            if canonical in collected:
+                raise SourceUnavailable("Website-Adresse liefert widersprüchliche Seitenvarianten")
+            page["url"] = canonical
         page["aliases"] = [urldefrag(requested_url)[0]]
         collect_styles(page, deadline, stylesheets)
         collect_scripts(page, deadline, scripts)
