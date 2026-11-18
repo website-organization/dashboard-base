@@ -39,6 +39,8 @@ def agent_instructions(brief):
         "Übrige HTML-Dateien sind mit Pfad, Prüfsumme und Größe verzeichnet; erhalte ihre vorhandenen Inhalte unverändert. "
         f"{page_scope}"
         "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
+        "pages.language nennt die ursprüngliche Seitensprache: Erhalte sie im HTML-lang-Attribut und in der zugehörigen Navigation. "
+        "Übersetze keine Originaltexte ungefragt und vermische keine Sprachversionen; Sprachwechsel müssen zur passenden lokalen Seite führen. "
         "Bei original_website: Leite Formularaktionen nicht auf page_routes um; behalte die absolute Originalaktion aus pages.forms. "
         "Auch method, enctype, Feldnamen, Eingabetypen, Vorgabewerte, required, disabled, checked und Eingabegrenzen müssen erhalten bleiben. "
         "Gestaltung und Feldreihenfolge dürfen sich ändern; ersetze keine Formularfunktion durch einen neuen, abweichenden Vertrag. "

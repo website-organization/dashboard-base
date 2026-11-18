@@ -28,6 +28,7 @@ class SourceDocument(HTMLParser):
         self.anchor = None
         self.anchors = set()
         self.viewport = False
+        self.language = ""
 
     def feed(self, content):
         self.resources.feed(content)
@@ -57,6 +58,10 @@ class SourceDocument(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         values = {name: value or "" for name, value in attributes}
+        if tag == "html":
+            language = values.get("lang", values.get("xml:lang", "")).strip()
+            if len(language) <= 64 and re.fullmatch(r"(?:[A-Za-z]{2,8}|[ix])(?:-[A-Za-z0-9]{1,8})*", language):
+                self.language = language
         if not self.visibility.start(tag, values):
             if tag in {"input", "textarea", "select", "button"}:
                 self.controls.hide(values)
@@ -109,6 +114,7 @@ class SourceDocument(HTMLParser):
     def document(self):
         links = self.links + ([self.anchor] if self.anchor is not None else [])
         return {
+            **({"language": self.language} if self.language else {}),
             "url": self.url,
             "title": " ".join(self.title),
             "text": self.text,

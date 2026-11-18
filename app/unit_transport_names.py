@@ -1,4 +1,5 @@
 transport_test_names = {
+    "batch_uses_approved_form_backend_without_modifying_frozen_original": "Freigegebene Formularaktionen in jedem Website-Abschnitt verwenden",
     "original_pdf_uses_actual_parser_preserves_all_bytes_and_has_no_upload_page_limit": "Original-PDF vollständig und unverändert übernehmen",
     "invalid_encrypted_or_unreadable_original_pdf_is_rejected": "Defekte und verschlüsselte Original-PDFs abweisen",
     "download_child_emits_original_pdf_bytes_and_exact_source_hash_despite_wrong_mime": "PDF-Download anhand tatsächlicher Dateidaten prüfen",

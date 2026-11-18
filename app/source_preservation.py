@@ -51,6 +51,8 @@ def check_source_preservation(workspace, source):
         path = routes[page["url"]]
         if path not in documents:
             issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})
+        elif page.get("language") and page["language"].casefold() != documents[path].get("language", "").casefold():
+            issues.append({"path": path, "code": "original-language-changed", "source_page": page_index})
         for text_index, value in enumerate(page["text"]):
             if normalized_text(value) not in visible:
                 issues.append({"path": path, "code": "original-text-missing", "source_page": page_index, "text_index": text_index})

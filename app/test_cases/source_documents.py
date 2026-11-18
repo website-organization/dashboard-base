@@ -6,6 +6,16 @@ from app.test_cases.source_fixtures import SourceCase, source_page
 
 
 class SourceDocumentCases(SourceCase):
+    def test_document_keeps_declared_language_without_guessing_missing_or_invalid_tags(self):
+        for language in ["de", "en-GB", "ru", "es", "fr-CA", "zh-Hant-TW"]:
+            with self.subTest(language=language):
+                self.assertEqual(source_page(f'<html lang="{language}"><p>Own text</p></html>')["language"], language)
+        for language in ["", "de_DE", "not a language", "a" * 65]:
+            with self.subTest(language=language):
+                self.assertNotIn("language", source_page(f'<html lang="{language}"><p>Own text</p></html>'))
+        self.assertNotIn("language", source_page("<p>Own text</p>"))
+        self.assertEqual(source_page('<html xml:lang="en"><p>Own text</p></html>')["language"], "en")
+
     def test_document_addresses_reject_credentials_controls_ports_and_oversize(self):
         parser = SourceDocument("https://own-source.example.invalid/path/")
         for value, expected in [

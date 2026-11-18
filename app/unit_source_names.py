@@ -1,4 +1,6 @@
 source_test_names = {
+    "document_keeps_declared_language_without_guessing_missing_or_invalid_tags": "Deklarierte Originalsprache unverändert erfassen",
+    "each_page_requires_its_own_declared_language_without_changing_legacy_snapshots": "Originalsprache pro Seite statt global prüfen",
     "existing_local_image_and_text_download_links_are_valid_without_changing_original_targets": "Vorhandene lokale Medien- und Downloadlinks prüfen",
     "missing_empty_assets_and_unknown_fragments_still_fail_original_link_validation": "Fehlende Dateien und ungültige Sprungziele weiter abweisen",
     "frozen_textarea_contract_normalizes_browser_line_endings_without_losing_meaningful_whitespace": "Original-Textfelder browsergetreu vergleichen",

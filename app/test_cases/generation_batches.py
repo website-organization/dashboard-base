@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
-from app.generation_batches import generate_batches
+from app.generation_batches import generate_batches, source_batch
 from app.generation_scope import generation_batch_size
 from app.source_brief import compact_source, repair_source
 from app.source_reader import SourceReader
@@ -24,6 +24,20 @@ class GenerationBatchCases(WorkspaceCase):
             page = source_page(f"<p>Seite {index}</p>", url)
             pages.append({**page, "aliases": [url]})
         return {"source_url": pages[0]["url"], "pages": pages}
+
+    def test_batch_uses_approved_form_backend_without_modifying_frozen_original(self):
+        source = self.source(generation_batch_size + 1)
+        source["pages"][0]["forms"] = [{"action": "https://own.example.invalid/original", "fields": []}]
+        original = deepcopy(source)
+        transferred = deepcopy(source)
+        transferred["pages"][0]["forms"][0]["action"] = "https://website.invalid/__forms/42/own-contract"
+        progress = SimpleNamespace(brief={"slug": "own-site"}, state={"source": source})
+        with patch("app.generation_batches.transferred_source", return_value=transferred) as projection:
+            brief = source_batch(progress, 0, generation_batch_size)
+        projection.assert_called_once_with(progress)
+        self.assertEqual(brief["original_website"]["pages"][0]["forms"][0]["action"], transferred["pages"][0]["forms"][0]["action"])
+        self.assertEqual(brief["page_routes"], page_routes(original))
+        self.assertEqual(source, original)
 
     def test_generation_batches_resume_from_saved_complete_sections_without_losing_pages(self):
         source = self.source(generation_batch_size * 2 + 1)
