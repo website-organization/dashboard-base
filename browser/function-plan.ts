@@ -1,6 +1,7 @@
 import type { FunctionCase, FunctionStep } from "./function-cases.js";
 import type { FunctionInformation } from "./function-information.js";
 import type { FunctionMedia } from "./function-media.js";
+import { validateNumericInteraction } from "./function-gestures.js";
 
 export interface FunctionPlanPayload {
   source_sha256: string;
@@ -55,18 +56,19 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
 export function functionStep(value: unknown): FunctionStep {
   const step = record(value);
   if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
-  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover"];
-  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url"];
+  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"];
+  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range"];
   if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
   if (!string(step.selector, 500, step.kind === "url") || !string(step.value, 8000, true) || !string(step.attribute, 100, true))
     throw new Error("FUNCTION_PLAN_STEP_LIMIT");
   if (step.selector.includes(">>") || (step.kind === "url" && step.selector)) throw new Error("FUNCTION_PLAN_SELECTOR");
-  if (step.kind !== "attribute" && step.attribute) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
-  if (step.kind === "attribute" && !/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(step.attribute)) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
+  if (!["attribute", "range"].includes(step.kind) && step.attribute) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
+  if (["attribute", "range"].includes(step.kind) && !/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(step.attribute)) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
   if (step.kind === "count" && !/^(?:0|[1-9][0-9]{0,4})$/.test(step.value)) throw new Error("FUNCTION_PLAN_COUNT");
   if (["text", "value", "url", "press"].includes(step.kind) && !step.value) throw new Error("FUNCTION_PLAN_EXPECTATION");
   if (step.kind === "press" && !["Enter", "Space", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(step.value))
     throw new Error("FUNCTION_PLAN_KEY");
+  validateNumericInteraction(step.kind, step.value);
   return step as unknown as FunctionStep;
 }
 
@@ -77,7 +79,7 @@ export function functionCase(value: unknown, path: string): FunctionCase {
   if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
   if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
   const steps = scenario.steps.map(functionStep);
-  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover"]);
+  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"]);
   let before = false;
   let changed = false;
   let after = false;

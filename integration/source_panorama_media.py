@@ -6,12 +6,38 @@ from PIL import Image
 from app.database import database
 from app.media_cache import media_assets
 from app.media_process import MediaUnavailable
-from app.models import WebsiteAsset
+from app.models import WebsiteAsset, WebsiteImageQuality
+from app.panorama_reference_cache import original_panorama_faces, panorama_reference_policy
 from app.source_panorama_media import prepare_panorama_media
 from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ActualPanoramaMediaCases(MediaCacheCase):
+    def test_independent_original_reference_survives_projection_reuse_and_repairs_only_matching_corrupted_cache_content(self):
+        self.prepare()
+        prepare_panorama_media(self.progress, self.workspace)
+        scene = self.progress.state["source"]["pages"][0]["panoramas"][0]["scenes"][0]
+        library = self.progress.state["media_library"]
+        original = original_panorama_faces(self.customer.id, scene, library)
+        self.assertEqual(len(original), 6)
+        self.assertEqual(original[0].size, (100, 100))
+        self.assertEqual(original[0].getpixel((50, 50)), (20, 90, 160))
+        record = database.session.query(WebsiteImageQuality).filter_by(policy=panorama_reference_policy).one()
+        self.assertEqual(record.content, self.remote_content)
+        record.content = b"corrupted reference"
+        database.session.commit()
+        with self.assertRaises(MediaUnavailable):
+            original_panorama_faces(self.customer.id, scene, library)
+        prepare_panorama_media(self.progress, self.workspace)
+        self.assertEqual(original_panorama_faces(self.customer.id, scene, self.progress.state["media_library"])[0].size, (100, 100))
+        self.assertEqual(
+            database.session.get(WebsiteImageQuality, (self.customer.id, record.source_sha256, panorama_reference_policy)).content,
+            self.remote_content,
+        )
+        count = self.transport.call_count
+        prepare_panorama_media(self.progress, self.workspace)
+        self.assertEqual(self.transport.call_count, count)
+
     def prepare(self):
         output = BytesIO()
         Image.new("RGB", (100, 100), (20, 90, 160)).save(output, format="PNG")

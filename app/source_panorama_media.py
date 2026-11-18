@@ -7,15 +7,17 @@ from sqlalchemy import func, select
 from app.database import database
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable, collect_public_media
-from app.models import WebsiteAsset
+from app.models import WebsiteAsset, WebsiteBuild
 from app.panorama_projection import panorama_original_faces, panorama_projection_policy, project_original_face
+from app.panorama_reference_cache import original_panorama_record, preserve_original_panorama
 from app.source_function_inventory import inventory_digest
 
 
 def collect_panorama_face(entry):
     url, geometry = entry
     metadata, content = collect_public_media(url)
-    return url, project_original_face(metadata, content, geometry)
+    projected, output = project_original_face(metadata, content, geometry)
+    return url, (projected, output, content)
 
 
 def panorama_asset_prefix(url, geometry):
@@ -28,6 +30,7 @@ def prepare_panorama_media(progress, workspace):
     if not faces:
         return
     progress.verify()
+    customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
     cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
     by_path = {asset.path: asset for asset in cached if asset.path.startswith("assets/panorama-")}
     selected = {}
@@ -37,13 +40,20 @@ def prepare_panorama_media(progress, workspace):
         if len(matching) > 1:
             raise MediaUnavailable("Panorama-Zwischenspeicher besitzt mehrere widersprüchliche Projektionsdateien")
         selected[url] = matching[0] if matching else None
-    pending = [(url, geometry) for url, geometry in faces.items() if selected[url] is None or selected[url].content is None]
+    pending = [
+        (url, geometry)
+        for url, geometry in faces.items()
+        if selected[url] is None
+        or selected[url].content is None
+        or original_panorama_record(customer_id, selected[url].source_sha256, geometry["size"]) is None
+    ]
     with parallel_media(pending, collect_panorama_face) as downloads:
-        for url, (metadata, content) in downloads:
+        for url, (metadata, content, original) in downloads:
             progress.verify(lock=True)
             asset = selected[url]
             if asset and (asset.sha256 != metadata["sha256"] or asset.source_sha256 != metadata["source_sha256"]):
                 raise MediaUnavailable("Original-Panoramabilder wurden seit ihrer geprüften Übernahme verändert")
+            preserve_original_panorama(progress, customer_id, metadata, original, faces[url]["size"])
             total = database.session.scalar(
                 select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
             )
@@ -67,6 +77,14 @@ def prepare_panorama_media(progress, workspace):
             width, height = image.size
         incoming[asset.path] = asset.content
         plan[asset.path] = {"path": asset.path, "url": url}
-        library[asset.path] = {"path": asset.path, "url": url, "width": width, "height": height, "quality": "ORIGINAL_PROJECTION"}
+        library[asset.path] = {
+            "path": asset.path,
+            "url": url,
+            "width": width,
+            "height": height,
+            "quality": "ORIGINAL_PROJECTION",
+            "sha256": asset.sha256,
+            "source_sha256": asset.source_sha256,
+        }
     workspace.receive_media(incoming)
     progress.save(progress.state["stage"], media_plan=list(plan.values()), media_library=list(library.values()))

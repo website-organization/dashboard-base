@@ -12,6 +12,7 @@ from app.test_cases.media_selection import MediaSelectionCases
 from app.test_cases.media_svg import MediaSvgCases
 from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.panorama_projection import PanoramaProjectionCases
+from app.test_cases.panorama_reference import PanoramaReferenceCases
 
 media_groups = [
     (
@@ -24,6 +25,7 @@ media_groups = [
             ImageInformationCases,
             AgentContentImageCases,
             PanoramaProjectionCases,
+            PanoramaReferenceCases,
             ImageJobOutputCases,
             MediaReportProtocolCases,
             MediaTransportCases,

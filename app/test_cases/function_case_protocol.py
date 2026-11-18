@@ -18,6 +18,25 @@ def function_case(path="index.html"):
 
 
 class FunctionCaseProtocolCases(TestCase):
+    def test_gestures_and_numeric_assertions_are_bounded_and_require_real_movement_and_ordered_finite_limits(self):
+        for kind, values in [
+            ("drag", ["40,50,70,50", "0,50,70,50", "40,50,40,50", "NaN,50,70,50", "40,50,700,50", "40,50,70"]),
+            ("wheel", ["-300", "0", "601", "-601", "10.5", "1e2"]),
+            ("range", ["-180,180", "180,-180", "NaN,180", "0,Infinity", "0,1000000000", "0,1,2"]),
+        ]:
+            for position, value in enumerate(values):
+                case = function_case()
+                if kind == "range":
+                    case["steps"][2].update(kind=kind, value=value, attribute="data-camera-yaw")
+                else:
+                    case["steps"][1].update(kind=kind, value=value)
+                with self.subTest(kind=kind, value=value):
+                    if position == 0:
+                        self.assertEqual(validate_function_case(case, {"index.html"}), case)
+                    else:
+                        with self.assertRaises(ValueError):
+                            validate_function_case(case, {"index.html"})
+
     def setUp(self):
         self.inventory = {"pages": [{"path": "index.html", "capabilities": [{"id": "p0:control1", "kind": "CONTROL"}]}]}
         self.plan = {

@@ -1,4 +1,6 @@
 media_test_names = {
+    "independent_reference_uses_all_six_original_directions_without_browser_or_generated_scene_labels": "Originale Panoramareferenz berechnen",
+    "wrong_images_and_missing_or_unbounded_original_geometry_never_receive_a_positive_rendering_proof": "Falsche Panoramadarstellung abweisen",
     "saved_media_cannot_skip_new_original_information_requirements_when_generation_resumes": "Originalgrafik-Fakten auch beim Fortsetzen prüfen",
     "original_graphic_information_has_exact_reference_binding_and_never_invents_missing_text": "Original-Bildinformationen vollständig binden",
     "original_overscan_is_projected_without_reinventing_image_content_and_keeps_original_identity": "Originale Panorama-Randprojektion erhalten",

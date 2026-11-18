@@ -1,4 +1,5 @@
 source_test_names = {
+    "gestures_and_numeric_assertions_are_bounded_and_require_real_movement_and_ordered_finite_limits": "Gesten und Zahlenbereiche begrenzen",
     "original_media_requires_prepared_visible_content_with_exact_image_identity_and_native_pixel_bounds": "Originalbilder vollständig binden",
     "visible_text_graphics_require_all_independent_facts_and_panorama_content_keeps_its_separate_interaction_contract": "Bildinformationen erhalten",
     "visible_original_information_is_checked_only_on_its_reachable_sections": "Sichtbare Originalinhalte seitengebunden prüfen",

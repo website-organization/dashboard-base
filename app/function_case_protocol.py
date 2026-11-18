@@ -1,7 +1,9 @@
 import re
 
-interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover"}
-assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url"}
+from app.function_interaction_values import validate_numeric_interaction
+
+interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"}
+assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range"}
 step_kinds = interactions | assertions
 
 
@@ -30,9 +32,9 @@ def validate_function_case(value, paths):
             raise ValueError("Browser-Funktionsschritt überschreitet seine Eingabegrenzen")
         if ">>" in step["selector"]:
             raise ValueError("Browser-Funktionsschritt benötigt einen eigenen reinen CSS-Selektor")
-        if not bounded_string(step["attribute"], 100, empty=True) or kind != "attribute" and step["attribute"]:
+        if not bounded_string(step["attribute"], 100, empty=True) or kind not in {"attribute", "range"} and step["attribute"]:
             raise ValueError("Attributprüfung ist nicht eindeutig begrenzt")
-        if kind == "attribute" and not re.fullmatch(r"[a-zA-Z_:][a-zA-Z0-9_.:-]*", step["attribute"]):
+        if kind in {"attribute", "range"} and not re.fullmatch(r"[a-zA-Z_:][a-zA-Z0-9_.:-]*", step["attribute"]):
             raise ValueError("Browser-Attributprüfung benötigt einen gültigen Attributnamen")
         if kind == "count" and not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})", step["value"]):
             raise ValueError("Browser-Anzahl muss eine begrenzte nichtnegative ganze Zahl sein")
@@ -42,6 +44,7 @@ def validate_function_case(value, paths):
             raise ValueError("Browser-Tastendruck ist nicht freigegeben")
         if kind == "url" and step["selector"]:
             raise ValueError("Browser-URL-Prüfung benötigt keinen Elementselektor")
+        validate_numeric_interaction(kind, step["value"])
         if kind in assertions:
             if changed:
                 after = True

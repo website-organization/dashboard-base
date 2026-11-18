@@ -1,5 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import type { Locator, Page } from "playwright";
+import { interactionNumbers, performFunctionGesture } from "./function-gestures.js";
 
 export interface FunctionStep {
   kind:
@@ -10,12 +11,15 @@ export interface FunctionStep {
     | "uncheck"
     | "press"
     | "hover"
+    | "drag"
+    | "wheel"
     | "text"
     | "value"
     | "count"
     | "visible"
     | "hidden"
     | "attribute"
+    | "range"
     | "url";
   selector: string;
   value: string;
@@ -38,7 +42,7 @@ export interface FunctionResult {
   duration_ms: number;
 }
 
-const interactions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover"]);
+const interactions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"]);
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
 async function visible(element: Locator): Promise<boolean> {
@@ -67,6 +71,12 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   if (step.kind === "text") return normalize(await elements.innerText()) === normalize(step.value);
   if (step.kind === "value") return (await elements.inputValue()) === step.value;
   if (step.kind === "attribute") return (await elements.getAttribute(step.attribute)) === step.value;
+  if (step.kind === "range") {
+    const value = await elements.getAttribute(step.attribute);
+    if (!value || !/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) || !Number.isFinite(Number(value))) return false;
+    const [minimum, maximum] = interactionNumbers(step.value, 2, -999_999_999, 999_999_999);
+    return minimum <= Number(value) && Number(value) <= maximum;
+  }
   throw new Error("FUNCTION_ASSERTION_UNKNOWN");
 }
 
@@ -80,6 +90,7 @@ async function action(page: Page, step: FunctionStep): Promise<void> {
   else if (step.kind === "uncheck") await element.uncheck();
   else if (step.kind === "press") await element.press(step.value);
   else if (step.kind === "hover") await element.hover();
+  else if (step.kind === "drag" || step.kind === "wheel") await performFunctionGesture(page, element, step.kind, step.value);
   else throw new Error("FUNCTION_ACTION_UNKNOWN");
 }
 
