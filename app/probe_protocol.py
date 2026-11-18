@@ -32,6 +32,8 @@ def source_result(value):
             return False
         if not isinstance(page.get("url"), str) or not 0 < len(page["url"]) <= 4096:
             return False
+        if "content_state" in page and (not isinstance(page["content_state"], str) or page["content_state"] not in {"NAVIGATION_ONLY", "SPARSE"}):
+            return False
         for field in ["links", "media", "forms", "interactive_elements", "scripts"]:
             if not isinstance(page.get(field), list) or any(not isinstance(entry, dict) for entry in page[field]):
                 return False

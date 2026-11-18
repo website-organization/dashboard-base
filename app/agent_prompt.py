@@ -41,6 +41,9 @@ def agent_instructions(brief):
         "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
         "pages.language nennt die ursprüngliche Seitensprache: Erhalte sie im HTML-lang-Attribut und in der zugehörigen Navigation. "
         "Übersetze keine Originaltexte ungefragt und vermische keine Sprachversionen; Sprachwechsel müssen zur passenden lokalen Seite führen. "
+        "content_state NAVIGATION_ONLY/SPARSE kennzeichnet inhaltsarme Originalseiten: Kopiere keine leere Inhaltsfläche. "
+        "Erhalte deren Pfad und vorhandene Texte; gestalte eine kompakte Orientierung mit passenden bestehenden Inhalten derselben Sprache. "
+        "Verlinke sinnvoll zur Sprachstartseite oder zum vorhandenen Kontakt; erfinde keine Neuigkeiten, Stellenangebote oder Leistungen. "
         "Bei original_website: Leite Formularaktionen nicht auf page_routes um; behalte die absolute Originalaktion aus pages.forms. "
         "Auch method, enctype, Feldnamen, Eingabetypen, Vorgabewerte, required, disabled, checked und Eingabegrenzen müssen erhalten bleiben. "
         "Gestaltung und Feldreihenfolge dürfen sich ändern; ersetze keine Formularfunktion durch einen neuen, abweichenden Vertrag. "
@@ -54,6 +57,7 @@ def agent_instructions(brief):
         "Originalmedien und direkt verlinkte Original-Mediendateien aus original_website sind freigegeben; plane sie unter media mit url und path. "
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
+        "Für Medien in TypeScript verwende new URL('./bild.png', import.meta.url).href; zusammengesetzte assets-Pfade werden nicht gebündelt. "
         "Unter media stehen nur neue oder geänderte Medien; alle übrigen Einträge des vorhandenen Medienplans bleiben erhalten. "
         "Entferne einen nicht mehr benötigten Medienpfad ausdrücklich unter delete, auch wenn der Download noch nicht erfolgt ist. "
         "Bei media-extension-mismatch: Benenne die Datei zur erwarteten Endung um, ändere ihre lokalen Verweise und lösche den alten Pfad. "
@@ -70,6 +74,7 @@ def agent_instructions(brief):
             " Prüfe das Layout ab 320 Pixeln bis Desktopbreite: Überschriften und Bedienelemente dürfen nicht abgeschnitten werden. "
             "Verhindere intrinsische Mindestbreiten in Grid/Flex mit min-width: 0 und minmax(0, 1fr), falls erforderlich. "
             "Lange Wörter müssen umbrechen können; overflow: hidden darf unpassenden Text niemals nur verdecken. "
+            "Prüfe auch sinnvolle Zeilenbreiten: Kontaktzeilen dürfen in Flex/Grid nicht auf einzelne Buchstaben zusammenschrumpfen. "
         )
     if brief.get("update_request_id"):
         instructions += (

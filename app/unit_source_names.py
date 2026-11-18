@@ -1,4 +1,7 @@
 source_test_names = {
+    "navigation_only_and_short_headings_are_described_without_mutating_source": "Inhaltsarme Originalseiten ohne Veränderung erkennen",
+    "forms_downloads_unique_images_and_interactive_functions_are_not_empty_pages": "Eigenständige Medien, Downloads und Funktionen erhalten",
+    "languages_are_compared_separately_and_small_sources_are_not_guessed": "Sprachen getrennt und kleine Quellen ohne Vermutung prüfen",
     "language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere": "Sprachwechsel auf der zugehörigen Ausgangsseite prüfen",
     "document_keeps_declared_language_without_guessing_missing_or_invalid_tags": "Deklarierte Originalsprache unverändert erfassen",
     "each_page_requires_its_own_declared_language_without_changing_legacy_snapshots": "Originalsprache pro Seite statt global prüfen",

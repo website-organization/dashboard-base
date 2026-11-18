@@ -5,6 +5,7 @@ import time
 from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
+from app.source_content import describe_source_content
 from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
 from app.source_http import SourceHttpError, SourceNotHtml, SourceUnavailable, fetch_public
@@ -107,4 +108,4 @@ def collect_pages(url, reader, deadline):
     result = {"source_url": pages[0]["url"], "pages": pages}
     if unavailable_pages:
         result["unavailable_pages"] = unavailable_pages
-    return result
+    return describe_source_content(result)
