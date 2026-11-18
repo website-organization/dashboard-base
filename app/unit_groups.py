@@ -48,14 +48,10 @@ from app.test_cases.portal_values import PortalValueCases
 from app.test_cases.receipt_filesystem import DomainReceiptFilesystemCases
 from app.test_cases.report_integrity import ReportIntegrityCases
 from app.test_cases.site_health_transport import SiteHealthTransportCases
-from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_coverage_mapping import SourceCoverageMappingCases
 from app.test_cases.source_crawl import SourceCrawlCases
-from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_http_limits import SourceHttpLimitCases
-from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_process_transport import SourceProcessTransportCases
-from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_review import SourceReviewCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.update_content import UpdateContentCases
@@ -71,6 +67,7 @@ from app.test_cases.workspace_media_plan import WorkspaceMediaPlanCases
 from app.test_cases.workspace_sources import WorkspaceSourceCases
 from app.unit_media_groups import media_groups
 from app.unit_phase_groups import phase_groups
+from app.unit_source_groups import source_groups
 
 groups = [
     (
@@ -93,7 +90,7 @@ groups = [
         "Arbeitskopie und Originalmedien",
         [WorkspaceFileCases, WorkspaceChangeCases, WorkspaceMediaCases, WorkspaceSourceCases, WorkspaceMediaPlanCases],
     ),
-    ("source", "Originalinhalte und Website-Funktionen", [SourceDocumentCases, SourcePreservationCases, SourceBehaviorCases, SourceResourceCases]),
+    *source_groups,
     ("update-content", "Inhalte und Funktionsgrenzen bei Website-Änderungen", [UpdateContentCases]),
     (
         "http",
