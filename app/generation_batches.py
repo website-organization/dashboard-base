@@ -19,6 +19,7 @@ def source_batch(progress, start, end):
         "original_website": compact_source({**source, "pages": selected}),
         "page_routes": routes,
         "media_plan": progress.state.get("media_plan", []),
+        "media_library": progress.state.get("media_library", []),
         "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": [routes[page["url"]] for page in selected]},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "
         "Erhalte alle vorhandenen Seiten und Medienpläne. Verwende das bestehende Design, sobald Dateien vorhanden sind. "

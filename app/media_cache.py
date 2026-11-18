@@ -90,7 +90,8 @@ def receive_media(progress, workspace, plan, incoming, downloads):
 
 
 def restore_cached_media(progress, workspace):
-    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], progress.state["response"])
+    response = progress.state.get("response", {"files": [], "delete": []})
+    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], response)
     selected = {entry["path"]: entry["url"] for entry in plan}
     progress.verify()
     cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()

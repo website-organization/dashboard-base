@@ -1,0 +1,114 @@
+import hashlib
+from io import BytesIO
+from urllib.parse import urlsplit
+
+from PIL import Image
+from sqlalchemy import select
+
+from app.database import database
+from app.image_quality_cache import assess_images, selected_image
+from app.media_cache import restore_cached_media
+from app.media_downloads import parallel_media
+from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
+from app.models import WebsiteAsset
+
+
+def source_image_urls(source):
+    urls = dict.fromkeys(
+        item["url"]
+        for page in source["pages"]
+        for item in page.get("media", [])
+        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background"}
+        and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
+    )
+    return list(urls)
+
+
+def collect_source_image(url):
+    try:
+        return url, collect_public_media(url)
+    except MediaHttpUnavailable as error:
+        if error.status not in {404, 410}:
+            raise
+        return url, None
+
+
+def cached_source_images(progress):
+    urls = source_image_urls(progress.state["source"])
+    cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
+    original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
+    total = sum(len(asset.content or b"") for asset in original.values())
+    progress.verify()
+    with parallel_media([url for url in urls if url not in original], collect_source_image) as downloads:
+        for url, result in downloads:
+            progress.verify(lock=True)
+            if result is None:
+                continue
+            metadata, content = result
+            if not metadata["content_type"].startswith("image/"):
+                continue
+            total += len(content)
+            if total > 50 * 1024 * 1024:
+                raise MediaUnavailable("Originalbilder überschreiten die Website-Grenze")
+            path = "assets/original-" + hashlib.sha256(url.encode()).hexdigest()[:20] + metadata["extension"]
+            asset = WebsiteAsset(
+                build_id=progress.build_id,
+                path=path,
+                source_url=url,
+                content_type=metadata["content_type"],
+                source_sha256=metadata["source_sha256"],
+                sha256=metadata["sha256"],
+                content=content,
+            )
+            database.session.add(asset)
+            database.session.commit()
+            original[url] = asset
+    return [original[url] for url in urls if url in original]
+
+
+def prepare_source_media(progress, workspace):
+    if "response" in progress.state:
+        return
+    if progress.state.get("source_media_version") == 1:
+        restore_cached_media(progress, workspace)
+        return
+    progress.save("SOURCE_MEDIA")
+    assets = cached_source_images(progress)
+    images = []
+    for asset in assets:
+        content = asset.content
+        if content is None or hashlib.sha256(content).hexdigest() != asset.sha256:
+            raise MediaUnavailable("Zwischengespeichertes Originalbild fehlt oder wurde verändert")
+        if asset.content_type not in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
+            continue
+        with Image.open(BytesIO(content)) as image:
+            if getattr(image, "n_frames", 1) == 1:
+                images.append({"source_sha256": asset.source_sha256, "content": content, "size": image.size})
+    assessments = assess_images(progress, images)
+    plan, library, incoming = [], [], {}
+    for asset in assets:
+        progress.verify()
+        content, path = asset.content, asset.path
+        record = assessments.get(asset.source_sha256)
+        width = height = None
+        decision = "ORIGINAL"
+        if asset.content_type in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
+            extension, content, (width, height) = selected_image(record, content)
+            decision = record.assessment["decision"] if record else "NATIVE_SIZE"
+            if extension:
+                path = asset.path.rsplit(".", 1)[0] + "-sharp.png"
+                restored = database.session.scalar(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == path))
+                if restored is None:
+                    restored = WebsiteAsset(build_id=progress.build_id, path=path, source_url=asset.source_url)
+                    database.session.add(restored)
+                restored.content_type, restored.content = "image/png", content
+                restored.source_sha256, restored.sha256 = asset.source_sha256, hashlib.sha256(content).hexdigest()
+                database.session.flush()
+        incoming[path] = content
+        plan.append({"path": path, "url": asset.source_url})
+        library.append({"path": path, "url": asset.source_url, "width": width, "height": height, "quality": decision})
+    if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
+        raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
+    progress.verify(lock=True)
+    workspace.receive_media(incoming)
+    progress.save("SOURCE_MEDIA_READY", source_media_version=1, media_plan=plan, media_library=library)

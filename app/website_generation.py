@@ -10,6 +10,7 @@ from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
+from app.source_media_preparation import prepare_source_media
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
@@ -38,6 +39,7 @@ def request_generation(progress, workspace, feedback=None):
         "original_website": compact_source(transferred_source(progress)),
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
+        "media_library": progress.state.get("media_library", []),
     }
     if feedback:
         brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
@@ -94,6 +96,7 @@ def generate_website(progress, repository, directory):
         except SourceFunctionUnavailable:
             progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
             raise
+        prepare_source_media(progress, workspace)
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
