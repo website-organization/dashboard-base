@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { setTimeout } from "node:timers/promises";
 
 export function interactionNumbers(value: string, count: number, minimum: number, maximum: number): number[] {
   const parts = value.split(",");
@@ -46,7 +47,10 @@ export async function performFunctionGesture(page: Page, target: Locator, kind: 
       for (let index = 1; index <= 12; index++)
         await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point(index / 12)] });
     } finally {
-      if (started) await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      if (started) {
+        await setTimeout(180);
+        await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      }
       await session.detach();
     }
   } else {
@@ -56,6 +60,7 @@ export async function performFunctionGesture(page: Page, target: Locator, kind: 
       const last = point(1);
       await page.mouse.move(last.x, last.y, { steps: 12 });
     } finally {
+      await setTimeout(30);
       await page.mouse.up();
     }
   }

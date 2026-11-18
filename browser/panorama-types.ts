@@ -1,0 +1,54 @@
+export interface PanoramaPosition {
+  pan: number;
+  tilt: number;
+  fov: number;
+}
+
+export interface PanoramaSceneContract {
+  url: string;
+  camera: { start: PanoramaPosition; min: PanoramaPosition; max: PanoramaPosition };
+  fov_mode: number;
+  faces: string[];
+  control: Record<string, string>;
+  autorotate: Record<string, string>;
+  hotspots: { pan: number; tilt: number; scene: string }[];
+}
+
+export interface PanoramaContract {
+  id: string;
+  case_id: string;
+  source_sha256: string;
+  contract_sha256: string;
+  initial: string;
+  scenes: PanoramaSceneContract[];
+  navigation: { label: string; scene: string | null; url: string | null }[];
+  information: { texts: string[]; images: string[] };
+}
+
+export interface PanoramaCameraProof {
+  yaw: number;
+  pitch: number;
+  hfov: number;
+}
+
+export interface PanoramaImageProof {
+  scene: string;
+  phase: string;
+  pose: PanoramaCameraProof;
+  file: string;
+  sha256: string;
+  bytes: number;
+}
+
+export interface PanoramaProof {
+  id: string;
+  case_id: string;
+  source_sha256: string;
+  contract_sha256: string;
+  scenes: string[];
+  transitions: { scene: string; index: number; target: string; interaction: "pointer" | "keyboard" }[];
+  controls: Record<string, string>;
+  navigation: string[];
+  information: "PASSED" | "NOT_REQUIRED";
+  images: PanoramaImageProof[];
+}

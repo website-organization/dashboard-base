@@ -2,7 +2,15 @@ import { createHash } from "node:crypto";
 import { open } from "node:fs/promises";
 import { constants } from "node:fs";
 import { join } from "node:path";
-import { digest, functionPlanPayload, record, string, type FunctionPlanPayload } from "./function-plan.js";
+import { functionPlanPayload, type FunctionPlanPayload } from "./function-plan.js";
+import { digest, record, string } from "./function-values.js";
+
+export function functionExecutionMilliseconds(task: SourceFunctionTask, payload: FunctionPlanPayload, now = Date.now()): number {
+  const remaining = Date.parse(task.expires_at) - now - 90_000;
+  const limit = Math.min(payload.tours?.length ? 750_000 : 600_000, remaining);
+  if (!Number.isFinite(limit) || limit <= 0) throw new Error("FUNCTION_TASK_EXPIRED");
+  return limit;
+}
 
 export interface SourceFunctionTask {
   kind: "source-functions";

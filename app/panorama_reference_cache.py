@@ -48,7 +48,7 @@ def preserve_original_panorama(progress, customer_id, metadata, content, size):
     database.session.commit()
 
 
-def original_panorama_faces(customer_id, scene, library):
+def original_panorama_faces(customer_id, scene, library, maximum_size=None):
     prepared = {entry["url"]: entry for entry in library}
     result = []
     for url in scene["faces"]:
@@ -59,5 +59,8 @@ def original_panorama_faces(customer_id, scene, library):
         if record is None:
             raise MediaUnavailable("Unabhängige originale Rundgangsreferenz fehlt oder wurde verändert")
         with Image.open(BytesIO(record.content)) as image:
-            result.append(image.convert("RGB"))
+            original = image.convert("RGB")
+            if maximum_size is not None:
+                original.thumbnail((maximum_size, maximum_size), Image.Resampling.LANCZOS)
+            result.append(original)
     return result

@@ -4,6 +4,7 @@ from app.function_plan_schema import function_plan_schema
 from app.function_result_protocol import validate_function_results
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
+from app.source_function_tours import source_function_tours
 
 source_function_policy = 1
 
@@ -41,7 +42,7 @@ def validate_source_function_review(review, proof, build_id, publication):
     executed = 0
     for page in inventory["pages"]:
         key = str(page["source_page"])
-        checked = validate_function_results(pages[key], plans[key], inventory, page)
+        checked = validate_function_results(pages[key], plans[key], inventory, page, tours=source_function_tours(review, plans[key], page))
         if checked["status"] != "PASSED":
             raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])
         executed += checked["executed_cases"]

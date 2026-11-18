@@ -5,11 +5,16 @@ import { functionContext, inspectFunctionPage } from "./function-context.js";
 import { checkOriginalInformation } from "./function-information.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
 import type { SourceFunctionTask } from "./function-task.js";
+import { functionExecutionMilliseconds } from "./function-task.js";
+import { PanoramaArtifacts } from "./panorama-artifacts.js";
+import { executePanorama } from "./panorama-execute.js";
+import type { PanoramaProof } from "./panorama-types.js";
 
 export interface SourceFunctionView {
   width: number;
   cases: FunctionResult[];
   checks: Record<"navigation" | "layout" | "resources" | "information", "PASSED" | "FAILED">;
+  panoramas?: PanoramaProof[];
 }
 
 export interface SourceFunctionProof {
@@ -28,8 +33,10 @@ export async function sourceFunctionScenario(
   browser: Browser,
   task: SourceFunctionTask,
   payload: FunctionPlanPayload,
+  directory?: string,
 ): Promise<SourceFunctionView[]> {
   const views: SourceFunctionView[] = [];
+  const artifacts = directory ? new PanoramaArtifacts(directory, task.id) : undefined;
   for (const width of [1440, 390]) {
     if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
     const errors: string[] = [];
@@ -42,6 +49,7 @@ export async function sourceFunctionScenario(
         cases: [],
         checks: { navigation: "FAILED", layout: "FAILED", resources: "FAILED", information: "FAILED" },
       };
+      if (payload.tours?.length) view.panoramas = [];
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
@@ -54,7 +62,13 @@ export async function sourceFunctionScenario(
       }
       for (const scenario of payload.cases) {
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
-        view.cases.push(await executeFunctionCase(page, scenario, task.origin));
+        view.cases.push(
+          await executeFunctionCase(page, scenario, task.origin, async (target, identifier) => {
+            const tour = payload.tours?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
+            if (!tour || !artifacts || !view.panoramas) throw new Error("FUNCTION_PANORAMA_SCOPE_MISSING");
+            view.panoramas.push(await executePanorama(page, target, tour, width, artifacts, images));
+          }),
+        );
         const inspected = await inspectFunctionPage(page);
         if (inspected.layout !== "PASSED") view.checks.layout = "FAILED";
         if (inspected.resources !== "PASSED") view.checks.resources = "FAILED";
@@ -68,7 +82,11 @@ export async function sourceFunctionScenario(
   return views;
 }
 
-export async function executeSourceFunctions(task: SourceFunctionTask, payload: FunctionPlanPayload): Promise<SourceFunctionProof> {
+export async function executeSourceFunctions(
+  task: SourceFunctionTask,
+  payload: FunctionPlanPayload,
+  directory: string,
+): Promise<SourceFunctionProof> {
   const proof: SourceFunctionProof = {
     id: task.id,
     build_id: task.build_id,
@@ -83,11 +101,12 @@ export async function executeSourceFunctions(task: SourceFunctionTask, payload: 
   let browser: Browser | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
+    const milliseconds = functionExecutionMilliseconds(task, payload);
     browser = await chromium.launch({ headless: true, chromiumSandbox: true });
     proof.views = await Promise.race([
-      sourceFunctionScenario(browser, task, payload),
+      sourceFunctionScenario(browser, task, payload, directory),
       new Promise<never>((_, reject) => {
-        timeout = setTimeout(() => reject(new Error("FUNCTION_TASK_TIMEOUT")), 600_000);
+        timeout = setTimeout(() => reject(new Error("FUNCTION_TASK_TIMEOUT")), milliseconds);
       }),
     ]);
     const passed = proof.views.every(

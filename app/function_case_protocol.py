@@ -1,8 +1,9 @@
 import re
 
 from app.function_interaction_values import validate_numeric_interaction
+from app.function_tour_protocol import requested_function_tours, validate_tour_step
 
-interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"}
+interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
 assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range"}
 step_kinds = interactions | assertions
 
@@ -45,6 +46,8 @@ def validate_function_case(value, paths):
         if kind == "url" and step["selector"]:
             raise ValueError("Browser-URL-Prüfung benötigt keinen Elementselektor")
         validate_numeric_interaction(kind, step["value"])
+        if kind == "tour":
+            validate_tour_step(step["value"])
         if kind in assertions:
             if changed:
                 after = True
@@ -96,4 +99,10 @@ def validate_function_plan(value, inventory):
         referenced.update(selected)
     if recorded != set(required) or referenced != identifiers:
         raise ValueError("Originalfunktionen und ausführbare Browserfälle müssen vollständig zugeordnet sein")
+    for page in inventory["pages"]:
+        own = {
+            "cases": [case for case in cases if case["path"] == page["path"]],
+            "capabilities": [entry for entry in value["capabilities"] if entry["id"] in {item["id"] for item in page["capabilities"]}],
+        }
+        requested_function_tours(own, page)
     return value

@@ -35,7 +35,7 @@ export async function functionContext(
         errors.push("FUNCTION_REDIRECT_BLOCKED");
         await route.abort("blockedbyclient");
       } else {
-        if (response.status() === 200 && response.headers()["content-type"]?.startsWith("image/")) {
+        if (response.status() === 200 && (response.headers()["content-type"]?.startsWith("image/") || request.resourceType() === "image")) {
           const content = await response.body();
           if (content.byteLength > 20 * 1024 * 1024 || images.size >= 1024) throw new Error("FUNCTION_IMAGE_BOUNDARY");
           images.set(request.url(), createHash("sha256").update(content).digest("hex"));

@@ -13,6 +13,7 @@ export interface FunctionStep {
     | "hover"
     | "drag"
     | "wheel"
+    | "tour"
     | "text"
     | "value"
     | "count"
@@ -42,7 +43,8 @@ export interface FunctionResult {
   duration_ms: number;
 }
 
-const interactions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"]);
+const interactions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
+export type FunctionTourRunner = (target: Locator, identifier: string) => Promise<void>;
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
 async function visible(element: Locator): Promise<boolean> {
@@ -80,7 +82,7 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   throw new Error("FUNCTION_ASSERTION_UNKNOWN");
 }
 
-async function action(page: Page, step: FunctionStep): Promise<void> {
+async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner): Promise<void> {
   const element = page.locator("css=" + step.selector);
   if ((await element.count()) !== 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
   if (step.kind === "click") await element.click();
@@ -91,10 +93,11 @@ async function action(page: Page, step: FunctionStep): Promise<void> {
   else if (step.kind === "press") await element.press(step.value);
   else if (step.kind === "hover") await element.hover();
   else if (step.kind === "drag" || step.kind === "wheel") await performFunctionGesture(page, element, step.kind, step.value);
+  else if (step.kind === "tour" && tour) await tour(element, step.value);
   else throw new Error("FUNCTION_ACTION_UNKNOWN");
 }
 
-export async function executeFunctionCase(page: Page, scenario: FunctionCase, origin: string): Promise<FunctionResult> {
+export async function executeFunctionCase(page: Page, scenario: FunctionCase, origin: string, tour?: FunctionTourRunner): Promise<FunctionResult> {
   const started = performance.now();
   const result: FunctionResult = {
     id: scenario.id,
@@ -110,7 +113,7 @@ export async function executeFunctionCase(page: Page, scenario: FunctionCase, or
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await action(page, step);
+      if (interactions.has(step.kind)) await action(page, step, tour);
       else {
         const deadline = performance.now() + 5000;
         while (!(await matches(page, step, origin))) {

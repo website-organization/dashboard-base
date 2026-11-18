@@ -1,5 +1,7 @@
 from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
 from app.test_cases.function_result_protocol import FunctionResultProtocolCases
+from app.test_cases.panorama_function_protocol import PanoramaFunctionProtocolCases
+from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
@@ -33,6 +35,8 @@ source_groups = [
             SourcePanoramaCases,
             FunctionCaseProtocolCases,
             FunctionResultProtocolCases,
+            PanoramaFunctionProtocolCases,
+            PanoramaSnapshotCases,
             SourceFunctionPlanCases,
             SourceFunctionComponentCases,
             SourceFunctionFileCases,

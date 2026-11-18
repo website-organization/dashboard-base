@@ -65,7 +65,7 @@ async function processRequest(name: string): Promise<void> {
   const functions = typeof value === "object" && value !== null && "kind" in value && value.kind === "source-functions";
   const task = functions ? sourceFunctionTask(value, id) : null;
   const proof = task
-    ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid))
+    ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid), responses)
     : lead
       ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
       : await execute(browserTask(value, id));
@@ -93,9 +93,10 @@ while (true) {
         process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
       }
     }
-    for (const name of (await readdir(responses)).filter((name) => /^[a-f0-9]{32}\.(?:json|partial|progress|progress\.partial)$/.test(name))) {
+    const generated = /^[a-f0-9]{32}(?:\.(?:json|partial|progress|progress\.partial)|-(?:1440|390)-[0-9]{3}\.jpg(?:\.partial)?)$/;
+    for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {
       try {
-        await lstat(join(requests, name.replace(/\.(?:progress(?:\.partial)?|partial)$/, ".json")));
+        await lstat(join(requests, name.slice(0, 32) + ".json"));
       } catch (error) {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") await unlink(join(responses, name));
         else throw error;

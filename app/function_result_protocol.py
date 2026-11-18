@@ -1,6 +1,8 @@
 import re
 
 from app.function_case_protocol import validate_function_plan
+from app.function_tour_protocol import requested_function_tours
+from app.panorama_proof_contract import validate_panorama_structure
 from app.source_function_inventory import inventory_digest
 
 function_widths = {1440, 390}
@@ -27,7 +29,7 @@ def function_result(value, scenario):
     return value
 
 
-def validate_function_results(value, plan, inventory, page):
+def validate_function_results(value, plan, inventory, page, tours=None, require_image_comparison=True):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
     if not isinstance(value, dict) or set(value) != fields:
@@ -38,9 +40,14 @@ def validate_function_results(value, plan, inventory, page):
     if not isinstance(views, list) or len(views) != len(function_widths):
         raise ValueError("Desktop- und Mobilnachweis müssen vollständig vorliegen")
     cases = {case["id"]: case for case in plan["cases"]}
+    required_tours = requested_function_tours(plan, page)
+    contracts = {entry["id"]: entry for entry in tours or []}
+    if set(contracts) != set(required_tours):
+        raise ValueError("Rundgangsprüfung benötigt ihre vollständigen aktuellen Originalverträge")
     widths, failures = set(), []
     for view in views:
-        if not isinstance(view, dict) or set(view) != {"width", "cases", "checks"} or type(view["width"]) is not int:
+        fields = {"width", "cases", "checks"} | ({"panoramas"} if required_tours else set())
+        if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
         if width not in function_widths or width in widths or not isinstance(results, list) or len(results) != len(cases):
@@ -48,6 +55,15 @@ def validate_function_results(value, plan, inventory, page):
         widths.add(width)
         if view["checks"] != function_view_checks:
             raise ValueError("Seitenaufruf, sichtbare Originalinformationen, Layout und Ressourcen sind nicht vollständig bestätigt")
+        if required_tours:
+            panoramas = view["panoramas"]
+            if not isinstance(panoramas, list) or len(panoramas) != len(required_tours):
+                raise ValueError("Rundgangsnachweis enthält fehlende oder fremde Originalfunktionen")
+            identifiers = [entry.get("id") for entry in panoramas if isinstance(entry, dict)]
+            if len(identifiers) != len(panoramas) or len(set(identifiers)) != len(identifiers) or set(identifiers) != set(contracts):
+                raise ValueError("Rundgangsnachweis enthält doppelte oder ungeklärte Originalfunktionen")
+            for panorama in panoramas:
+                validate_panorama_structure(panorama, contracts[panorama["id"]], attested=require_image_comparison)
         recorded = set()
         for result in results:
             if not isinstance(result, dict) or not isinstance(result.get("id"), str) or result["id"] not in cases or result["id"] in recorded:

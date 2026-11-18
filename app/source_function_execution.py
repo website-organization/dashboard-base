@@ -13,6 +13,7 @@ from app.source_function_files import function_payload_bytes, publish_function_p
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt, source_function_receipt
 from app.source_function_review import source_function_review_error, validate_source_function_review
+from app.source_function_tours import source_function_tours
 from app.source_information_scope import source_information_scope
 
 
@@ -45,7 +46,7 @@ def run_source_function_checks(build, customer, publication):
         key = str(page["source_page"])
         plan = plans[key]
         if key in execution["pages"]:
-            checked = validate_function_results(execution["pages"][key], plan, inventory, page)
+            checked = validate_function_results(execution["pages"][key], plan, inventory, page, tours=source_function_tours(build.review, plan, page))
             if checked["status"] != "PASSED":
                 raise ValueError("Gespeicherter Originalfunktionsnachweis ist nicht vollständig bestanden")
             continue
@@ -75,6 +76,9 @@ def run_source_function_checks(build, customer, publication):
             "cases": plan["cases"],
             "information": source_information_scope(build.review, page),
         }
+        tours = source_function_tours(build.review, plan, page)
+        if tours:
+            payload["tours"] = tours
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

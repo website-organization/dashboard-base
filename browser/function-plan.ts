@@ -2,6 +2,9 @@ import type { FunctionCase, FunctionStep } from "./function-cases.js";
 import type { FunctionInformation } from "./function-information.js";
 import type { FunctionMedia } from "./function-media.js";
 import { validateNumericInteraction } from "./function-gestures.js";
+import { digest, functionPath, record, string } from "./function-values.js";
+import { panoramaContract } from "./panorama-protocol.js";
+import type { PanoramaContract } from "./panorama-types.js";
 
 export interface FunctionPlanPayload {
   source_sha256: string;
@@ -9,23 +12,7 @@ export interface FunctionPlanPayload {
   path: string;
   cases: FunctionCase[];
   information: FunctionInformation;
-}
-
-export function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("FUNCTION_PLAN_OBJECT");
-  return value as Record<string, unknown>;
-}
-
-export function string(value: unknown, maximum: number, empty = false): value is string {
-  return typeof value === "string" && value.length <= maximum && (empty || !!value.trim()) && !value.includes("\0");
-}
-
-export function digest(value: unknown): value is string {
-  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-}
-
-export function functionPath(value: unknown): value is string {
-  return string(value, 150) && /^[A-Za-z0-9][A-Za-z0-9_/-]*\.html$/.test(value) && !value.split("/").some((part) => !part || part === "..");
+  tours?: PanoramaContract[];
 }
 
 export function functionInformation(value: unknown, path: string): FunctionInformation {
@@ -56,7 +43,7 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
 export function functionStep(value: unknown): FunctionStep {
   const step = record(value);
   if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
-  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"];
+  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"];
   const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range"];
   if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
   if (!string(step.selector, 500, step.kind === "url") || !string(step.value, 8000, true) || !string(step.attribute, 100, true))
@@ -69,6 +56,7 @@ export function functionStep(value: unknown): FunctionStep {
   if (step.kind === "press" && !["Enter", "Space", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(step.value))
     throw new Error("FUNCTION_PLAN_KEY");
   validateNumericInteraction(step.kind, step.value);
+  if (step.kind === "tour" && !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_PANORAMA_STEP_ID");
   return step as unknown as FunctionStep;
 }
 
@@ -79,7 +67,7 @@ export function functionCase(value: unknown, path: string): FunctionCase {
   if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
   if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
   const steps = scenario.steps.map(functionStep);
-  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel"]);
+  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
   let before = false;
   let changed = false;
   let after = false;
@@ -94,16 +82,32 @@ export function functionCase(value: unknown, path: string): FunctionCase {
 
 export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const payload = record(value);
-  if (Object.keys(payload).sort().join() !== "cases,information,path,plan_sha256,source_sha256") throw new Error("FUNCTION_PLAN_FIELDS");
+  const fields = "cases,information,path,plan_sha256,source_sha256" + ("tours" in payload ? ",tours" : "");
+  if (Object.keys(payload).sort().join() !== fields) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
   const cases = payload.cases.map((scenario) => functionCase(scenario, String(payload.path)));
   if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("FUNCTION_PLAN_CASE_DUPLICATE");
+  const required = cases.flatMap((scenario) =>
+    scenario.steps.filter((step) => step.kind === "tour").map((step) => ({ id: step.value, caseId: scenario.id })),
+  );
+  let tours: PanoramaContract[] | undefined;
+  if (required.length || "tours" in payload) {
+    if (!Array.isArray(payload.tours) || payload.tours.length < 1 || payload.tours.length > 4 || payload.tours.length !== required.length)
+      throw new Error("FUNCTION_PANORAMA_PLAN_SCOPE");
+    tours = payload.tours.map(panoramaContract);
+    if (
+      new Set(tours.map((tour) => tour.id)).size !== tours.length ||
+      tours.some((tour) => !required.some((entry) => entry.id === tour.id && entry.caseId === tour.case_id))
+    )
+      throw new Error("FUNCTION_PANORAMA_PLAN_BINDING");
+  }
   return {
     source_sha256: payload.source_sha256,
     plan_sha256: payload.plan_sha256,
     path: payload.path,
     cases,
     information: functionInformation(payload.information, payload.path),
+    ...(tours ? { tours } : {}),
   };
 }

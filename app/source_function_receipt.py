@@ -6,7 +6,12 @@ from datetime import UTC, datetime, timedelta
 
 from flask import current_app
 
+from app.database import database
 from app.function_result_protocol import validate_function_results
+from app.function_tour_protocol import requested_function_tours
+from app.models import WebsiteBuild
+from app.panorama_received import attest_panorama_results
+from app.source_function_tours import source_function_tours
 
 
 def function_failure_details(proof, plan):
@@ -65,6 +70,10 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     if proof["status"] != "PASSED" or proof["error"] is not None:
         raise ValueError("Browser-Funktionsprüfung hat keinen eindeutigen erfolgreichen Abschluss")
     result = {name: proof[name] for name in ["source_sha256", "plan_sha256", "views"]}
-    if validate_function_results(result, plan, inventory, page)["status"] != "PASSED":
+    tours = source_function_tours(database.session.get(WebsiteBuild, build_id).review, plan, page) if requested_function_tours(plan, page) else []
+    if validate_function_results(result, plan, inventory, page, tours=tours, require_image_comparison=False)["status"] != "PASSED":
         raise ValueError("Automatische Browser-Funktionsprüfung enthält ungeklärte oder fehlgeschlagene Fähigkeiten")
+    if tours:
+        attest_panorama_results(proof, current, build_id, plan, page, checked_at)
+        validate_function_results(result, plan, inventory, page, tours=tours)
     return result
