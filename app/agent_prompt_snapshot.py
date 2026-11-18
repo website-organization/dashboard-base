@@ -1,4 +1,18 @@
 from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+from app.media_document import MediaDocument
+
+
+def references_media(entry, targets):
+    if any(PurePosixPath(target).name in entry["content"] for target in targets):
+        return True
+    parser = MediaDocument("https://website.invalid/" + entry["path"])
+    parser.feed(entry["content"])
+    parser.close()
+    return any(
+        urlsplit(value["url"]).netloc == "website.invalid" and unquote(urlsplit(value["url"]).path.lstrip("/")) in targets for value in parser.media()
+    )
 
 
 def prompt_snapshot(workspace, brief):
@@ -8,6 +22,10 @@ def prompt_snapshot(workspace, brief):
     if not batch and not feedback:
         return entries
     current = set(batch["paths"]) if batch else {issue.get("path") for issue in feedback.get("issues", []) if issue.get("path")}
+    if feedback and not batch:
+        targets = {path for path in current if not path.endswith(".html")}
+        if targets:
+            current.update(entry["path"] for entry in entries if entry["path"].endswith(".html") and references_media(entry, targets))
     visible = current | {"index.html"}
     if batch and batch["start"] > 1:
         visible.add(f"pages/page-{batch['start']}.html")

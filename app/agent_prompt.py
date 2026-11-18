@@ -52,9 +52,10 @@ def agent_instructions(brief):
         "Originalmedien und direkt verlinkte Original-Mediendateien aus original_website sind freigegeben; plane sie unter media mit url und path. "
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
-        "Erhalte bei Korrekturen den Medienplan, sofern kein Medienfehler vorliegt. "
+        "Unter media stehen nur neue oder geänderte Medien; alle übrigen Einträge des vorhandenen Medienplans bleiben erhalten. "
+        "Entferne einen nicht mehr benötigten Medienpfad ausdrücklich unter delete, auch wenn der Download noch nicht erfolgt ist. "
+        "Bei media-extension-mismatch: Benenne die Datei zur erwarteten Endung um, ändere ihre lokalen Verweise und lösche den alten Pfad. "
         "Bei original-media-unavailable: Entferne die fehlende Ressource und ihre Verweise oder ersetze sie durch ein verfügbares Originalmedium. "
-        "Gib bei dieser Korrektur den vollständigen verbleibenden Medienplan zurück und erhalte alle übrigen Medien. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
     )
     if not brief.get("update_request_id"):

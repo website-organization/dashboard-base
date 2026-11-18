@@ -25,13 +25,20 @@ def compact_source(source):
     return {**source, "pages": pages, "shared_values": {identifier: json.loads(key) for key, identifier in shared.items()}}
 
 
-def repair_source(source, feedback):
+def repair_source(source, feedback, media_plan=()):
     if len(source["pages"]) <= 12:
         return compact_source(source)
     routes = page_routes(source)
     paths = {issue.get("path") for issue in feedback.get("issues", [])}
     indices = {issue["source_page"] for issue in feedback.get("issues", []) if type(issue.get("source_page")) is int}
     indices.update(index for index, page in enumerate(source["pages"]) if routes[page["url"]] in paths)
+    media = {entry["url"] for entry in media_plan if entry["path"] in paths}
+    related = [
+        index
+        for index, page in enumerate(source["pages"])
+        if any(entry.get("url") in media for field in ("media", "links") for entry in page.get(field, []))
+    ]
+    indices.update(related[:12])
     if not indices:
         indices.update(range(min(12, len(source["pages"]))))
     selected = [{**page, "source_page_index": index} for index, page in enumerate(source["pages"]) if index in indices]

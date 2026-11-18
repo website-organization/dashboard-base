@@ -39,11 +39,11 @@ def request_generation(progress, workspace, feedback=None):
         "media_plan": progress.state.get("media_plan", []),
     }
     if feedback:
-        brief["original_website"] = repair_source(progress.state["source"], feedback)
+        brief["original_website"] = repair_source(progress.state["source"], feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     response = requested_changes(progress, workspace, brief, feedback)
-    plan = apply_agent_response(workspace, progress.state["source"], response)
+    plan = apply_repair_response(progress, workspace, response)
     progress.save(
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
@@ -52,6 +52,18 @@ def request_generation(progress, workspace, feedback=None):
         validation_error=None,
         generated_at=datetime.now(UTC).isoformat(),
     )
+
+
+def apply_repair_response(progress, workspace, response):
+    previous = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}
+    deleted = set(response["delete"])
+    existing = set(workspace.files())
+    pending = deleted & set(previous) - existing
+    incoming = {**response, "delete": [path for path in response["delete"] if path not in pending]}
+    plan = apply_agent_response(workspace, progress.state["source"], incoming)
+    retained = {path: entry for path, entry in previous.items() if path not in deleted}
+    retained.update({entry["path"]: entry for entry in plan})
+    return list(retained.values())
 
 
 def generate_website(progress, repository, directory):
