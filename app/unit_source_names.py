@@ -1,4 +1,8 @@
 source_test_names = {
+    "complete_function_review_is_bound_to_original_planner_build_and_publication_without_mutating_evidence": "Funktionsnachweis eindeutig binden",
+    "missing_stale_foreign_or_unexecuted_function_proofs_cannot_unlock_admin_review": "Admin-Abnahme bei unvollständigem Nachweis sperren",
+    "changed_original_information_and_unresolved_capabilities_invalidate_otherwise_successful_browser_results": "Geänderte Quellen erneut prüfen",
+    "unknown_review_policies_fail_closed_and_legacy_or_intentional_update_contracts_remain_explicit": "Funktionsprüfversion strikt beachten",
     "largest_declared_original_faces_camera_limits_and_scene_targets_are_preserved_without_guessing": "Originale Panoramadaten erhalten",
     "malformed_geometry_missing_faces_foreign_images_and_unsafe_xml_fail_instead_of_approving_partial_content": "Unsichere Rundgänge sperren",
     "nested_original_tour_cycles_shared_scripts_contact_images_and_legacy_fallback_are_captured_completely": "Panoramarundgang vollständig erfassen",

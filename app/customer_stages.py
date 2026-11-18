@@ -22,6 +22,15 @@ def customer_stage(paid):
         and_(WebsiteBuild.update_request_id.is_(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in build_checks)),
         and_(WebsiteBuild.update_request_id.is_not(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in update_checks)),
     )
+    functions = or_(
+        WebsiteBuild.review["source_function_policy"].astext.is_(None),
+        and_(
+            WebsiteBuild.review["source_function_policy"].astext == "1",
+            WebsiteBuild.review["source_functions"]["status"].astext == "PASSED",
+            WebsiteBuild.review["source_functions"]["source_tree"].astext == WebsiteBuild.review["source_tree"].astext,
+            WebsiteBuild.review["source_functions"]["source_sha256"].astext == WebsiteBuild.review["function_planning"]["source_sha256"].astext,
+        ),
+    )
     sent = (
         select(MailDelivery.id)
         .where(MailDelivery.customer_id == Customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
@@ -38,6 +47,7 @@ def customer_stage(paid):
         (
             and_(
                 checked,
+                functions,
                 WebsiteBuild.status == "PUSHED",
                 WebsiteBuild.commit_sha.is_not(None),
                 Customer.preview_status.in_(["REVIEW_PENDING", "READY"]),

@@ -11,6 +11,7 @@ from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
 from app.preview_approval_state import matches_approval
 from app.preview_requirements import matches_publication, required_build_checks
+from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
 from app.website_publication import PublicationUnavailable, published_website
@@ -23,15 +24,24 @@ class PreviewUnavailable(RuntimeError):
 def preview_state(build, customer, values):
     check_job_lease(lock=True)
     review = dict(build.review or {})
+    function_error = None
     try:
-        approved = values.get("health_status") == "PASSED" and matches_approval(build, published_website(customer.slug))
+        publication = published_website(customer.slug)
+        function_error = source_function_review_error(build, publication)
+        approved = values.get("health_status") == "PASSED" and function_error is None and matches_approval(build, publication)
     except PublicationUnavailable:
         approved = False
+        function_error = source_function_review_error(build, None)
     if approved:
         values = {**values, "status": "APPROVED", "manual_review": "PASSED"}
+    elif function_error and values.get("health_status") == "PASSED":
+        values = {**values, "status": "FUNCTIONS_PENDING", "manual_review": "PENDING", "function_error": function_error}
     review["preview"] = {**review.get("preview", {}), **values}
+    if function_error is None:
+        review["preview"].pop("function_error", None)
     build.review = review
-    customer.preview_status = "READY" if approved else "REVIEW_PENDING" if values.get("health_status") == "PASSED" else "PENDING"
+    eligible = values.get("health_status") == "PASSED" and function_error is None
+    customer.preview_status = "READY" if approved else "REVIEW_PENDING" if eligible else "PENDING"
     envelope = g.get("job_envelope")
     if envelope:
         database.session.add(JobLog(job_id=envelope["id"], event="PREVIEW:" + values["status"]))
@@ -100,3 +110,5 @@ def check_preview(payload):
         )
         if not passed:
             raise PreviewUnavailable("Website-Erreichbarkeit oder Preview-Schutz ist nicht bestätigt")
+        if reason := source_function_review_error(build, current):
+            raise PreviewUnavailable(reason)

@@ -6,6 +6,7 @@ from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_embeds import SourceEmbedCases
 from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
+from app.test_cases.source_function_review import SourceFunctionReviewCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_page_scope import SourcePageScopeCases
 from app.test_cases.source_panorama import SourcePanoramaCases
@@ -30,6 +31,7 @@ source_groups = [
             FunctionCaseProtocolCases,
             FunctionResultProtocolCases,
             SourceFunctionPlanCases,
+            SourceFunctionReviewCases,
             SourceResourceCases,
             TextareaValueCases,
             SourceSessionCases,

@@ -1,0 +1,61 @@
+import re
+
+from app.function_plan_schema import function_plan_schema
+from app.function_result_protocol import validate_function_results
+from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_function_plan import function_instructions
+
+source_function_policy = 1
+
+
+def validate_source_function_review(review, proof, build_id, publication):
+    fields = {"policy", "status", "build_id", "commit", "sequence", "source_tree", "source_sha256", "website_sha256", "planner_sha256", "pages"}
+    if not isinstance(proof, dict) or set(proof) != fields or type(proof["policy"]) is not int or proof["policy"] != source_function_policy:
+        raise ValueError("Vollständiger automatischer Funktionsnachweis fehlt.")
+    if proof["status"] != "PASSED" or type(proof["build_id"]) is not int or proof["build_id"] != build_id:
+        raise ValueError("Automatischer Funktionsnachweis ist nicht erfolgreich oder gehört zu einem anderen Build.")
+    if not publication or type(proof["sequence"]) is not int:
+        raise ValueError("Automatischer Funktionsnachweis ist nicht an eine veröffentlichte Version gebunden.")
+    if any(proof[name] != publication.get(name) for name in ["commit", "sequence", "source_tree"]):
+        raise ValueError("Automatischer Funktionsnachweis gehört zu einer anderen Veröffentlichung.")
+    if proof["source_tree"] != review.get("source_tree") or not re.fullmatch(r"[a-f0-9]{40}", str(proof["source_tree"])):
+        raise ValueError("Automatischer Funktionsnachweis gehört nicht zum geprüften Quellbaum.")
+    source, planning = review.get("source"), review.get("function_planning")
+    if not isinstance(source, dict) or not isinstance(planning, dict) or planning.get("complete") is not True:
+        raise ValueError("Vollständige unabhängige Originalfunktionsplanung fehlt.")
+    if type(planning.get("policy")) is not int or planning["policy"] != source_function_policy:
+        raise ValueError("Unabhängige Originalfunktionsplanung besitzt keine passende Prüfversion.")
+    inventory = source_function_inventory(source)
+    if inventory["capture_complete"] is not True:
+        raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst.")
+    planner = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
+    expected = {"source_sha256": inventory["source_sha256"], "planner_sha256": planner, "website_sha256": planning.get("website_sha256")}
+    if any(planning.get(key) != value or proof.get(key) != value for key, value in expected.items()):
+        raise ValueError("Funktionsquelle, Website-Dateien oder unabhängiges Prüfprogramm wurden nach dem Nachweis verändert.")
+    if not isinstance(expected["website_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", expected["website_sha256"]):
+        raise ValueError("Eindeutige Prüfsumme der tatsächlich geprüften Website-Dateien fehlt.")
+    pages, plans = proof["pages"], planning.get("pages")
+    required = {str(page["source_page"]) for page in inventory["pages"]}
+    if not isinstance(pages, dict) or not isinstance(plans, dict) or set(pages) != required or set(plans) != required:
+        raise ValueError("Automatischer Funktionsnachweis enthält fehlende oder fremde Originalseiten.")
+    executed = 0
+    for page in inventory["pages"]:
+        key = str(page["source_page"])
+        checked = validate_function_results(pages[key], plans[key], inventory, page)
+        if checked["status"] != "PASSED":
+            raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])
+        executed += checked["executed_cases"]
+    return {"status": "PASSED", "pages": len(required), "executed_cases": executed}
+
+
+def source_function_review_error(build, publication):
+    review = build.review or {}
+    if build.update_request_id or "source_function_policy" not in review:
+        return None
+    try:
+        if type(review["source_function_policy"]) is not int or review["source_function_policy"] != source_function_policy:
+            raise ValueError("Automatische Originalfunktionsprüfung hat keine gültige Prüfversion.")
+        validate_source_function_review(review, review.get("source_functions"), build.id, publication)
+    except (ValueError, TypeError, KeyError) as error:
+        return "Automatische Originalfunktionsprüfung ist noch nicht bestanden. " + str(error)
+    return None

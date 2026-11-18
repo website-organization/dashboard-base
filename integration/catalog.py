@@ -112,6 +112,7 @@ catalog = [
     "integration.reviewer_races",
     "integration.media_cache",
     "integration.source_panorama_media",
+    "integration.source_function_review",
     "integration.media_cache_limits",
     "integration.media_cache_transitions",
     "integration.bank_sync",

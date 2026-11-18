@@ -10,6 +10,7 @@ from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
+from app.source_function_plan import prepare_source_function_plans
 from app.source_link_cleanup import prepare_source_links
 from app.source_media_preparation import prepare_source_media
 from app.source_panorama_media import prepare_panorama_media
@@ -102,6 +103,8 @@ def generate_website(progress, repository, directory):
             )
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.files()))
+        if progress.state.get("source_function_policy") != 1:
+            progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)
         try:
             check_source_functions(transferred_source(progress))
@@ -140,5 +143,6 @@ def generate_website(progress, repository, directory):
             checks["formatting"] = "PASSED"
             checks.update(content_checks)
             checks.update(media_checks)
+            prepare_source_function_plans(progress, workspace)
             progress.save("PREPARED", checks=checks)
             return

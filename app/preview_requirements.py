@@ -2,6 +2,7 @@ import hashlib
 import json
 
 from app.agent_context import AgentRequestError, build_context
+from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 
 build_checks = {
@@ -57,4 +58,4 @@ def build_review_error(build, publication):
         return "Verbindliche Build-Prüfungen sind noch nicht vollständig bestanden."
     if not matches_publication(build, publication):
         return "Der geprüfte Website-Build ist noch nicht veröffentlicht."
-    return None
+    return source_function_review_error(build, publication)
