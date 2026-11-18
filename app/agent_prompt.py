@@ -35,6 +35,8 @@ def agent_instructions(brief):
         "Erstelle keine Paketkonfigurationen, Kommentare, Docstrings oder READMEs. "
         "Dateinamen mit .config. oder beginnend mit tsconfig. sind nicht erlaubt; reine Website-Daten z. B. in site-data.ts speichern. "
         "Bewahre vorhandene Inhalte und Funktionen; erfinde keine Kontaktdaten oder rechtlichen Texte. "
+        "Bei Prüfungsfehlern enthält website_files nur betroffene HTML-Seiten, zugehörige Abschnitte und gemeinsame Dateien vollständig. "
+        "Übrige HTML-Dateien sind mit Pfad, Prüfsumme und Größe verzeichnet; erhalte ihre vorhandenen Inhalte unverändert. "
         f"{page_scope}"
         "Erhalte alle sichtbaren Originaltexte wörtlich, Linkziele, Fragment-IDs und Formulare mit ihren Feldern und Originalaktionen. "
         "Bei original_website: Leite Formularaktionen nicht auf page_routes um; behalte die absolute Originalaktion aus pages.forms. "

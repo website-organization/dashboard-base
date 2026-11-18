@@ -65,8 +65,8 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     instructions = agent_instructions(brief)
     pages = tuple((brief.get("generation_batch") or {}).get("paths", []))
     prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": prompt_snapshot(workspace, brief)}, ensure_ascii=True)
-    if len(prompt.encode()) > 16 * 1024 * 1024:
-        raise AgentFileError("Agent-Eingabe ist zu groß")
+    if len(prompt) > 1048576:
+        raise AgentFileError("Agent-Eingabe überschreitet die CLI-Grenze von 1048576 Zeichen")
     schema, output = workspace.root / "agent-schema.json", workspace.root / "agent-result.json"
     if schema.is_symlink() or output.is_symlink():
         raise AgentFileError("Agent-Protokolldateien dürfen keine Verknüpfungen sein")

@@ -10,12 +10,17 @@ from app.test_cases.mock_step_plan import MockStepPlanCases
 from app.test_cases.mock_step_queued import MockStepQueueCases
 from app.test_cases.mock_step_records import MockStepRecordCases
 from app.test_cases.mock_step_values import MockStepValueCases
+from app.test_cases.repair_context import RepairContextCases
 from app.test_cases.website_first_publication import WebsiteFirstPublicationCases
 from app.test_cases.website_source import WebsiteSourceCases
 from app.test_cases.website_storage import WebsiteStorageCases
 
 phase_groups = [
-    ("generation", "Vollständige Erstellung großer Kundenwebsites", [GenerationBatchCases, GenerationBatchRepairCases, GenerationOutputLimitCases]),
+    (
+        "generation",
+        "Vollständige Erstellung großer Kundenwebsites",
+        [GenerationBatchCases, GenerationBatchRepairCases, GenerationOutputLimitCases, RepairContextCases],
+    ),
     ("source-repair", "Formularübernahme und konkrete Reparaturhinweise", [FormRepairCases]),
     (
         "website-phases",
