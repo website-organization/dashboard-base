@@ -17,6 +17,7 @@ customer_categories = (
 
 
 def customer_stage(paid):
+    runtime_links = WebsiteBuild.review["checks"]["original_runtime_links"].astext
     update_checks = build_checks - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
     checked = or_(
         and_(WebsiteBuild.update_request_id.is_(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in build_checks)),
@@ -48,6 +49,7 @@ def customer_stage(paid):
             and_(
                 checked,
                 functions,
+                or_(runtime_links.is_(None), runtime_links.in_(["NOT_REQUIRED", "PASSED"])),
                 WebsiteBuild.status == "PUSHED",
                 WebsiteBuild.commit_sha.is_not(None),
                 Customer.preview_status.in_(["REVIEW_PENDING", "READY"]),

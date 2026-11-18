@@ -89,6 +89,14 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         self.assertTrue(review_context(selected.customer.slug)[0]["can_approve"])
         response = selected.admin_client.get("/api/admin/customers/" + selected.customer.access_code)
         self.assertEqual(response.json["category"], "DEMO_REVIEW")
+        completed_checks = selected.build.review["checks"]
+        for pending_status in ["PENDING", "UNKNOWN"]:
+            selected.build.review = {**selected.build.review, "checks": {**completed_checks, "original_runtime_links": pending_status}}
+            database.session.commit()
+            self.assertFalse(review_context(selected.customer.slug)[0]["can_approve"])
+            response = selected.admin_client.get("/api/admin/customers/" + selected.customer.access_code)
+            self.assertEqual(response.json["category"], "DEMO_PREPARING")
+        selected.build.review = {**selected.build.review, "checks": completed_checks}
         proof = {**selected.build.review["source_functions"], "source_tree": "f" * 40}
         selected.build.review = {**selected.build.review, "source_functions": proof}
         database.session.commit()
