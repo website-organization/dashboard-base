@@ -10,11 +10,17 @@ from pathlib import Path
 
 from app.agent_files import media_extensions
 from app.media_formats import verified_media
-from app.source_http import fetch_public
+from app.source_http import SourceHttpError, fetch_public
 
 
 class MediaUnavailable(RuntimeError):
     pass
+
+
+class MediaHttpUnavailable(MediaUnavailable):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"Originalmedium antwortet mit HTTP {status}")
 
 
 def collect_public_media(url, timeout=35):
@@ -42,6 +48,19 @@ def collect_public_media(url, timeout=35):
         if isinstance(error, subprocess.TimeoutExpired):
             raise MediaUnavailable("Medienübernahme überschreitet das Zeitlimit") from None
         raise
+    if process.returncode == 2 and len(output) <= 256:
+        try:
+            failure = json.loads(output)
+        except (ValueError, UnicodeError):
+            failure = None
+        if (
+            isinstance(failure, dict)
+            and set(failure) == {"error", "status"}
+            and failure["error"] == "http"
+            and type(failure["status"]) is int
+            and 400 <= failure["status"] <= 599
+        ):
+            raise MediaHttpUnavailable(failure["status"])
     if process.returncode or len(output) > 20 * 1024 * 1024 + 16384:
         raise MediaUnavailable("Medienquelle konnte nicht geprüft übernommen werden")
     header, separator, content = output.partition(b"\n")
@@ -82,5 +101,8 @@ if __name__ == "__main__":
             "final_url": final,
         }
         sys.stdout.buffer.write(json.dumps(metadata, ensure_ascii=True).encode() + b"\n" + content)
+    except SourceHttpError as error:
+        sys.stdout.buffer.write(json.dumps({"error": "http", "status": error.status}).encode())
+        raise SystemExit(2) from None
     except Exception:
         raise SystemExit(2) from None

@@ -51,6 +51,8 @@ def agent_instructions(brief):
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
         "Erhalte bei Korrekturen den Medienplan, sofern kein Medienfehler vorliegt. "
+        "Bei original-media-unavailable: Entferne die fehlende Ressource und ihre Verweise oder ersetze sie durch ein verfügbares Originalmedium. "
+        "Gib bei dieser Korrektur den vollständigen verbleibenden Medienplan zurück und erhalte alle übrigen Medien. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
     )
     if not brief.get("update_request_id"):

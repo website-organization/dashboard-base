@@ -52,6 +52,7 @@ behaviors = [
             "Dateiendung widerspricht Decoderformat, zulässiger jpeg/jpg-Alias und explizit gewechselte Originalquelle",
             "50MiB tatsächliche SQL-Bytebilanz plus neue Datei abweisen; fremde50MiB zählen nicht zum aktuellen Build",
             "Downloadfehler vor MEDIA_READY und erfolgreiche Wiederholung ohne Duplikat; Basisdatei bleibt bei Quellenwechsel/Fehler erhalten",
+            "HTTP404/410 einer Originalressource erzeugt pfadgebundene Reparaturhinweise; HTTP503 bleibt beim erneuten Abruf",
             "Geänderte Worker-Lease, entzogene Einwilligung und ungültiger gespeicherter Pfad verhindern Bereinigung oder Fremdmutation",
         ],
         "dependencies": [

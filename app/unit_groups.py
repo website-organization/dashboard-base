@@ -40,12 +40,6 @@ from app.test_cases.mail_messages import MailMessageCases
 from app.test_cases.mail_outbox import MailOutboxCases
 from app.test_cases.mail_recovery_tokens import MailRecoveryTokenCases
 from app.test_cases.measurement_filesystem import HostingMeasurementFilesystemCases
-from app.test_cases.media_processes import MediaProcessCases
-from app.test_cases.media_references import MediaReferenceCases
-from app.test_cases.media_report_protocol import MediaReportProtocolCases
-from app.test_cases.media_selection import MediaSelectionCases
-from app.test_cases.media_svg import MediaSvgCases
-from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.money_properties import MoneyProperties
 from app.test_cases.oauth_transport import OAuthTransportCases
 from app.test_cases.payment_rules import PaymentRuleCases
@@ -75,6 +69,7 @@ from app.test_cases.workspace_files import WorkspaceFileCases
 from app.test_cases.workspace_media import WorkspaceMediaCases
 from app.test_cases.workspace_media_plan import WorkspaceMediaPlanCases
 from app.test_cases.workspace_sources import WorkspaceSourceCases
+from app.unit_media_groups import media_groups
 from app.unit_phase_groups import phase_groups
 
 groups = [
@@ -137,11 +132,7 @@ groups = [
         + [LeadProgressCases, LeadProgressFileCases, E2EVersionCases],
     ),
     ("portal", "Änderungstexte und tatsächliche Dateianhänge", [PortalValueCases, PortalUploadCases]),
-    (
-        "media",
-        "Medienprozesse und Fehlergrenzen",
-        [MediaProcessCases, MediaReportProtocolCases, MediaTransportCases, MediaReferenceCases, MediaSelectionCases, MediaSvgCases],
-    ),
+    *media_groups,
     (
         "controller",
         "Eigener Hosting-Controller und Veröffentlichungsgrenzen",
