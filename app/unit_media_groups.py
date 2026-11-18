@@ -1,3 +1,4 @@
+from app.test_cases.agent_content_images import AgentContentImageCases
 from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
 from app.test_cases.media_downloads import MediaDownloadCases
@@ -9,6 +10,7 @@ from app.test_cases.media_report_protocol import MediaReportProtocolCases
 from app.test_cases.media_selection import MediaSelectionCases
 from app.test_cases.media_svg import MediaSvgCases
 from app.test_cases.media_transport import MediaTransportCases
+from app.test_cases.panorama_projection import PanoramaProjectionCases
 
 media_groups = [
     (
@@ -18,6 +20,8 @@ media_groups = [
             MediaProcessCases,
             MediaDownloadCases,
             ImageQualityCases,
+            AgentContentImageCases,
+            PanoramaProjectionCases,
             ImageJobOutputCases,
             MediaReportProtocolCases,
             MediaTransportCases,

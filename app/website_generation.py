@@ -12,6 +12,7 @@ from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
 from app.source_link_cleanup import prepare_source_links
 from app.source_media_preparation import prepare_source_media
+from app.source_panorama_media import prepare_panorama_media
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
@@ -108,6 +109,7 @@ def generate_website(progress, repository, directory):
             progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
             raise
         prepare_source_media(progress, workspace)
+        prepare_panorama_media(progress, workspace)
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)

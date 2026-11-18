@@ -42,9 +42,29 @@ def source_result(value):
         for field in ["text", "anchors", "aliases"]:
             if not isinstance(page.get(field), list) or any(not isinstance(entry, str) for entry in page[field]):
                 return False
-        if not page["text"]:
+        if not page["text"] and not panorama_page_result(page):
             return False
     return pages[0]["url"] == value["source_url"]
+
+
+def panorama_page_result(page):
+    tours = page.get("panoramas")
+    if not isinstance(tours, list) or not 1 <= len(tours) <= 4:
+        return False
+    for tour in tours:
+        if not isinstance(tour, dict) or not isinstance(tour.get("initial"), str) or not isinstance(tour.get("scenes"), list):
+            return False
+        scenes = tour["scenes"]
+        if not 1 <= len(scenes) <= 64 or tour["initial"] not in [scene.get("url") for scene in scenes if isinstance(scene, dict)]:
+            return False
+        for scene in scenes:
+            if not isinstance(scene, dict) or not isinstance(scene.get("url"), str) or not isinstance(scene.get("faces"), list):
+                return False
+            if not isinstance(scene.get("sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", scene["sha256"]):
+                return False
+            if len(scene["faces"]) != 6 or any(not isinstance(url, str) or not url.startswith(("https://", "http://")) for url in scene["faces"]):
+                return False
+    return True
 
 
 def health_response(value):

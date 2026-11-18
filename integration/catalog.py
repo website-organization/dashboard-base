@@ -111,6 +111,7 @@ catalog = [
     "integration.preview_ticket_concurrency",
     "integration.reviewer_races",
     "integration.media_cache",
+    "integration.source_panorama_media",
     "integration.media_cache_limits",
     "integration.media_cache_transitions",
     "integration.bank_sync",

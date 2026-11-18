@@ -11,6 +11,7 @@ from app.source_document import SourceDocument
 from app.source_embeds import embedded_document_addresses
 from app.source_http import SourceHttpError, SourceNotHtml, SourceUnavailable, fetch_public
 from app.source_limits import maximum_source_bytes, maximum_source_pages, maximum_source_requests
+from app.source_panorama import collect_panorama
 from app.source_reader import SourceReader
 from app.source_scripts import collect_scripts
 from app.source_styles import collect_styles
@@ -48,6 +49,7 @@ def collect_source(url, parallel=False):
 def collect_pages(url, reader, deadline):
     pages, pending, requested, collected = [], [url], {url}, set()
     origin, stylesheets, scripts, documents = None, {}, {}, {}
+    panoramas = {}
     unavailable_pages = []
     reader.submit(url)
     while pending:
@@ -85,6 +87,7 @@ def collect_pages(url, reader, deadline):
         page["aliases"] = [urldefrag(requested_url)[0]]
         collect_styles(page, deadline, stylesheets)
         collect_scripts(page, deadline, scripts)
+        collect_panorama(page, deadline, scripts, panoramas)
         collected.add(canonical)
         pages.append(page)
         documents[fingerprint] = page

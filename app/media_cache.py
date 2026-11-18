@@ -9,12 +9,14 @@ from app.database import database
 from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.panorama_projection import panorama_original_faces, project_original_face
 from app.website_validation import SiteValidationError
 
 
 def collect_original_media(entry):
     try:
-        return collect_public_media(entry["url"])
+        metadata, content = collect_public_media(entry["url"])
+        return project_original_face(metadata, content, entry["projection"]) if "projection" in entry else (metadata, content)
     except MediaHttpUnavailable as error:
         if error.status not in {404, 410}:
             raise
@@ -38,7 +40,10 @@ def media_assets(progress, workspace):
             database.session.delete(asset)
     database.session.commit()
     incoming = {}
-    with parallel_media([entry for entry in plan if entry["path"] not in retained], collect_original_media) as downloads:
+    faces = panorama_original_faces(progress.state["source"])
+    pending = [entry for entry in plan if entry["path"] not in retained]
+    pending = [{**entry, "projection": faces[entry["url"]]} if entry["url"] in faces else entry for entry in pending]
+    with parallel_media(pending, collect_original_media) as downloads:
         return receive_media(progress, workspace, plan, incoming, downloads)
 
 
@@ -76,7 +81,11 @@ def receive_media(progress, workspace, plan, incoming, downloads):
         if asset.content is None:
             raise MediaUnavailable("Gespeicherte Mediendatei fehlt oder wurde verändert")
         if hashlib.sha256(asset.content).hexdigest() != asset.sha256:
-            metadata, content = collect_original_media({"path": asset.path, "url": asset.source_url})
+            entry = {"path": asset.path, "url": asset.source_url}
+            faces = panorama_original_faces(progress.state["source"])
+            if asset.source_url in faces:
+                entry["projection"] = faces[asset.source_url]
+            metadata, content = collect_original_media(entry)
             if metadata["sha256"] != asset.sha256 or metadata["source_sha256"] != asset.source_sha256:
                 raise MediaUnavailable("Originalmedien haben sich seit der gespeicherten Übernahme geändert")
             progress.verify(lock=True)

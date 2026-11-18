@@ -1,4 +1,8 @@
 media_test_names = {
+    "original_overscan_is_projected_without_reinventing_image_content_and_keeps_original_identity": "Originale Panorama-Randprojektion erhalten",
+    "conflicting_original_geometry_and_uncovered_or_non_square_faces_fail_without_fabricated_pixels": "Widersprüchliche Panoramaflächen abweisen",
+    "original_information_graphic_is_bound_to_its_source_reference_prepared_content_and_current_page": "Informationsgrafik an Originaldaten binden",
+    "information_graphics_are_not_silently_discarded_when_a_generation_batch_is_too_large": "Informationsbilder niemals stillschweigend auslassen",
     "media_visibility_preserves_hidden_flags_without_hiding_other_visible_uses": "Sichtbare und ausgeblendete Medien unterscheiden",
     "original_variants_use_only_declared_image_links_with_same_identity_type_and_aspect": "Größere deklarierte Originalvarianten passend auswählen",
     "native_images_are_bound_to_their_actual_job_and_never_take_other_fresh_outputs": "Bilddateien eindeutig an ihren nativen Auftrag binden",

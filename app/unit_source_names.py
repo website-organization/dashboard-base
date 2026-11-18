@@ -1,4 +1,8 @@
 source_test_names = {
+    "largest_declared_original_faces_camera_limits_and_scene_targets_are_preserved_without_guessing": "Originale Panoramadaten erhalten",
+    "malformed_geometry_missing_faces_foreign_images_and_unsafe_xml_fail_instead_of_approving_partial_content": "Unsichere Rundgänge sperren",
+    "nested_original_tour_cycles_shared_scripts_contact_images_and_legacy_fallback_are_captured_completely": "Panoramarundgang vollständig erfassen",
+    "panorama_addresses_reject_foreign_origins_credentials_invalid_ports_and_control_characters": "Panorama-Quellbereich sicher begrenzen",
     "nested_same_origin_frames_are_collected_once_with_original_base_and_cycles_without_foreign_requests": "Eingebettete Originalseiten erfassen",
     "unread_frames_invalidate_capture_completeness_without_discarding_their_capabilities": "Ungelesene Einbettungen als unvollständig erhalten",
     "embedded_addresses_reject_credentials_invalid_ports_control_characters_and_foreign_origins": "Einbettungen auf freigegebene Herkunft begrenzen",

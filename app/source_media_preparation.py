@@ -20,7 +20,7 @@ def source_image_urls(source, variants=True):
         item["url"]
         for page in source["pages"]
         for item in page.get("media", [])
-        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background"}
+        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background", "panorama-content"}
         and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
     )
     urls.update(dict.fromkeys(linked_source_images(source, urls)))
@@ -88,6 +88,9 @@ def prepare_source_media(progress, workspace):
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
     visibility = source_image_visibility(progress.state["source"])
+    informative = {
+        item["url"] for page in progress.state["source"]["pages"] for item in page.get("media", []) if item.get("kind") == "panorama-content"
+    }
     images = []
     for asset in assets:
         content = asset.content
@@ -129,6 +132,8 @@ def prepare_source_media(progress, workspace):
             }
         )
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
+        if asset.source_url in informative:
+            library[-1].update(source_content=True, sha256=hashlib.sha256(content).hexdigest())
         if related and all(visibility[url] for url in related):
             library[-1]["initially_hidden"] = True
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:

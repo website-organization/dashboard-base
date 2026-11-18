@@ -58,6 +58,8 @@ def source_function_inventory(source):
             resolved = {"url": entry.get("url"), "text": text if text is not None else scripts.get(entry.get("url"))}
             resolved["external"] = entry.get("external", False)
             capabilities.append({"id": f"p{page_index}:script{index}", "kind": "SCRIPT", "source": resolved})
+        for index, tour in enumerate(page.get("panoramas", [])):
+            capabilities.append({"id": f"p{page_index}:panorama{index}", "kind": "PANORAMA", "source": tour})
         pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities})
     missing = missing_embedded_documents(source, routes)
     return {
