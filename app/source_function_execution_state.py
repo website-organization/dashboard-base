@@ -7,12 +7,15 @@ from app.function_plan_schema import function_plan_schema
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
+from app.source_image_information import source_information_ready
 
 
 def function_execution_context(build, publication):
     review, planning = build.review or {}, (build.review or {}).get("function_planning")
     if type(review.get("source_function_policy")) is not int or review["source_function_policy"] != 1:
         raise ValueError("Automatische Originalfunktionsprüfung besitzt keine gültige Prüfversion")
+    if not source_information_ready(review):
+        raise ValueError("Original-Bildinformationen besitzen noch keinen aktuellen unabhängigen Nachweis")
     if not isinstance(planning, dict) or planning.get("complete") is not True:
         raise ValueError("Unabhängige Originalfunktionsplanung ist noch nicht vollständig")
     if type(planning.get("policy")) is not int or planning["policy"] != 1:

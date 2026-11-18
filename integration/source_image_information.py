@@ -1,3 +1,4 @@
+from copy import deepcopy
 from io import BytesIO
 from unittest.mock import patch
 
@@ -21,11 +22,15 @@ class ActualSourceImageInformationCases(MediaCacheCase):
         self.requested = {self.url}
         self.answer = {"images": {self.asset.source_sha256: {"kind": "TEXT_GRAPHIC", "texts": ["Kontakt 0123"], "uncertain": False}}}
 
-    def test_original_image_facts_are_independently_read_once_and_reused_only_for_the_exact_original(self):
+    def test_original_image_facts_require_two_agreeing_independent_readings_and_reuse_only_the_exact_original(self):
         self.prepare()
         with patch("app.source_image_information.image_quality_call", return_value=self.answer) as audit:
             first = source_image_information(self.progress, [self.asset], self.requested, {})
-        self.assertEqual(audit.call_args.args[0], [self.asset.content])
+        self.assertEqual(audit.call_count, 2)
+        self.assertNotEqual(audit.call_args_list[0].args[0], audit.call_args_list[1].args[0])
+        for call, factor in zip(audit.call_args_list, [4, 6], strict=True):
+            with Image.open(BytesIO(call.args[0][0])) as enlarged:
+                self.assertEqual(enlarged.size, (128 * factor, 64 * factor))
         self.assertEqual(first[self.url]["texts"], ["Kontakt 0123"])
         self.assertEqual(database.session.query(WebsiteImageQuality).one().policy, source_information_policy)
         with patch("app.source_image_information.image_quality_call") as audit:
@@ -41,7 +46,7 @@ class ActualSourceImageInformationCases(MediaCacheCase):
         self.answer["images"][self.asset.source_sha256]["uncertain"] = True
         with patch("app.source_image_information.image_quality_call", return_value=self.answer), self.assertRaises(MediaUnavailable):
             source_image_information(self.progress, [self.asset], self.requested, {})
-        self.assertTrue(database.session.query(WebsiteImageQuality).one().assessment["uncertain"])
+        self.assertEqual(database.session.query(WebsiteImageQuality).count(), 0)
         database.session.query(WebsiteImageQuality).delete()
         database.session.commit()
         self.answer["images"][self.asset.source_sha256]["uncertain"] = False
@@ -53,4 +58,18 @@ class ActualSourceImageInformationCases(MediaCacheCase):
 
         with patch("app.source_image_information.image_quality_call", side_effect=revoked), self.assertRaises(AgentRequestError):
             source_image_information(self.progress, [self.asset], self.requested, {})
+        self.assertEqual(database.session.query(WebsiteImageQuality).count(), 0)
+
+    def test_disagreeing_street_names_never_create_verified_source_information(self):
+        self.prepare()
+        correct = deepcopy(self.answer)
+        wrong = deepcopy(self.answer)
+        correct["images"][self.asset.source_sha256]["texts"] = ["Rathenaustr. 6 - 8"]
+        wrong["images"][self.asset.source_sha256]["texts"] = ["Rathausstr. 6 - 8"]
+        with (
+            patch("app.source_image_information.image_quality_call", side_effect=[wrong, correct, wrong, correct]) as audit,
+            self.assertRaises(MediaUnavailable),
+        ):
+            source_image_information(self.progress, [self.asset], self.requested, {})
+        self.assertEqual(audit.call_count, 4)
         self.assertEqual(database.session.query(WebsiteImageQuality).count(), 0)

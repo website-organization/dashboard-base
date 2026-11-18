@@ -3,7 +3,11 @@ from unittest import TestCase
 
 from app.agent_errors import CodexExecutionError
 from app.image_information_protocol import image_information_result
+from app.source_function_inventory import inventory_digest
+from app.source_function_review import validate_source_function_review
 from app.source_image_information import source_information_policy, source_information_ready
+from app.source_information_reading import matching_information
+from app.test_cases.source_function_review import own_function_review
 
 
 class ImageInformationCases(TestCase):
@@ -15,6 +19,8 @@ class ImageInformationCases(TestCase):
         facts = {"source_sha256": "a" * 64, "kind": "TEXT_GRAPHIC", "texts": ["Original contact"], "uncertain": False}
         state["media_library"] = [{"url": "https://example.org/large-contact.png", "source_urls": [url], "source_information": facts}]
         self.assertTrue(source_information_ready(state))
+        old = {**state, "source_information_policy": 1004}
+        self.assertFalse(source_information_ready(old))
         for name, value in [("uncertain", True), ("texts", []), ("source_sha256", "invalid")]:
             changed = deepcopy(state)
             changed["media_library"][0]["source_information"][name] = value
@@ -23,12 +29,33 @@ class ImageInformationCases(TestCase):
         state["source"]["pages"][0]["media"].append({"url": "https://example.org/other.png", "kind": "panorama-content"})
         self.assertFalse(source_information_ready(state))
 
+    def test_outdated_graphic_information_cannot_unlock_otherwise_matching_function_evidence(self):
+        review, publication = own_function_review()
+        url = "https://example.org/contact.png"
+        review["source"]["pages"][0]["media"].append({"url": url, "kind": "panorama-content"})
+        digest = inventory_digest(review["source"])
+        review["function_planning"]["source_sha256"] = digest
+        review["source_functions"]["source_sha256"] = digest
+        review["source_functions"]["pages"]["0"]["source_sha256"] = digest
+        facts = {"source_sha256": "a" * 64, "kind": "TEXT_GRAPHIC", "texts": ["Original contact"], "uncertain": False}
+        review["media_library"] = [{"url": url, "source_information": facts}]
+        review["source_information_policy"] = 1004
+        with self.assertRaisesRegex(ValueError, "Bildinformationen"):
+            validate_source_function_review(review, review["source_functions"], 1, publication)
+        review["source_information_policy"] = source_information_policy
+        self.assertEqual(validate_source_function_review(review, review["source_functions"], 1, publication)["status"], "PASSED")
+
     def test_original_graphic_information_has_exact_reference_binding_and_never_invents_missing_text(self):
         digest = "a" * 64
         item = {"kind": "TEXT_GRAPHIC", "texts": ["Originalfirma", "+49 (0)1234 / 567 89", "Email"], "uncertain": False}
         original = deepcopy(item)
         self.assertEqual(image_information_result({"images": {digest: item}}, [digest]), {digest: original})
         self.assertEqual(item, original)
+        stable = {digest: {**item, "texts": ["Rathenaustr. 6 – 8", "Tel. - (02161) 46 66 80"]}}
+        alternate = {digest: {**item, "texts": ["Rathenaustr. 6 - 8", "Tel. (02161) 46 66 80"]}}
+        self.assertTrue(matching_information(stable, alternate))
+        for changed in [["Rathausstr. 6 – 8", "Tel. (02161) 46 66 80"], ["Rathenaustr. 68", "Tel. (02161) 46 66 80"]]:
+            self.assertFalse(matching_information(stable, {digest: {**item, "texts": changed}}))
         for change in ["missing", "foreign", "kind", "empty", "multiline", "oversized", "certainty", "decorative"]:
             value = {"images": {digest: deepcopy(item)}}
             if change == "missing":

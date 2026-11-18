@@ -5,6 +5,7 @@ from app.function_result_protocol import validate_function_results
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_tours import source_function_tours
+from app.source_image_information import source_information_ready
 
 source_function_policy = 1
 
@@ -30,6 +31,8 @@ def validate_source_function_review(review, proof, build_id, publication):
     if proof["source_tree"] != review.get("source_tree") or not re.fullmatch(r"[a-f0-9]{40}", str(proof["source_tree"])):
         raise ValueError("Automatischer Funktionsnachweis gehört nicht zum geprüften Quellbaum.")
     source, planning = review.get("source"), review.get("function_planning")
+    if not source_information_ready(review):
+        raise ValueError("Original-Bildinformationen benötigen aktuelle übereinstimmende unabhängige Lesungen.")
     if not isinstance(source, dict) or not isinstance(planning, dict) or planning.get("complete") is not True:
         raise ValueError("Vollständige unabhängige Originalfunktionsplanung fehlt.")
     if type(planning.get("policy")) is not int or planning["policy"] != source_function_policy:

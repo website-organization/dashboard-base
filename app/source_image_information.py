@@ -2,12 +2,13 @@ import hashlib
 
 from app.agent_errors import CodexExecutionError
 from app.database import database
-from app.image_information_protocol import image_information_result, image_information_schema, original_image_information_prompt
+from app.image_information_protocol import image_information_result
 from app.image_quality_cli import image_quality_call
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
+from app.source_information_reading import independently_read_information
 
-source_information_policy = 1004
+source_information_policy = 1006
 
 
 def informative_original_urls(source):
@@ -59,11 +60,7 @@ def source_image_information(progress, assets, requested, aliases):
     while pending:
         batch, pending = pending[:2], pending[2:]
         progress.verify()
-        digests = [asset.source_sha256 for asset in batch]
-        metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in batch]
-        prompt = original_image_information_prompt(metadata)
-        value = image_quality_call([asset.content for asset in batch], prompt, image_information_schema(digests))
-        information = image_information_result(value, digests)
+        information = independently_read_information(progress, batch, image_quality_call)
         for digest, assessment in information.items():
             progress.verify(lock=True)
             database.session.add(

@@ -1,4 +1,5 @@
 media_test_names = {
+    "outdated_graphic_information_cannot_unlock_otherwise_matching_function_evidence": "Veraltete Bildlesungen vor Freigabe sperren",
     "prepared_original_modules_preserve_camera_and_paths_and_repair_only_their_own_tampered_data": "Original-Rundgangsmodule unverändert vorbereiten",
     "independent_reference_uses_all_six_original_directions_without_browser_or_generated_scene_labels": "Originale Panoramareferenz berechnen",
     "wrong_images_and_missing_or_unbounded_original_geometry_never_receive_a_positive_rendering_proof": "Falsche Panoramadarstellung abweisen",
