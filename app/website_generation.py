@@ -103,7 +103,7 @@ def generate_website(progress, repository, directory):
             )
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.files()))
-        if progress.state.get("source_function_policy") != 1:
+        if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)
         try:
