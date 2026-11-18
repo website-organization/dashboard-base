@@ -1,4 +1,7 @@
 transport_test_names = {
+    "partial_media_repair_preserves_other_plans_and_deletes_only_known_pending_paths": "Übrige Medien bei Teilkorrekturen erhalten",
+    "media_repair_keeps_unknown_deletion_and_foreign_source_protection": "Unbekannte Löschpfade und fremde Medien weiter abweisen",
+    "media_feedback_includes_referencing_html_and_actual_original_page": "Medienkorrektur an betroffene HTML- und Originalseite binden",
     "repair_context_keeps_reported_sections_and_inventory_without_sending_unrelated_html": "Reparaturkontext ohne Verlust übriger Dateien begrenzen",
     "cli_rejects_oversized_prompt_before_starting_an_agent_or_writing_protocol_files": "CLI-Eingabegrenze vor Agentenstart prüfen",
     "media_child_http_failure_emits_only_bounded_status_metadata": "HTTP-Medienfehler ohne Antwortinhalt ausgeben",
