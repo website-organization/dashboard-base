@@ -6,9 +6,19 @@ from sqlalchemy.orm import defer
 
 from app.agent_media import media_changes, source_media_plan
 from app.database import database
-from app.media_process import MediaUnavailable, collect_public_media
+from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.website_validation import SiteValidationError
+
+
+def collect_original_media(entry):
+    try:
+        return collect_public_media(entry["url"])
+    except MediaHttpUnavailable as error:
+        if error.status not in {404, 410}:
+            raise
+        issue = {"path": entry["path"], "code": "original-media-unavailable", "http_status": error.status}
+        raise SiteValidationError({"step": "media", "issues": [issue]}) from None
 
 
 def media_assets(progress, workspace):
@@ -30,7 +40,7 @@ def media_assets(progress, workspace):
         progress.verify()
         asset = database.session.scalar(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == entry["path"]))
         if asset is None:
-            metadata, content = collect_public_media(entry["url"])
+            metadata, content = collect_original_media(entry)
             suffix = Path(entry["path"]).suffix.lower()
             if suffix != metadata["extension"] and not (suffix == ".jpeg" and metadata["extension"] == ".jpg"):
                 raise SiteValidationError(
@@ -59,7 +69,7 @@ def media_assets(progress, workspace):
         if asset.content is None:
             raise MediaUnavailable("Gespeicherte Mediendatei fehlt oder wurde verändert")
         if hashlib.sha256(asset.content).hexdigest() != asset.sha256:
-            metadata, content = collect_public_media(asset.source_url)
+            metadata, content = collect_original_media({"path": asset.path, "url": asset.source_url})
             if metadata["sha256"] != asset.sha256 or metadata["source_sha256"] != asset.source_sha256:
                 raise MediaUnavailable("Originalmedien haben sich seit der gespeicherten Übernahme geändert")
             progress.verify(lock=True)

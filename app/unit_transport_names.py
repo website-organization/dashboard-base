@@ -1,4 +1,8 @@
 transport_test_names = {
+    "media_child_http_failure_emits_only_bounded_status_metadata": "HTTP-Medienfehler ohne Antwortinhalt ausgeben",
+    "media_http_status_survives_private_child_protocol_without_body": "HTTP-Status fehlender Originalmedien begrenzt erhalten",
+    "media_http_protocol_rejects_wrong_fields_status_types_and_oversized_errors": "Fehlerhaftes HTTP-Medienprotokoll sicher abweisen",
+    "missing_original_media_requests_repair_and_server_errors_remain_retryable": "Fehlende Medien korrigieren und Serverfehler erneut abrufen",
     "output_limit_splits_current_batch_and_preserves_every_source_page": "Abschnitt beim Ausgabelimit ohne Seitenverlust aufteilen",
     "single_page_output_limit_stops_without_inventing_progress_or_looping": "Ausgabelimit ohne falschen Fortschritt oder Endlosschleife melden",
     "generation_context_preserves_all_files_but_reads_only_relevant_html_and_shared_assets": "Dateibestand im Modellkontext erhalten",
