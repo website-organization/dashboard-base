@@ -1,4 +1,6 @@
 source_test_names = {
+    "existing_local_image_and_text_download_links_are_valid_without_changing_original_targets": "Vorhandene lokale Medien- und Downloadlinks prüfen",
+    "missing_empty_assets_and_unknown_fragments_still_fail_original_link_validation": "Fehlende Dateien und ungültige Sprungziele weiter abweisen",
     "frozen_textarea_contract_normalizes_browser_line_endings_without_losing_meaningful_whitespace": "Original-Textfelder browsergetreu vergleichen",
     "original_cms_captcha_requires_function_transfer_without_mutating_frozen_source": "Sitzungsgebundenen Original-CAPTCHA vor Erstellung erkennen",
     "regular_images_unrelated_endpoints_and_other_origins_do_not_trigger_cms_session_detection": "Andere Originalbilder unverändert zulassen",

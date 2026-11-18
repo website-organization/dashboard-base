@@ -34,8 +34,9 @@ def check_source_functions(source):
 
 def check_source_preservation(workspace, source):
     documents, issues = {}, []
+    files = workspace.files()
     routes = page_routes(source)
-    for name, content in workspace.files().items():
+    for name, content in files.items():
         if not name.endswith(".html"):
             continue
         parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
@@ -84,7 +85,10 @@ def check_source_preservation(workspace, source):
                 if link.get("absolute"):
                     issues.append({"path": path, "code": "invalid-local-host"})
                 fragment = unquote(address.fragment)
-                if destination is None or fragment and fragment.lower() != "top" and fragment not in destination["anchors"]:
+                resource = not target.endswith(".html") and not fragment and bool(files.get(target))
+                missing = destination is None and not resource
+                invalid_fragment = destination is not None and fragment and fragment.lower() != "top" and fragment not in destination["anchors"]
+                if missing or invalid_fragment:
                     issues.append({"path": path, "code": "local-link-broken"})
             elif link["url"] not in original_links:
                 issues.append({"path": path, "code": "unexpected-external-link"})
