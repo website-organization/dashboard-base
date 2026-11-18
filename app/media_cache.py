@@ -6,6 +6,7 @@ from sqlalchemy.orm import defer
 
 from app.agent_media import media_changes, source_media_plan
 from app.database import database
+from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.website_validation import SiteValidationError
@@ -28,6 +29,7 @@ def media_assets(progress, workspace):
     progress.verify(lock=True)
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)
     cached = database.session.scalars(query.options(defer(WebsiteAsset.content))).all()
+    retained = {asset.path for asset in cached if selected.get(asset.path) == asset.source_url}
     for asset in cached:
         media_changes([{"path": asset.path, "url": asset.source_url}])
         if selected.get(asset.path) != asset.source_url:
@@ -36,11 +38,16 @@ def media_assets(progress, workspace):
             database.session.delete(asset)
     database.session.commit()
     incoming = {}
+    with parallel_media([entry for entry in plan if entry["path"] not in retained], collect_original_media) as downloads:
+        return receive_media(progress, workspace, plan, incoming, downloads)
+
+
+def receive_media(progress, workspace, plan, incoming, downloads):
     for entry in plan:
         progress.verify()
         asset = database.session.scalar(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == entry["path"]))
         if asset is None:
-            metadata, content = collect_original_media(entry)
+            metadata, content = next(downloads)
             suffix = Path(entry["path"]).suffix.lower()
             if suffix != metadata["extension"] and not (suffix == ".jpeg" and metadata["extension"] == ".jpg"):
                 raise SiteValidationError(
@@ -83,7 +90,8 @@ def media_assets(progress, workspace):
 
 
 def restore_cached_media(progress, workspace):
-    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], progress.state["response"])
+    response = progress.state.get("response", {"files": [], "delete": []})
+    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], response)
     selected = {entry["path"]: entry["url"] for entry in plan}
     progress.verify()
     cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()

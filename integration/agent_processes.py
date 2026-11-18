@@ -39,6 +39,7 @@ class ActualAgentProcessCases(NativeAgentCase):
             'web_search="disabled"',
             "features.shell_tool=false",
             "features.apps=false",
+            "features.image_generation=false",
             "permissions.website-agent.network.enabled=false",
             'permissions.website-agent.filesystem={":root"="deny",":minimal"="read",":workspace_roots"={"."="read"}}',
         ]:

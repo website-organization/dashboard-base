@@ -13,6 +13,9 @@ class SourceContentCases(TestCase):
         pages = self.pages()
         for index, page in enumerate(pages[:3]):
             page["text"].append(f"Eigener ausführlicher Seiteninhalt mit mindestens vierzig Zeichen Nummer {index}")
+        for index, page in enumerate(pages):
+            page["interactive_elements"] = [{"tag": "body", "attributes": {"onload": f"layout({index})"}, "text": str(index)}]
+            page["scripts"] = [{"url": None, "text": f"pageId={index}", "external": False}]
         pages[4]["text"].append("Aktuelles")
         source = {"pages": pages}
         original = deepcopy(source)
@@ -22,6 +25,8 @@ class SourceContentCases(TestCase):
 
     def test_forms_downloads_unique_images_and_interactive_functions_are_not_empty_pages(self):
         pages = self.pages()
+        for page in pages:
+            page["links"].append({"url": "https://own.example.invalid/shared-catalogue.pdf"})
         pages[0]["forms"] = [{"action": "https://own.example.invalid/send"}]
         pages[1]["media"] = [{"url": "https://own.example.invalid/photo.png"}]
         pages[2]["links"] = [{"url": "https://own.example.invalid/download.pdf?version=2"}]

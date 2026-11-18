@@ -24,7 +24,7 @@ def codex_environment(authentication_directory=None):
     return environment
 
 
-def codex_command(binary, workspace, schema, output, images=()):
+def codex_command(binary, workspace, schema, output, images=(), image_generation=False):
     settings = [
         'forced_login_method="chatgpt"',
         'approval_policy="never"',
@@ -33,6 +33,7 @@ def codex_command(binary, workspace, schema, output, images=()):
         "features.shell_tool=false",
         "features.shell_snapshot=false",
         "features.apps=false",
+        f"features.image_generation={str(image_generation).lower()}",
         "apps._default.enabled=false",
         'default_permissions="website-agent"',
         'permissions.website-agent.filesystem={":root"="deny",":minimal"="read",":workspace_roots"={"."="read"}}',
