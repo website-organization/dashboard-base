@@ -18,6 +18,7 @@ from app.models.portal_acceptance import PortalAcceptance
 from app.models.preview_ticket import PreviewTicket
 from app.models.system_mail import HostingAlert, SystemMail
 from app.models.targets import Customer, LeadAssignment, Target
+from app.models.website_forms import WebsiteFormBackend, WebsiteFormMessage
 from app.models.website_health import WebsiteHealth
 
 __all__ = [
@@ -62,4 +63,6 @@ __all__ = [
     "LeadAssignment",
     "Target",
     "WebsiteHealth",
+    "WebsiteFormBackend",
+    "WebsiteFormMessage",
 ]

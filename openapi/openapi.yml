@@ -1,94 +1,62 @@
 openapi: 3.0.3
 info: {title: Website-Projekt Dashboard API, version: 0.1.0}
 security: [{cookieAuth: []}]
-paths:
-  /api/live: {$ref: ./paths/live-events.yml}
-  /api/admin/preview-password: {$ref: ./paths/admin-preview-password.yml}
-  /api/tests: {$ref: ./paths/admin-tests.yml}
-  /api/tests/history: {$ref: ./paths/admin-unit-history.yml}
-  /api/interactive-tests/runs: {$ref: ./paths/interactive-runs.yml}
-  /api/interactive-tests/runs/{identifier}/{action}: {$ref: ./paths/interactive-control.yml}
-  /api/interactive-tests/runs/{identifier}/report: {$ref: ./paths/interactive-report.yml}
-  /api/e2e-tests: {$ref: ./paths/e2e-tests.yml}
-  /api/e2e-tests/catalog: {$ref: ./paths/e2e-catalog.yml}
-  /api/e2e-tests/sequences: {$ref: ./paths/e2e-sequences.yml}
-  /api/e2e-tests/sequences/{identifier}: {$ref: ./paths/e2e-sequence.yml}
-  /api/e2e-tests/sequences/{identifier}/cancel: {$ref: ./paths/e2e-sequence-cancel.yml}
-  /api/e2e-tests/runs/{identifier}: {$ref: ./paths/e2e-test-run.yml}
-  /api/e2e-tests/runs/{identifier}/report: {$ref: ./paths/e2e-full-report.yml}
-  /api/tests/runs: {$ref: ./paths/admin-test-runs.yml}
-  /api/tests/runs/{identifier}/cancel: {$ref: ./paths/admin-test-cancel.yml}
-  /api/tests/runs/{identifier}/images/{index}: {$ref: ./paths/admin-test-image.yml}
-  /portal: {$ref: ./paths/portal-page.yml}
-  /portal/login: {$ref: ./paths/portal-login.yml}
-  /portal/logout: {$ref: ./paths/portal-logout.yml}
-  /portal/requests: {$ref: ./paths/portal-requests.yml}
-  /portal/uploads/{identifier}: {$ref: ./paths/portal-upload.yml}
-  /portal/state: {$ref: ./paths/portal-state.yml}
-  /portal/updates: {$ref: ./paths/portal-updates.yml}
-  /portal/accept: {$ref: ./paths/portal-accept.yml}
-  /portal/undo: {$ref: ./paths/portal-undo.yml}
-  /portal/preview: {$ref: ./paths/portal-preview.yml}
-  /portal/review/{code}: {$ref: ./paths/portal-review.yml}
-  /portal/review/{code}/login: {$ref: ./paths/portal-review-login.yml}
-  /portal/review/{code}/preview: {$ref: ./paths/portal-review-preview.yml}
-  /portal/review/{code}/approve: {$ref: ./paths/portal-review-approve.yml}
-  /portal/review/{code}/build: {$ref: ./paths/portal-review-build.yml}
-  /portal/review/{code}/changes: {$ref: ./paths/portal-review-changes.yml}
-  /api/mock-websites: {$ref: ./paths/mock-websites.yml}
-  /api/mock-websites/setup: {$ref: ./paths/mock-website-setup.yml}
-  /api/mock-websites/runs: {$ref: ./paths/mock-runs.yml}
-  /api/mock-websites/runs/{run_id}/cancel: {$ref: ./paths/mock-run-cancel.yml}
-  /api/mock-websites/browser-tasks/{task_id}/images/{index}: {$ref: ./paths/mock-screenshot.yml}
-  /api/mock-websites/browser-tasks/{task_id}/preview-entry: {$ref: ./paths/mock-preview-entry.yml}
-  /api/admin/customers: {$ref: ./paths/admin-customers.yml}
-  /api/admin/customers/{customer_id}: {$ref: ./paths/admin-customer.yml}
-  /api/admin/customers/{customer_id}/approval: {$ref: ./paths/admin-customer-approval.yml}
-  /api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}: {$ref: ./paths/admin-customer-document.yml}
-  /api/hosting-reservations/{reservation_id}/authorize: {$ref: ./paths/hosting-authorize.yml}
-  /api/hosting-servers: {$ref: ./paths/hosting-servers.yml}
-  /api/hosting-servers/{server_id}: {$ref: ./paths/hosting-server.yml}
-  /api/hosting-servers/refresh: {$ref: ./paths/hosting-refresh.yml}
-  /api/demo-retirements/{operation}/authorize: {$ref: ./paths/demo-retirement-authorize.yml}
-  /preview/login: {$ref: ./paths/preview-login.yml}
-  /preview/enter: {$ref: ./paths/preview-enter.yml}
-  /api/billing-settings: {$ref: ./paths/billing-settings.yml}
-  /api/offer-settings: {$ref: ./paths/offer-settings.yml}
-  /api/customers/{customer_id}/domain: {$ref: ./paths/customer-domain.yml}
-  /api/customers/{customer_id}/domain/check: {$ref: ./paths/customer-domain-check.yml}
-  /api/payments: {$ref: ./paths/payments.yml}
-  /api/payments/{payment_id}/assignment: {$ref: ./paths/payment-assignment.yml}
-  /api/payments/{payment_id}/reviews: {$ref: ./paths/payment-reviews.yml}
-  /api/mail-deliveries: {$ref: ./paths/mail-deliveries.yml}
-  /api/mail-deliveries/{delivery_id}/attachments/{part_id}: {$ref: ./paths/mail-attachment.yml}
-  /api/mail-deliveries/{delivery_id}: {$ref: ./paths/mail-detail.yml}
-  /api/mail-deliveries/{delivery_id}/check: {$ref: ./paths/mail-check.yml}
-  /api/mail-deliveries/{delivery_id}/resume: {$ref: ./paths/mail-resume.yml}
-  /api/websites/{slug}/approval: {$ref: ./paths/website-approval.yml}
-  /api/websites: {$ref: ./paths/websites.yml}
-  /api/websites/{slug}/preview/delete: {$ref: ./paths/preview-delete.yml}
-  /api/websites/{slug}/health: {$ref: ./paths/website-health.yml}
-  /api/customers/{customer_id}: {$ref: ./paths/customer.yml}
-  /api/customers/{customer_id}/orders: {$ref: ./paths/customer-orders.yml}
-  /api/website/authorize: {$ref: ./paths/website-authorize.yml}
-  /api/health: {$ref: ./paths/health.yml}
-  /api/login: {$ref: ./paths/login.yml}
-  /api/session: {$ref: ./paths/session.yml}
-  /api/logout: {$ref: ./paths/logout.yml}
-  /api/freelancers: {$ref: ./paths/freelancers.yml}
-  /api/freelancers/progress: {$ref: ./paths/progress.yml}
-  /api/targets: {$ref: ./paths/targets.yml}
-  /api/targets/import: {$ref: ./paths/import.yml}
-  /api/leads: {$ref: ./paths/leads.yml}
-  /api/leads/workflow: {$ref: ./paths/lead-workflow.yml}
-  /api/leads/undo: {$ref: ./paths/lead-undo.yml}
-  /api/leads/decisions: {$ref: ./paths/lead-decisions.yml}
-  /api/leads/reserve: {$ref: ./paths/reserve.yml}
-  /api/leads/{target_id}/status: {$ref: ./paths/lead-status.yml}
-  /api/jobs: {$ref: ./paths/jobs.yml}
-  /api/jobs/{job_id}: {$ref: ./paths/job-details.yml}
-  /api/jobs/{job_id}/logs: {$ref: ./paths/job-logs.yml}
-  /api/jobs/{job_id}/retry: {$ref: ./paths/job-retry.yml}
+paths: { '/api/website/forms/{identifier}/{key}/challenge.png': {$ref: ./paths/website-form-challenge.yml},
+    '/api/website/forms/{identifier}/{key}': {$ref: ./paths/website-form-submit.yml},
+    '/api/website/forms/{identifier}/{key}/receipt/{nonce}': {$ref: ./paths/website-form-receipt.yml}, '/api/live': {$ref: ./paths/live-events.yml},
+    '/api/admin/preview-password': {$ref: ./paths/admin-preview-password.yml}, '/api/tests': {$ref: ./paths/admin-tests.yml},
+    '/api/tests/history': {$ref: ./paths/admin-unit-history.yml}, '/api/interactive-tests/runs': {$ref: ./paths/interactive-runs.yml},
+    '/api/interactive-tests/runs/{identifier}/{action}': {$ref: ./paths/interactive-control.yml},
+    '/api/interactive-tests/runs/{identifier}/report': {$ref: ./paths/interactive-report.yml}, '/api/e2e-tests': {$ref: ./paths/e2e-tests.yml},
+    '/api/e2e-tests/catalog': {$ref: ./paths/e2e-catalog.yml}, '/api/e2e-tests/sequences': {$ref: ./paths/e2e-sequences.yml},
+    '/api/e2e-tests/sequences/{identifier}': {$ref: ./paths/e2e-sequence.yml},
+    '/api/e2e-tests/sequences/{identifier}/cancel': {$ref: ./paths/e2e-sequence-cancel.yml},
+    '/api/e2e-tests/runs/{identifier}': {$ref: ./paths/e2e-test-run.yml},
+    '/api/e2e-tests/runs/{identifier}/report': {$ref: ./paths/e2e-full-report.yml}, '/api/tests/runs': {$ref: ./paths/admin-test-runs.yml},
+    '/api/tests/runs/{identifier}/cancel': {$ref: ./paths/admin-test-cancel.yml},
+    '/api/tests/runs/{identifier}/images/{index}': {$ref: ./paths/admin-test-image.yml}, '/portal': {$ref: ./paths/portal-page.yml},
+    '/portal/login': {$ref: ./paths/portal-login.yml}, '/portal/logout': {$ref: ./paths/portal-logout.yml},
+    '/portal/requests': {$ref: ./paths/portal-requests.yml}, '/portal/uploads/{identifier}': {$ref: ./paths/portal-upload.yml},
+    '/portal/state': {$ref: ./paths/portal-state.yml}, '/portal/updates': {$ref: ./paths/portal-updates.yml},
+    '/portal/accept': {$ref: ./paths/portal-accept.yml}, '/portal/undo': {$ref: ./paths/portal-undo.yml},
+    '/portal/preview': {$ref: ./paths/portal-preview.yml}, '/portal/review/{code}': {$ref: ./paths/portal-review.yml},
+    '/portal/review/{code}/login': {$ref: ./paths/portal-review-login.yml},
+    '/portal/review/{code}/preview': {$ref: ./paths/portal-review-preview.yml},
+    '/portal/review/{code}/approve': {$ref: ./paths/portal-review-approve.yml},
+    '/portal/review/{code}/build': {$ref: ./paths/portal-review-build.yml},
+    '/portal/review/{code}/changes': {$ref: ./paths/portal-review-changes.yml}, '/api/mock-websites': {$ref: ./paths/mock-websites.yml},
+    '/api/mock-websites/setup': {$ref: ./paths/mock-website-setup.yml}, '/api/mock-websites/runs': {$ref: ./paths/mock-runs.yml},
+    '/api/mock-websites/runs/{run_id}/cancel': {$ref: ./paths/mock-run-cancel.yml},
+    '/api/mock-websites/browser-tasks/{task_id}/images/{index}': {$ref: ./paths/mock-screenshot.yml},
+    '/api/mock-websites/browser-tasks/{task_id}/preview-entry': {$ref: ./paths/mock-preview-entry.yml},
+    '/api/admin/customers': {$ref: ./paths/admin-customers.yml}, '/api/admin/customers/{customer_id}': {$ref: ./paths/admin-customer.yml},
+    '/api/admin/customers/{customer_id}/approval': {$ref: ./paths/admin-customer-approval.yml},
+    '/api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}': {$ref: ./paths/admin-customer-document.yml},
+    '/api/hosting-reservations/{reservation_id}/authorize': {$ref: ./paths/hosting-authorize.yml},
+    '/api/hosting-servers': {$ref: ./paths/hosting-servers.yml}, '/api/hosting-servers/{server_id}': {$ref: ./paths/hosting-server.yml},
+    '/api/hosting-servers/refresh': {$ref: ./paths/hosting-refresh.yml},
+    '/api/demo-retirements/{operation}/authorize': {$ref: ./paths/demo-retirement-authorize.yml}, '/preview/login': {$ref: ./paths/preview-login.yml},
+    '/preview/enter': {$ref: ./paths/preview-enter.yml}, '/api/billing-settings': {$ref: ./paths/billing-settings.yml},
+    '/api/offer-settings': {$ref: ./paths/offer-settings.yml}, '/api/customers/{customer_id}/domain': {$ref: ./paths/customer-domain.yml},
+    '/api/customers/{customer_id}/domain/check': {$ref: ./paths/customer-domain-check.yml}, '/api/payments': {$ref: ./paths/payments.yml},
+    '/api/payments/{payment_id}/assignment': {$ref: ./paths/payment-assignment.yml},
+    '/api/payments/{payment_id}/reviews': {$ref: ./paths/payment-reviews.yml}, '/api/mail-deliveries': {$ref: ./paths/mail-deliveries.yml},
+    '/api/mail-deliveries/{delivery_id}/attachments/{part_id}': {$ref: ./paths/mail-attachment.yml},
+    '/api/mail-deliveries/{delivery_id}': {$ref: ./paths/mail-detail.yml}, '/api/mail-deliveries/{delivery_id}/check': {$ref: ./paths/mail-check.yml},
+    '/api/mail-deliveries/{delivery_id}/resume': {$ref: ./paths/mail-resume.yml},
+    '/api/websites/{slug}/approval': {$ref: ./paths/website-approval.yml}, '/api/websites': {$ref: ./paths/websites.yml},
+    '/api/websites/{slug}/preview/delete': {$ref: ./paths/preview-delete.yml}, '/api/websites/{slug}/health': {$ref: ./paths/website-health.yml},
+    '/api/customers/{customer_id}': {$ref: ./paths/customer.yml}, '/api/customers/{customer_id}/orders': {$ref: ./paths/customer-orders.yml},
+    '/api/website/authorize': {$ref: ./paths/website-authorize.yml}, '/api/health': {$ref: ./paths/health.yml},
+    '/api/login': {$ref: ./paths/login.yml}, '/api/session': {$ref: ./paths/session.yml}, '/api/logout': {$ref: ./paths/logout.yml},
+    '/api/freelancers': {$ref: ./paths/freelancers.yml}, '/api/freelancers/progress': {$ref: ./paths/progress.yml},
+    '/api/targets': {$ref: ./paths/targets.yml}, '/api/targets/import': {$ref: ./paths/import.yml}, '/api/leads': {$ref: ./paths/leads.yml},
+    '/api/leads/workflow': {$ref: ./paths/lead-workflow.yml}, '/api/leads/undo': {$ref: ./paths/lead-undo.yml},
+    '/api/leads/decisions': {$ref: ./paths/lead-decisions.yml}, '/api/leads/reserve': {$ref: ./paths/reserve.yml},
+    '/api/leads/{target_id}/status': {$ref: ./paths/lead-status.yml}, '/api/jobs': {$ref: ./paths/jobs.yml},
+    '/api/jobs/{job_id}': {$ref: ./paths/job-details.yml}, '/api/jobs/{job_id}/logs': {$ref: ./paths/job-logs.yml},
+    '/api/jobs/{job_id}/retry': {$ref: ./paths/job-retry.yml},
+}
 components:
   securitySchemes: {
     mockReviewToken: {type: apiKey, in: header, name: Authorization, description: Versionsgebundener eigener Mock-Browser-Prüfschritt},

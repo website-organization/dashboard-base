@@ -13,6 +13,7 @@ from app.source_brief import compact_source, repair_source
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
+from app.website_form_transfer import transferred_source
 from app.website_format import format_website
 from app.website_validation import SiteValidationError
 
@@ -34,12 +35,12 @@ def request_generation(progress, workspace, feedback=None):
         return
     brief = {
         **progress.brief,
-        "original_website": compact_source(progress.state["source"]),
+        "original_website": compact_source(transferred_source(progress)),
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
     }
     if feedback:
-        brief["original_website"] = repair_source(progress.state["source"], feedback, progress.state.get("media_plan", []))
+        brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     response = requested_changes(progress, workspace, brief, feedback)
@@ -89,7 +90,7 @@ def generate_website(progress, repository, directory):
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.files()))
         try:
-            check_source_functions(progress.state["source"])
+            check_source_functions(transferred_source(progress))
         except SourceFunctionUnavailable:
             progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
             raise
@@ -110,7 +111,7 @@ def generate_website(progress, repository, directory):
                     prepared = True
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
-                content_checks = check_source_preservation(workspace, progress.state["source"])
+                content_checks = check_source_preservation(workspace, transferred_source(progress))
                 checks = repository.check_lint()
             except SiteValidationError as error:
                 if progress.state.get("repair_round", 0) >= 2:

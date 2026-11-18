@@ -1,0 +1,17 @@
+get:
+  tags: [WebsiteFormReceipt]
+  operationId: showWebsiteFormReceipt
+  security: [{previewSession: []}]
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer}}
+    - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+    - {name: nonce, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+  responses:
+    "200":
+      description: Sprachabhängige Empfangsbestätigung nach dauerhaft gespeicherter Anfrage
+      content:
+        text/html:
+          schema: {type: string}
+    "401": {description: Vorschauanmeldung fehlt}
+    "403": {description: Falscher Host oder geschlossene Vorschau}
+    "404": {description: Anfrage nicht vorhanden oder gehört zu anderem Formular}

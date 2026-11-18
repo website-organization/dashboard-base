@@ -1,0 +1,59 @@
+from copy import deepcopy
+from types import SimpleNamespace
+
+from app.database import database
+from app.models import Job, WebsiteFormMessage
+from app.source_preservation import SourceFunctionUnavailable, check_source_functions
+from app.website_form_transfer import transferred_source
+from integration.website_form_fixtures import WebsiteFormCase
+
+
+class WebsiteFormCases(WebsiteFormCase):
+    def test_authenticated_native_cookie_challenge_queues_fixed_recipient_and_replay_is_idempotent(self):
+        challenge = self.challenge()
+        self.assertIn("HttpOnly", challenge.headers["Set-Cookie"])
+        self.assertIn("Secure", challenge.headers["Set-Cookie"])
+        self.assertIn("SameSite=Strict", challenge.headers["Set-Cookie"])
+        self.assertEqual(challenge.headers["Cache-Control"], "no-store")
+        response = self.submit()
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(self.client.get(response.location, base_url=self.base).status_code, 200)
+        self.assertEqual(self.submit().status_code, 303)
+        repeated = self.client.post(self.path, json={"f_sicherheitscode": "AAAAAA"}, base_url=self.base, headers={"Origin": self.base})
+        self.assertEqual(repeated.status_code, 303)
+        message = database.session.query(WebsiteFormMessage).one()
+        self.assertEqual(message.recipient, "own-preview@example.invalid")
+        self.assertEqual(message.fields, {"email": "own-visitor@example.invalid", "nachricht": "Own message äöü <safe>"})
+        self.assertEqual(database.session.query(Job).filter_by(kind="WEBSITE_FORM_MAIL").count(), 1)
+
+    def test_wrong_code_honeypot_unregistered_fields_invalid_email_and_foreign_origin_do_not_queue_mail(self):
+        self.challenge()
+        for changes in [{"f_sicherheitscode": "WRONG"}, {"website_url": "bot"}, {"recipient": "other@example.invalid"}, {"email": "bad\r\nBcc:x"}]:
+            with self.subTest(changes=changes):
+                self.assertEqual(self.submit(**changes).status_code, 400)
+        response = self.client.post(self.path, data={"f_sicherheitscode": "AAAAAA"}, base_url=self.base, headers={"Origin": "https://other.invalid"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.submit(f_sicherheitscode="WRONG").status_code, 400)
+        self.assertEqual(self.submit(f_sicherheitscode="WRONG").status_code, 429)
+        self.assertEqual(database.session.query(WebsiteFormMessage).count(), 0)
+
+    def test_anonymous_and_wrong_host_requests_fail_and_publication_change_invalidates_challenge(self):
+        self.assertEqual(self.application.test_client().get(self.path + "/challenge.png", base_url=self.base).status_code, 401)
+        self.assertEqual(self.client.get(self.path + "/challenge.png", base_url="https://other.invalid").status_code, 403)
+        self.challenge()
+        self.publication["sequence"] = 2
+        self.assertEqual(self.submit().status_code, 403)
+        self.assertEqual(database.session.query(WebsiteFormMessage).count(), 0)
+
+    def test_source_transfer_requires_exact_approved_source_and_keeps_frozen_original_unchanged(self):
+        original = deepcopy(self.original)
+        progress = SimpleNamespace(build_id=self.build.id, state={"source": self.original, "form_backend_id": self.backend.build_id})
+        with self.assertRaises(SourceFunctionUnavailable):
+            check_source_functions(self.original)
+        transferred = transferred_source(progress)
+        self.assertIsNone(check_source_functions(transferred))
+        self.assertIn(self.path, transferred["pages"][0]["forms"][0]["action"])
+        self.assertEqual(self.original, original)
+        self.original["pages"][0]["forms"][0]["fields"][0]["name"] = "changed"
+        with self.assertRaises(SourceFunctionUnavailable):
+            transferred_source(progress)

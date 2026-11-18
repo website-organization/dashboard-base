@@ -29,6 +29,7 @@ from app.routes.public_pages import public_pages
 from app.routes.targets import targets
 from app.routes.website_access import website_access
 from app.routes.website_approval import website_approval
+from app.routes.website_forms import website_forms
 from app.routes.website_health import website_health
 from app.routes.websites import websites
 
@@ -67,6 +68,7 @@ def register_routes(application):
         website_access,
         website_approval,
         website_health,
+        website_forms,
         websites,
     ):
         application.register_blueprint(route)
