@@ -1,3 +1,6 @@
+from html import unescape
+
+
 class SourceForms:
     def __init__(self, url):
         self.url = url
@@ -79,6 +82,9 @@ class SourceForms:
             self.option["label"] += content
 
     def end(self, tag):
+        if tag in {"textarea", "form"} and self.field is not None and self.field["type"] == "textarea":
+            value = self.field["value"].replace("\r\n", "\n").replace("\r", "\n")
+            self.field["value"] = unescape(value).removeprefix("\n").replace("\r\n", "\n").replace("\r", "\n")
         if tag in {"option", "select", "form"} and self.option is not None:
             self.option["label"] = " ".join(self.option["label"].split())
             if self.option["value"] is None:

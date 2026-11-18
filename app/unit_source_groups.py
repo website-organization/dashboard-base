@@ -1,0 +1,13 @@
+from app.test_cases.source_behavior import SourceBehaviorCases
+from app.test_cases.source_documents import SourceDocumentCases
+from app.test_cases.source_preservation import SourcePreservationCases
+from app.test_cases.source_resources import SourceResourceCases
+from app.test_cases.textarea_values import TextareaValueCases
+
+source_groups = [
+    (
+        "source",
+        "Originalinhalte und Website-Funktionen",
+        [SourceDocumentCases, SourcePreservationCases, SourceBehaviorCases, SourceResourceCases, TextareaValueCases],
+    )
+]

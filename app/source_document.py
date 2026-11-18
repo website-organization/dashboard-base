@@ -1,4 +1,5 @@
 import re
+from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -9,6 +10,8 @@ from app.source_visibility import SourceVisibility
 
 
 class SourceDocument(HTMLParser):
+    CDATA_CONTENT_ELEMENTS = (*HTMLParser.CDATA_CONTENT_ELEMENTS, "textarea")
+
     def __init__(self, url, include_hidden=True):
         super().__init__(convert_charrefs=True)
         self.url = url
@@ -89,7 +92,10 @@ class SourceDocument(HTMLParser):
     def handle_data(self, content):
         if not self.visibility.data():
             return
+        textarea = self.controls.field is not None and self.controls.field["type"] == "textarea"
         self.controls.data(content)
+        if textarea:
+            content = unescape(content)
         value = " ".join(content.split())
         if not value:
             return

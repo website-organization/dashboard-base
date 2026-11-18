@@ -1,4 +1,7 @@
 source_test_names = {
+    "textarea_ignores_exactly_one_initial_line_feed_and_normalizes_browser_line_endings": "Textarea-Zeilenumbrüche wie der Browser lesen",
+    "streamed_textarea_line_endings_keep_second_line_feed_and_nonempty_default": "Textarea-Vorgaben über Parserabschnitte erhalten",
+    "preservation_accepts_browser_equivalent_formatting_but_rejects_changed_textarea_values": "Echte Änderungen an Textarea-Vorgaben weiter abweisen",
     "form_repair_comparison_preserves_defaults_order_and_duplicate_fields_without_mutation": "Formularvergleich mit Vorgaben und doppelten Feldern",
     "form_repair_reports_exact_changed_properties_without_echoing_field_names_values_patterns_or_urls": "Formularfehler ohne private Werte",
     "form_repair_bounds_field_details_and_identifies_missing_unexpected_and_closest_candidate_forms": "Formularhinweise begrenzen",
