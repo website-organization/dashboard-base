@@ -26,11 +26,10 @@ def source_document(url, timeout=20):
     encoding = message.get_content_charset() or (declared.group(1).decode("ascii") if declared else "utf-8")
     try:
         text = content.decode(encoding)
-        parser = SourceDocument(final)
+        parser = SourceDocument(final, identity_url=cookies.variant_url)
         parser.feed(text)
         parser.close()
         result = parser.document()
-        result["url"] = cookies.variant_url or final
         json.dumps(result, ensure_ascii=False).encode("utf-8")
     except (UnicodeError, LookupError, ValueError):
         raise SourceUnavailable("Website-Inhalt ist nicht als Text lesbar") from None

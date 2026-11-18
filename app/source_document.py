@@ -12,9 +12,9 @@ from app.source_visibility import SourceVisibility
 class SourceDocument(HTMLParser):
     CDATA_CONTENT_ELEMENTS = (*HTMLParser.CDATA_CONTENT_ELEMENTS, "textarea")
 
-    def __init__(self, url, include_hidden=True):
+    def __init__(self, url, include_hidden=True, identity_url=None):
         super().__init__(convert_charrefs=True)
-        self.url = url
+        self.url = identity_url or url
         self.base_url = url
         self.has_base = False
         self.visibility = SourceVisibility(include_hidden)
@@ -82,7 +82,10 @@ class SourceDocument(HTMLParser):
         if tag == "title":
             self.in_title = True
         if tag == "a":
-            address = self.address(values.get("href")) if "href" in values else None
+            href = values.get("href")
+            if href and href.startswith("#") and not self.has_base:
+                href = urljoin(self.url, href)
+            address = self.address(href) if "href" in values else None
             absolute = bool(address and (urlsplit(values.get("href", "")).scheme or urlsplit(values.get("href", "")).netloc))
             self.anchor = {"url": address, "text": values.get("aria-label", ""), "absolute": absolute} if address else None
 

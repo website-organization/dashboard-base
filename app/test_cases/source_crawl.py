@@ -11,13 +11,15 @@ class SourceCrawlCases(HttpCase):
         self.responses = [
             HttpResponse(b'<html lang="de"><p>Willkommen</p><a href="/en">English</a></html>'),
             HttpResponse(status=302, headers={"Location": "/", "Set-Cookie": "locale=en; Path=/; Secure; HttpOnly"}),
-            HttpResponse(b'<html lang="en"><p>Welcome</p><a href="/">Deutsch</a></html>'),
+            HttpResponse(b'<html lang="en"><p id="main">Welcome</p><a href="/">Deutsch</a><a href="#main">Skip</a><img src="pixel.png"></html>'),
         ]
         source = collect_source("https://own.example.invalid/")
         self.assertTrue(source_result(source))
         self.assertEqual([page["language"] for page in source["pages"]], ["de", "en"])
         self.assertEqual(source["pages"][1]["url"], "https://own.example.invalid/en")
         self.assertEqual(source["pages"][1]["links"][0]["url"], "https://own.example.invalid/")
+        self.assertEqual(source["pages"][1]["links"][1]["url"], "https://own.example.invalid/en#main")
+        self.assertEqual(source["pages"][1]["media"][0]["url"], "https://own.example.invalid/pixel.png")
         self.assertEqual(page_routes(source)["https://own.example.invalid/en"], "pages/page-2.html")
         self.assertEqual(self.connections[2].requests[0][2]["Cookie"], "locale=en")
 
