@@ -46,16 +46,18 @@ def request_generation(progress, workspace, feedback=None):
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
+        "text_section_policy": progress.state.get("text_section_policy"),
     }
     if feedback:
         brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     original = brief["original_website"]
-    brief["original_website"] = {
-        **original,
-        "pages": [source_text_hints(page, page.get("source_page_index", index)) for index, page in enumerate(original["pages"])],
-    }
+    pages = [
+        source_text_hints(page, page.get("source_page_index", index), paragraph_markup=progress.state.get("text_section_policy") == 2)
+        for index, page in enumerate(original["pages"])
+    ]
+    brief["original_website"] = {**original, "pages": pages}
     response = requested_changes(progress, workspace, brief, feedback)
     plan = apply_repair_response(progress, workspace, response)
     progress.save(
@@ -99,7 +101,7 @@ def generate_website(progress, repository, directory):
                 base_sha=repository.git("rev-parse", "HEAD"),
                 base_names=list(workspace.files()),
                 generation_strategy="SOURCE_REFERENCES",
-                text_section_policy=1,
+                text_section_policy=2,
                 generation_next_page=0,
             )
         elif "base_names" not in progress.state:

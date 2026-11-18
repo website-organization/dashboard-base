@@ -3,7 +3,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from unittest import TestCase
 
-from app.agent_files import AgentFileError
+from app.agent_files import AgentFileError, AgentFileLimitError
 from app.agent_protocol import parse_response
 from app.generation_scope import batch_context, pending_generation, retryable_generation_failure
 from app.source_document import SourceDocument
@@ -117,8 +117,9 @@ class SourceTextReferenceCases(TestCase):
         with self.assertRaises(AgentFileError):
             parse_response(self.response(path="unrelated.html"), "own-site", pages=["unrelated.html"], source=source, routes=routes)
         source["pages"][0]["text"][0] = "Longoriginalword " * 2000
-        with self.assertRaises(AgentFileError):
+        with self.assertRaises(AgentFileLimitError) as oversized:
             parse_response(self.response(), "own-site", pages=["index.html"], source=source, routes=routes)
+        self.assertEqual(oversized.exception.actual["lines"], len(source_text_lines(source["pages"][0]["text"][0])) + 4)
         lines = source_text_lines("Eigene längere Inhalte " * 20)
         self.assertLessEqual(max(map(len, lines)), 130)
 

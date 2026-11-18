@@ -29,6 +29,7 @@ def agent_instructions(brief):
         "text_refs nennt Originalabsätze mit erweiterter Zeilenzahl. Verwende eine eigene Zeile wie <p>{{text:Seitenindex:Textindex}}</p>. "
         "Einfache p/h1..h6/li/span/strong/em sind erlaubt. Gib lange Originalabsätze auch bei Reparaturen nicht erneut Wort für Wort aus. "
         "text_sections gibt zusammenhängende Absatzbereiche [start,end) und deren Zeilen vor. Erstelle alle Pflichtpfade aus generation_batch. "
+        "Bei text_section_policy=2 reserviert expanded_lines zwei Absatz-Tagzeilen je Textblock; plane höchstens 60 Layoutzeilen. "
         "Verwende diese Aufteilung, verlinke benannte Abschnitte von ihrer kanonischen Seite und lasse Platz für Kopf und Footer. "
         "Der Runner setzt den Originaltext HTML-sicher unverändert ein. Plane diese erweiterten Zeilen in die Dateigrenze ein. "
         "Nutze nur Absätze der eigenen Seite oder dort ebenfalls vorhandene gemeinsame Texte; keine fremden Sprachtexte einfügen. "

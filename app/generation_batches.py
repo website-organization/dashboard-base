@@ -14,13 +14,17 @@ from app.website_validation import SiteValidationError
 def source_batch(progress, start, end):
     source = transferred_source(progress)
     routes = page_routes(source)
-    selected = [source_text_hints(page, index) for index, page in enumerate(source["pages"][start:end], start)]
+    selected = [
+        source_text_hints(page, index, paragraph_markup=progress.state.get("text_section_policy") == 2)
+        for index, page in enumerate(source["pages"][start:end], start)
+    ]
     return {
         **progress.brief,
         "original_website": compact_source({**source, "pages": selected}),
         "page_routes": routes,
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
+        "text_section_policy": progress.state.get("text_section_policy"),
         "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(progress.state, start, end)},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "
         "Erhalte alle vorhandenen Seiten und Medienpläne. Verwende das bestehende Design, sobald Dateien vorhanden sind. "

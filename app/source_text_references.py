@@ -3,7 +3,7 @@ import re
 import textwrap
 from pathlib import PurePosixPath
 
-from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, website_text
+from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters, website_text
 
 source_text_marker = re.compile(r"\s*\{\{text:([0-9]{1,3}):([0-9]{1,5})\}\}\s*")
 source_text_wrapper = re.compile(r"\s*<(p|h[1-6]|li|span|strong|em)>\s*(\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</\1>\s*")
@@ -15,21 +15,21 @@ def source_text_lines(value):
     return textwrap.wrap(html.escape(value), width=130, break_long_words=False, break_on_hyphens=False) or [""]
 
 
-def source_text_hints(page, index):
+def source_text_hints(page, index, paragraph_markup=False):
     return {
         **page,
         "source_page_index": index,
-        "text_sections": source_text_sections(page, index),
+        "text_sections": source_text_sections(page, index, paragraph_markup),
         "text_refs": [
             {"ref": f"{{{{text:{index}:{position}}}}}", "lines": len(source_text_lines(value))} for position, value in enumerate(page["text"])
         ],
     }
 
 
-def source_text_sections(page, index):
+def source_text_sections(page, index, paragraph_markup=False):
     sections, start, total = [], 0, 0
     for position, value in enumerate(page["text"]):
-        weight = len(source_text_lines(value))
+        weight = len(source_text_lines(value)) + (2 if paragraph_markup else 0)
         if total and total + weight > 90:
             sections.append({"start": start, "end": position, "expanded_lines": total})
             start, total = position, 0
@@ -67,7 +67,7 @@ def expand_source_text(response, source=None, routes=None):
             raise AgentFileError("Quelltextreferenzen sind nur in HTML mit gebundener Originalquelle erlaubt", path)
         own_index, own_page = own_source_page(path, source, routes)
         pages = {page.get("source_page_index", index): page for index, page in enumerate(source.get("pages", []))}
-        lines = []
+        lines, actual = [], {"lines": 0, "bytes": 0, "longest_line": 0}
         for line in entry["content"].splitlines():
             wrapper = source_text_wrapper.fullmatch(line)
             marker = source_text_marker.fullmatch(wrapper[2] if wrapper else line)
@@ -84,14 +84,17 @@ def expand_source_text(response, source=None, routes=None):
                 if wrapper:
                     expanded[0] = "<" + wrapper[1] + ">" + expanded[0]
                     expanded[-1] += "</" + wrapper[1] + ">"
-                lines.extend(expanded)
             elif "{{text:" in line:
                 raise AgentFileError("Quelltextreferenz muss eine vollständige eigene Zeile belegen", path)
             else:
-                lines.append(line)
-            if len(lines) > maximum_file_lines:
-                actual = {"lines": len(lines), "bytes": len("\n".join(lines).encode()), "longest_line": max(map(len, lines), default=0)}
-                raise AgentFileLimitError(path, actual)
+                expanded = [line]
+            actual["lines"] += len(expanded)
+            actual["bytes"] += sum(len(value.encode()) + 1 for value in expanded)
+            actual["longest_line"] = max(actual["longest_line"], max(map(len, expanded), default=0))
+            if actual["lines"] <= maximum_file_lines and actual["bytes"] <= maximum_file_text_bytes:
+                lines.extend(expanded)
+        if actual["lines"] > maximum_file_lines or actual["bytes"] > maximum_file_text_bytes or actual["longest_line"] > maximum_line_characters:
+            raise AgentFileLimitError(path, actual)
         content = "\n".join(lines) + "\n"
         try:
             website_text(content)

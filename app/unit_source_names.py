@@ -1,4 +1,5 @@
 source_test_names = {
+    "new_sections_reserve_paragraph_markup_and_layout_without_changing_saved_legacy_sections": "Absätze mit Layout-Platz vollständig aufteilen",
     "missing_original_panorama_navigation_is_visible_lossless_bounded_and_idempotent": "Original-Rundgangslinks ohne Skript erhalten",
     "generated_addresses_follow_browser_line_break_rules_without_accepting_unsafe_original_addresses": "Formatierte URLs browsergetreu prüfen",
     "precomputed_text_sections_expand_within_file_limits_and_preserve_all_reachable_original_paragraphs": "Originaltexte vollständig aufteilen",

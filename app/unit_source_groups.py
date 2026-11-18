@@ -19,6 +19,7 @@ from app.test_cases.source_panorama_navigation import SourcePanoramaNavigationCa
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_sessions import SourceSessionCases
+from app.test_cases.source_text_sections import SourceTextSectionCases
 from app.test_cases.textarea_values import TextareaValueCases
 
 source_groups = [
@@ -46,6 +47,7 @@ source_groups = [
             SourceResourceCases,
             TextareaValueCases,
             SourceSessionCases,
+            SourceTextSectionCases,
             SourceMediaLinkCases,
             SourceMediaScopeCases,
         ],

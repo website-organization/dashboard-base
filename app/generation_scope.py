@@ -41,9 +41,13 @@ def generation_paths(state, start, end):
     if policy is None:
         routes = page_routes(state["source"])
         return [routes[page["url"]] for page in state["source"]["pages"][start:end]]
-    if type(policy) is not int or policy != 1:
+    if type(policy) is not int or policy not in {1, 2}:
         raise ValueError("Unbekannte Abschnittsversion für Originaltexte")
-    return [section["path"] for index, page in enumerate(state["source"]["pages"][start:end], start) for section in source_text_sections(page, index)]
+    return [
+        section["path"]
+        for index, page in enumerate(state["source"]["pages"][start:end], start)
+        for section in source_text_sections(page, index, paragraph_markup=policy == 2)
+    ]
 
 
 def retryable_generation_failure(state):
