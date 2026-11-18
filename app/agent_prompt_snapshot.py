@@ -4,11 +4,12 @@ from pathlib import PurePosixPath
 def prompt_snapshot(workspace, brief):
     entries = workspace.snapshot()
     batch = brief.get("generation_batch")
-    if not batch:
+    feedback = brief.get("validation_feedback")
+    if not batch and not feedback:
         return entries
-    current = set(batch["paths"])
+    current = set(batch["paths"]) if batch else {issue.get("path") for issue in feedback.get("issues", []) if issue.get("path")}
     visible = current | {"index.html"}
-    if batch["start"] > 1:
+    if batch and batch["start"] > 1:
         visible.add(f"pages/page-{batch['start']}.html")
     prefixes = tuple(str(PurePosixPath(path).with_suffix("")) + delimiter for path in current for delimiter in ["-", ".", "/"])
     result = []

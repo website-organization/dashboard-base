@@ -1,4 +1,6 @@
 transport_test_names = {
+    "repair_context_keeps_reported_sections_and_inventory_without_sending_unrelated_html": "Reparaturkontext ohne Verlust übriger Dateien begrenzen",
+    "cli_rejects_oversized_prompt_before_starting_an_agent_or_writing_protocol_files": "CLI-Eingabegrenze vor Agentenstart prüfen",
     "media_child_http_failure_emits_only_bounded_status_metadata": "HTTP-Medienfehler ohne Antwortinhalt ausgeben",
     "media_http_status_survives_private_child_protocol_without_body": "HTTP-Status fehlender Originalmedien begrenzt erhalten",
     "media_http_protocol_rejects_wrong_fields_status_types_and_oversized_errors": "Fehlerhaftes HTTP-Medienprotokoll sicher abweisen",
