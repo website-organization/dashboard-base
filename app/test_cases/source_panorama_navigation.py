@@ -10,7 +10,7 @@ from app.website_validation import SiteValidationError
 
 class SourcePanoramaNavigationCases(SourceCase):
     def test_missing_original_panorama_navigation_is_visible_lossless_bounded_and_idempotent(self):
-        address = "https://own-maps.example.invalid/?q=" + "original" * 40 + "&view=street"
+        address = "http://own-maps.example.invalid/?q=" + "original" * 40 + "&view=street"
         original = source_page('<a href="' + escape(address, quote=True) + '">Anfahrt</a>')
         initial = "https://own-source.example.invalid/original.xml"
         original["panoramas"] = [{"initial": initial, "navigation": [{"url": address, "label": "Anfahrt"}]}]

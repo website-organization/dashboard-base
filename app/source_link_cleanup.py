@@ -24,6 +24,7 @@ class OriginalLinkCleanup(HTMLParser):
         if tag != "a":
             return
         href = dict(attributes).get("href")
+        href = href.translate({9: None, 10: None, 13: None}) if href is not None else None
         try:
             address = urljoin(self.base, href) if href is not None else None
             remove = address is not None and urlsplit(address).hostname != "website.invalid" and address not in self.allowed
