@@ -1,14 +1,58 @@
 from copy import deepcopy
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from app.database import database
-from app.models import Job, WebsiteFormMessage
+from app.models import Job, WebsiteBuild, WebsiteFormBackend, WebsiteFormMessage
+from app.source_function_access import source_function_authorization
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions
-from app.website_form_transfer import transferred_source
+from app.website_form_transfer import source_fingerprint, transferred_source
 from integration.website_form_fixtures import WebsiteFormCase
 
 
 class WebsiteFormCases(WebsiteFormCase):
+    def test_function_reader_can_load_its_own_captcha_without_customer_cookie_but_never_submit_or_read_another_build(self):
+        current = {"id": "e" * 32, "expires_at": (datetime.now(UTC) + timedelta(minutes=14)).isoformat(), "payload_sha256": "f" * 64}
+        self.build.status = "PUSHED"
+        self.build.review = {
+            **self.build.review,
+            "source": self.original,
+            "form_backend_id": self.build.id,
+            "source_function_policy": 1,
+            "source_tree": self.publication["source_tree"],
+            "function_planning": {"source_sha256": "d" * 64},
+            "function_execution": {"current": current, "identity": self.publication},
+        }
+        other = WebsiteBuild(customer_id=self.customer.id, status="PUSHED", review={})
+        database.session.add(other)
+        database.session.flush()
+        other_backend = WebsiteFormBackend(
+            build_id=other.id,
+            source_sha256=source_fingerprint(self.original),
+            contracts=self.backend.contracts,
+            enabled=True,
+            preview_recipient=self.backend.preview_recipient,
+        )
+        database.session.add(other_backend)
+        database.session.commit()
+        authorization = source_function_authorization(self.build, self.customer, self.publication, current)
+        reader = self.application.test_client()
+        headers = {"Authorization": authorization}
+        self.assertEqual(reader.get(self.path + "/challenge.png", base_url=self.base, headers=headers).status_code, 200)
+        self.assertEqual(reader.head(self.path + "/challenge.png", base_url=self.base, headers=headers).status_code, 200)
+        self.assertEqual(reader.post(self.path, base_url=self.base, headers=headers, data={}).status_code, 401)
+        foreign = self.path.replace("/__forms/" + str(self.build.id) + "/", "/__forms/" + str(other.id) + "/")
+        self.assertEqual(reader.get(foreign + "/challenge.png", base_url=self.base, headers=headers).status_code, 401)
+        self.backend.version += 1
+        database.session.commit()
+        self.assertEqual(reader.get(self.path + "/challenge.png", base_url=self.base, headers=headers).status_code, 401)
+        self.backend.version -= 1
+        self.backend.source_sha256 = "c" * 64
+        database.session.commit()
+        self.assertEqual(reader.get(self.path + "/challenge.png", base_url=self.base, headers=headers).status_code, 401)
+        self.assertEqual(database.session.query(WebsiteFormMessage).count(), 0)
+        self.assertEqual(database.session.query(Job).filter_by(kind="WEBSITE_FORM_MAIL").count(), 0)
+
     def test_form_feedback_uses_its_original_page_language_instead_of_the_visitors_browser_language(self):
         self.backend.contracts = {self.key: {**self.backend.contracts[self.key], "language": "de-DE"}}
         database.session.commit()

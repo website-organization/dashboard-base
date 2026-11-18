@@ -10,6 +10,7 @@ from app.database import database
 from app.demo_access import demo_accessible, valid_preview_session
 from app.models import Customer, PortalLoginLimit, WebsiteBuild, WebsiteFormBackend
 from app.preview_address import preview_hostname
+from app.source_function_access import valid_source_function_authorization
 from app.website_publication import PublicationUnavailable, published_website
 
 
@@ -26,10 +27,17 @@ def form_access(identifier, key):
         publication = published_website(customer.slug)
     except PublicationUnavailable:
         abort(403)
-    if not demo_accessible(customer, publication) or not valid_preview_session(customer, request.cookies.get("website_preview", "")):
-        abort(401)
+    authorization = request.headers.get("Authorization", "")
+    if authorization.startswith("Functions "):
+        token = authorization.removeprefix("Functions ")
+        if request.method not in {"GET", "HEAD"} or not valid_source_function_authorization(customer, publication, token, form_backend=backend):
+            abort(401)
+        identity = hashlib.sha256(authorization.encode()).hexdigest()
+    else:
+        if not demo_accessible(customer, publication) or not valid_preview_session(customer, request.cookies.get("website_preview", "")):
+            abort(401)
+        identity = hashlib.sha256(request.cookies["website_preview"].encode()).hexdigest()
     g.website_form_language = backend.contracts[key].get("language")
-    identity = hashlib.sha256(request.cookies["website_preview"].encode()).hexdigest()
     return backend, customer, publication, identity
 
 

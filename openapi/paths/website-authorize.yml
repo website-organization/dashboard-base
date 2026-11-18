@@ -1,7 +1,7 @@
 get:
   tags: [WebsiteAccess]
   operationId: authorizeWebsite
-  security: [{}, {previewPassword: []}, {previewSession: []}]
+  security: [{}, {previewPassword: []}, {previewSession: []}, {sourceFunctionAccess: []}]
   parameters:
     - {name: X-Website-Slug, in: header, required: true, schema: {type: string}}
     - {name: X-Website-Mode, in: header, schema: {type: string, enum: [preview, production]}}
