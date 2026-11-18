@@ -1,6 +1,6 @@
 import json
 import unicodedata
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
@@ -36,6 +36,7 @@ def check_source_preservation(workspace, source):
     documents, issues = {}, []
     files = workspace.files()
     routes = page_routes(source)
+    languages = {routes[page["url"]]: page.get("language", "").casefold() for page in source["pages"]}
     for name, content in files.items():
         if not name.endswith(".html"):
             continue
@@ -61,6 +62,12 @@ def check_source_preservation(workspace, source):
             original_links.add(address)
             if address not in links:
                 issues.append({"path": path, "code": "original-link-missing", "source_page": page_index, "link_index": link_index})
+            destination = routes.get(urldefrag(link["url"])[0])
+            language = languages.get(destination)
+            if language and languages[path] and language != languages[path]:
+                own_links = {entry["url"] for entry in documents.get(path, {}).get("links", [])}
+                if address not in own_links:
+                    issues.append({"path": path, "code": "original-language-link-changed", "source_page": page_index, "link_index": link_index})
         for form_index, form in enumerate(page["forms"]):
             signature = form_signature(form)
             original_forms.add(signature)

@@ -1,4 +1,5 @@
 source_test_names = {
+    "language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere": "Sprachwechsel auf der zugehörigen Ausgangsseite prüfen",
     "document_keeps_declared_language_without_guessing_missing_or_invalid_tags": "Deklarierte Originalsprache unverändert erfassen",
     "each_page_requires_its_own_declared_language_without_changing_legacy_snapshots": "Originalsprache pro Seite statt global prüfen",
     "existing_local_image_and_text_download_links_are_valid_without_changing_original_targets": "Vorhandene lokale Medien- und Downloadlinks prüfen",

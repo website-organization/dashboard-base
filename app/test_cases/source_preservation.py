@@ -32,6 +32,17 @@ class SourcePreservationCases(SourceCase):
         self.files({"index.html": viewport + "<p>Cafe\u0301\n A</p>", "style.css": "body {}"})
         self.assertEqual(check_source_preservation(self.workspace, source)["form_submission"], "NOT_REQUIRED")
 
+    def test_language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere(self):
+        first = source_page('<html lang="de"><a href="/en">English</a></html>')
+        second = source_page('<html lang="en"><p>English</p></html>', "https://own-source.example.invalid/en")
+        source = {"pages": [first, second]}
+        german = viewport + '<html lang="de"><a href="index.html">English</a></html>'
+        english = viewport + '<html lang="en"><a href="page-2.html">English</a></html>'
+        self.files({"index.html": german, "pages/page-2.html": english})
+        self.assertEqual(self.issue_codes(source), ["original-language-link-changed"])
+        self.files({"index.html": german.replace('href="index.html"', 'href="pages/page-2.html"'), "pages/page-2.html": english})
+        self.assertEqual(check_source_preservation(self.workspace, source)["original_links"], "PASSED")
+
     def test_source_routes_bind_redirect_aliases_and_fragments_without_mutation(self):
         first = source_page('<a href="https://own-source.example.invalid/contact#address">Kontakt</a>')
         second = source_page('<h2 id="address">Anschrift</h2>', "https://own-source.example.invalid/contact")
