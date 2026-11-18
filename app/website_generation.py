@@ -14,6 +14,7 @@ from app.source_media_preparation import prepare_source_media
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
+from app.source_text_references import source_text_hints
 from app.website_form_inheritance import inherit_form_backend
 from app.website_form_transfer import transferred_source
 from app.website_format import format_website
@@ -46,6 +47,11 @@ def request_generation(progress, workspace, feedback=None):
         brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
+    original = brief["original_website"]
+    brief["original_website"] = {
+        **original,
+        "pages": [source_text_hints(page, page.get("source_page_index", index)) for index, page in enumerate(original["pages"])],
+    }
     response = requested_changes(progress, workspace, brief, feedback)
     plan = apply_repair_response(progress, workspace, response)
     progress.save(
