@@ -116,7 +116,6 @@ def generate_website(progress, repository, directory):
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
-        prepare_source_links(progress, workspace, saved_response)
         prepared = False
         while True:
             try:

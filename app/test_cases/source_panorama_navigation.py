@@ -30,6 +30,16 @@ class SourcePanoramaNavigationCases(SourceCase):
         self.assertEqual(source, before)
         self.assertEqual(normalize_source_links(self.workspace, source)["added_original_panorama_links"], 0)
         self.assertEqual(self.workspace.files(), files)
+        crowded = content.replace("<main>", "\n" * (150 - len(content.splitlines())) + "<main>")
+        self.assertEqual(len(crowded.splitlines()), 150)
+        self.files({"index.html": crowded})
+        before_files = self.workspace.files()
+        with self.assertRaises(SiteValidationError) as failure:
+            normalize_source_links(self.workspace, source)
+        issue = failure.exception.feedback["issues"][0]
+        self.assertEqual((issue["path"], issue["code"]), ("index.html", "original-navigation-file-limits"))
+        self.assertGreater(issue["actual"]["lines"], issue["limits"]["lines"])
+        self.assertEqual(self.workspace.files(), before_files)
 
     def test_generated_addresses_follow_browser_line_break_rules_without_accepting_unsafe_original_addresses(self):
         strict = SourceDocument("https://own-source.example.invalid/")

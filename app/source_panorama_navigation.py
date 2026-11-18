@@ -2,10 +2,11 @@ from html import escape
 from html.parser import HTMLParser
 from itertools import accumulate
 
-from app.agent_files import AgentFileError
+from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters
 from app.source_document import SourceDocument
 from app.source_routes import page_routes
 from app.source_text_references import source_text_lines
+from app.website_validation import SiteValidationError
 
 
 class PanoramaNavigationBody(HTMLParser):
@@ -63,5 +64,15 @@ def complete_panorama_navigation(workspace, source):
             content = content[:position] + "\n" + "\n".join(navigation) + "\n" + content[position:]
             changed.append({"path": path, "content": content})
     if changed:
-        workspace.apply({"files": changed, "delete": []})
+        try:
+            workspace.apply({"files": changed, "delete": []})
+        except AgentFileLimitError as error:
+            issue = {
+                "path": error.path,
+                "code": "original-navigation-file-limits",
+                "actual": error.actual,
+                "limits": {"lines": maximum_file_lines, "bytes": maximum_file_text_bytes, "longest_line": maximum_line_characters},
+                "message": "Originale Rundgangslinks benötigen sichtbaren HTML-Platz; kürze das Layout, nicht die Originalinhalte oder Linkziele.",
+            }
+            raise SiteValidationError({"step": "content", "issues": [issue]}) from None
     return {"added_original_panorama_links": added, "files": [entry["path"] for entry in changed]}
