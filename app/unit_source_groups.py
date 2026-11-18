@@ -1,6 +1,10 @@
+from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
+from app.test_cases.function_result_protocol import FunctionResultProtocolCases
 from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
+from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
+from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_page_scope import SourcePageScopeCases
 from app.test_cases.source_preservation import SourcePreservationCases
@@ -18,6 +22,10 @@ source_groups = [
             SourcePreservationCases,
             SourcePageScopeCases,
             SourceBehaviorCases,
+            SourceFunctionInventoryCases,
+            FunctionCaseProtocolCases,
+            FunctionResultProtocolCases,
+            SourceFunctionPlanCases,
             SourceResourceCases,
             TextareaValueCases,
             SourceSessionCases,

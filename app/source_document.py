@@ -128,6 +128,7 @@ class SourceDocument(HTMLParser):
             "forms": self.controls.forms,
             "anchors": sorted(self.anchors),
             "viewport": self.viewport,
+            "behavior_version": 2,
             "interactive_elements": self.behavior.elements,
             "scripts": self.behavior.scripts,
         }

@@ -1,0 +1,59 @@
+from copy import deepcopy
+from unittest import TestCase
+
+from app.function_result_protocol import validate_function_results
+from app.source_function_inventory import inventory_digest
+from app.test_cases.function_case_protocol import function_case
+
+
+class FunctionResultProtocolCases(TestCase):
+    def setUp(self):
+        self.page = {"path": "index.html", "capabilities": [{"id": "p0:control0", "kind": "CONTROL"}]}
+        self.inventory = {"source_sha256": "a" * 64, "capture_complete": True, "pages": [self.page]}
+        self.plan = {
+            "capabilities": [{"id": "p0:control0", "status": "CASES_REQUIRED", "reason": "Originalberechnung", "case_ids": ["calculate"]}],
+            "cases": [function_case()],
+        }
+        result = {"id": "calculate", "status": "PASSED", "completed_steps": 3, "failed_step": None, "error": None, "duration_ms": 250}
+        self.proof = {
+            "source_sha256": self.inventory["source_sha256"],
+            "plan_sha256": inventory_digest(self.plan),
+            "views": [{"width": width, "cases": [deepcopy(result)]} for width in [1440, 390]],
+        }
+
+    def test_function_proof_rejects_stale_plans_missing_views_foreign_cases_and_unexecuted_success(self):
+        self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "PASSED")
+        for change in ["source", "plan", "missing_view", "duplicate_view", "missing_case", "foreign_case", "unexecuted"]:
+            proof = deepcopy(self.proof)
+            with self.subTest(change=change):
+                if change in {"source", "plan"}:
+                    proof[change + "_sha256"] = "b" * 64
+                elif change == "missing_view":
+                    proof["views"].pop()
+                elif change == "duplicate_view":
+                    proof["views"][1]["width"] = 1440
+                elif change == "missing_case":
+                    proof["views"][1]["cases"] = []
+                elif change == "foreign_case":
+                    proof["views"][1]["cases"][0]["id"] = "foreign"
+                else:
+                    proof["views"][1]["cases"][0]["completed_steps"] = 2
+                with self.assertRaises(ValueError):
+                    validate_function_results(proof, self.plan, self.inventory, self.page)
+
+    def test_actual_failed_cases_and_incomplete_original_capture_remain_failed_instead_of_green(self):
+        result = self.proof["views"][1]["cases"][0]
+        result.update(status="FAILED", completed_steps=2, failed_step=2, error="FUNCTION_EXPECTATION_FAILED")
+        checked = validate_function_results(self.proof, self.plan, self.inventory, self.page)
+        self.assertEqual(checked["status"], "FAILED")
+        self.assertEqual(checked["failures"], [{"width": 390, "case": "calculate", "step": 2, "error": "FUNCTION_EXPECTATION_FAILED"}])
+        result.update(status="PASSED", completed_steps=3, failed_step=None, error=None)
+        self.inventory["capture_complete"] = False
+        self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "FAILED")
+
+    def test_unsupported_capability_blocks_success_even_when_all_present_browser_cases_pass(self):
+        self.plan["capabilities"].append({"id": "p0:script0", "status": "UNSUPPORTED", "reason": "Ungeprüfte Kartenfunktion", "case_ids": []})
+        self.page["capabilities"].append({"id": "p0:script0", "kind": "SCRIPT", "source": {"text": None}})
+        self.proof["plan_sha256"] = inventory_digest(self.plan)
+        checked = validate_function_results(self.proof, self.plan, self.inventory, self.page)
+        self.assertEqual((checked["status"], checked["unsupported"]), ("FAILED", ["p0:script0"]))

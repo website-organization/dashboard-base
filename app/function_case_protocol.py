@@ -1,0 +1,94 @@
+import re
+
+interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover"}
+assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url"}
+step_kinds = interactions | assertions
+
+
+def bounded_string(value, maximum, empty=False):
+    return isinstance(value, str) and (empty or bool(value.strip())) and len(value) <= maximum and "\x00" not in value
+
+
+def validate_function_case(value, paths):
+    if not isinstance(value, dict) or set(value) != {"id", "path", "description", "steps"}:
+        raise ValueError("Browser-Funktionsfall benötigt seine vollständigen gebundenen Angaben")
+    if not isinstance(value["id"], str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value["id"]):
+        raise ValueError("Browser-Funktionsfall benötigt eine eindeutige begrenzte Kennung")
+    if not bounded_string(value["path"], 150) or value["path"] not in paths or not bounded_string(value["description"], 1000):
+        raise ValueError("Browser-Funktionsfall gehört nicht zu einer erfassten Website-Seite")
+    steps = value["steps"]
+    if not isinstance(steps, list) or not 3 <= len(steps) <= 48:
+        raise ValueError("Browser-Funktionsfall benötigt begrenzte Schritte mit Vorher- und Nachherprüfung")
+    changed, before, after = False, False, False
+    for step in steps:
+        if not isinstance(step, dict) or set(step) != {"kind", "selector", "value", "attribute"}:
+            raise ValueError("Browser-Funktionsschritt ist unvollständig")
+        kind = step["kind"]
+        if not isinstance(kind, str) or kind not in step_kinds:
+            raise ValueError("Browser-Funktionsschritt verwendet keine erlaubte Aktion oder Prüfung")
+        if not bounded_string(step["selector"], 500, empty=kind == "url") or not bounded_string(step["value"], 8000, empty=True):
+            raise ValueError("Browser-Funktionsschritt überschreitet seine Eingabegrenzen")
+        if not bounded_string(step["attribute"], 100, empty=True) or kind != "attribute" and step["attribute"]:
+            raise ValueError("Attributprüfung ist nicht eindeutig begrenzt")
+        if kind == "attribute" and not re.fullmatch(r"[a-zA-Z_:][a-zA-Z0-9_.:-]*", step["attribute"]):
+            raise ValueError("Browser-Attributprüfung benötigt einen gültigen Attributnamen")
+        if kind == "count" and not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})", step["value"]):
+            raise ValueError("Browser-Anzahl muss eine begrenzte nichtnegative ganze Zahl sein")
+        if kind in {"text", "value", "url", "press"} and not step["value"]:
+            raise ValueError("Browser-Prüfung benötigt ein konkretes Soll-Ergebnis")
+        if kind == "press" and step["value"] not in {"Enter", "Space", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"}:
+            raise ValueError("Browser-Tastendruck ist nicht freigegeben")
+        if kind == "url" and step["selector"]:
+            raise ValueError("Browser-URL-Prüfung benötigt keinen Elementselektor")
+        if kind in assertions:
+            if changed:
+                after = True
+            else:
+                before = True
+        elif before:
+            changed = True
+    if not before or not changed or not after:
+        raise ValueError("Browser-Funktionsfall muss Ausgangszustand, Bedienung und Ergebnis tatsächlich prüfen")
+    return value
+
+
+def validate_function_plan(value, inventory):
+    if not isinstance(value, dict) or set(value) != {"capabilities", "cases"}:
+        raise ValueError("Vollständiges Originalfunktions-Prüfprogramm fehlt")
+    if not isinstance(value["cases"], list) or len(value["cases"]) > 128 or not isinstance(value["capabilities"], list):
+        raise ValueError("Originalfunktions-Prüfprogramm überschreitet seine Grenzen")
+    paths = {page["path"] for page in inventory["pages"]}
+    cases = [validate_function_case(case, paths) for case in value["cases"]]
+    identifiers = {case["id"] for case in cases}
+    if len(cases) != len(identifiers):
+        raise ValueError("Browser-Funktionsfälle dürfen keine doppelten Kennungen haben")
+    required = {entry["id"]: entry for page in inventory["pages"] for entry in page["capabilities"]}
+    case_paths = {case["id"]: case["path"] for case in cases}
+    required_paths = {entry["id"]: page["path"] for page in inventory["pages"] for entry in page["capabilities"]}
+    recorded, referenced = set(), set()
+    for entry in value["capabilities"]:
+        if not isinstance(entry, dict) or set(entry) != {"id", "status", "reason", "case_ids"}:
+            raise ValueError("Originalfunktion hat keine vollständige Prüfzuordnung")
+        identifier, status = entry["id"], entry["status"]
+        if not isinstance(identifier, str) or identifier not in required or identifier in recorded:
+            raise ValueError("Originalfunktion fehlt im Inventar oder wurde mehrfach zugeordnet")
+        if not isinstance(status, str) or status not in {"CASES_REQUIRED", "SUPPORT_ONLY", "UNSUPPORTED"}:
+            raise ValueError("Originalfunktion hat keinen gültigen Prüfstatus")
+        if not bounded_string(entry["reason"], 2000) or not isinstance(entry["case_ids"], list):
+            raise ValueError("Originalfunktion benötigt eine konkrete begrenzte Begründung")
+        selected = entry["case_ids"]
+        if any(not isinstance(case, str) or case not in identifiers for case in selected) or len(selected) != len(set(selected)):
+            raise ValueError("Originalfunktion verweist auf einen fehlenden oder doppelten Browserfall")
+        if status == "SUPPORT_ONLY" and required[identifier]["kind"] != "SCRIPT":
+            raise ValueError("Bedienelemente und Formulare dürfen nicht als reine Bibliotheksunterstützung entfallen")
+        if status == "SUPPORT_ONLY" and not bounded_string(required[identifier].get("source", {}).get("text"), 262144):
+            raise ValueError("Nicht vorliegender Skriptcode darf nicht als geprüftes Unterstützungsskript gelten")
+        if status == "CASES_REQUIRED" and not selected or status != "CASES_REQUIRED" and selected:
+            raise ValueError("Originalfunktion besitzt keinen passenden ausführbaren Prüfnachweis")
+        if any(case_paths[case] != required_paths[identifier] for case in selected):
+            raise ValueError("Originalfunktion muss auf ihrer eigenen Seite tatsächlich geprüft werden")
+        recorded.add(identifier)
+        referenced.update(selected)
+    if recorded != set(required) or referenced != identifiers:
+        raise ValueError("Originalfunktionen und ausführbare Browserfälle müssen vollständig zugeordnet sein")
+    return value

@@ -1,0 +1,66 @@
+import hashlib
+import json
+
+from app.source_routes import page_routes
+
+interactive_roles = {"button", "tab", "checkbox", "radio", "switch", "slider", "combobox", "menuitem", "treeitem", "searchbox"}
+interactive_tags = {"button", "input", "select", "textarea", "details", "iframe", "object", "embed", "audio", "video", "canvas"}
+interactive_data = {"data-action", "data-toggle", "data-filter", "data-target", "data-tab", "data-slide", "data-controller"}
+
+
+def inventory_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+
+
+def form_owned(index, elements):
+    visited = set()
+    while index is not None:
+        if type(index) is not int or index < 0 or index >= len(elements) or index in visited:
+            raise ValueError("Originalelement besitzt keine gültige eindeutige Elternstruktur")
+        visited.add(index)
+        element = elements[index]
+        if element["tag"] == "form" or element.get("attributes", {}).get("form"):
+            return True
+        index = element.get("parent")
+    return False
+
+
+def control_requires_case(element, index, elements):
+    tag, attributes = element["tag"], element.get("attributes", {})
+    events = any(name.startswith("on") for name in attributes)
+    if tag in {"form", "summary", "option", "label", "output"}:
+        return events and tag != "form"
+    if tag in {"input", "select", "textarea", "button"} and not events and form_owned(index, elements):
+        return False
+    return tag in interactive_tags or events or attributes.get("role") in interactive_roles or bool(interactive_data & set(attributes))
+
+
+def source_function_inventory(source):
+    routes = page_routes(source)
+    scripts = {
+        entry["url"]: entry["text"]
+        for page in source["pages"]
+        for entry in page.get("scripts", [])
+        if entry.get("url") and isinstance(entry.get("text"), str)
+    }
+    pages = []
+    for page_index, page in enumerate(source["pages"]):
+        capabilities = []
+        for index, form in enumerate(page.get("forms", [])):
+            capabilities.append({"id": f"p{page_index}:form{index}", "kind": "FORM", "source": form})
+        elements = page.get("interactive_elements", [])
+        for index, element in enumerate(elements):
+            if control_requires_case(element, index, elements):
+                capabilities.append({"id": f"p{page_index}:control{index}", "kind": "CONTROL", "source": element})
+        for index, entry in enumerate(page.get("scripts", [])):
+            text = entry.get("text")
+            resolved = {"url": entry.get("url"), "text": text if text is not None else scripts.get(entry.get("url"))}
+            resolved["external"] = entry.get("external", False)
+            capabilities.append({"id": f"p{page_index}:script{index}", "kind": "SCRIPT", "source": resolved})
+        pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities})
+    return {
+        "policy": 1,
+        "capture_complete": all(page.get("behavior_version") == 2 for page in source["pages"]),
+        "source_sha256": inventory_digest(source),
+        "pages": pages,
+    }

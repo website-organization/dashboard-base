@@ -1,0 +1,66 @@
+import re
+
+from app.function_case_protocol import validate_function_plan
+from app.source_function_inventory import inventory_digest
+
+function_widths = {1440, 390}
+
+
+def function_result(value, scenario):
+    fields = {"id", "status", "completed_steps", "failed_step", "error", "duration_ms"}
+    if not isinstance(value, dict) or set(value) != fields or value["id"] != scenario["id"]:
+        raise ValueError("Browserergebnis gehört nicht zum angeforderten Originalfunktionsfall")
+    completed, failed, duration = value["completed_steps"], value["failed_step"], value["duration_ms"]
+    if type(completed) is not int or not 0 <= completed <= len(scenario["steps"]) or type(duration) is not int or not 0 <= duration <= 600000:
+        raise ValueError("Browserergebnis hat keinen gültigen ausgeführten Schrittumfang")
+    if value["status"] == "PASSED":
+        if completed != len(scenario["steps"]) or failed is not None or value["error"] is not None:
+            raise ValueError("Erfolgreicher Browserfall hat nicht alle angeforderten Schritte bestanden")
+    elif value["status"] == "FAILED":
+        if type(failed) is not int or failed != completed or not isinstance(value["error"], str):
+            raise ValueError("Fehlgeschlagener Browserfall hat keinen eindeutigen Fehlerpunkt")
+        if not re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", value["error"]):
+            raise ValueError("Browserfall enthält keinen begrenzten Funktionsfehler")
+    else:
+        raise ValueError("Browserfall besitzt keinen eindeutigen Ausführungsstatus")
+    return value
+
+
+def validate_function_results(value, plan, inventory, page):
+    validate_function_plan(plan, {"pages": [page]})
+    fields = {"source_sha256", "plan_sha256", "views"}
+    if not isinstance(value, dict) or set(value) != fields:
+        raise ValueError("Vollständiger versionsgebundener Funktionsnachweis fehlt")
+    if value["source_sha256"] != inventory["source_sha256"] or value["plan_sha256"] != inventory_digest(plan):
+        raise ValueError("Funktionsnachweis gehört zu einem anderen Originalstand oder Prüfprogramm")
+    views = value["views"]
+    if not isinstance(views, list) or len(views) != len(function_widths):
+        raise ValueError("Desktop- und Mobilnachweis müssen vollständig vorliegen")
+    cases = {case["id"]: case for case in plan["cases"]}
+    widths, failures = set(), []
+    for view in views:
+        if not isinstance(view, dict) or set(view) != {"width", "cases"} or type(view["width"]) is not int:
+            raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
+        width, results = view["width"], view["cases"]
+        if width not in function_widths or width in widths or not isinstance(results, list) or len(results) != len(cases):
+            raise ValueError("Browseransicht enthält fremde, doppelte oder fehlende Funktionsfälle")
+        widths.add(width)
+        recorded = set()
+        for result in results:
+            if not isinstance(result, dict) or not isinstance(result.get("id"), str) or result["id"] not in cases or result["id"] in recorded:
+                raise ValueError("Browseransicht enthält keinen eindeutigen eigenen Funktionsfall")
+            recorded.add(result["id"])
+            checked = function_result(result, cases[result["id"]])
+            if checked["status"] != "PASSED":
+                failures.append({"width": width, "case": checked["id"], "step": checked["failed_step"], "error": checked["error"]})
+    unsupported = [entry["id"] for entry in plan["capabilities"] if entry["status"] == "UNSUPPORTED"]
+    complete = inventory.get("capture_complete") is True
+    return {
+        "status": "PASSED" if complete and not failures and not unsupported else "FAILED",
+        "source_sha256": value["source_sha256"],
+        "plan_sha256": value["plan_sha256"],
+        "capture_complete": complete,
+        "failures": failures,
+        "unsupported": unsupported,
+        "executed_cases": len(cases) * len(widths),
+    }

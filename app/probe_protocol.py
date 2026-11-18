@@ -26,6 +26,8 @@ def source_result(value):
         if not isinstance(page, dict) or not isinstance(page.get("title"), str) or type(page.get("viewport")) is not bool:
             return False
         language = page.get("language")
+        if "behavior_version" in page and (type(page["behavior_version"]) is not int or page["behavior_version"] != 2):
+            return False
         if "language" in page and (
             not isinstance(language, str) or len(language) > 64 or not re.fullmatch(r"(?:[A-Za-z]{2,8}|[ix])(?:-[A-Za-z0-9]{1,8})*", language)
         ):
