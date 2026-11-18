@@ -1,4 +1,6 @@
 media_test_names = {
+    "saved_media_cannot_skip_new_original_information_requirements_when_generation_resumes": "Originalgrafik-Fakten auch beim Fortsetzen prüfen",
+    "original_graphic_information_has_exact_reference_binding_and_never_invents_missing_text": "Original-Bildinformationen vollständig binden",
     "original_overscan_is_projected_without_reinventing_image_content_and_keeps_original_identity": "Originale Panorama-Randprojektion erhalten",
     "conflicting_original_geometry_and_uncovered_or_non_square_faces_fail_without_fabricated_pixels": "Widersprüchliche Panoramaflächen abweisen",
     "original_information_graphic_is_bound_to_its_source_reference_prepared_content_and_current_page": "Informationsgrafik an Originaldaten binden",

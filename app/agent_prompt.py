@@ -73,6 +73,8 @@ def agent_instructions(brief):
         "implementation_text archiviert abgelöste technische Flash-/JavaScript-Hinweise; diese sind kein neuer sichtbarer Seiteninhalt. "
         "source_content-Bilder der Medienbibliothek werden als Referenzen beigefügt: Erhalte deren Informationen vollständig, etwa Kontaktgrafiken. "
         "Rekonstruiere lesbare Textgrafiken als scharfes zugängliches HTML anhand der Originalangaben; unklare Angaben niemals erfinden. "
+        "source_information enthält unabhängig übernommene Original-Bildtexte: TEXT_GRAPHIC vollständig als echtes HTML darstellen, "
+        "auch in Kontaktansichten; VISUAL_CONTENT benötigt zusätzlich die echte Grafik, DECORATIVE trägt keine Besucherinformationen. "
         "Übernimm deren Verhalten als lokale TypeScript-Implementierung; führe fremde Skripte niemals im Runner aus. "
         "Lade Originalskripte nicht extern nach und kopiere keine Analyse-, Tracking- oder Bibliotheks-Bundles. "
         "Jede HTML-Seite benötigt ein Viewport-Metaelement mit width=device-width. "

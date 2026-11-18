@@ -1,5 +1,6 @@
 import hashlib
 import json
+from urllib.parse import urldefrag
 
 from app.source_embeds import missing_embedded_documents
 from app.source_routes import page_routes
@@ -52,7 +53,11 @@ def source_function_inventory(source):
         elements = page.get("interactive_elements", [])
         for index, element in enumerate(elements):
             if control_requires_case(element, index, elements):
-                capabilities.append({"id": f"p{page_index}:control{index}", "kind": "CONTROL", "source": element})
+                description = element
+                if element["tag"] in {"iframe", "object", "embed"}:
+                    address = element.get("attributes", {}).get("src") or element.get("attributes", {}).get("data", "")
+                    description = {**element, "embedded_path": routes.get(urldefrag(address)[0])}
+                capabilities.append({"id": f"p{page_index}:control{index}", "kind": "CONTROL", "source": description})
         for index, entry in enumerate(page.get("scripts", [])):
             text = entry.get("text")
             resolved = {"url": entry.get("url"), "text": text if text is not None else scripts.get(entry.get("url"))}

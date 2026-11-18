@@ -1,0 +1,99 @@
+import { chromium, type Browser } from "playwright";
+import type { FunctionResult } from "./function-cases.js";
+import { executeFunctionCase } from "./function-cases.js";
+import { functionContext, inspectFunctionPage } from "./function-context.js";
+import type { FunctionPlanPayload } from "./function-plan.js";
+import type { SourceFunctionTask } from "./function-task.js";
+
+export interface SourceFunctionView {
+  width: number;
+  cases: FunctionResult[];
+  checks: { navigation: "PASSED" | "FAILED"; layout: "PASSED" | "FAILED"; resources: "PASSED" | "FAILED" };
+}
+
+export interface SourceFunctionProof {
+  id: string;
+  build_id: number;
+  page_index: number;
+  source_sha256: string;
+  plan_sha256: string;
+  checked_at: string;
+  views: SourceFunctionView[];
+  status: "PASSED" | "FAILED";
+  error: string | null;
+}
+
+export async function sourceFunctionScenario(
+  browser: Browser,
+  task: SourceFunctionTask,
+  payload: FunctionPlanPayload,
+): Promise<SourceFunctionView[]> {
+  const views: SourceFunctionView[] = [];
+  for (const width of [1440, 390]) {
+    if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
+    const errors: string[] = [];
+    const context = await functionContext(browser, task, width, errors);
+    try {
+      const page = await context.newPage();
+      const view: SourceFunctionView = { width, cases: [], checks: { navigation: "FAILED", layout: "FAILED", resources: "FAILED" } };
+      try {
+        const destination = new URL(payload.path, task.origin + "/").href;
+        const response = await page.goto(destination);
+        if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
+        view.checks = { navigation: "PASSED", ...(await inspectFunctionPage(page)) };
+      } catch {
+        errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
+      }
+      for (const scenario of payload.cases) {
+        if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
+        view.cases.push(await executeFunctionCase(page, scenario, task.origin));
+        const inspected = await inspectFunctionPage(page);
+        if (inspected.layout !== "PASSED") view.checks.layout = "FAILED";
+        if (inspected.resources !== "PASSED") view.checks.resources = "FAILED";
+      }
+      if (errors.length) view.checks.resources = "FAILED";
+      views.push(view);
+    } finally {
+      await context.close();
+    }
+  }
+  return views;
+}
+
+export async function executeSourceFunctions(task: SourceFunctionTask, payload: FunctionPlanPayload): Promise<SourceFunctionProof> {
+  const proof: SourceFunctionProof = {
+    id: task.id,
+    build_id: task.build_id,
+    page_index: task.page_index,
+    source_sha256: payload.source_sha256,
+    plan_sha256: payload.plan_sha256,
+    checked_at: new Date().toISOString(),
+    views: [],
+    status: "FAILED",
+    error: null,
+  };
+  let browser: Browser | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    proof.views = await Promise.race([
+      sourceFunctionScenario(browser, task, payload),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("FUNCTION_TASK_TIMEOUT")), 600_000);
+      }),
+    ]);
+    const passed = proof.views.every(
+      (view) => Object.values(view.checks).every((status) => status === "PASSED") && view.cases.every((scenario) => scenario.status === "PASSED"),
+    );
+    proof.status = passed ? "PASSED" : "FAILED";
+    proof.error = passed ? null : "FUNCTION_VERIFICATION_FAILED";
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "FUNCTION_EXECUTION_FAILED";
+    proof.error = /^FUNCTION_[A-Z_]{1,60}$/.test(message) ? message : "FUNCTION_EXECUTION_FAILED";
+  } finally {
+    clearTimeout(timeout);
+    await browser?.close();
+    proof.checked_at = new Date().toISOString();
+  }
+  return proof;
+}

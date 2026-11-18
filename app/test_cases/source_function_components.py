@@ -18,6 +18,7 @@ class SourceFunctionComponentCases(TestCase):
             content = '<button id="calculate">Berechnen</button><output id="total">0</output>'
             workspace.apply({"files": [{"path": "index.html", "content": content}], "delete": []})
             source = source_page(content)
+            source["media"] = [{"url": "https://own-source.example.invalid/card.png"}]
             progress = SimpleNamespace(state={"source": {"pages": [source]}}, verify=lambda: None)
             progress.save = lambda stage, **values: progress.state.update(stage=stage, **values)
             components = [{"path": "shared/own.ts", "content": "export const own = 1;"}]
@@ -37,6 +38,13 @@ class SourceFunctionComponentCases(TestCase):
                 model.assert_called_once()
             self.assertNotEqual(first["website_sha256"], second["website_sha256"])
             self.assertTrue(second["complete"])
+            information = {"source_sha256": "c" * 64, "kind": "TEXT_GRAPHIC", "texts": ["Kontakt 0123"], "uncertain": False}
+            progress.state["media_library"] = [{"url": "https://own-source.example.invalid/card.png", "source_information": information}]
+            with patch("app.source_function_plan.assess_source_functions", return_value=answer) as model:
+                third = prepare_source_function_plans(progress, workspace, components)
+            self.assertEqual(model.call_args.args[0]["original_media_information"][0]["source_information"], information)
+            self.assertEqual(second["source_sha256"], third["source_sha256"])
+            self.assertNotEqual(second["website_sha256"], third["website_sha256"])
 
     def test_independent_planning_sees_shared_component_markup_and_changed_dependencies_invalidate_the_website_identity(self):
         with TemporaryDirectory() as location:

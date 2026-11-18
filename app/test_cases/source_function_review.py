@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from app.function_plan_schema import function_plan_schema
+from app.function_result_protocol import function_view_checks
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import source_function_review_error, validate_source_function_review
@@ -30,7 +31,7 @@ def own_function_review():
     proof = {
         "source_sha256": inventory["source_sha256"],
         "plan_sha256": inventory_digest(plan),
-        "views": [{"width": width, "cases": [deepcopy(result)]} for width in [1440, 390]],
+        "views": [{"width": width, "cases": [deepcopy(result)], "checks": dict(function_view_checks)} for width in [1440, 390]],
     }
     publication = {"commit": "b" * 40, "sequence": 4, "source_tree": "c" * 40}
     checked = {"policy": 1, "status": "PASSED", "build_id": 1, **publication, **identity, "pages": {"0": proof}}

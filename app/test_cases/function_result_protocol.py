@@ -1,8 +1,10 @@
 from copy import deepcopy
+from datetime import UTC, datetime, timedelta
 from unittest import TestCase
 
-from app.function_result_protocol import validate_function_results
+from app.function_result_protocol import function_view_checks, validate_function_results
 from app.source_function_inventory import inventory_digest
+from app.source_function_receipt import source_function_receipt
 from app.test_cases.function_case_protocol import function_case
 
 
@@ -18,12 +20,12 @@ class FunctionResultProtocolCases(TestCase):
         self.proof = {
             "source_sha256": self.inventory["source_sha256"],
             "plan_sha256": inventory_digest(self.plan),
-            "views": [{"width": width, "cases": [deepcopy(result)]} for width in [1440, 390]],
+            "views": [{"width": width, "cases": [deepcopy(result)], "checks": dict(function_view_checks)} for width in [1440, 390]],
         }
 
     def test_function_proof_rejects_stale_plans_missing_views_foreign_cases_and_unexecuted_success(self):
         self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "PASSED")
-        for change in ["source", "plan", "missing_view", "duplicate_view", "missing_case", "foreign_case", "unexecuted"]:
+        for change in ["source", "plan", "missing_view", "duplicate_view", "missing_case", "foreign_case", "unexecuted", "presentation"]:
             proof = deepcopy(self.proof)
             with self.subTest(change=change):
                 if change in {"source", "plan"}:
@@ -36,6 +38,8 @@ class FunctionResultProtocolCases(TestCase):
                     proof["views"][1]["cases"] = []
                 elif change == "foreign_case":
                     proof["views"][1]["cases"][0]["id"] = "foreign"
+                elif change == "presentation":
+                    proof["views"][1]["checks"]["resources"] = "FAILED"
                 else:
                     proof["views"][1]["cases"][0]["completed_steps"] = 2
                 with self.assertRaises(ValueError):
@@ -47,6 +51,18 @@ class FunctionResultProtocolCases(TestCase):
         checked = validate_function_results(self.proof, self.plan, self.inventory, self.page)
         self.assertEqual(checked["status"], "FAILED")
         self.assertEqual(checked["failures"], [{"width": 390, "case": "calculate", "step": 2, "error": "FUNCTION_EXPECTATION_FAILED"}])
+        current = {"id": "a" * 32, "expires_at": (datetime.now(UTC) + timedelta(minutes=15)).isoformat()}
+        receipt = {
+            **self.proof,
+            "id": current["id"],
+            "build_id": 1,
+            "page_index": 0,
+            "status": "FAILED",
+            "error": "FUNCTION_VERIFICATION_FAILED",
+            "checked_at": datetime.now(UTC).isoformat(),
+        }
+        with self.assertRaisesRegex(ValueError, r"calculate \(390px\): FUNCTION_EXPECTATION_FAILED"):
+            source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
         result.update(status="PASSED", completed_steps=3, failed_step=None, error=None)
         self.inventory["capture_complete"] = False
         self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "FAILED")

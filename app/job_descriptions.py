@@ -29,6 +29,7 @@ wait_labels = {
     "MOCK_BROWSER_PENDING": "Wartet auf die Browserprüfung des Gesamttests",
     "MOCK_SCENARIO_PENDING": "Wartet auf den nächsten Testschritt",
     "PUBLICATION_PENDING": "Wartet auf die Veröffentlichung durch den Workflow",
+    "SOURCE_FUNCTIONS_PENDING": "Originalfunktionen und Darstellung werden automatisch geprüft",
     "HEALTH_BUSY": "Eine Website-Prüfung läuft bereits",
     "PAYMENT_BUSY": "Eine Zahlungsprüfung läuft bereits",
     "DOMAIN_BUSY": "Ein Domain-Auftrag läuft bereits",

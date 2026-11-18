@@ -8,6 +8,7 @@ class JobDeferred(RuntimeError):
             "ADMIN_LEAD_BROWSER_UNAVAILABLE",
             "ADMIN_LEAD_CLEANUP_PENDING",
             "MOCK_BROWSER_PENDING",
+            "SOURCE_FUNCTIONS_PENDING",
             "MOCK_SCENARIO_PENDING",
             "PUBLICATION_PENDING",
             "HEALTH_BUSY",

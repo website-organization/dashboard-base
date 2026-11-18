@@ -1,4 +1,6 @@
 source_test_names = {
+    "function_payload_is_private_atomic_immutable_and_bound_to_the_exact_serialized_program": "Browser-Prüfprogramm unverändert übergeben",
+    "function_payload_rejects_links_special_files_loose_permissions_traversal_and_oversize_without_private_reads": "Browser-Auftragsdatei schützen",
     "dependency_change_replans_previously_completed_function_cases_while_identical_dependencies_resume_without_model_calls": "Abhängigkeiten prüfen",
     "independent_planning_sees_shared_component_markup_and_changed_dependencies_invalidate_the_website_identity": "Gemeinsame Funktionen mitprüfen",
     "shared_component_loading_rejects_links_and_unbounded_files_instead_of_silently_omitting_their_behavior": "Gemeinsamen Prüfbereich begrenzen",

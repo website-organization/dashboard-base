@@ -62,7 +62,7 @@ class FunctionCaseProtocolCases(TestCase):
             self.assertEqual(validate_function_plan(plan, self.inventory)["capabilities"][0]["status"], "UNSUPPORTED")
 
     def test_function_cases_need_observed_before_and_after_states_and_reject_dynamic_code_or_unbounded_actions(self):
-        for change in ["no_before", "no_after", "no_action", "dynamic", "shortcut", "negative_count", "foreign_attribute"]:
+        for change in ["no_before", "no_after", "no_action", "dynamic", "shortcut", "negative_count", "foreign_attribute", "selector_chain"]:
             case = function_case()
             with self.subTest(change=change):
                 if change == "no_before":
@@ -77,6 +77,8 @@ class FunctionCaseProtocolCases(TestCase):
                     case["steps"][1].update(kind="press", value="Control+L")
                 elif change == "negative_count":
                     case["steps"][2].update(kind="count", value="-1")
+                elif change == "selector_chain":
+                    case["steps"][1]["selector"] = "#own >> text=foreign"
                 else:
                     case["steps"][2]["attribute"] = "onclick"
                 with self.assertRaises(ValueError):

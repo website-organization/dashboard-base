@@ -21,6 +21,7 @@ class SourceEmbedCases(HttpCase):
         inventory = source_function_inventory(source)
         self.assertTrue(inventory["capture_complete"])
         self.assertEqual(inventory["missing_embedded_documents"], [])
+        self.assertEqual(inventory["pages"][0]["capabilities"][0]["source"]["embedded_path"], "pages/page-2.html")
         self.assertEqual(len(self.lookups), 3)
         self.assertTrue(all(host == "own.example.invalid" for host, _ in self.lookups))
         self.assertTrue(all(connection.closed for connection in self.connections))

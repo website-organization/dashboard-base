@@ -28,6 +28,8 @@ def validate_function_case(value, paths):
             raise ValueError("Browser-Funktionsschritt verwendet keine erlaubte Aktion oder Prüfung")
         if not bounded_string(step["selector"], 500, empty=kind == "url") or not bounded_string(step["value"], 8000, empty=True):
             raise ValueError("Browser-Funktionsschritt überschreitet seine Eingabegrenzen")
+        if ">>" in step["selector"]:
+            raise ValueError("Browser-Funktionsschritt benötigt einen eigenen reinen CSS-Selektor")
         if not bounded_string(step["attribute"], 100, empty=True) or kind != "attribute" and step["attribute"]:
             raise ValueError("Attributprüfung ist nicht eindeutig begrenzt")
         if kind == "attribute" and not re.fullmatch(r"[a-zA-Z_:][a-zA-Z0-9_.:-]*", step["attribute"]):

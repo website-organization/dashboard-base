@@ -8,6 +8,7 @@ from app.demo_access import demo_accessible, matches_customer_password, valid_pr
 from app.domain_access import authorize_domain
 from app.models import Customer
 from app.preview_health_access import valid_health_authorization
+from app.source_function_access import valid_source_function_authorization
 from app.website_publication import PublicationUnavailable, published_website
 from app.website_release_access import release_access
 
@@ -30,6 +31,8 @@ def authorize():
         return Response(status=403)
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     if scheme == "Health" and valid_health_authorization(customer, publication, value):
+        return release_access(publication)
+    if scheme == "Functions" and valid_source_function_authorization(customer, publication, value):
         return release_access(publication)
     if scheme == "Bearer" and matches_customer_password(customer, value):
         return release_access(publication)

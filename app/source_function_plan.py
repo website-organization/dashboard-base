@@ -23,6 +23,7 @@ function_instructions = (
     "Interaktionen sind click, fill, select, check, uncheck, press und hover; jeder Fall läuft unabhängig nach frischem Seitenaufruf. "
     "Es gibt keine freien Skripte, Datei-Uploads, beliebigen Tastenkombinationen oder unbeabsichtigten externen Schreibzugriffe. "
     "Nutze nur ausdrücklich aufgeführte Seitenpfade. Der Runner führt Fälle wirklich auf Desktop und Mobil aus. "
+    "embedded_path bezeichnet das erwartete lokale Dokument eines Original-Frames: Prüfe sein tatsächliches Ziel und nicht nur die Sichtbarkeit. "
     "SUPPORT_ONLY ist nur für reine Bibliotheken, Polyfills oder interne CMS-Wartung ohne eigene fachliche Besucherfunktion erlaubt. "
     "Erkläre hierfür konkret anhand des Skripts, warum keine separate Benutzerfunktion entsteht. "
     "Erkenne auch Funktionen innerhalb von gebündeltem Code; ein Bibliotheksname allein beweist nicht, dass nur Unterstützung enthalten ist. "
@@ -51,7 +52,7 @@ def assessed_function_plan(prompt, inventory):
     raise ValueError("Originalfunktions-Prüfprogramm wurde nicht vollständig erstellt")
 
 
-def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None):
+def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None, information=None):
     cache = support_cache if support_cache is not None else {}
     required, retained = [], []
     for capability in inventory_page["capabilities"]:
@@ -70,6 +71,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "original_page": original_page,
             "website_files": website_files,
             "shared_components": components or [],
+            "original_media_information": information or [],
         }
         generated = assessed_function_plan(prompt, inventory)
     else:
@@ -96,7 +98,12 @@ def page_function_files(workspace, path):
 def prepare_source_function_plans(progress, workspace, components=None):
     inventory = source_function_inventory(progress.state["source"])
     site_sha256 = workspace.fingerprint()
-    website_sha256 = function_website_identity(site_sha256, components or [])
+    information = [
+        {key: entry[key] for key in ["url", "source_urls", "source_information"] if key in entry}
+        for entry in progress.state.get("media_library", [])
+        if entry.get("source_information")
+    ]
+    website_sha256 = function_website_identity(site_sha256, components or [], information)
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
@@ -111,7 +118,9 @@ def prepare_source_function_plans(progress, workspace, components=None):
             continue
         progress.verify()
         original = progress.state["source"]["pages"][page["source_page"]]
-        plans[key] = page_function_plan(page, original, page_function_files(workspace, page["path"]), support, components)
+        urls = {entry["url"] for entry in original.get("media", [])}
+        facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
+        plans[key] = page_function_plan(page, original, page_function_files(workspace, page["path"]), support, components, facts)
         if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {

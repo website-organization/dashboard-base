@@ -1,0 +1,73 @@
+import type { FunctionCase, FunctionStep } from "./function-cases.js";
+
+export interface FunctionPlanPayload {
+  source_sha256: string;
+  plan_sha256: string;
+  path: string;
+  cases: FunctionCase[];
+}
+
+export function record(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("FUNCTION_PLAN_OBJECT");
+  return value as Record<string, unknown>;
+}
+
+export function string(value: unknown, maximum: number, empty = false): value is string {
+  return typeof value === "string" && value.length <= maximum && (empty || !!value.trim()) && !value.includes("\0");
+}
+
+export function digest(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+export function functionPath(value: unknown): value is string {
+  return string(value, 150) && /^[A-Za-z0-9][A-Za-z0-9_/-]*\.html$/.test(value) && !value.split("/").some((part) => !part || part === "..");
+}
+
+export function functionStep(value: unknown): FunctionStep {
+  const step = record(value);
+  if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
+  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover"];
+  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url"];
+  if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
+  if (!string(step.selector, 500, step.kind === "url") || !string(step.value, 8000, true) || !string(step.attribute, 100, true))
+    throw new Error("FUNCTION_PLAN_STEP_LIMIT");
+  if (step.selector.includes(">>") || (step.kind === "url" && step.selector)) throw new Error("FUNCTION_PLAN_SELECTOR");
+  if (step.kind !== "attribute" && step.attribute) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
+  if (step.kind === "attribute" && !/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(step.attribute)) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
+  if (step.kind === "count" && !/^(?:0|[1-9][0-9]{0,4})$/.test(step.value)) throw new Error("FUNCTION_PLAN_COUNT");
+  if (["text", "value", "url", "press"].includes(step.kind) && !step.value) throw new Error("FUNCTION_PLAN_EXPECTATION");
+  if (step.kind === "press" && !["Enter", "Space", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(step.value))
+    throw new Error("FUNCTION_PLAN_KEY");
+  return step as unknown as FunctionStep;
+}
+
+export function functionCase(value: unknown, path: string): FunctionCase {
+  const scenario = record(value);
+  if (Object.keys(scenario).sort().join() !== "description,id,path,steps") throw new Error("FUNCTION_PLAN_CASE_FIELDS");
+  if (!string(scenario.id, 64) || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(scenario.id)) throw new Error("FUNCTION_PLAN_CASE_ID");
+  if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
+  if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
+  const steps = scenario.steps.map(functionStep);
+  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover"]);
+  let before = false;
+  let changed = false;
+  let after = false;
+  for (const step of steps) {
+    if (actions.has(step.kind)) changed ||= before;
+    else if (changed) after = true;
+    else before = true;
+  }
+  if (!before || !changed || !after) throw new Error("FUNCTION_PLAN_CASE_TRANSITION");
+  return { id: scenario.id, path, description: scenario.description, steps };
+}
+
+export function functionPlanPayload(value: unknown): FunctionPlanPayload {
+  const payload = record(value);
+  if (Object.keys(payload).sort().join() !== "cases,path,plan_sha256,source_sha256") throw new Error("FUNCTION_PLAN_FIELDS");
+  if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
+  if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
+  const cases = payload.cases.map((scenario) => functionCase(scenario, String(payload.path)));
+  if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("FUNCTION_PLAN_CASE_DUPLICATE");
+  return { source_sha256: payload.source_sha256, plan_sha256: payload.plan_sha256, path: payload.path, cases };
+}

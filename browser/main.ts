@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { leadTask } from "./lead-protocol.js";
 import { executeLead } from "./lead-execute.js";
 import { writeLeadProgress } from "./lead-progress.js";
+import { readFunctionPayload, sourceFunctionTask } from "./function-task.js";
+import { executeSourceFunctions } from "./source-functions.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -60,9 +62,13 @@ async function processRequest(name: string): Promise<void> {
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 4096) throw new Error("TASK_FILE_INVALID");
   const value: unknown = JSON.parse(await readFile(path, "utf8"));
   const lead = typeof value === "object" && value !== null && "kind" in value && value.kind === "lead-flow";
-  const proof = lead
-    ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
-    : await execute(browserTask(value, id));
+  const functions = typeof value === "object" && value !== null && "kind" in value && value.kind === "source-functions";
+  const task = functions ? sourceFunctionTask(value, id) : null;
+  const proof = task
+    ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid))
+    : lead
+      ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
+      : await execute(browserTask(value, id));
   const content = JSON.stringify(proof);
   if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
   const temporary = join(responses, id + ".partial");

@@ -1,0 +1,82 @@
+import type { Browser, BrowserContext, Page } from "playwright";
+import type { SourceFunctionTask } from "./function-task.js";
+import { checkReadableLayout } from "./layout.js";
+
+export async function functionContext(browser: Browser, task: SourceFunctionTask, width: number, errors: string[]): Promise<BrowserContext> {
+  const context = await browser.newContext({
+    viewport: { width, height: 1000 },
+    isMobile: width === 390,
+    hasTouch: width === 390,
+    deviceScaleFactor: 1,
+    serviceWorkers: "block",
+    acceptDownloads: false,
+  });
+  context.setDefaultTimeout(10_000);
+  context.setDefaultNavigationTimeout(30_000);
+  await context.routeWebSocket("**/*", (route) => route.close());
+  await context.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== task.origin || !["GET", "HEAD"].includes(request.method()) || url.username || url.password) {
+      errors.push("FUNCTION_REQUEST_BLOCKED");
+      await route.abort("blockedbyclient");
+      return;
+    }
+    try {
+      const response = await route.fetch({ headers: { ...request.headers(), authorization: task.authorization }, maxRedirects: 0, timeout: 30_000 });
+      if (response.status() >= 300 && response.status() < 400) {
+        errors.push("FUNCTION_REDIRECT_BLOCKED");
+        await route.abort("blockedbyclient");
+      } else await route.fulfill({ response });
+    } catch {
+      errors.push("FUNCTION_RESOURCE_FAILED");
+      await route.abort("failed").catch(() => undefined);
+    }
+  });
+  context.on("page", (page) => {
+    page.on("pageerror", () => errors.push("FUNCTION_SCRIPT_ERROR"));
+    page.on("response", (response) => {
+      if (response.status() >= 400) errors.push("FUNCTION_RESOURCE_FAILED");
+    });
+    page.on("requestfailed", () => errors.push("FUNCTION_RESOURCE_FAILED"));
+  });
+  return context;
+}
+
+export async function inspectFunctionPage(page: Page): Promise<{ layout: "PASSED" | "FAILED"; resources: "PASSED" | "FAILED" }> {
+  const checks: { layout: "PASSED" | "FAILED"; resources: "PASSED" | "FAILED" } = { layout: "FAILED", resources: "FAILED" };
+  try {
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      for (let top = 0; top < Math.min(document.documentElement.scrollHeight, 24000); top += innerHeight) {
+        scrollTo(0, top);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      }
+      scrollTo(0, 0);
+    });
+    await page.waitForFunction(
+      () =>
+        [...document.images].every((image) => {
+          const bounds = image.getBoundingClientRect();
+          if (bounds.width <= 0 || bounds.height <= 0) return true;
+          for (let current: Element | null = image; current; current = current.parentElement) {
+            const style = getComputedStyle(current);
+            if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0) return true;
+          }
+          return image.complete && image.naturalWidth > 0;
+        }),
+      null,
+      { timeout: 5000 },
+    );
+    checks.resources = "PASSED";
+  } catch {
+    checks.resources = "FAILED";
+  }
+  try {
+    await checkReadableLayout(page);
+    checks.layout = "PASSED";
+  } catch {
+    checks.layout = "FAILED";
+  }
+  return checks;
+}

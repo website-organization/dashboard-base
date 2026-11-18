@@ -11,6 +11,7 @@ from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
 from app.source_image_locations import larger_original_url
 from app.source_image_variants import linked_source_images, preferred_source_images, source_image_visibility
 
@@ -80,17 +81,13 @@ def cached_source_images(progress):
 
 
 def prepare_source_media(progress, workspace):
-    if "response" in progress.state:
-        return
-    if progress.state.get("source_media_version") == image_quality_policy:
+    if progress.state.get("source_media_version") == image_quality_policy and source_information_ready(progress.state):
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
     visibility = source_image_visibility(progress.state["source"])
-    informative = {
-        item["url"] for page in progress.state["source"]["pages"] for item in page.get("media", []) if item.get("kind") == "panorama-content"
-    }
+    informative = informative_original_urls(progress.state["source"])
     images = []
     for asset in assets:
         content = asset.content
@@ -99,6 +96,7 @@ def prepare_source_media(progress, workspace):
         with Image.open(BytesIO(content)) as image:
             if getattr(image, "n_frames", 1) == 1:
                 images.append({"source_sha256": asset.source_sha256, "content": content, "size": image.size})
+    information = source_image_information(progress, assets, informative, aliases)
     assessments = assess_images(progress, images)
     plan, library, incoming = [], [], {}
     for asset in assets:
@@ -132,12 +130,18 @@ def prepare_source_media(progress, workspace):
             }
         )
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
-        if asset.source_url in informative:
-            library[-1].update(source_content=True, sha256=hashlib.sha256(content).hexdigest())
+        if facts := information.get(asset.source_url):
+            library[-1].update(source_content=True, sha256=hashlib.sha256(content).hexdigest(), source_information=facts)
         if related and all(visibility[url] for url in related):
             library[-1]["initially_hidden"] = True
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
         raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
     progress.verify(lock=True)
     workspace.receive_media(incoming)
-    progress.save("SOURCE_MEDIA_READY", source_media_version=image_quality_policy, media_plan=plan, media_library=library)
+    progress.save(
+        "SOURCE_MEDIA_READY",
+        source_media_version=image_quality_policy,
+        source_information_policy=source_information_policy,
+        media_plan=plan,
+        media_library=library,
+    )

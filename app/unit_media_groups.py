@@ -1,4 +1,5 @@
 from app.test_cases.agent_content_images import AgentContentImageCases
+from app.test_cases.image_information import ImageInformationCases
 from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
 from app.test_cases.media_downloads import MediaDownloadCases
@@ -20,6 +21,7 @@ media_groups = [
             MediaProcessCases,
             MediaDownloadCases,
             ImageQualityCases,
+            ImageInformationCases,
             AgentContentImageCases,
             PanoramaProjectionCases,
             ImageJobOutputCases,

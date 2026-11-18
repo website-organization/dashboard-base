@@ -11,6 +11,7 @@ from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
 from app.preview_approval_state import matches_approval
 from app.preview_requirements import matches_publication, required_build_checks
+from app.source_function_execution import run_source_function_checks
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
@@ -74,6 +75,14 @@ def check_preview(payload):
             if expired:
                 raise PreviewUnavailable("Website-Veröffentlichung wurde nicht rechtzeitig bestätigt")
             raise JobDeferred("PUBLICATION_PENDING")
+        try:
+            run_source_function_checks(build, customer, publication)
+        except JobDeferred:
+            preview_state(build, customer, {"status": "FUNCTIONS_PENDING", "started_at": started, "manual_review": "PENDING"})
+            raise
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            preview_state(build, customer, {"status": "FUNCTIONS_FAILED", "function_error": str(error)[:2000], "manual_review": "PENDING"})
+            raise PreviewUnavailable(str(error)) from error
         try:
             health = perform_health(brief["slug"])
         except HealthAlreadyRunning:
