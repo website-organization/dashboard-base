@@ -25,7 +25,14 @@ def source_result(value):
     for page in pages:
         if not isinstance(page, dict) or not isinstance(page.get("title"), str) or type(page.get("viewport")) is not bool:
             return False
+        language = page.get("language")
+        if "language" in page and (
+            not isinstance(language, str) or len(language) > 64 or not re.fullmatch(r"(?:[A-Za-z]{2,8}|[ix])(?:-[A-Za-z0-9]{1,8})*", language)
+        ):
+            return False
         if not isinstance(page.get("url"), str) or not 0 < len(page["url"]) <= 4096:
+            return False
+        if "content_state" in page and (not isinstance(page["content_state"], str) or page["content_state"] not in {"NAVIGATION_ONLY", "SPARSE"}):
             return False
         for field in ["links", "media", "forms", "interactive_elements", "scripts"]:
             if not isinstance(page.get(field), list) or any(not isinstance(entry, dict) for entry in page[field]):

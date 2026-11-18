@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import event
+
 from app.agent_context import AgentRequestError
 from app.build_fencing import build_publication_guard
 from app.build_progress import BuildAlreadyRunning, BuildProgress, JobLeaseLost, build_lock
@@ -18,6 +20,19 @@ class ActualBuildProgressCases(ActualBuildCase):
         self.assertEqual(restarted.state["request"], original["request"])
         self.assertEqual(restarted.state["stage"], "COMMITTED")
         self.assertEqual(restarted.state["commit_sha"], "b" * 40)
+        statements = []
+
+        def observed_query(connection, cursor, statement, parameters, context, multiple):
+            statements.append(statement)
+
+        event.listen(database.engine, "before_cursor_execute", observed_query)
+        try:
+            restarted.verify()
+        finally:
+            event.remove(database.engine, "before_cursor_execute", observed_query)
+        consent_queries = [statement for statement in statements if "JOIN targets" in statement]
+        self.assertEqual(len(consent_queries), 1)
+        self.assertNotIn("website_builds.review", consent_queries[0])
         self.assertEqual(
             [entry.event for entry in database.session.query(JobLog).order_by(JobLog.id)], ["STARTED:1", "BUILD:PENDING", "BUILD:COMMITTED"]
         )

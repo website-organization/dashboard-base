@@ -1,4 +1,10 @@
 source_test_names = {
+    "navigation_only_and_short_headings_are_described_without_mutating_source": "Inhaltsarme Originalseiten ohne Veränderung erkennen",
+    "forms_downloads_unique_images_and_interactive_functions_are_not_empty_pages": "Eigenständige Medien, Downloads und Funktionen erhalten",
+    "languages_are_compared_separately_and_small_sources_are_not_guessed": "Sprachen getrennt und kleine Quellen ohne Vermutung prüfen",
+    "language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere": "Sprachwechsel auf der zugehörigen Ausgangsseite prüfen",
+    "document_keeps_declared_language_without_guessing_missing_or_invalid_tags": "Deklarierte Originalsprache unverändert erfassen",
+    "each_page_requires_its_own_declared_language_without_changing_legacy_snapshots": "Originalsprache pro Seite statt global prüfen",
     "existing_local_image_and_text_download_links_are_valid_without_changing_original_targets": "Vorhandene lokale Medien- und Downloadlinks prüfen",
     "missing_empty_assets_and_unknown_fragments_still_fail_original_link_validation": "Fehlende Dateien und ungültige Sprungziele weiter abweisen",
     "frozen_textarea_contract_normalizes_browser_line_endings_without_losing_meaningful_whitespace": "Original-Textfelder browsergetreu vergleichen",

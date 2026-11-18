@@ -8,6 +8,8 @@ import zlib
 from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
+from app.source_cookies import RedirectCookies
+
 
 class SourceUnavailable(RuntimeError):
     pass
@@ -77,9 +79,10 @@ def pinned_connection(addresses):
     return connect
 
 
-def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False):
+def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None):
     deadline = time.monotonic() + timeout
     current = url
+    cookies = redirect_cookies or RedirectCookies()
     for _ in range(6):
         if time.monotonic() >= deadline:
             raise SourceUnavailable("Website-Zeitlimit überschritten")
@@ -95,13 +98,14 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_
             path = quote(parsed.path or "/", safe="/%:@!$&'()*+,;=-._~")
             if parsed.query:
                 path += "?" + quote(parsed.query, safe="=&;%/?:@!$'()*+,-._~")
-            connection.request("GET", path, headers={"User-Agent": "WebsiteProject/1.0", "Accept-Encoding": "identity"})
+            connection.request("GET", path, headers=cookies.headers(current))
             response = connection.getresponse()
             if response.status in {301, 302, 303, 307, 308}:
                 location = response.getheader("Location")
                 if not location or any(ord(character) < 33 or ord(character) == 127 for character in location):
                     raise SourceUnavailable("Website-Weiterleitungsziel fehlt")
                 current = urldefrag(urljoin(current, location))[0]
+                cookies.receive(response)
                 continue
             encoding = response.getheader("Content-Encoding", "identity").lower()
             if response.status != 200:
@@ -134,7 +138,7 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_
                 if len(content) > maximum_bytes:
                     raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
             return current, content_type, content
-        except (OSError, EOFError, http.client.HTTPException, UnicodeError, zlib.error):
+        except (OSError, EOFError, http.client.HTTPException, UnicodeError, ValueError, zlib.error):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None
         finally:
             connection.close()

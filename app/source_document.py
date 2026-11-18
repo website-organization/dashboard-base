@@ -12,9 +12,9 @@ from app.source_visibility import SourceVisibility
 class SourceDocument(HTMLParser):
     CDATA_CONTENT_ELEMENTS = (*HTMLParser.CDATA_CONTENT_ELEMENTS, "textarea")
 
-    def __init__(self, url, include_hidden=True):
+    def __init__(self, url, include_hidden=True, identity_url=None):
         super().__init__(convert_charrefs=True)
-        self.url = url
+        self.url = identity_url or url
         self.base_url = url
         self.has_base = False
         self.visibility = SourceVisibility(include_hidden)
@@ -28,6 +28,7 @@ class SourceDocument(HTMLParser):
         self.anchor = None
         self.anchors = set()
         self.viewport = False
+        self.language = ""
 
     def feed(self, content):
         self.resources.feed(content)
@@ -57,6 +58,12 @@ class SourceDocument(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         values = {name: value or "" for name, value in attributes}
+        if tag == "html":
+            language = values.get("lang", values.get("xml:lang", "")).strip()
+            if language.casefold() == "gb":
+                language = "en"
+            if len(language) <= 64 and re.fullmatch(r"(?:[A-Za-z]{2,8}|[ix])(?:-[A-Za-z0-9]{1,8})*", language):
+                self.language = language
         if not self.visibility.start(tag, values):
             if tag in {"input", "textarea", "select", "button"}:
                 self.controls.hide(values)
@@ -75,7 +82,10 @@ class SourceDocument(HTMLParser):
         if tag == "title":
             self.in_title = True
         if tag == "a":
-            address = self.address(values.get("href")) if "href" in values else None
+            href = values.get("href")
+            if href and href.startswith("#") and not self.has_base:
+                href = urljoin(self.url, href)
+            address = self.address(href) if "href" in values else None
             absolute = bool(address and (urlsplit(values.get("href", "")).scheme or urlsplit(values.get("href", "")).netloc))
             self.anchor = {"url": address, "text": values.get("aria-label", ""), "absolute": absolute} if address else None
 
@@ -109,6 +119,7 @@ class SourceDocument(HTMLParser):
     def document(self):
         links = self.links + ([self.anchor] if self.anchor is not None else [])
         return {
+            **({"language": self.language} if self.language else {}),
             "url": self.url,
             "title": " ".join(self.title),
             "text": self.text,

@@ -6,11 +6,12 @@ from app.agent_generation import requested_changes
 from app.generation_scope import batch_context, pending_generation
 from app.source_brief import compact_source
 from app.source_routes import page_routes
+from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
 
 def source_batch(progress, start, end):
-    source = progress.state["source"]
+    source = transferred_source(progress)
     routes = page_routes(source)
     selected = source["pages"][start:end]
     return {

@@ -1,4 +1,9 @@
 transport_test_names = {
+    "crawl_keeps_cookie_selected_language_variants_when_final_urls_match": "Sprachvarianten mit gleichem Weiterleitungsziel getrennt erfassen",
+    "redirect_cookies_keep_same_origin_locale_and_do_not_survive_another_fetch": "Sprachcookies nur innerhalb desselben Abrufs verwenden",
+    "redirect_cookies_never_cross_origins_or_reappear_after_returning": "Weiterleitungs-Cookies nicht an andere Ursprünge weitergeben",
+    "redirect_cookie_paths_and_bounded_headers_are_enforced": "Cookiepfade und Grenzen bei Sprachweiterleitungen prüfen",
+    "batch_uses_approved_form_backend_without_modifying_frozen_original": "Freigegebene Formularaktionen in jedem Website-Abschnitt verwenden",
     "original_pdf_uses_actual_parser_preserves_all_bytes_and_has_no_upload_page_limit": "Original-PDF vollständig und unverändert übernehmen",
     "invalid_encrypted_or_unreadable_original_pdf_is_rejected": "Defekte und verschlüsselte Original-PDFs abweisen",
     "download_child_emits_original_pdf_bytes_and_exact_source_hash_despite_wrong_mime": "PDF-Download anhand tatsächlicher Dateidaten prüfen",

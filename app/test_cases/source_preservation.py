@@ -8,6 +8,21 @@ from app.website_validation import SiteValidationError
 
 
 class SourcePreservationCases(SourceCase):
+    def test_each_page_requires_its_own_declared_language_without_changing_legacy_snapshots(self):
+        first = source_page('<html lang="de"><p>Deutsch</p></html>')
+        second = source_page('<html lang="fr"><p>Français</p></html>', "https://own-source.example.invalid/fr")
+        source = {"pages": [first, second]}
+        original = deepcopy(source)
+        for language in ["", 'lang="en"']:
+            with self.subTest(language=language):
+                self.files(
+                    {"index.html": viewport + f"<html {language}>Deutsch</html>", "pages/page-2.html": viewport + '<html lang="fr">Français</html>'}
+                )
+                self.assertEqual(self.issue_codes(source), ["original-language-changed"])
+        self.files({"index.html": viewport + '<html lang="DE">Deutsch</html>', "pages/page-2.html": viewport + '<html lang="fr">Français</html>'})
+        self.assertEqual(check_source_preservation(self.workspace, source)["original_text"], "PASSED")
+        self.assertEqual(source, original)
+
     def test_source_normalization_preserves_unicode_and_is_idempotent(self):
         for original, expected in [("  Eigene\n\tInhalte  ", "Eigene Inhalte"), ("Cafe\u0301\u00a0Ａ", "Café A"), ("", "")]:
             with self.subTest(original=original):
@@ -16,6 +31,17 @@ class SourcePreservationCases(SourceCase):
         source = {"pages": [source_page("<p>Café Ａ</p>")]}
         self.files({"index.html": viewport + "<p>Cafe\u0301\n A</p>", "style.css": "body {}"})
         self.assertEqual(check_source_preservation(self.workspace, source)["form_submission"], "NOT_REQUIRED")
+
+    def test_language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere(self):
+        first = source_page('<html lang="de"><a href="/en">English</a></html>')
+        second = source_page('<html lang="en"><p>English</p></html>', "https://own-source.example.invalid/en")
+        source = {"pages": [first, second]}
+        german = viewport + '<html lang="de"><a href="index.html">English</a></html>'
+        english = viewport + '<html lang="en"><a href="page-2.html">English</a></html>'
+        self.files({"index.html": german, "pages/page-2.html": english})
+        self.assertEqual(self.issue_codes(source), ["original-language-link-changed"])
+        self.files({"index.html": german.replace('href="index.html"', 'href="pages/page-2.html"'), "pages/page-2.html": english})
+        self.assertEqual(check_source_preservation(self.workspace, source)["original_links"], "PASSED")
 
     def test_source_routes_bind_redirect_aliases_and_fragments_without_mutation(self):
         first = source_page('<a href="https://own-source.example.invalid/contact#address">Kontakt</a>')

@@ -3,6 +3,7 @@ from contextlib import suppress
 from urllib.parse import urlsplit
 
 from sqlalchemy import select
+from sqlalchemy.orm import defer
 
 from app.agent_files import website_slug
 from app.database import database
@@ -19,6 +20,7 @@ def build_context(payload):
         raise AgentRequestError("Eindeutiger Website-Build erforderlich")
     record = database.session.execute(
         select(WebsiteBuild, Customer, Target)
+        .options(defer(WebsiteBuild.review))
         .join(Customer, WebsiteBuild.customer_id == Customer.id)
         .join(Target, Customer.target_id == Target.id)
         .where(WebsiteBuild.id == payload["build_id"])
