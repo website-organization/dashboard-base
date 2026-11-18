@@ -96,6 +96,11 @@ class SourceTextReferenceCases(TestCase):
         self.assertIn(source["pages"][0]["text"][0], parser.document()["text"])
         self.assertEqual(source, original)
         self.assertEqual(response, self.response())
+        for opening in ['<p id="doctor">', '<p class="doctor-name">', '<h2 class="heading" id="own">']:
+            closing = "</" + opening[1:].split()[0] + ">"
+            wrapped = self.response(opening + "{{text:0:0}}" + closing)
+            content = parse_response(wrapped, "own-site", pages=["index.html"], source=source, routes=routes)["files"][0]["content"]
+            self.assertIn(opening + "\n" + html.escape(source["pages"][0]["text"][0]) + "\n" + closing, content)
         section = self.response(path="index-part-2.html")
         self.assertIn(
             "&lt;script&gt;", parse_response(section, "own-site", pages=["index-part-2.html"], source=source, routes=routes)["files"][0]["content"]

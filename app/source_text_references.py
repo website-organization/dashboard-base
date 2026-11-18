@@ -6,7 +6,10 @@ from pathlib import PurePosixPath
 from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters, website_text
 
 source_text_marker = re.compile(r"\s*\{\{text:([0-9]{1,3}):([0-9]{1,5})\}\}\s*")
-source_text_wrapper = re.compile(r"\s*<(p|h[1-6]|li|span|strong|em)>\s*(\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</\1>\s*")
+source_text_wrapper = re.compile(
+    r'\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"){0,2}>)'
+    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
+)
 
 
 def source_text_lines(value):
@@ -70,7 +73,7 @@ def expand_source_text(response, source=None, routes=None):
         lines, actual = [], {"lines": 0, "bytes": 0, "longest_line": 0}
         for line in entry["content"].splitlines():
             wrapper = source_text_wrapper.fullmatch(line)
-            marker = source_text_marker.fullmatch(wrapper[2] if wrapper else line)
+            marker = source_text_marker.fullmatch(wrapper["marker"] if wrapper else line)
             if marker:
                 index, position = int(marker[1]), int(marker[2])
                 page = pages.get(index)
@@ -82,8 +85,11 @@ def expand_source_text(response, source=None, routes=None):
                     raise AgentFileError("Originalabsatz gehört nicht zur Sprache oder zum Inhalt dieser Seite", path)
                 expanded = source_text_lines(value)
                 if wrapper:
-                    expanded[0] = "<" + wrapper[1] + ">" + expanded[0]
-                    expanded[-1] += "</" + wrapper[1] + ">"
+                    if wrapper["opening"] != "<" + wrapper["tag"] + ">":
+                        expanded = [wrapper["opening"], *expanded, "</" + wrapper["tag"] + ">"]
+                    else:
+                        expanded[0] = wrapper["opening"] + expanded[0]
+                        expanded[-1] += "</" + wrapper["tag"] + ">"
             elif "{{text:" in line:
                 raise AgentFileError("Quelltextreferenz muss eine vollständige eigene Zeile belegen", path)
             else:
