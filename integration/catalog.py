@@ -1,4 +1,7 @@
 catalog = [
+    "integration.website_forms",
+    "integration.website_form_schema",
+    "integration.website_form_delivery",
     "integration.generation_batch_retry",
     "integration.preview_undo",
     "integration.mail_attachments",

@@ -1,0 +1,26 @@
+post:
+  tags: [WebsiteFormSubmission]
+  operationId: submitWebsiteForm
+  security: [{previewSession: []}]
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer}}
+    - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: {type: string, maxLength: 8000}
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          additionalProperties: {type: string, maxLength: 8000}
+  responses:
+    "303": {description: Einmalig gespeicherte Nachricht an den fest konfigurierten Vorschauempfänger; Weiterleitung zur Empfangsbestätigung}
+    "400": {description: Eingaben oder Sicherheitscode ungültig beziehungsweise abgelaufen}
+    "401": {description: Vorschauanmeldung fehlt}
+    "403": {description: Fremde Herkunft oder andere Vorschausitzung}
+    "413": {description: Formular größer als 32 KiB}
+    "415": {description: Nicht unterstützter Inhaltstyp}
+    "429": {description: Zu viele Versuche}

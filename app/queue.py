@@ -27,6 +27,7 @@ kinds = {
     "DEMO_CLEANUP",
     "HOSTING_SYNC",
     "SYSTEM_MAIL",
+    "WEBSITE_FORM_MAIL",
 }
 
 

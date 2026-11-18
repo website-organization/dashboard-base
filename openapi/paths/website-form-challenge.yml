@@ -1,0 +1,17 @@
+get:
+  tags: [WebsiteFormChallenge]
+  operationId: showWebsiteFormChallenge
+  security: [{previewSession: []}]
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer}}
+    - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+  responses:
+    "200":
+      description: Frischer Sicherheitscode mit host-, sitzungs- und veröffentlichungsgebundenem HttpOnly-Cookie; nicht zwischenspeichern
+      content:
+        image/png:
+          schema: {type: string, format: binary}
+    "401": {description: Vorschauanmeldung fehlt}
+    "403": {description: Falscher Host oder geschlossene Vorschau}
+    "404": {description: Kein freigegebenes Formular}
+    "429": {description: Zu viele Versuche}
