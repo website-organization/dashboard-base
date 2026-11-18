@@ -4,6 +4,7 @@ from io import BytesIO
 
 from PIL import Image
 
+from app.media_pdf import verified_pdf
 from app.media_svg import svg_content
 
 formats = {
@@ -36,6 +37,8 @@ def verified_media(content_type, content):
     if not content or len(content) > 20 * 1024 * 1024:
         raise ValueError("Medienquelle ist leer oder zu groß")
     content_type = content_type.split(";", 1)[0].strip().lower()
+    if content.startswith(b"%PDF-"):
+        return verified_pdf(content)
     if content.startswith(b"\x1f\x8b"):
         with gzip.GzipFile(fileobj=BytesIO(content)) as source:
             content = source.read(2 * 1024 * 1024 + 1)
