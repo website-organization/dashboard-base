@@ -1,5 +1,6 @@
 from app.test_cases.access_boundaries import AccessBoundaryCases
 from app.test_cases.agent_boundaries import AgentBoundaryCases
+from app.test_cases.agent_templates import AgentTemplateCases
 from app.test_cases.bank_configuration import BankConfigurationCases
 from app.test_cases.bank_statements_transport import BankStatementTransportCases
 from app.test_cases.bank_transport import BankTransportCases
@@ -85,7 +86,7 @@ groups = [
     ),
     ("credentials", "Dienstzugänge und Git-Freigaben", [GmailConfigurationCases, GitCredentialCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases, BankConfigurationCases, BankTransportCases, BankStatementTransportCases]),
-    ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases]),
+    ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases, AgentTemplateCases]),
     (
         "workspace",
         "Arbeitskopie und Originalmedien",

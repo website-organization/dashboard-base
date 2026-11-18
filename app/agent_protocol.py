@@ -12,6 +12,7 @@ from app.agent_files import (
     text_extensions,
 )
 from app.agent_line_protocol import line_list_schema, page_response
+from app.agent_templates import expand_templates, template_schema
 
 
 def file_content_schema():
@@ -85,11 +86,16 @@ def response_schema(portal=False, pages=()):
             "additionalProperties": False,
         },
     }
-    return {**schema, "properties": {**schema["properties"], "pages": page_schema, "files": files}, "required": [*schema["required"], "pages"]}
+    return {
+        **schema,
+        "properties": {**schema["properties"], "pages": page_schema, "files": files, "templates": template_schema},
+        "required": [*schema["required"], "pages", "templates"],
+    }
 
 
 def validated_response(response, slug, portal=False, pages=()):
     if pages:
+        response = expand_templates(response)
         response = page_response(response, pages)
     if not portal:
         return scoped_changes(response, slug)
