@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
-from app.source_function_components import function_website_identity, shared_function_components
+from app.source_function_components import function_component_brief, function_website_identity, shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.test_cases.function_case_protocol import function_case
 from app.test_cases.source_fixtures import source_page
@@ -23,11 +23,17 @@ class SourceFunctionComponentCases(TestCase):
             manifest = package / "package.json"
             manifest.write_text(json.dumps({"name": "own-viewer", "main": "engine.js", "version": "1"}))
             engine = package / "engine.js"
-            engine.write_text('const control = "actual-own-context-menu";')
+            engine.write_text("void 0;" * 3000 + 'element.className = "actual-own-context-menu";')
             (package / "style.css").write_text(".actual-own-context-menu { display: block; }")
             values = shared_function_components(root)
             self.assertEqual(len(values), 4)
             self.assertTrue(any("actual-own-context-menu" in entry["content"] for entry in values))
+            brief = function_component_brief(values)
+            selected = next(entry for entry in brief if entry["path"].endswith("engine.js"))
+            self.assertTrue(selected["partial"])
+            self.assertLess(sum(len(entry["content"]) for entry in selected["excerpts"]), len(engine.read_text()))
+            self.assertTrue(any("actual-own-context-menu" in entry["content"] for entry in selected["excerpts"]))
+            self.assertEqual(next(entry["content"] for entry in values if entry["path"].endswith("engine.js")), engine.read_text())
             identity = function_website_identity("a" * 64, values)
             engine.write_text('const control = "changed-own-context-menu";')
             self.assertNotEqual(function_website_identity("a" * 64, shared_function_components(root)), identity)

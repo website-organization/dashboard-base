@@ -3,7 +3,7 @@ from pathlib import PurePosixPath
 from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
-from app.source_function_components import function_website_identity
+from app.source_function_components import function_component_brief, function_website_identity
 from app.source_function_inventory import inventory_digest, source_function_inventory
 
 function_instructions = (
@@ -51,6 +51,8 @@ function_instructions = (
     "UNSUPPORTED kennzeichnet eine mit diesen Mitteln nicht belegbare Originalfunktion, etwa einen ungeprüften entfernten Formularserver. "
     "UNSUPPORTED blockiert die Freigabe; behaupte dafür keinen Erfolg. "
     "Es wird kein Test erfolgreich durch deine Antwort. Nur tatsächlich ausgeführte Browserfälle können einen Nachweis liefern."
+    " Große installierte Bibliotheken können ausdrücklich partielle tatsächliche UI-Quellstellen mit vollständiger Datei-Prüfsumme enthalten. "
+    "Nur positive Funktionszuordnung ist zulässig; Ausschnitte beweisen keine Funktionsfreiheit. Ungeklärte Originalfähigkeiten bleiben UNSUPPORTED."
 )
 
 
@@ -84,7 +86,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "inventory": inventory,
             "original_page": original_page,
             "website_files": website_files,
-            "shared_components": components or [],
+            "shared_components": function_component_brief(components or []),
             "original_media_information": information or [],
         }
         generated = assessed_function_plan(prompt, inventory)

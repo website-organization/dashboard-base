@@ -1,3 +1,5 @@
+import hashlib
+import re
 from pathlib import Path
 
 from app.source_function_inventory import inventory_digest
@@ -30,3 +32,36 @@ def shared_function_components(repository):
 
 def function_website_identity(site_sha256, components, information=None):
     return inventory_digest({"site_sha256": site_sha256, "shared_components": components, "original_media_information": information or []})
+
+
+def function_component_brief(components):
+    result = []
+    for entry in components:
+        content = entry["content"]
+        if not entry["path"].startswith("node_modules/") or len(content) <= 16384 or not entry["path"].endswith((".js", ".mjs", ".cjs")):
+            result.append(entry)
+            continue
+        matches = list(re.finditer(r"(?:className|innerHTML|textContent|addEventListener|contextmenu|aria-|role[\"'])", content))
+        ranges = [(0, min(512, len(content)))]
+        for match in matches:
+            start, end = max(0, match.start() - 200), min(len(content), match.end() + 600)
+            if start <= ranges[-1][1]:
+                ranges[-1] = (ranges[-1][0], max(end, ranges[-1][1]))
+            else:
+                ranges.append((start, end))
+        excerpts, total = [], 0
+        for start, end in ranges:
+            if total + end - start > 24576:
+                break
+            excerpts.append({"offset": start, "content": content[start:end]})
+            total += end - start
+        result.append(
+            {
+                "path": entry["path"],
+                "source_sha256": hashlib.sha256(content.encode()).hexdigest(),
+                "partial": True,
+                "source_characters": len(content),
+                "excerpts": excerpts,
+            }
+        )
+    return result
