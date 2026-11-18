@@ -11,10 +11,11 @@ from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.source_image_locations import larger_original_url
 from app.source_image_variants import linked_source_images, preferred_source_images
 
 
-def source_image_urls(source):
+def source_image_urls(source, variants=True):
     urls = dict.fromkeys(
         item["url"]
         for page in source["pages"]
@@ -22,25 +23,33 @@ def source_image_urls(source):
         if item.get("kind") in {"img", "source", "image", "poster", "resource", "background"}
         and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
     )
-    return list(dict.fromkeys([*urls, *linked_source_images(source, urls)]))
+    urls.update(dict.fromkeys(linked_source_images(source, urls)))
+    additional = [address for url in urls if (address := larger_original_url(url))] if variants else []
+    return list(dict.fromkeys([*urls, *additional]))
 
 
-def collect_source_image(url):
+def collect_source_image(request):
+    url, optional = request
     try:
         return url, collect_public_media(url)
     except MediaHttpUnavailable as error:
-        if error.status not in {404, 410}:
+        if error.status not in {404, 410} and not optional:
+            raise
+        return url, None
+    except MediaUnavailable:
+        if not optional:
             raise
         return url, None
 
 
 def cached_source_images(progress):
     urls = source_image_urls(progress.state["source"])
+    required = set(source_image_urls(progress.state["source"], variants=False))
     cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
     total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()
-    with parallel_media([url for url in urls if url not in original], collect_source_image) as downloads:
+    with parallel_media([(url, url not in required) for url in urls if url not in original], collect_source_image) as downloads:
         for url, result in downloads:
             progress.verify(lock=True)
             if result is None:

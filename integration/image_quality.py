@@ -123,3 +123,20 @@ class ActualImagePreparationCases(MediaCacheCase):
         entry = self.progress.state["media_library"][0]
         self.assertEqual((entry["width"], entry["height"], entry["quality"]), (16, 11, "NATIVE_SIZE"))
         self.assertEqual(self.workspace.files()[entry["path"]], self.remote_content)
+
+    def test_optional_full_original_failure_preserves_the_authentic_available_image(self):
+        self.prepare()
+        self.url = "https://own.example.invalid/cmsimage.asp?id=3263&size=2"
+        self.progress.state["source"] = {"pages": [{"media": [{"url": self.url, "kind": "img"}]}]}
+
+        def transport(url):
+            if "size=3" in url:
+                raise MediaUnavailable("Own unavailable optional original")
+            return self.collect(url)
+
+        self.transport.side_effect = transport
+        assessment = {"images": {self.digest: {"decision": "NATIVE_SIZE", "kind": "TECHNICAL"}}}
+        with patch("app.image_quality_cache.image_quality_call", return_value=assessment):
+            prepare_source_media(self.progress, self.workspace)
+        self.assertEqual(self.progress.state["media_library"][0]["url"], self.url)
+        self.assertEqual(self.transport.call_count, 2)

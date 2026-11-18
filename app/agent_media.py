@@ -2,6 +2,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from app.agent_files import AgentFileError, media_extensions, website_path
+from app.source_image_locations import larger_original_url
 from app.website_limits import maximum_website_files
 
 
@@ -45,6 +46,7 @@ def source_media_plan(plan, source, response):
         for link in page.get("links", [])
         if (PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in media_extensions | {".svg"} or media_endpoint(link["url"]) in endpoints)
     )
+    allowed.update(address for url in list(allowed) if (address := larger_original_url(url)))
     occupied = {entry["path"] for entry in response["files"]} | set(response["delete"])
     if len(entries) + len(response["files"]) + len(response["delete"]) > maximum_website_files:
         raise AgentFileError("Zu viele kombinierte Website-Dateiänderungen")

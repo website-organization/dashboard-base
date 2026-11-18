@@ -1,8 +1,9 @@
 from pathlib import PurePosixPath
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import urlsplit
 
 from app.agent_media import media_endpoint
 from app.image_quality_cache import image_dimensions
+from app.source_image_locations import image_variant_key
 
 
 def linked_source_images(source, originals):
@@ -14,20 +15,6 @@ def linked_source_images(source, originals):
         if PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".svgz"}
         or media_endpoint(link["url"]) in endpoints
     ]
-
-
-def image_variant_key(address):
-    parsed = urlsplit(address)
-    fields = parse_qsl(parsed.query, keep_blank_values=True)
-    values = dict(fields)
-    if (
-        parsed.path.casefold() != "/nextshopcms/cmsimage.asp"
-        or len(values) != len(fields)
-        or not values.get("id", "").isdigit()
-        or values.get("size") not in {"1", "2", "3"}
-    ):
-        return address
-    return parsed.scheme, parsed.netloc, parsed.path, tuple(sorted((key, value) for key, value in fields if key != "size"))
 
 
 def preferred_source_images(assets):
