@@ -15,6 +15,8 @@ class SourceDocumentCases(SourceCase):
                 self.assertNotIn("language", source_page(f'<html lang="{language}"><p>Own text</p></html>'))
         self.assertNotIn("language", source_page("<p>Own text</p>"))
         self.assertEqual(source_page('<html xml:lang="en"><p>Own text</p></html>')["language"], "en")
+        for language in ["gb", "GB"]:
+            self.assertEqual(source_page(f'<html lang="{language}"><p>Own text</p></html>')["language"], "en")
 
     def test_document_addresses_reject_credentials_controls_ports_and_oversize(self):
         parser = SourceDocument("https://own-source.example.invalid/path/")

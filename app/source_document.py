@@ -60,6 +60,8 @@ class SourceDocument(HTMLParser):
         values = {name: value or "" for name, value in attributes}
         if tag == "html":
             language = values.get("lang", values.get("xml:lang", "")).strip()
+            if language.casefold() == "gb":
+                language = "en"
             if len(language) <= 64 and re.fullmatch(r"(?:[A-Za-z]{2,8}|[ix])(?:-[A-Za-z0-9]{1,8})*", language):
                 self.language = language
         if not self.visibility.start(tag, values):
