@@ -30,14 +30,20 @@ def media_changes(entries):
     return result
 
 
+def media_endpoint(address):
+    parsed = urlsplit(address)
+    return parsed.scheme, parsed.netloc, parsed.path
+
+
 def source_media_plan(plan, source, response):
     entries = media_changes(plan)
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
+    endpoints = {media_endpoint(address) for address in allowed}
     allowed.update(
         link["url"]
         for page in source["pages"]
         for link in page.get("links", [])
-        if PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in media_extensions | {".svg"}
+        if (PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in media_extensions | {".svg"} or media_endpoint(link["url"]) in endpoints)
     )
     occupied = {entry["path"] for entry in response["files"]} | set(response["delete"])
     if len(entries) + len(response["files"]) + len(response["delete"]) > maximum_website_files:

@@ -28,6 +28,7 @@ behaviors = [
         "input_classes": [
             "Unveränderte Originaldeklaration, explizite URL-Auswahl und Konflikt mit Löschpfad oder unerlaubtem Dateityp",
             "Exakte Original-Bildlinks samt Großschreibung und Query; geänderte URL und normale HTML-Links bleiben unzulässig",
+            "Original-Galerielink eines bekannten CMS-Medienendpunkts ohne Bild-Dateiendung; nicht verlinkte Query-Varianten bleiben unzulässig",
             "Falsche Container/Einträge/Felder, doppelte Pfade und Zugangsdaten/Port/Schemata/Steuerzeichen in Medien-URLs",
             "URL4095/4096/4097 Zeichen, Medienliste199/200/201 sowie gemeinsame Text-/Lösch-/Mediengrenze199/200/201",
             "Tatsächliche Textübernahme; Medienfeld wird bewusst in separaten Plan verschoben",
