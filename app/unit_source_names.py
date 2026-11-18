@@ -1,4 +1,5 @@
 source_test_names = {
+    "planning_reads_the_actual_referenced_engine_and_styles_and_rejects_missing_or_escaping_entries": "Eingebundene Bibliotheken tatsächlich lesen",
     "snapshot_is_bound_to_its_own_job_view_content_worker_owner_and_execution_time": "Rundgangsbilder an den eigenen Browserauftrag binden",
     "panorama_cannot_be_approved_by_labels_or_reused_foreign_actions_instead_of_its_complete_original_adapter": "Rundgang vollständig prüfen",
     "raw_snapshots_never_unlock_review_until_every_source_bound_image_has_an_independent_passing_comparison": "Ungeprüfte Rundgangsbilder sperren",

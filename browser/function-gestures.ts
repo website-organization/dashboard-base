@@ -19,6 +19,12 @@ export function validateNumericInteraction(kind: string, value: string): void {
   } else if (kind === "range") {
     const [minimum, maximum] = interactionNumbers(value, 2, -999_999_999, 999_999_999);
     if (minimum > maximum) throw new Error("FUNCTION_INTERACTION_RANGE_ORDER");
+  } else if (kind === "resize") {
+    const [width, height] = interactionNumbers(value, 2, 320, 1920);
+    if (!Number.isInteger(width) || !Number.isInteger(height) || height > 1440) throw new Error("FUNCTION_INTERACTION_VIEWPORT");
+  } else if (kind === "size") {
+    const [minimumWidth, maximumWidth, minimumHeight, maximumHeight] = interactionNumbers(value, 4, 1, 4096);
+    if (minimumWidth > maximumWidth || minimumHeight > maximumHeight) throw new Error("FUNCTION_INTERACTION_SIZE_ORDER");
   }
 }
 

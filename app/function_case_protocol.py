@@ -3,8 +3,8 @@ import re
 from app.function_interaction_values import validate_numeric_interaction
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
 
-interactions = {"click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
-assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range"}
+interactions = {"click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
+assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size"}
 step_kinds = interactions | assertions
 
 
@@ -29,7 +29,7 @@ def validate_function_case(value, paths):
         kind = step["kind"]
         if not isinstance(kind, str) or kind not in step_kinds:
             raise ValueError("Browser-Funktionsschritt verwendet keine erlaubte Aktion oder Prüfung")
-        if not bounded_string(step["selector"], 500, empty=kind == "url") or not bounded_string(step["value"], 8000, empty=True):
+        if not bounded_string(step["selector"], 500, empty=kind in {"url", "resize"}) or not bounded_string(step["value"], 8000, empty=True):
             raise ValueError("Browser-Funktionsschritt überschreitet seine Eingabegrenzen")
         if ">>" in step["selector"]:
             raise ValueError("Browser-Funktionsschritt benötigt einen eigenen reinen CSS-Selektor")
@@ -43,8 +43,8 @@ def validate_function_case(value, paths):
             raise ValueError("Browser-Prüfung benötigt ein konkretes Soll-Ergebnis")
         if kind == "press" and step["value"] not in {"Enter", "Space", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"}:
             raise ValueError("Browser-Tastendruck ist nicht freigegeben")
-        if kind == "url" and step["selector"]:
-            raise ValueError("Browser-URL-Prüfung benötigt keinen Elementselektor")
+        if kind in {"url", "resize"} and step["selector"]:
+            raise ValueError("Browser-URL-Prüfung und Ansichtsgröße benötigen keinen Elementselektor")
         validate_numeric_interaction(kind, step["value"])
         if kind == "tour":
             validate_tour_step(step["value"])

@@ -25,3 +25,11 @@ def validate_numeric_interaction(kind, value):
         minimum, maximum = interaction_numbers(value, 2, -999999999, 999999999)
         if minimum > maximum:
             raise ValueError("Browser-Zahlenbereich benötigt geordnete Grenzen")
+    elif kind == "resize":
+        width, height = interaction_numbers(value, 2, 320, 1920)
+        if width != int(width) or height != int(height) or height > 1440:
+            raise ValueError("Browser-Ansichtsgröße benötigt begrenzte ganze Pixelmaße")
+    elif kind == "size":
+        minimum_width, maximum_width, minimum_height, maximum_height = interaction_numbers(value, 4, 1, 4096)
+        if minimum_width > maximum_width or minimum_height > maximum_height:
+            raise ValueError("Browser-Elementgröße benötigt geordnete Pixelgrenzen")

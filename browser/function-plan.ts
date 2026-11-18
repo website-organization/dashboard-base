@@ -43,12 +43,16 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
 export function functionStep(value: unknown): FunctionStep {
   const step = record(value);
   if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
-  const actions = ["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"];
-  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range"];
+  const actions = ["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"];
+  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size"];
   if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
-  if (!string(step.selector, 500, step.kind === "url") || !string(step.value, 8000, true) || !string(step.attribute, 100, true))
+  if (
+    !string(step.selector, 500, step.kind === "url" || step.kind === "resize") ||
+    !string(step.value, 8000, true) ||
+    !string(step.attribute, 100, true)
+  )
     throw new Error("FUNCTION_PLAN_STEP_LIMIT");
-  if (step.selector.includes(">>") || (step.kind === "url" && step.selector)) throw new Error("FUNCTION_PLAN_SELECTOR");
+  if (step.selector.includes(">>") || ((step.kind === "url" || step.kind === "resize") && step.selector)) throw new Error("FUNCTION_PLAN_SELECTOR");
   if (!["attribute", "range"].includes(step.kind) && step.attribute) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
   if (["attribute", "range"].includes(step.kind) && !/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(step.attribute)) throw new Error("FUNCTION_PLAN_ATTRIBUTE");
   if (step.kind === "count" && !/^(?:0|[1-9][0-9]{0,4})$/.test(step.value)) throw new Error("FUNCTION_PLAN_COUNT");
@@ -67,7 +71,7 @@ export function functionCase(value: unknown, path: string): FunctionCase {
   if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
   if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
   const steps = scenario.steps.map(functionStep);
-  const actions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
+  const actions = new Set(["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
   let before = false;
   let changed = false;
   let after = false;

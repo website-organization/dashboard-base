@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -12,6 +13,37 @@ from app.test_cases.source_fixtures import source_page
 
 
 class SourceFunctionComponentCases(TestCase):
+    def test_planning_reads_the_actual_referenced_engine_and_styles_and_rejects_missing_or_escaping_entries(self):
+        with TemporaryDirectory() as location:
+            root = Path(location)
+            (root / "shared").mkdir()
+            (root / "shared/own.ts").write_text('import "own-viewer"; import "own-viewer/style.css";')
+            package = root / "node_modules/own-viewer"
+            package.mkdir(parents=True)
+            manifest = package / "package.json"
+            manifest.write_text(json.dumps({"name": "own-viewer", "main": "engine.js", "version": "1"}))
+            engine = package / "engine.js"
+            engine.write_text('const control = "actual-own-context-menu";')
+            (package / "style.css").write_text(".actual-own-context-menu { display: block; }")
+            values = shared_function_components(root)
+            self.assertEqual(len(values), 4)
+            self.assertTrue(any("actual-own-context-menu" in entry["content"] for entry in values))
+            identity = function_website_identity("a" * 64, values)
+            engine.write_text('const control = "changed-own-context-menu";')
+            self.assertNotEqual(function_website_identity("a" * 64, shared_function_components(root)), identity)
+            outside = root / "private.js"
+            outside.write_text("own private unrelated data")
+            for main in ["../../private.js", str(outside), "missing.js"]:
+                manifest.write_text(json.dumps({"name": "own-viewer", "main": main}))
+                with self.subTest(main=main), self.assertRaises(ValueError):
+                    shared_function_components(root)
+            manifest.write_text(json.dumps({"name": "own-viewer", "main": "engine.js"}))
+            engine.unlink()
+            engine.symlink_to(outside)
+            with self.assertRaises(ValueError):
+                shared_function_components(root)
+            self.assertEqual(outside.read_text(), "own private unrelated data")
+
     def test_dependency_change_replans_previously_completed_function_cases_while_identical_dependencies_resume_without_model_calls(self):
         with TemporaryDirectory() as location:
             workspace = AgentWorkspace(location, "own-component-site")

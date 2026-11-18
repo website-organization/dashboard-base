@@ -23,13 +23,15 @@ class FunctionCaseProtocolCases(TestCase):
             ("drag", ["40,50,70,50", "0,50,70,50", "40,50,40,50", "NaN,50,70,50", "40,50,700,50", "40,50,70"]),
             ("wheel", ["-300", "0", "601", "-601", "10.5", "1e2"]),
             ("range", ["-180,180", "180,-180", "NaN,180", "0,Infinity", "0,1000000000", "0,1,2"]),
+            ("resize", ["844,390", "319,390", "844,1441", "844.5,390", "844,Infinity", "9999,390"]),
+            ("size", ["1,390,200,900", "390,1,200,900", "1,390,900,200", "0,390,200,900", "1,9999,200,900", "1,390,200"]),
         ]:
             for position, value in enumerate(values):
                 case = function_case()
-                if kind == "range":
-                    case["steps"][2].update(kind=kind, value=value, attribute="data-camera-yaw")
+                if kind in {"range", "size"}:
+                    case["steps"][2].update(kind=kind, value=value, attribute="data-camera-yaw" if kind == "range" else "")
                 else:
-                    case["steps"][1].update(kind=kind, value=value)
+                    case["steps"][1].update(kind=kind, value=value, selector="" if kind == "resize" else "#calculate")
                 with self.subTest(kind=kind, value=value):
                     if position == 0:
                         self.assertEqual(validate_function_case(case, {"index.html"}), case)

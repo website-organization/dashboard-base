@@ -2,48 +2,10 @@ import { setTimeout } from "node:timers/promises";
 import type { Locator, Page } from "playwright";
 import { interactionNumbers, performFunctionGesture } from "./function-gestures.js";
 
-export interface FunctionStep {
-  kind:
-    | "click"
-    | "fill"
-    | "select"
-    | "check"
-    | "uncheck"
-    | "press"
-    | "hover"
-    | "drag"
-    | "wheel"
-    | "tour"
-    | "text"
-    | "value"
-    | "count"
-    | "visible"
-    | "hidden"
-    | "attribute"
-    | "range"
-    | "url";
-  selector: string;
-  value: string;
-  attribute: string;
-}
+import type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
+export type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 
-export interface FunctionCase {
-  id: string;
-  path: string;
-  description: string;
-  steps: FunctionStep[];
-}
-
-export interface FunctionResult {
-  id: string;
-  status: "PASSED" | "FAILED";
-  completed_steps: number;
-  failed_step: number | null;
-  error: string | null;
-  duration_ms: number;
-}
-
-const interactions = new Set(["click", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
+const interactions = new Set(["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
 export type FunctionTourRunner = (target: Locator, identifier: string) => Promise<void>;
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
@@ -73,6 +35,13 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   if (step.kind === "text") return normalize(await elements.innerText()) === normalize(step.value);
   if (step.kind === "value") return (await elements.inputValue()) === step.value;
   if (step.kind === "attribute") return (await elements.getAttribute(step.attribute)) === step.value;
+  if (step.kind === "size") {
+    const bounds = await elements.boundingBox();
+    const [minimumWidth, maximumWidth, minimumHeight, maximumHeight] = interactionNumbers(step.value, 4, 1, 4096);
+    return (
+      !!bounds && minimumWidth <= bounds.width && bounds.width <= maximumWidth && minimumHeight <= bounds.height && bounds.height <= maximumHeight
+    );
+  }
   if (step.kind === "range") {
     const value = await elements.getAttribute(step.attribute);
     if (!value || !/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value) || !Number.isFinite(Number(value))) return false;
@@ -83,9 +52,15 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
 }
 
 async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner): Promise<void> {
+  if (step.kind === "resize") {
+    const [width, height] = interactionNumbers(step.value, 2, 320, 1920);
+    await page.setViewportSize({ width, height });
+    return;
+  }
   const element = page.locator("css=" + step.selector);
   if ((await element.count()) !== 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
   if (step.kind === "click") await element.click();
+  else if (step.kind === "contextclick") await element.click({ button: "right" });
   else if (step.kind === "fill") await element.fill(step.value);
   else if (step.kind === "select") await element.selectOption(step.value);
   else if (step.kind === "check") await element.check();
@@ -99,6 +74,7 @@ async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner)
 
 export async function executeFunctionCase(page: Page, scenario: FunctionCase, origin: string, tour?: FunctionTourRunner): Promise<FunctionResult> {
   const started = performance.now();
+  const viewport = page.viewportSize();
   const result: FunctionResult = {
     id: scenario.id,
     status: "FAILED",
@@ -131,6 +107,8 @@ export async function executeFunctionCase(page: Page, scenario: FunctionCase, or
     const message = error instanceof Error ? error.message : "FUNCTION_EXECUTION_FAILED";
     result.error = /^FUNCTION_[A-Z_]{1,60}$/.test(message) ? message : "FUNCTION_EXECUTION_FAILED";
   }
+  const finalViewport = page.viewportSize();
+  if (viewport && (finalViewport?.width !== viewport.width || finalViewport.height !== viewport.height)) await page.setViewportSize(viewport);
   result.duration_ms = Math.max(0, Math.round(performance.now() - started));
   return result;
 }
