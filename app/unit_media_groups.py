@@ -1,3 +1,4 @@
+from app.test_cases.media_downloads import MediaDownloadCases
 from app.test_cases.media_http import MediaHttpCases
 from app.test_cases.media_pdf import MediaPdfCases
 from app.test_cases.media_processes import MediaProcessCases
@@ -13,6 +14,7 @@ media_groups = [
         "Medienprozesse und Fehlergrenzen",
         [
             MediaProcessCases,
+            MediaDownloadCases,
             MediaReportProtocolCases,
             MediaTransportCases,
             MediaReferenceCases,

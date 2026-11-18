@@ -1,4 +1,6 @@
 media_test_names = {
+    "parallel_media_bounds_prefetch_and_preserves_plan_order": "Medien gleichzeitig mit begrenztem Vorlauf und fester Reihenfolge laden",
+    "parallel_media_caller_failure_stops_prefetch_and_propagates_download_error": "Medienvorlauf bei Freigabe- oder Downloadfehler abbrechen",
     "srcset_keeps_only_valid_density_width_and_height_candidates": "Responsive Medienquellen nach gültigen Größenangaben auswählen",
     "css_resources_distinguish_imports_nested_urls_and_image_sets": "CSS-Imports und verschachtelte Medienquellen unterscheiden",
     "media_document_preserves_lazy_responsive_video_svg_and_stylesheet_references": "Medienquellen aus HTML, SVG und Styles vollständig erfassen",
