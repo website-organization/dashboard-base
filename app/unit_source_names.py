@@ -1,4 +1,7 @@
 source_test_names = {
+    "nested_same_origin_frames_are_collected_once_with_original_base_and_cycles_without_foreign_requests": "Eingebettete Originalseiten erfassen",
+    "unread_frames_invalidate_capture_completeness_without_discarding_their_capabilities": "Ungelesene Einbettungen als unvollständig erhalten",
+    "embedded_addresses_reject_credentials_invalid_ports_control_characters_and_foreign_origins": "Einbettungen auf freigegebene Herkunft begrenzen",
     "function_proof_rejects_stale_plans_missing_views_foreign_cases_and_unexecuted_success": "Fehlende und veraltete Funktionsnachweise abweisen",
     "actual_failed_cases_and_incomplete_original_capture_remain_failed_instead_of_green": "Fehlgeschlagene und ungeprüfte Funktionen erhalten",
     "unsupported_capability_blocks_success_even_when_all_present_browser_cases_pass": "Ungeklärte Originalfunktionen vor Admin-Freigabe sperren",

@@ -3,6 +3,7 @@ from app.test_cases.function_result_protocol import FunctionResultProtocolCases
 from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
+from app.test_cases.source_embeds import SourceEmbedCases
 from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
@@ -23,6 +24,7 @@ source_groups = [
             SourcePageScopeCases,
             SourceBehaviorCases,
             SourceFunctionInventoryCases,
+            SourceEmbedCases,
             FunctionCaseProtocolCases,
             FunctionResultProtocolCases,
             SourceFunctionPlanCases,

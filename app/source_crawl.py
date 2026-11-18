@@ -8,6 +8,7 @@ from urllib.parse import urldefrag, urlsplit
 from app.source_content import describe_source_content
 from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
+from app.source_embeds import embedded_document_addresses
 from app.source_http import SourceHttpError, SourceNotHtml, SourceUnavailable, fetch_public
 from app.source_limits import maximum_source_bytes, maximum_source_pages, maximum_source_requests
 from app.source_reader import SourceReader
@@ -87,7 +88,8 @@ def collect_pages(url, reader, deadline):
         collected.add(canonical)
         pages.append(page)
         documents[fingerprint] = page
-        for link in page["links"]:
+        links = [*page["links"], *({"url": address} for address in embedded_document_addresses(page))]
+        for link in links:
             address = urldefrag(link["url"])[0]
             parsed = urlsplit(address)
             extension = parsed.path.rsplit("/", 1)[-1].rsplit(".", 1)

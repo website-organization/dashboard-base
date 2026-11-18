@@ -56,6 +56,9 @@ class SourceBehavior(HTMLParser):
         fields |= {"min", "max", "step", "multiple", "role", "aria-controls", "aria-expanded", "open"}
         fields |= {"src", "controls", "loop", "muted", "autoplay", "poster", "download", "form"}
         selected = {name: value for name, value in values.items() if name in fields or name.startswith(("data-", "on"))}
+        if tag in {"iframe", "object", "embed"}:
+            for name in {"src", "data"} & set(values):
+                selected[name] = self.address(values[name]) or values[name]
         relevant = tag in {"form", "input", "select", "option", "textarea", "button", "label", "output", "details", "summary"}
         relevant = relevant or tag in {"iframe", "object", "embed", "audio", "video", "canvas"}
         parent = next((index for _, index in reversed(self.stack) if index is not None), None)

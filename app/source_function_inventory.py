@@ -1,6 +1,7 @@
 import hashlib
 import json
 
+from app.source_embeds import missing_embedded_documents
 from app.source_routes import page_routes
 
 interactive_roles = {"button", "tab", "checkbox", "radio", "switch", "slider", "combobox", "menuitem", "treeitem", "searchbox"}
@@ -58,9 +59,11 @@ def source_function_inventory(source):
             resolved["external"] = entry.get("external", False)
             capabilities.append({"id": f"p{page_index}:script{index}", "kind": "SCRIPT", "source": resolved})
         pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities})
+    missing = missing_embedded_documents(source, routes)
     return {
         "policy": 1,
-        "capture_complete": all(page.get("behavior_version") == 2 for page in source["pages"]),
+        "capture_complete": all(page.get("behavior_version") == 2 for page in source["pages"]) and not missing,
+        "missing_embedded_documents": missing,
         "source_sha256": inventory_digest(source),
         "pages": pages,
     }
