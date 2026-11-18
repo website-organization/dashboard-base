@@ -12,7 +12,7 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.source_image_locations import larger_original_url
-from app.source_image_variants import linked_source_images, preferred_source_images
+from app.source_image_variants import linked_source_images, preferred_source_images, source_image_visibility
 
 
 def source_image_urls(source, variants=True):
@@ -87,6 +87,7 @@ def prepare_source_media(progress, workspace):
         return
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
+    visibility = source_image_visibility(progress.state["source"])
     images = []
     for asset in assets:
         content = asset.content
@@ -127,6 +128,9 @@ def prepare_source_media(progress, workspace):
                 "quality": decision,
             }
         )
+        related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
+        if related and all(visibility[url] for url in related):
+            library[-1]["initially_hidden"] = True
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
         raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
     progress.verify(lock=True)

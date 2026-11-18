@@ -1,4 +1,7 @@
 source_test_names = {
+    "original_information_links_and_forms_cannot_be_moved_to_an_unrelated_page": "Inhalte und Funktionen auf der zugehörigen Quellseite verlangen",
+    "only_reachable_canonical_sections_can_satisfy_original_page_information": "Nur erreichbare eigene Abschnitte als Inhaltsnachweis anerkennen",
+    "unapproved_external_anchors_preserve_visible_content_and_original_targets": "Zusätzliche Linkziele ohne Verlust sichtbarer Inhalte entfernen",
     "original_text_references_are_escaped_lossless_and_bound_to_their_page": "Originalabsätze sicher und seitengebunden unverändert einfügen",
     "foreign_missing_inline_and_oversized_source_references_cannot_escape_normal_file_limits": "Ungültige Quelltextreferenzen sicher abweisen",
     "new_initial_strategy_batches_small_sites_without_reinterpreting_old_saved_builds": "Neue kleine Websites abschnittsweise erstellen",

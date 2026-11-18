@@ -10,6 +10,7 @@ from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
+from app.source_link_cleanup import prepare_source_links
 from app.source_media_preparation import prepare_source_media
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
@@ -110,12 +111,14 @@ def generate_website(progress, repository, directory):
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
+        prepare_source_links(progress, workspace, saved_response)
         prepared = False
         while True:
             try:
                 if "response" not in progress.state or progress.state.get("feedback") or progress.state["stage"] == "GENERATING":
                     repository.prepare()
                     request_generation(progress, workspace, progress.state.get("feedback"))
+                prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))
                 repository.receive(workspace)

@@ -114,6 +114,7 @@ class ActualImagePreparationCases(MediaCacheCase):
 
     def test_original_gif_dimensions_are_available_without_generating_or_freezing_its_frames(self):
         self.prepare()
+        self.progress.state["source"]["pages"][0]["media"][0]["initially_hidden"] = True
         output = BytesIO()
         Image.new("RGB", (16, 11), (10, 20, 30)).save(output, format="GIF")
         self.remote_content, self.remote_type = output.getvalue(), "image/gif"
@@ -123,6 +124,7 @@ class ActualImagePreparationCases(MediaCacheCase):
         entry = self.progress.state["media_library"][0]
         self.assertEqual((entry["width"], entry["height"], entry["quality"]), (16, 11, "NATIVE_SIZE"))
         self.assertEqual(self.workspace.files()[entry["path"]], self.remote_content)
+        self.assertTrue(entry["initially_hidden"])
 
     def test_optional_full_original_failure_preserves_the_authentic_available_image(self):
         self.prepare()

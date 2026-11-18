@@ -2,6 +2,7 @@ from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
+from app.test_cases.source_page_scope import SourcePageScopeCases
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_sessions import SourceSessionCases
@@ -15,6 +16,7 @@ source_groups = [
             SourceDocumentCases,
             SourceContentCases,
             SourcePreservationCases,
+            SourcePageScopeCases,
             SourceBehaviorCases,
             SourceResourceCases,
             TextareaValueCases,

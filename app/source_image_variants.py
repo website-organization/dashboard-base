@@ -6,6 +6,14 @@ from app.image_quality_cache import image_dimensions
 from app.source_image_locations import image_variant_key
 
 
+def source_image_visibility(source):
+    hidden = {}
+    for page in source["pages"]:
+        for item in page.get("media", []):
+            hidden[item["url"]] = hidden.get(item["url"], True) and item.get("initially_hidden") is True
+    return hidden
+
+
 def linked_source_images(source, originals):
     endpoints = {media_endpoint(address) for address in originals}
     return [

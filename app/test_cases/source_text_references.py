@@ -6,10 +6,30 @@ from app.agent_files import AgentFileError
 from app.agent_protocol import parse_response
 from app.generation_scope import pending_generation
 from app.source_document import SourceDocument
+from app.source_link_cleanup import OriginalLinkCleanup
 from app.source_text_references import source_text_hints, source_text_lines
 
 
 class SourceTextReferenceCases(TestCase):
+    def test_unapproved_external_anchors_preserve_visible_content_and_original_targets(self):
+        allowed = {"https://original.example.invalid/?one=1&two=2", "mailto:own@example.invalid"}
+        content = '<main><a href="https://original.example.invalid/?one=1&amp;two=2">Original</a>\n'
+        content += '<a href="mailto:own@example.invalid">E-Mail</a><a href="page-2.html">Lokal</a><a id="own">Anker</a>\n'
+        content += '<a href="tel:+491234" title="Klick > Anruf"><strong>1234</strong></a><a href="https://new.example.invalid">Karte</a>\n'
+        content += '<a href="https://[invalid">Text &amp; Inhalt</a><a href="https://new.example.invalid" /></main>'
+        parser = OriginalLinkCleanup(content, "index.html", allowed)
+        parser.feed(content)
+        parser.close()
+        self.assertEqual(parser.removed_links, 4)
+        expected = content[: content.index('<a href="tel:')]
+        expected += "<strong>1234</strong>Karte\nText &amp; Inhalt</main>"
+        self.assertEqual(parser.result(), expected)
+        again = OriginalLinkCleanup(parser.result(), "index.html", allowed)
+        again.feed(again.content)
+        again.close()
+        self.assertEqual(again.result(), expected)
+        self.assertEqual(again.removed_links, 0)
+
     def fixture(self):
         first = {
             "url": "https://own.example.invalid/",

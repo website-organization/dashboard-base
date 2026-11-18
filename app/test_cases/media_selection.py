@@ -6,6 +6,17 @@ from app.media_srcset import srcset_addresses, valid_descriptors
 
 
 class MediaSelectionCases(unittest.TestCase):
+    def test_media_visibility_preserves_hidden_flags_without_hiding_other_visible_uses(self):
+        parser = MediaDocument("https://own.example.invalid/")
+        parser.feed('<div hidden><img src="shared.png"><img src="flag.png"></div><img src="shared.png">')
+        parser.feed('<img style="display:none" src="other-flag.png"><img src="visible.png">')
+        parser.close()
+        entries = {entry["url"].rsplit("/", 1)[-1]: entry for entry in parser.media()}
+        self.assertNotIn("initially_hidden", entries["shared.png"])
+        self.assertNotIn("initially_hidden", entries["visible.png"])
+        self.assertTrue(entries["flag.png"]["initially_hidden"])
+        self.assertTrue(entries["other-flag.png"]["initially_hidden"])
+
     def test_srcset_keeps_only_valid_density_width_and_height_candidates(self):
         for descriptors, expected in [
             ([], True),

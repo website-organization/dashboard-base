@@ -3,6 +3,7 @@ from urllib.parse import urljoin, urlsplit
 
 from app.media_css import css_resources
 from app.media_srcset import srcset_addresses
+from app.source_visibility import SourceVisibility
 
 
 class MediaDocument(HTMLParser):
@@ -12,17 +13,23 @@ class MediaDocument(HTMLParser):
         self.has_base = False
         self.references = []
         self.style = None
+        self.visibility = SourceVisibility(False)
+        self.current_hidden = False
 
     def add(self, value, kind, alt=""):
         if value:
-            self.references.append({"url": value, "base": self.base, "kind": kind, "alt": alt})
+            entry = {"url": value, "base": self.base, "kind": kind, "alt": alt}
+            if self.current_hidden and kind in {"img", "source", "image", "poster"}:
+                entry["initially_hidden"] = True
+            self.references.append(entry)
 
     def css(self, content):
         for value, kind in css_resources(content):
             self.add(value, kind)
 
     def handle_starttag(self, tag, attributes):
-        values = dict(attributes)
+        values = {name: value or "" for name, value in attributes}
+        self.current_hidden = not self.visibility.start(tag, values)
         if "xml:base" in values:
             self.has_base = True
         if tag == "base" and values.get("href") and not self.has_base:
@@ -60,12 +67,13 @@ class MediaDocument(HTMLParser):
             self.style.append(content)
 
     def handle_endtag(self, tag):
+        self.visibility.end(tag)
         if tag == "style" and self.style is not None:
             self.css("".join(self.style))
             self.style = None
 
     def media(self):
-        result, seen = [], set()
+        result, seen = [], {}
         for entry in self.references:
             address = urljoin(entry["base"], entry["url"])
             try:
@@ -80,5 +88,9 @@ class MediaDocument(HTMLParser):
             key = address, entry["kind"]
             if key not in seen:
                 result.append({"url": address, "kind": entry["kind"], "alt": entry["alt"]})
-                seen.add(key)
+                if entry.get("initially_hidden"):
+                    result[-1]["initially_hidden"] = True
+                seen[key] = len(result) - 1
+            elif not entry.get("initially_hidden"):
+                result[seen[key]].pop("initially_hidden", None)
         return result

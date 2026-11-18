@@ -4,6 +4,7 @@ from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
+from app.source_page_scope import source_page_documents
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.website_validation import SiteValidationError
 
@@ -44,12 +45,13 @@ def check_source_preservation(workspace, source):
         parser.feed(content.decode("utf-8"))
         parser.close()
         documents[name] = parser.document()
-    visible = normalized_text(" ".join(value for page in documents.values() for value in page["text"]))
-    links = {link["url"] for page in documents.values() for link in page["links"]}
-    forms = {form_signature(form) for page in documents.values() for form in page["forms"]}
     original_links, original_forms = set(), set()
     for page_index, page in enumerate(source["pages"]):
         path = routes[page["url"]]
+        own = source_page_documents(path, documents).values()
+        visible = normalized_text(" ".join(value for document in own for value in document["text"]))
+        links = {link["url"] for document in own for link in document["links"]}
+        forms = {form_signature(form) for document in own for form in document["forms"]}
         if path not in documents:
             issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})
         elif page.get("language") and page["language"].casefold() != documents[path].get("language", "").casefold():

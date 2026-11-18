@@ -1,4 +1,5 @@
 media_test_names = {
+    "media_visibility_preserves_hidden_flags_without_hiding_other_visible_uses": "Sichtbare und ausgeblendete Medien unterscheiden",
     "original_variants_use_only_declared_image_links_with_same_identity_type_and_aspect": "Größere deklarierte Originalvarianten passend auswählen",
     "native_images_are_bound_to_their_actual_job_and_never_take_other_fresh_outputs": "Bilddateien eindeutig an ihren nativen Auftrag binden",
     "restorer_accepts_only_independently_verified_files_and_stops_after_two_rejections": "Nur unabhängig geprüfte Bilder übernehmen",

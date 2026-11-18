@@ -39,7 +39,7 @@ class SourcePreservationCases(SourceCase):
         german = viewport + '<html lang="de"><a href="index.html">English</a></html>'
         english = viewport + '<html lang="en"><a href="page-2.html">English</a></html>'
         self.files({"index.html": german, "pages/page-2.html": english})
-        self.assertEqual(self.issue_codes(source), ["original-language-link-changed"])
+        self.assertEqual(self.issue_codes(source), ["original-link-missing", "original-language-link-changed"])
         self.files({"index.html": german.replace('href="index.html"', 'href="pages/page-2.html"'), "pages/page-2.html": english})
         self.assertEqual(check_source_preservation(self.workspace, source)["original_links"], "PASSED")
 
