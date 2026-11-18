@@ -1,7 +1,9 @@
 from importlib import import_module
 
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from alembic.script import ScriptDirectory
 from sqlalchemy import inspect
 
 from app.database import database
@@ -13,7 +15,10 @@ class WebsiteFormSchemaCases(IntegrationCase):
     def test_additive_migration_matches_models_and_downgrade_only_removes_its_tables(self):
         for model in [WebsiteFormMessage, WebsiteFormBackend]:
             model.__table__.drop(database.engine)
-        migration = import_module("migrations.versions.website_forms_41")
+        graph = ScriptDirectory.from_config(Config("alembic.ini"))
+        self.assertEqual(graph.get_heads(), ["website_forms_42"])
+        self.assertEqual(graph.get_revision("website_forms_42").down_revision, "live_events_41")
+        migration = import_module("migrations.versions.website_forms_42")
         with database.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
             inspector = inspect(connection)

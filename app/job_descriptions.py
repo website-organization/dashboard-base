@@ -14,6 +14,7 @@ kind_labels = {
     "HOSTING_SYNC": "Hosting überwachen",
     "WEBSITE_HEALTH": "Website-Healthcheck",
     "SYSTEM_MAIL": "Systemmeldung versenden",
+    "WEBSITE_FORM_MAIL": "Kontaktformular-Nachricht versenden",
     "ADMIN_TEST": "Admin-Test ausführen",
     "MOCK_RUN": "Website-Gesamttest ausführen",
 }

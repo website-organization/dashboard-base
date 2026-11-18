@@ -2,8 +2,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = "website_forms_41"
-down_revision = "mock_freelancer_40"
+revision = "website_forms_42"
+down_revision = "live_events_41"
 branch_labels = None
 depends_on = None
 
