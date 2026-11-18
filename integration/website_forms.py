@@ -9,6 +9,20 @@ from integration.website_form_fixtures import WebsiteFormCase
 
 
 class WebsiteFormCases(WebsiteFormCase):
+    def test_form_feedback_uses_its_original_page_language_instead_of_the_visitors_browser_language(self):
+        self.backend.contracts = {self.key: {**self.backend.contracts[self.key], "language": "de-DE"}}
+        database.session.commit()
+        self.challenge()
+        invalid = self.submit(f_sicherheitscode="WRONG")
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.headers["Content-Language"], "de")
+        self.assertIn("Bitte prüfen Sie Ihre Eingabe", invalid.text)
+        accepted = self.submit()
+        self.assertEqual(accepted.status_code, 303)
+        receipt = self.client.get(accepted.location, base_url=self.base, headers={"Accept-Language": "fr"})
+        self.assertEqual(receipt.headers["Content-Language"], "de")
+        self.assertIn("Ihre Nachricht wurde entgegengenommen", receipt.text)
+
     def test_authenticated_native_cookie_challenge_queues_fixed_recipient_and_replay_is_idempotent(self):
         challenge = self.challenge()
         self.assertIn("HttpOnly", challenge.headers["Set-Cookie"])

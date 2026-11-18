@@ -1,6 +1,6 @@
 from html import escape
 
-from flask import Response, request
+from flask import Response, g, request
 
 messages = {
     "de": (
@@ -43,4 +43,7 @@ def form_response(language, status=200, path="/"):
 
 
 def requested_language():
+    language = g.get("website_form_language")
+    if isinstance(language, str) and language.split("-", 1)[0].lower() in messages:
+        return language.split("-", 1)[0].lower()
     return request.accept_languages.best_match(list(messages)) or "en"

@@ -2,7 +2,7 @@ import hashlib
 import hmac
 from datetime import UTC, datetime, timedelta
 
-from flask import abort, current_app, request
+from flask import abort, current_app, g, request
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -28,6 +28,7 @@ def form_access(identifier, key):
         abort(403)
     if not demo_accessible(customer, publication) or not valid_preview_session(customer, request.cookies.get("website_preview", "")):
         abort(401)
+    g.website_form_language = backend.contracts[key].get("language")
     identity = hashlib.sha256(request.cookies["website_preview"].encode()).hexdigest()
     return backend, customer, publication, identity
 
