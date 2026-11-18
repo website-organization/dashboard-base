@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, website_text
 
 source_text_marker = re.compile(r"\s*\{\{text:([0-9]{1,3}):([0-9]{1,5})\}\}\s*")
+source_text_wrapper = re.compile(r"\s*<(p|h[1-6]|li|span|strong|em)>\s*(\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</\1>\s*")
 
 
 def source_text_lines(value):
@@ -18,10 +19,27 @@ def source_text_hints(page, index):
     return {
         **page,
         "source_page_index": index,
+        "text_sections": source_text_sections(page, index),
         "text_refs": [
             {"ref": f"{{{{text:{index}:{position}}}}}", "lines": len(source_text_lines(value))} for position, value in enumerate(page["text"])
         ],
     }
+
+
+def source_text_sections(page, index):
+    sections, start, total = [], 0, 0
+    for position, value in enumerate(page["text"]):
+        weight = len(source_text_lines(value))
+        if total and total + weight > 90:
+            sections.append({"start": start, "end": position, "expanded_lines": total})
+            start, total = position, 0
+        total += weight
+    sections.append({"start": start, "end": len(page["text"]), "expanded_lines": total})
+    path = PurePosixPath("index.html" if index == 0 else f"pages/page-{index + 1}.html")
+    return [
+        {**section, "path": str(path) if part == 0 else str(path.with_suffix("")) + f"-abschnitt-{part + 1}.html"}
+        for part, section in enumerate(sections)
+    ]
 
 
 def own_source_page(path, source, routes):
@@ -51,7 +69,8 @@ def expand_source_text(response, source=None, routes=None):
         pages = {page.get("source_page_index", index): page for index, page in enumerate(source.get("pages", []))}
         lines = []
         for line in entry["content"].splitlines():
-            marker = source_text_marker.fullmatch(line)
+            wrapper = source_text_wrapper.fullmatch(line)
+            marker = source_text_marker.fullmatch(wrapper[2] if wrapper else line)
             if marker:
                 index, position = int(marker[1]), int(marker[2])
                 page = pages.get(index)
@@ -61,13 +80,18 @@ def expand_source_text(response, source=None, routes=None):
                 value = values[position]
                 if index != own_index and value not in own_page["text"]:
                     raise AgentFileError("Originalabsatz gehört nicht zur Sprache oder zum Inhalt dieser Seite", path)
-                lines.extend(source_text_lines(value))
+                expanded = source_text_lines(value)
+                if wrapper:
+                    expanded[0] = "<" + wrapper[1] + ">" + expanded[0]
+                    expanded[-1] += "</" + wrapper[1] + ">"
+                lines.extend(expanded)
             elif "{{text:" in line:
                 raise AgentFileError("Quelltextreferenz muss eine vollständige eigene Zeile belegen", path)
             else:
                 lines.append(line)
             if len(lines) > maximum_file_lines:
-                raise AgentFileError("Erweiterte Originaltexte überschreiten die Dateigrenze; benannte Abschnitte verwenden", path)
+                actual = {"lines": len(lines), "bytes": len("\n".join(lines).encode()), "longest_line": max(map(len, lines), default=0)}
+                raise AgentFileLimitError(path, actual)
         content = "\n".join(lines) + "\n"
         try:
             website_text(content)

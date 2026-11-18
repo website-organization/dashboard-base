@@ -1,16 +1,49 @@
 import html
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest import TestCase
 
 from app.agent_files import AgentFileError
 from app.agent_protocol import parse_response
-from app.generation_scope import pending_generation
+from app.generation_scope import batch_context, pending_generation, retryable_generation_failure
 from app.source_document import SourceDocument
 from app.source_link_cleanup import OriginalLinkCleanup
+from app.source_preservation import check_source_preservation
 from app.source_text_references import source_text_hints, source_text_lines
 
 
 class SourceTextReferenceCases(TestCase):
+    def test_precomputed_text_sections_expand_within_file_limits_and_preserve_all_reachable_original_paragraphs(self):
+        parser = SourceDocument("https://own.example.invalid/")
+        paragraphs = [f"Absatz {index}: " + "Eigenes <Original> & Wörter " * 14 for index in range(70)]
+        parser.feed('<html lang="de"><body>' + "".join("<p>" + html.escape(value) + "</p>" for value in paragraphs) + "</body></html>")
+        parser.close()
+        page = parser.document()
+        page["aliases"] = [page["url"]]
+        source = {"source_url": page["url"], "pages": [page]}
+        hints = source_text_hints(page, 0)
+        state = {"source": source, "generation_strategy": "SOURCE_REFERENCES", "text_section_policy": 1}
+        required = batch_context(state)["paths"]
+        self.assertGreater(len(required), 1)
+        self.assertEqual(required, [section["path"] for section in hints["text_sections"]])
+        state["validation_error"] = {"step": "agent-output", "issues": [], "generation_batch": batch_context(state)}
+        self.assertTrue(retryable_generation_failure(state))
+        self.assertEqual(batch_context({key: value for key, value in state.items() if key != "text_section_policy"})["paths"], ["index.html"])
+        pages = {}
+        for section in hints["text_sections"]:
+            self.assertLessEqual(section["expanded_lines"], 90)
+            lines = ['<!doctype html><html lang="de"><head>', '<meta name="viewport" content="width=device-width,initial-scale=1">']
+            lines.append("</head><body><main>")
+            lines.extend("<p>{{text:0:" + str(index) + "}}</p>" for index in range(section["start"], section["end"]))
+            lines.extend('<a href="' + path + '">Abschnitt</a>' for path in required)
+            pages[section["path"]] = [*lines, "</main></body></html>"]
+        response = {"pages": pages, "files": [], "delete": [], "media": [], "templates": []}
+        parsed = parse_response(response, "own-site", pages=required, source=source, routes={page["url"]: "index.html"})
+        files = {entry["path"]: entry["content"].encode() for entry in parsed["files"]}
+        self.assertTrue(all(len(content.decode().splitlines()) <= 150 for content in files.values()))
+        self.assertEqual(check_source_preservation(SimpleNamespace(files=lambda: files), source)["original_text"], "PASSED")
+        self.assertEqual(page["text"], [value.rstrip() for value in paragraphs])
+
     def test_unapproved_external_anchors_preserve_visible_content_and_original_targets(self):
         allowed = {"https://original.example.invalid/?one=1&two=2", "mailto:own@example.invalid"}
         content = '<main><a href="https://original.example.invalid/?one=1&amp;two=2">Original</a>\n'
@@ -74,7 +107,9 @@ class SourceTextReferenceCases(TestCase):
 
     def test_foreign_missing_inline_and_oversized_source_references_cannot_escape_normal_file_limits(self):
         source, routes = self.fixture()
-        for marker in ["{{text:1:0}}", "{{text:0:99999}}", "prefix {{text:0:0}}", "{{text:999:0}}"]:
+        markers = ["{{text:1:0}}", "{{text:0:99999}}", "prefix {{text:0:0}}", "{{text:999:0}}", "<script>{{text:0:0}}</script>"]
+        markers.append('<p title="{{text:0:0}}">Eigener Inhalt</p>')
+        for marker in markers:
             with self.subTest(marker=marker), self.assertRaises(AgentFileError):
                 parse_response(self.response(marker), "own-site", pages=["index.html"], source=source, routes=routes)
         with self.assertRaises(AgentFileError):

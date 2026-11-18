@@ -1,4 +1,5 @@
 source_test_names = {
+    "precomputed_text_sections_expand_within_file_limits_and_preserve_all_reachable_original_paragraphs": "Originaltexte vollständig aufteilen",
     "planning_reads_the_actual_referenced_engine_and_styles_and_rejects_missing_or_escaping_entries": "Eingebundene Bibliotheken tatsächlich lesen",
     "snapshot_is_bound_to_its_own_job_view_content_worker_owner_and_execution_time": "Rundgangsbilder an den eigenen Browserauftrag binden",
     "panorama_cannot_be_approved_by_labels_or_reused_foreign_actions_instead_of_its_complete_original_adapter": "Rundgang vollständig prüfen",

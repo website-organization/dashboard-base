@@ -4,6 +4,7 @@ from app.probe_protocol import source_result
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
+from app.source_text_references import source_text_sections
 
 generation_batch_size = 12
 generation_batch_bytes = 128 * 1024
@@ -32,8 +33,17 @@ def batch_context(state):
         if end > start and size + weight > generation_batch_bytes:
             break
         end, size = end + 1, size + weight
-    routes = page_routes(source)
-    return {"start": start, "end": end, "total": len(source["pages"]), "paths": [routes[page["url"]] for page in source["pages"][start:end]]}
+    return {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(state, start, end)}
+
+
+def generation_paths(state, start, end):
+    policy = state.get("text_section_policy")
+    if policy is None:
+        routes = page_routes(state["source"])
+        return [routes[page["url"]] for page in state["source"]["pages"][start:end]]
+    if type(policy) is not int or policy != 1:
+        raise ValueError("Unbekannte Abschnittsversion für Originaltexte")
+    return [section["path"] for index, page in enumerate(state["source"]["pages"][start:end], start) for section in source_text_sections(page, index)]
 
 
 def retryable_generation_failure(state):
@@ -49,8 +59,7 @@ def retryable_generation_failure(state):
             end = previous["end"]
             if not context["start"] < end <= min(context["start"] + generation_batch_size, context["total"]):
                 return False
-            routes = page_routes(state["source"])
-            paths = [routes[page["url"]] for page in state["source"]["pages"][context["start"] : end]]
+            paths = generation_paths(state, context["start"], end)
             return previous == {**context, "end": end, "paths": paths}
         return context["start"] == 0 and "response" not in state and feedback.get("step") == "agent-output" and source_result(state["source"])
     except (KeyError, TypeError, ValueError, SourceUnavailable):

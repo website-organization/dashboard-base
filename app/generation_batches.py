@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from app.agent_apply import apply_agent_response
 from app.agent_errors import CodexOutputLimit
 from app.agent_generation import requested_changes
-from app.generation_scope import batch_context, pending_generation
+from app.generation_scope import batch_context, generation_paths, pending_generation
 from app.source_brief import compact_source
 from app.source_routes import page_routes
 from app.source_text_references import source_text_hints
@@ -21,7 +21,7 @@ def source_batch(progress, start, end):
         "page_routes": routes,
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
-        "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": [routes[page["url"]] for page in selected]},
+        "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(progress.state, start, end)},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "
         "Erhalte alle vorhandenen Seiten und Medienpläne. Verwende das bestehende Design, sobald Dateien vorhanden sind. "
         "Weitere Seiten aus page_routes folgen in eigenen Abschnitten. Entferne keine noch nicht bearbeiteten Linkziele.",

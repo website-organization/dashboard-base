@@ -99,6 +99,7 @@ def generate_website(progress, repository, directory):
                 base_sha=repository.git("rev-parse", "HEAD"),
                 base_names=list(workspace.files()),
                 generation_strategy="SOURCE_REFERENCES",
+                text_section_policy=1,
                 generation_next_page=0,
             )
         elif "base_names" not in progress.state:
