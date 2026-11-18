@@ -1,4 +1,7 @@
 source_test_names = {
+    "original_text_references_are_escaped_lossless_and_bound_to_their_page": "Originalabsätze sicher und seitengebunden unverändert einfügen",
+    "foreign_missing_inline_and_oversized_source_references_cannot_escape_normal_file_limits": "Ungültige Quelltextreferenzen sicher abweisen",
+    "new_initial_strategy_batches_small_sites_without_reinterpreting_old_saved_builds": "Neue kleine Websites abschnittsweise erstellen",
     "shared_html_templates_expand_losslessly_before_normal_scope_checks": "Gemeinsames HTML vor normalen Dateiprüfungen verlustfrei erweitern",
     "templates_cannot_nest_escape_scope_leave_unknown_markers_or_overflow_expanded_files": "HTML-Vorlagen auf gültige vollständige Dateien begrenzen",
     "navigation_only_and_short_headings_are_described_without_mutating_source": "Inhaltsarme Originalseiten ohne Veränderung erkennen",

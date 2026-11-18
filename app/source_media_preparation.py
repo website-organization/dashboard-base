@@ -6,11 +6,12 @@ from PIL import Image
 from sqlalchemy import select
 
 from app.database import database
-from app.image_quality_cache import assess_images, selected_image
+from app.image_quality_cache import assess_images, image_quality_policy, selected_image
 from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.source_image_variants import linked_source_images, preferred_source_images
 
 
 def source_image_urls(source):
@@ -21,7 +22,7 @@ def source_image_urls(source):
         if item.get("kind") in {"img", "source", "image", "poster", "resource", "background"}
         and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
     )
-    return list(urls)
+    return list(dict.fromkeys([*urls, *linked_source_images(source, urls)]))
 
 
 def collect_source_image(url):
@@ -63,22 +64,23 @@ def cached_source_images(progress):
             database.session.add(asset)
             database.session.commit()
             original[url] = asset
-    return [original[url] for url in urls if url in original]
+    assets = [original[url] for url in urls if url in original]
+    if any(asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256 for asset in assets):
+        raise MediaUnavailable("Zwischengespeichertes Originalbild fehlt oder wurde verändert")
+    return assets
 
 
 def prepare_source_media(progress, workspace):
     if "response" in progress.state:
         return
-    if progress.state.get("source_media_version") == 1:
+    if progress.state.get("source_media_version") == image_quality_policy:
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
-    assets = cached_source_images(progress)
+    assets, aliases = preferred_source_images(cached_source_images(progress))
     images = []
     for asset in assets:
         content = asset.content
-        if content is None or hashlib.sha256(content).hexdigest() != asset.sha256:
-            raise MediaUnavailable("Zwischengespeichertes Originalbild fehlt oder wurde verändert")
         if asset.content_type not in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
             continue
         with Image.open(BytesIO(content)) as image:
@@ -92,7 +94,7 @@ def prepare_source_media(progress, workspace):
         record = assessments.get(asset.source_sha256)
         width = height = None
         decision = "ORIGINAL"
-        if asset.content_type in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
+        if asset.content_type != "image/svg+xml":
             extension, content, (width, height) = selected_image(record, content)
             decision = record.assessment["decision"] if record else "NATIVE_SIZE"
             if extension:
@@ -106,9 +108,18 @@ def prepare_source_media(progress, workspace):
                 database.session.flush()
         incoming[path] = content
         plan.append({"path": path, "url": asset.source_url})
-        library.append({"path": path, "url": asset.source_url, "width": width, "height": height, "quality": decision})
+        library.append(
+            {
+                "path": path,
+                "url": asset.source_url,
+                "source_urls": aliases.get(asset.source_url, []),
+                "width": width,
+                "height": height,
+                "quality": decision,
+            }
+        )
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
         raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
     progress.verify(lock=True)
     workspace.receive_media(incoming)
-    progress.save("SOURCE_MEDIA_READY", source_media_version=1, media_plan=plan, media_library=library)
+    progress.save("SOURCE_MEDIA_READY", source_media_version=image_quality_policy, media_plan=plan, media_library=library)

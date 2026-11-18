@@ -1,7 +1,7 @@
 from app.agent_errors import CodexExecutionError
 
 decisions = {"KEEP", "RESTORE", "NATIVE_SIZE"}
-kinds = {"PHOTO", "BANNER", "TECHNICAL", "ICON", "OTHER"}
+kinds = {"PORTRAIT", "PHOTO", "BANNER", "TECHNICAL", "ICON", "OTHER"}
 
 
 def quality_schema(digests):
@@ -39,7 +39,7 @@ def quality_result(value, digests):
 
 restoration_schema = {
     "type": "object",
-    "properties": {"image_path": {"type": ["string", "null"]}, "invariants_preserved": {"type": "boolean"}},
-    "required": ["image_path", "invariants_preserved"],
+    "properties": {"image_path": {"type": ["string", "null"]}, "image_generated": {"type": "boolean"}},
+    "required": ["image_path", "image_generated"],
     "additionalProperties": False,
 }

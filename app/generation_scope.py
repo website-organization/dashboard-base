@@ -14,7 +14,8 @@ def pending_generation(state):
     pages = source.get("pages") if isinstance(source, dict) else None
     start = state.get("generation_next_page")
     start = 0 if start is None else start
-    return isinstance(pages, list) and generation_batch_size < len(pages) <= maximum_source_pages and type(start) is int and 0 <= start < len(pages)
+    minimum = 0 if state.get("generation_strategy") == "SOURCE_REFERENCES" else generation_batch_size
+    return isinstance(pages, list) and minimum < len(pages) <= maximum_source_pages and type(start) is int and 0 <= start < len(pages)
 
 
 def batch_context(state):

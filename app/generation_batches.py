@@ -6,6 +6,7 @@ from app.agent_generation import requested_changes
 from app.generation_scope import batch_context, pending_generation
 from app.source_brief import compact_source
 from app.source_routes import page_routes
+from app.source_text_references import source_text_hints
 from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
@@ -13,7 +14,7 @@ from app.website_validation import SiteValidationError
 def source_batch(progress, start, end):
     source = transferred_source(progress)
     routes = page_routes(source)
-    selected = source["pages"][start:end]
+    selected = [source_text_hints(page, index) for index, page in enumerate(source["pages"][start:end], start)]
     return {
         **progress.brief,
         "original_website": compact_source({**source, "pages": selected}),

@@ -3,6 +3,7 @@ import os
 import shutil
 import signal
 import subprocess
+import time
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -12,6 +13,7 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
+from app.image_job_output import native_image_result
 from app.media_formats import verified_image
 
 
@@ -35,13 +37,17 @@ def image_quality_call(images, prompt, schema, generate=False):
         schema_file.write_text(json.dumps(schema))
         schema_file.chmod(0o600)
         command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, paths, image_generation=generate)
-        with TemporaryFile() as diagnostics:
+        if generate:
+            command.insert(2, "--json")
+        started = time.time()
+        environment = codex_environment(configuration.get("CODEX_HOME"))
+        with TemporaryFile() as diagnostics, TemporaryFile() as events:
             process = subprocess.Popen(
                 command,
-                env=codex_environment(configuration.get("CODEX_HOME")),
+                env=environment,
                 cwd=root,
                 stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
+                stdout=events if generate else subprocess.DEVNULL,
                 stderr=diagnostics,
                 start_new_session=True,
             )
@@ -56,9 +62,11 @@ def image_quality_call(images, prompt, schema, generate=False):
                 raise
             if process.returncode:
                 raise cli_failure(diagnostics)
+            generated = native_image_result(events, environment["CODEX_HOME"], started) if generate else None
         if output.is_symlink() or not output.is_file() or output.stat().st_size > 32768:
             raise CodexExecutionError("Begrenzte strukturierte Bildprüfung fehlt")
         try:
-            return json.loads(output.read_text())
+            value = json.loads(output.read_text())
+            return generated if generate else value
         except (ValueError, UnicodeError):
             raise CodexExecutionError("Bildprüfung liefert ungültige Metadaten") from None

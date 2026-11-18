@@ -19,6 +19,28 @@ def own_quality_image(size):
 
 
 class ActualImagePreparationCases(MediaCacheCase):
+    def test_direct_original_full_resolution_is_prepared_before_audit_without_generating_technical_details(self):
+        self.prepare()
+        original = "https://own.example.invalid/nextshopcms/cmsimage.asp?id=3263&size=2"
+        full = original.replace("size=2", "size=3")
+        self.progress.state["source"] = {"pages": [{"media": [{"url": original, "kind": "img"}], "links": [{"url": full}]}]}
+        small, sharp = own_quality_image((301, 166)), own_quality_image((1280, 708))
+
+        def transport(url):
+            self.remote_content = sharp if url == full else small
+            return self.collect(url)
+
+        self.transport.side_effect = transport
+        digest = hashlib.sha256(sharp).hexdigest()
+        assessment = {"images": {digest: {"decision": "KEEP", "kind": "TECHNICAL"}}}
+        with patch("app.image_quality_cache.image_quality_call", return_value=assessment) as audit:
+            prepare_source_media(self.progress, self.workspace)
+            self.assertEqual(audit.call_args.args[0], [sharp])
+        entry = self.progress.state["media_library"][0]
+        self.assertEqual((entry["url"], entry["source_urls"], entry["width"], entry["height"]), (full, [original], 1280, 708))
+        self.assertEqual(self.workspace.files()[entry["path"]], sharp)
+        self.assertEqual(self.progress.state["media_plan"], [{"path": entry["path"], "url": full}])
+
     def prepare(self):
         boundary = patch("app.source_media_preparation.collect_public_media", new=self.transport)
         boundary.start()
@@ -89,3 +111,15 @@ class ActualImagePreparationCases(MediaCacheCase):
         self.assertEqual(database.session.query(WebsiteImageQuality).count(), 0)
         self.assertNotIn("source_media_version", self.progress.state)
         self.assertEqual(self.workspace.files(), {"index.html": b"Own index"})
+
+    def test_original_gif_dimensions_are_available_without_generating_or_freezing_its_frames(self):
+        self.prepare()
+        output = BytesIO()
+        Image.new("RGB", (16, 11), (10, 20, 30)).save(output, format="GIF")
+        self.remote_content, self.remote_type = output.getvalue(), "image/gif"
+        with patch("app.image_quality_cache.image_quality_call") as audit:
+            prepare_source_media(self.progress, self.workspace)
+            audit.assert_not_called()
+        entry = self.progress.state["media_library"][0]
+        self.assertEqual((entry["width"], entry["height"], entry["quality"]), (16, 11, "NATIVE_SIZE"))
+        self.assertEqual(self.workspace.files()[entry["path"]], self.remote_content)

@@ -8,18 +8,20 @@ from flask import current_app
 from PIL import Image
 
 from app.agent_errors import CodexExecutionError
+from app.image_comparison import compare_restoration
 from app.image_quality_cli import image_quality_call
 from app.image_quality_protocol import restoration_schema
 from app.media_formats import verified_image
+from app.media_process import MediaUnavailable
 
 
-def restored_image(value, generated_root, started, original_size):
-    if not isinstance(value, dict) or set(value) != {"image_path", "invariants_preserved"} or type(value["invariants_preserved"]) is not bool:
+def restored_image(value, generated_root, started, original_size, portrait=False):
+    if not isinstance(value, dict) or set(value) != {"image_path", "image_generated"} or type(value["image_generated"]) is not bool:
         raise CodexExecutionError("Unvollständige Bildrestaurierung")
-    if value["invariants_preserved"] is False and value["image_path"] is None:
+    if value["image_generated"] is False and value["image_path"] is None:
         return None
     name = value["image_path"]
-    if not value["invariants_preserved"] or not isinstance(name, str) or len(name) > 4096:
+    if not value["image_generated"] or not isinstance(name, str) or len(name) > 4096:
         raise CodexExecutionError("Bildrestaurierung erhält die Originalmerkmale nicht")
     path, root = Path(name), Path(generated_root)
     try:
@@ -39,23 +41,45 @@ def restored_image(value, generated_root, started, original_size):
         width, height = image.size
     previous_width, previous_height = original_size
     ratio_change = width / height / (previous_width / previous_height)
-    if extension != ".png" or max(width, height) < max(1024, max(original_size) * 0.95) or not 0.88 <= ratio_change <= 1.12:
+    aspect_valid = 0.65 <= width / height <= 1.05 if portrait else 0.88 <= ratio_change <= 1.12
+    if extension != ".png" or max(width, height) < max(1024, max(original_size) * 0.95) or not aspect_valid:
         raise CodexExecutionError("Bildrestaurierung verändert Format oder Seitenverhältnis unzulässig")
     return content
 
 
-def restore_source_image(content, size):
+def restore_source_image(content, size, portrait=False):
     prompt = (
         "Call image_gen__imagegen directly exactly once using num_last_images_to_include=1 to restore the attached public source image. "
         "It is already visible: do not use view_image, filesystem references, shell, apps, web search or any other tool. "
         "Produce a sharp high-resolution restoration, preserving the same person, facial identity, expression, pose, composition, colors, "
         "all exact text, logos, names, digits and product details. Do not invent details, medical facts, measurements or lettering. "
+        "Preserve tiny embroidery, lettering and logos at their ORIGINAL level of legibility: unresolved stitch-like marks must remain "
+        "unresolved marks, even if you recognize or can guess a brand. Never turn them into new readable words or change any logo. "
+        "Concentrate restoration on the face, photographic edges and natural textures; do not redesign clothing or its motifs. "
         "Keep the original aspect ratio and transparent areas. Do not generate website code. "
-        "After the image tool returns, compare the visible original and generated image. If any identity, text or factual detail changed, "
-        "return image_path null and invariants_preserved false. Otherwise return the tool's actual local PNG output path and true. "
-        "Return no data URL, base64 or invented path. If an accurate restoration is impossible, return null and false."
+        "Return the tool's actual local PNG output path and image_generated true if the image tool produced an image. "
+        "A separate visual audit will compare the actual original and output files; do not guess an audit result yourself. "
+        "Return no data URL, base64 or invented path. Return null and false only if the image tool actually failed to produce an image."
     )
-    started = time.time()
-    value = image_quality_call([content], prompt, restoration_schema, generate=True)
+    if portrait:
+        prompt += (
+            " This is a single-person portrait: produce a tight photographic head-and-shoulders crop in portrait orientation. "
+            "Keep the complete head, hair, ears, glasses, facial shape, expression, neck and upper collar with the original background. "
+            "Crop below the collar BEFORE any shirt emblems, embroidery, brand lettering or chest motifs enter the frame. "
+            "Do not include, recreate, replace or invent those excluded details. Do not change the person's identity, age or pose. "
+            "This explicit portrait crop takes precedence over preserving the full-body composition and original aspect ratio."
+        )
     authentication = current_app.config.get("CODEX_HOME") or Path.home() / ".codex"
-    return restored_image(value, Path(authentication) / "generated_images", started, size)
+    for attempt in range(2):
+        started = time.time()
+        request = prompt + (
+            " The preceding candidate failed independent visual verification; preserve the original identity and facts more faithfully."
+            if attempt
+            else ""
+        )
+        value = image_quality_call([content], request, restoration_schema, generate=True)
+        candidate = restored_image(value, Path(authentication) / "generated_images", started, size, portrait=portrait)
+        accepted = candidate is not None and compare_restoration(content, candidate, portrait=portrait)
+        if accepted:
+            return candidate
+    raise MediaUnavailable("Keine unabhängig bestätigte scharfe Bildrestaurierung verfügbar")

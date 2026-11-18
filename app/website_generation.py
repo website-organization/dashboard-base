@@ -14,6 +14,7 @@ from app.source_media_preparation import prepare_source_media
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
+from app.website_form_inheritance import inherit_form_backend
 from app.website_form_transfer import transferred_source
 from app.website_format import format_website
 from app.website_validation import SiteValidationError
@@ -88,9 +89,12 @@ def generate_website(progress, repository, directory):
                 base_fingerprint=fingerprint,
                 base_sha=repository.git("rev-parse", "HEAD"),
                 base_names=list(workspace.files()),
+                generation_strategy="SOURCE_REFERENCES",
+                generation_next_page=0,
             )
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.files()))
+        inherit_form_backend(progress)
         try:
             check_source_functions(transferred_source(progress))
         except SourceFunctionUnavailable:

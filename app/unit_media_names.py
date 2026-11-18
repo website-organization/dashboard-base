@@ -1,4 +1,8 @@
 media_test_names = {
+    "original_variants_use_only_declared_image_links_with_same_identity_type_and_aspect": "Größere deklarierte Originalvarianten passend auswählen",
+    "native_images_are_bound_to_their_actual_job_and_never_take_other_fresh_outputs": "Bilddateien eindeutig an ihren nativen Auftrag binden",
+    "restorer_accepts_only_independently_verified_files_and_stops_after_two_rejections": "Nur unabhängig geprüfte Bilder übernehmen",
+    "independent_comparison_requires_every_identity_content_composition_and_sharpness_judgment": "Bildfreigabe an unabhängige Sichtprüfung binden",
     "quality_decisions_bind_exact_sources_and_protect_technical_originals": "Bildentscheidungen an Originale binden und technische Details schützen",
     "restoration_accepts_only_new_owned_png_and_an_explicit_safe_decline": "Neue eigene PNG-Restaurierungen oder ausdrücklichen Verzicht übernehmen",
     "parallel_media_bounds_prefetch_and_preserves_plan_order": "Medien gleichzeitig mit begrenztem Vorlauf und fester Reihenfolge laden",

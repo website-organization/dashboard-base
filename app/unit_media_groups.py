@@ -1,3 +1,4 @@
+from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
 from app.test_cases.media_downloads import MediaDownloadCases
 from app.test_cases.media_http import MediaHttpCases
@@ -17,6 +18,7 @@ media_groups = [
             MediaProcessCases,
             MediaDownloadCases,
             ImageQualityCases,
+            ImageJobOutputCases,
             MediaReportProtocolCases,
             MediaTransportCases,
             MediaReferenceCases,

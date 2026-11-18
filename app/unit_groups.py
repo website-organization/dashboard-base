@@ -55,6 +55,7 @@ from app.test_cases.source_http_limits import SourceHttpLimitCases
 from app.test_cases.source_process_transport import SourceProcessTransportCases
 from app.test_cases.source_redirect_cookies import SourceRedirectCookieCases
 from app.test_cases.source_review import SourceReviewCases
+from app.test_cases.source_text_references import SourceTextReferenceCases
 from app.test_cases.source_transport import SourceTransportCases
 from app.test_cases.update_content import UpdateContentCases
 from app.test_cases.worker_bootstrap import WorkerBootstrapCases
@@ -86,7 +87,7 @@ groups = [
     ),
     ("credentials", "Dienstzugänge und Git-Freigaben", [GmailConfigurationCases, GitCredentialCases]),
     ("bank", "Bankdaten und Kontozuordnung", [BankValueCases, BankXmlCases, BankConfigurationCases, BankTransportCases, BankStatementTransportCases]),
-    ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases, AgentTemplateCases]),
+    ("agent", "Agentenantwort und Dateigrenzen", [AgentBoundaryCases, AgentTemplateCases, SourceTextReferenceCases]),
     (
         "workspace",
         "Arbeitskopie und Originalmedien",
