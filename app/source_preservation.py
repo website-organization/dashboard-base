@@ -17,10 +17,11 @@ def normalized_text(value):
 
 
 def form_signature(form):
+    contract = form_contract(form)
     return json.dumps(
         {
-            **form_contract(form),
-            "fields": sorted(form["fields"], key=lambda field: json.dumps(field, sort_keys=True)),
+            **contract,
+            "fields": sorted(contract["fields"], key=lambda field: json.dumps(field, sort_keys=True)),
         },
         sort_keys=True,
     )

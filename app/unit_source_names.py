@@ -1,4 +1,5 @@
 source_test_names = {
+    "frozen_textarea_contract_normalizes_browser_line_endings_without_losing_meaningful_whitespace": "Original-Textfelder browsergetreu vergleichen",
     "original_cms_captcha_requires_function_transfer_without_mutating_frozen_source": "Sitzungsgebundenen Original-CAPTCHA vor Erstellung erkennen",
     "regular_images_unrelated_endpoints_and_other_origins_do_not_trigger_cms_session_detection": "Andere Originalbilder unverändert zulassen",
     "textarea_ignores_exactly_one_initial_line_feed_and_normalizes_browser_line_endings": "Textarea-Zeilenumbrüche wie der Browser lesen",
