@@ -1,8 +1,10 @@
 import unittest
+from copy import deepcopy
 from types import SimpleNamespace
 
+from app.form_feedback import form_repair_feedback
 from app.source_document import SourceDocument
-from app.source_preservation import check_source_preservation
+from app.source_preservation import check_source_preservation, form_signature
 from app.test_cases.source_fixtures import source_page
 from app.website_validation import SiteValidationError
 
@@ -12,6 +14,24 @@ def textarea_page(value):
 
 
 class TextareaValueCases(unittest.TestCase):
+    def test_frozen_textarea_contract_normalizes_browser_line_endings_without_losing_meaningful_whitespace(self):
+        page = textarea_page("Own\nmessage")
+        original = deepcopy(page["forms"][0])
+        original["fields"][0]["value"] = "Own\r\nmessage"
+        frozen = deepcopy(original)
+        self.assertEqual(form_signature(original), form_signature(page["forms"][0]))
+        self.assertEqual(form_repair_feedback(original, page["forms"], 0)["field_changes"], [])
+        source = {"pages": [{**page, "forms": [original]}]}
+        body = '<meta name="viewport" content="width=device-width"><form action="https://own-source.example.invalid/send">'
+        body += '<textarea name="own">Own\nmessage</textarea></form>'
+        self.assertEqual(check_source_preservation(SimpleNamespace(files=lambda: {"index.html": body.encode()}), source)["original_forms"], "PASSED")
+        for value in ["\nOwn\nmessage", "Own message", "Own\n\nmessage", " Own\nmessage"]:
+            changed = deepcopy(original)
+            changed["fields"][0]["value"] = value
+            with self.subTest(value=value):
+                self.assertNotEqual(form_signature(changed), form_signature(original))
+        self.assertEqual(original, frozen)
+
     def test_textarea_ignores_exactly_one_initial_line_feed_and_normalizes_browser_line_endings(self):
         for content, expected in [
             ("Own message", "Own message"),

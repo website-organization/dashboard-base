@@ -1,4 +1,4 @@
-from urllib.parse import urldefrag, urlsplit, urlunsplit
+from urllib.parse import parse_qs, urldefrag, urlsplit, urlunsplit
 
 from app.source_http import SourceUnavailable
 
@@ -22,6 +22,18 @@ def routed_address(address, routes):
     return urlunsplit(("https", "website.invalid", "/" + routes[canonical], "", fragment))
 
 
+def session_bound_media(page, form):
+    action = urlsplit(form["action"])
+    if action.path.casefold() != "/nextshopcms/show.asp" or parse_qs(action.query).get("fkt") != ["submit"]:
+        return False
+    for entry in page.get("media", []):
+        address = urlsplit(entry["url"])
+        same_origin = (address.scheme, address.netloc.casefold()) == (action.scheme, action.netloc.casefold())
+        if same_origin and address.path.casefold() == "/nextshopcms/cmsimagetext-zufall.asp":
+            return True
+    return False
+
+
 def unsupported_functions(source):
     for page in source["pages"]:
         for form in page["forms"]:
@@ -29,5 +41,7 @@ def unsupported_functions(source):
             if form.get("requires_session") or not action or urlsplit(action).scheme not in {"http", "https", "mailto"}:
                 return True
             if form.get("method") not in {"get", "post"}:
+                return True
+            if session_bound_media(page, form):
                 return True
     return False

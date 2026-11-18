@@ -22,12 +22,18 @@ field_attributes = (
 
 
 def form_contract(form):
+    fields = [
+        {**field, "value": field["value"].replace("\r\n", "\n").replace("\r", "\n")}
+        if field.get("type") == "textarea" and isinstance(field.get("value"), str)
+        else field
+        for field in form["fields"]
+    ]
     return {
         "action": form["action"],
         "method": form["method"],
         "enctype": form.get("enctype", "application/x-www-form-urlencoded"),
         "requires_session": form.get("requires_session", False),
-        "fields": form["fields"],
+        "fields": fields,
     }
 
 
