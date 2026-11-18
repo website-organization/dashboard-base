@@ -12,10 +12,11 @@ from app.source_visibility import SourceVisibility
 class SourceDocument(HTMLParser):
     CDATA_CONTENT_ELEMENTS = (*HTMLParser.CDATA_CONTENT_ELEMENTS, "textarea")
 
-    def __init__(self, url, include_hidden=True, identity_url=None):
+    def __init__(self, url, include_hidden=True, identity_url=None, browser_urls=False):
         super().__init__(convert_charrefs=True)
         self.url = identity_url or url
         self.base_url = url
+        self.browser_urls = browser_urls is True
         self.has_base = False
         self.visibility = SourceVisibility(include_hidden)
         self.title = []
@@ -42,6 +43,7 @@ class SourceDocument(HTMLParser):
 
     def address(self, value):
         try:
+            value = value.translate({9: None, 10: None, 13: None}) if value and self.browser_urls else value
             if value and any(ord(character) < 32 or ord(character) == 127 for character in value):
                 return None
             address = urljoin(self.base_url, value or "")

@@ -1,4 +1,6 @@
 source_test_names = {
+    "missing_original_panorama_navigation_is_visible_lossless_bounded_and_idempotent": "Original-Rundgangslinks ohne Skript erhalten",
+    "generated_addresses_follow_browser_line_break_rules_without_accepting_unsafe_original_addresses": "Formatierte URLs browsergetreu prüfen",
     "precomputed_text_sections_expand_within_file_limits_and_preserve_all_reachable_original_paragraphs": "Originaltexte vollständig aufteilen",
     "planning_reads_the_actual_referenced_engine_and_styles_and_rejects_missing_or_escaping_entries": "Eingebundene Bibliotheken tatsächlich lesen",
     "snapshot_is_bound_to_its_own_job_view_content_worker_owner_and_execution_time": "Rundgangsbilder an den eigenen Browserauftrag binden",

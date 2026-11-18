@@ -15,6 +15,7 @@ from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_media_scope import SourceMediaScopeCases
 from app.test_cases.source_page_scope import SourcePageScopeCases
 from app.test_cases.source_panorama import SourcePanoramaCases
+from app.test_cases.source_panorama_navigation import SourcePanoramaNavigationCases
 from app.test_cases.source_preservation import SourcePreservationCases
 from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_sessions import SourceSessionCases
@@ -33,6 +34,7 @@ source_groups = [
             SourceFunctionInventoryCases,
             SourceEmbedCases,
             SourcePanoramaCases,
+            SourcePanoramaNavigationCases,
             FunctionCaseProtocolCases,
             FunctionResultProtocolCases,
             PanoramaFunctionProtocolCases,

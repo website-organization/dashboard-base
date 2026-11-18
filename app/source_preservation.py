@@ -41,7 +41,7 @@ def check_source_preservation(workspace, source):
     for name, content in files.items():
         if not name.endswith(".html"):
             continue
-        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
+        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False, browser_urls=True)
         parser.feed(content.decode("utf-8"))
         parser.close()
         documents[name] = parser.document()
@@ -86,7 +86,7 @@ def check_source_preservation(workspace, source):
     for path, page in documents.items():
         if not page.get("viewport"):
             issues.append({"path": path, "code": "responsive-viewport-missing"})
-        for link in page["links"]:
+        for link_index, link in enumerate(page["links"]):
             address = urlsplit(link["url"])
             if address.hostname == "website.invalid":
                 target = unquote(address.path.lstrip("/") or "index.html")
@@ -100,7 +100,7 @@ def check_source_preservation(workspace, source):
                 missing = destination is None and not resource
                 invalid_fragment = destination is not None and fragment and fragment.lower() != "top" and fragment not in destination["anchors"]
                 if missing or invalid_fragment:
-                    issues.append({"path": path, "code": "local-link-broken"})
+                    issues.append({"path": path, "code": "local-link-broken", "link_index": link_index, "target_path": target, "fragment": fragment})
             elif link["url"] not in original_links:
                 issues.append({"path": path, "code": "unexpected-external-link"})
         if any(form_signature(form) not in original_forms for form in page["forms"]):
