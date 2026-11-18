@@ -33,6 +33,9 @@ class SourceContentCases(TestCase):
         pages[3]["interactive_elements"] = [{"tag": "button", "id": "own-calculator"}]
         result = describe_source_content({"pages": pages})
         self.assertEqual([page.get("content_state") for page in result["pages"]], [None, None, None, None, "NAVIGATION_ONLY"])
+        pages[4]["panoramas"] = [{"initial": "own-original-scene", "scenes": [{"url": "own-original-scene"}]}]
+        result = describe_source_content({"pages": pages})
+        self.assertTrue(all("content_state" not in page for page in result["pages"]))
 
     def test_languages_are_compared_separately_and_small_sources_are_not_guessed(self):
         pages = self.pages()
