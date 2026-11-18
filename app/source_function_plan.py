@@ -3,6 +3,7 @@ from pathlib import PurePosixPath
 from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
+from app.source_function_components import function_website_identity
 from app.source_function_inventory import inventory_digest, source_function_inventory
 
 function_instructions = (
@@ -50,7 +51,7 @@ def assessed_function_plan(prompt, inventory):
     raise ValueError("Originalfunktions-Prüfprogramm wurde nicht vollständig erstellt")
 
 
-def page_function_plan(inventory_page, original_page, website_files, support_cache=None):
+def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None):
     cache = support_cache if support_cache is not None else {}
     required, retained = [], []
     for capability in inventory_page["capabilities"]:
@@ -68,6 +69,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "inventory": inventory,
             "original_page": original_page,
             "website_files": website_files,
+            "shared_components": components or [],
         }
         generated = assessed_function_plan(prompt, inventory)
     else:
@@ -91,9 +93,10 @@ def page_function_files(workspace, path):
     ]
 
 
-def prepare_source_function_plans(progress, workspace):
+def prepare_source_function_plans(progress, workspace, components=None):
     inventory = source_function_inventory(progress.state["source"])
-    website_sha256 = workspace.fingerprint()
+    site_sha256 = workspace.fingerprint()
+    website_sha256 = function_website_identity(site_sha256, components or [])
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
@@ -108,8 +111,8 @@ def prepare_source_function_plans(progress, workspace):
             continue
         progress.verify()
         original = progress.state["source"]["pages"][page["source_page"]]
-        plans[key] = page_function_plan(page, original, page_function_files(workspace, page["path"]), support)
-        if workspace.fingerprint() != website_sha256:
+        plans[key] = page_function_plan(page, original, page_function_files(workspace, page["path"]), support, components)
+        if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {
             "policy": inventory["policy"],

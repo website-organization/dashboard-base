@@ -1,0 +1,74 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+from app.agent_workspace import AgentWorkspace
+from app.source_function_components import function_website_identity, shared_function_components
+from app.source_function_plan import prepare_source_function_plans
+from app.test_cases.function_case_protocol import function_case
+from app.test_cases.source_fixtures import source_page
+
+
+class SourceFunctionComponentCases(TestCase):
+    def test_dependency_change_replans_previously_completed_function_cases_while_identical_dependencies_resume_without_model_calls(self):
+        with TemporaryDirectory() as location:
+            workspace = AgentWorkspace(location, "own-component-site")
+            content = '<button id="calculate">Berechnen</button><output id="total">0</output>'
+            workspace.apply({"files": [{"path": "index.html", "content": content}], "delete": []})
+            source = source_page(content)
+            progress = SimpleNamespace(state={"source": {"pages": [source]}}, verify=lambda: None)
+            progress.save = lambda stage, **values: progress.state.update(stage=stage, **values)
+            components = [{"path": "shared/own.ts", "content": "export const own = 1;"}]
+            answer = {
+                "capabilities": [{"id": "p0:control0", "status": "CASES_REQUIRED", "reason": "Originalberechnung", "case_ids": ["calculate"]}],
+                "cases": [function_case()],
+            }
+            with patch("app.source_function_plan.assess_source_functions", return_value=answer) as model:
+                first = prepare_source_function_plans(progress, workspace, components)
+                model.assert_called_once()
+            with patch("app.source_function_plan.assess_source_functions") as model:
+                self.assertEqual(prepare_source_function_plans(progress, workspace, components), first)
+                model.assert_not_called()
+            components[0]["content"] = "export const own = 2;"
+            with patch("app.source_function_plan.assess_source_functions", return_value=answer) as model:
+                second = prepare_source_function_plans(progress, workspace, components)
+                model.assert_called_once()
+            self.assertNotEqual(first["website_sha256"], second["website_sha256"])
+            self.assertTrue(second["complete"])
+
+    def test_independent_planning_sees_shared_component_markup_and_changed_dependencies_invalidate_the_website_identity(self):
+        with TemporaryDirectory() as location:
+            root = Path(location)
+            shared = root / "shared"
+            shared.mkdir()
+            component = shared / "own.ts"
+            component.write_text('export const button = "<button id=own>Öffnen</button>";')
+            (shared / "own.css").write_text("button { color: blue; }")
+            (shared / "unrelated.bin").write_bytes(b"own non-code bytes")
+            files = shared_function_components(root)
+            self.assertEqual([entry["path"] for entry in files], ["shared/own.css", "shared/own.ts"])
+            self.assertIn("id=own", files[1]["content"])
+            identity = function_website_identity("a" * 64, files)
+            component.write_text('export const button = "<button id=new>Öffnen</button>";')
+            self.assertNotEqual(function_website_identity("a" * 64, shared_function_components(root)), identity)
+            self.assertNotEqual(function_website_identity("b" * 64, files), identity)
+
+    def test_shared_component_loading_rejects_links_and_unbounded_files_instead_of_silently_omitting_their_behavior(self):
+        with TemporaryDirectory() as location:
+            root = Path(location)
+            self.assertEqual(shared_function_components(root), [])
+            shared = root / "shared"
+            shared.mkdir()
+            target = root / "outside.ts"
+            target.write_text("own private external data")
+            linked = shared / "linked.ts"
+            linked.symlink_to(target)
+            with self.assertRaises(ValueError):
+                shared_function_components(root)
+            linked.unlink()
+            target = shared / "oversized.ts"
+            target.write_bytes(b"x" * 131073)
+            with self.assertRaises(ValueError):
+                shared_function_components(root)

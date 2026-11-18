@@ -1,4 +1,7 @@
 source_test_names = {
+    "dependency_change_replans_previously_completed_function_cases_while_identical_dependencies_resume_without_model_calls": "Abhängigkeiten prüfen",
+    "independent_planning_sees_shared_component_markup_and_changed_dependencies_invalidate_the_website_identity": "Gemeinsame Funktionen mitprüfen",
+    "shared_component_loading_rejects_links_and_unbounded_files_instead_of_silently_omitting_their_behavior": "Gemeinsamen Prüfbereich begrenzen",
     "complete_function_review_is_bound_to_original_planner_build_and_publication_without_mutating_evidence": "Funktionsnachweis eindeutig binden",
     "missing_stale_foreign_or_unexecuted_function_proofs_cannot_unlock_admin_review": "Admin-Abnahme bei unvollständigem Nachweis sperren",
     "changed_original_information_and_unresolved_capabilities_invalidate_otherwise_successful_browser_results": "Geänderte Quellen erneut prüfen",

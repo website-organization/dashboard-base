@@ -16,11 +16,13 @@ class SourceFunctionPlanCases(TestCase):
             "cases": [function_case()],
         }
         original = deepcopy(page)
+        components = [{"path": "shared/own.ts", "content": 'export const button = "<button id=calculate>Berechnen</button>";'}]
         with patch("app.source_function_plan.assess_source_functions", side_effect=[invalid, valid]) as model:
-            result = page_function_plan(page, {"scripts": []}, [{"path": "index.html", "content": "Own page"}])
+            result = page_function_plan(page, {"scripts": []}, [{"path": "index.html", "content": "Own page"}], components=components)
         self.assertEqual(result, valid)
         self.assertEqual(page, original)
         self.assertEqual(model.call_count, 2)
+        self.assertEqual(model.call_args_list[0].args[0]["shared_components"], components)
         feedback = model.call_args_list[1].args[0]["validation_feedback"]
         self.assertEqual(feedback["previous_response"], invalid)
         self.assertIn("Prüfnachweis", feedback["message"])

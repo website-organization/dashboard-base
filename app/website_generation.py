@@ -10,6 +10,7 @@ from app.media_cache import media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
+from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.source_link_cleanup import prepare_source_links
 from app.source_media_preparation import prepare_source_media
@@ -143,6 +144,6 @@ def generate_website(progress, repository, directory):
             checks["formatting"] = "PASSED"
             checks.update(content_checks)
             checks.update(media_checks)
-            prepare_source_function_plans(progress, workspace)
+            prepare_source_function_plans(progress, workspace, shared_function_components(repository.root))
             progress.save("PREPARED", checks=checks)
             return
