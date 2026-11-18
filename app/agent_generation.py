@@ -7,6 +7,7 @@ from app.website_validation import SiteValidationError
 
 def requested_changes(progress, workspace, brief, feedback):
     progress.verify()
+    brief = {"panorama_bindings": progress.state.get("panorama_bindings", []), **brief}
     if feedback:
         if progress.state.get("repair_round", 0) >= 2:
             raise SiteValidationError(feedback)

@@ -12,9 +12,9 @@ from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
+from app.source_initial_media import prepare_initial_media
 from app.source_link_cleanup import prepare_source_links
-from app.source_media_preparation import prepare_source_media
-from app.source_panorama_media import prepare_panorama_media
+from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
@@ -85,8 +85,7 @@ def generate_website(progress, repository, directory):
         from app.update_generation import generate_update
 
         return generate_update(progress, repository, directory)
-    source = repository.site if repository.site.exists() else None
-    with agent_workspace(progress.brief["slug"], source, directory=directory) as workspace:
+    with agent_workspace(progress.brief["slug"], repository.site if repository.site.exists() else None, directory=directory) as workspace:
         fingerprint = workspace.fingerprint()
         if progress.state.get("base_fingerprint") not in {None, fingerprint}:
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
@@ -112,8 +111,7 @@ def generate_website(progress, repository, directory):
         except SourceFunctionUnavailable:
             progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
             raise
-        prepare_source_media(progress, workspace)
-        prepare_panorama_media(progress, workspace)
+        prepare_initial_media(progress, workspace)
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
@@ -124,6 +122,7 @@ def generate_website(progress, repository, directory):
                 if "response" not in progress.state or progress.state.get("feedback") or progress.state["stage"] == "GENERATING":
                     repository.prepare()
                     request_generation(progress, workspace, progress.state.get("feedback"))
+                prepare_panorama_bindings(progress, workspace)
                 prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))

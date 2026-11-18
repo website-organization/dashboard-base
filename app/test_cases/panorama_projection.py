@@ -1,11 +1,20 @@
 import hashlib
+import json
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 
 from PIL import Image, ImageDraw
 
+from app.agent_files import AgentFileError
+from app.agent_workspace import AgentWorkspace
 from app.media_process import MediaUnavailable
 from app.panorama_projection import panorama_original_faces, project_original_face
+from app.source_panorama_bindings import panorama_binding_files
+from app.source_panorama_preparation import prepare_panorama_bindings
+from app.test_cases.panorama_function_fixtures import panorama_function_fixture
 
 
 def original_face(size=(100, 100)):
@@ -19,6 +28,42 @@ def original_face(size=(100, 100)):
 
 
 class PanoramaProjectionCases(TestCase):
+    def test_prepared_original_modules_preserve_camera_and_paths_and_repair_only_their_own_tampered_data(self):
+        review, _plan, page, _contract, _value = panorama_function_fixture()
+        tour = page["capabilities"][0]["source"]
+        source = {"pages": [{"url": "https://own-source.example.invalid/", "panoramas": [tour]}]}
+        content = b"own projected face"
+        for index, entry in enumerate(review["media_library"]):
+            entry.update(path="assets/panorama-" + str(index) + ".webp", sha256=hashlib.sha256(content).hexdigest())
+        files, bindings = panorama_binding_files(source, review["media_library"])
+        self.assertEqual(len(files), 2)
+        scene = next(value for name, value in files.items() if name.endswith("scene-0.ts"))
+        chunks = scene.split("const data = [\n", 1)[1].split('].join("");', 1)[0].strip().removesuffix(",")
+        data = json.loads("".join(json.loads("[" + chunks + "]")))
+        self.assertEqual(data["camera"], tour["scenes"][0]["camera"])
+        self.assertIn('new URL("../assets/panorama-0.webp", import.meta.url)', scene)
+        progress = SimpleNamespace(state={"stage": "SOURCE_MEDIA", "source": source, **review})
+        saves = []
+        progress.save = lambda stage, **values: (progress.state.update(stage=stage, **values), saves.append(stage))
+        with TemporaryDirectory() as directory:
+            workspace = AgentWorkspace(directory, "own-rundgang")
+            workspace.receive_media({entry["path"]: content for entry in review["media_library"]})
+            unrelated = workspace.site / "own-unrelated.ts"
+            unrelated.write_text("export const value = 7;")
+            prepare_panorama_bindings(progress, workspace)
+            self.assertEqual(progress.state["panorama_bindings"], bindings)
+            module = workspace.site / bindings[0]["module"]
+            module.write_text("export const tour = null;")
+            prepare_panorama_bindings(progress, workspace)
+            self.assertEqual(module.read_text(), files[bindings[0]["module"]])
+            self.assertEqual(unrelated.read_text(), "export const value = 7;")
+            self.assertEqual(saves, ["SOURCE_MEDIA"])
+            Path(workspace.site / review["media_library"][0]["path"]).write_bytes(b"changed")
+            with self.assertRaises(AgentFileError):
+                prepare_panorama_bindings(progress, workspace)
+        with self.assertRaises(ValueError):
+            panorama_binding_files(source, review["media_library"][1:])
+
     def test_original_overscan_is_projected_without_reinventing_image_content_and_keeps_original_identity(self):
         metadata, content = original_face()
         projected, output = project_original_face(metadata, content, {"scale": 1.25, "size": 100})
