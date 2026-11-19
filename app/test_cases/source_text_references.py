@@ -96,7 +96,13 @@ class SourceTextReferenceCases(TestCase):
         self.assertIn(source["pages"][0]["text"][0], parser.document()["text"])
         self.assertEqual(source, original)
         self.assertEqual(response, self.response())
-        for opening in ['<p id="doctor">', '<p class="doctor-name">', '<h2 class="heading" id="own">']:
+        for opening in [
+            '<p id="doctor">',
+            '<p class="doctor-name">',
+            '<h2 class="heading" id="own">',
+            '<strong aria-current="page">',
+            '<span aria-current="page">',
+        ]:
             closing = "</" + opening[1:].split()[0] + ">"
             wrapped = self.response(opening + "{{text:0:0}}" + closing)
             content = parse_response(wrapped, "own-site", pages=["index.html"], source=source, routes=routes)["files"][0]["content"]
@@ -114,6 +120,7 @@ class SourceTextReferenceCases(TestCase):
         source, routes = self.fixture()
         markers = ["{{text:1:0}}", "{{text:0:99999}}", "prefix {{text:0:0}}", "{{text:999:0}}", "<script>{{text:0:0}}</script>"]
         markers.append('<p title="{{text:0:0}}">Eigener Inhalt</p>')
+        markers.extend(['<span aria-hidden="true">{{text:0:0}}</span>', '<span aria-current="unknown">{{text:0:0}}</span>'])
         for marker in markers:
             with self.subTest(marker=marker), self.assertRaises(AgentFileError):
                 parse_response(self.response(marker), "own-site", pages=["index.html"], source=source, routes=routes)

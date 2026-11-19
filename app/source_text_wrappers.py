@@ -2,12 +2,13 @@ import re
 
 from app.agent_files import AgentFileError, maximum_line_characters
 
+source_text_attribute = r'(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"|aria-current="(?:page|step|location|date|time|true|false)"'
 source_text_wrapper = re.compile(
-    r'\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"){0,2}>)'
+    r"\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:" + source_text_attribute + r")){0,3}>)"
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
 )
 source_text_link_wrapper = re.compile(
-    r'\s*(?P<opening><(?P<tag>a)(?:\s+(?:href="[^"<>\x00-\x1f\x7f]{1,4096}"|(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*")){1,3}>)'
+    r'\s*(?P<opening><(?P<tag>a)(?:\s+(?:href="[^"<>\x00-\x1f\x7f]{1,4096}"|' + source_text_attribute + r")){1,4}>)"
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</a>\s*"
 )
 

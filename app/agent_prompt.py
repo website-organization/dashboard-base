@@ -27,7 +27,7 @@ def agent_instructions(brief):
         "source_page_index bezeichnet bei Korrekturen den ursprünglichen Seitenindex aus validation_feedback. "
         "Verwende vorhandene Texte und Funktionen; die Originalmedien sind freigegeben. "
         "text_refs nennt Originalabsätze mit erweiterter Zeilenzahl. Verwende eine eigene Zeile wie <p>{{text:Seitenindex:Textindex}}</p>. "
-        "p/h1..h6/li/span/strong/em mit class oder id sind erlaubt. Gib lange Originalabsätze auch bei Reparaturen nur als Referenz aus. "
+        "p/h1..h6/li/span/strong/em mit class, id oder gültigem aria-current sind erlaubt. Lange Originalabsätze auch bei Reparaturen referenzieren. "
         "text_sections gibt zusammenhängende Absatzbereiche [start,end) und deren Zeilen vor. Erstelle alle Pflichtpfade aus generation_batch. "
         "Bei text_section_policy=2 reserviert expanded_lines zwei Absatz-Tagzeilen je Textblock; plane höchstens 60 Layoutzeilen. "
         "compact_text_wrappers braucht volle Originaltexte in einer Datei: Text-Taghülle samt Ende höchstens 60 Zeichen, Anker mit href erlaubt. "

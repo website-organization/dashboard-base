@@ -26,7 +26,10 @@ class HtmlDownloadCases(WorkspaceCase):
         hints = generation_text_hints(state, page, 0)
         self.assertEqual(generation_paths(state, 0, 1), ["index.html"])
         self.assertEqual(hints["text_sections"][0]["expanded_lines"], 65)
-        lines = ['<a href="#self" id="self">{{text:0:0}}</a>', *[f'<p class="copy">{{{{text:0:{index}}}}}</p>' for index in range(1, 65)]]
+        lines = [
+            '<a href="#self" id="self" aria-current="page">{{text:0:0}}</a>',
+            *[f'<p class="copy">{{{{text:0:{index}}}}}</p>' for index in range(1, 65)],
+        ]
         content = "\n".join(["<!doctype html><html><head>", viewport, "</head><body>", *lines, "</body></html>"])
         response = self.change({"index.html": content})
         original = {"pages": [hints]}
