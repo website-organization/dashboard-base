@@ -42,11 +42,15 @@ def function_website_identity(site_sha256, components, information=None, downloa
     )
 
 
-def function_component_brief(components):
+def function_component_brief(components, complete_library_limit=16384):
     result = []
     for entry in components:
         content = entry["content"]
-        if not entry["path"].startswith("node_modules/") or len(content) <= 16384 or not entry["path"].endswith((".js", ".mjs", ".cjs")):
+        if (
+            not entry["path"].startswith("node_modules/")
+            or len(content) <= complete_library_limit
+            or not entry["path"].endswith((".js", ".mjs", ".cjs"))
+        ):
             result.append(entry)
             continue
         matches = list(re.finditer(r"(?:className|innerHTML|textContent|addEventListener|contextmenu|aria-|role[\"'])", content))

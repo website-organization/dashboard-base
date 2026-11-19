@@ -65,7 +65,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "files": files,
         "module_sources": prepared_module_sources(workspace, files),
         "components_sha256": inventory_digest(components),
-        "components": function_component_brief(components),
+        "components": function_component_brief(components, complete_library_limit=65536),
         "media": media,
         "prepared_visuals": prepared_visual_metadata(media, inventory, source_hashes),
         "media_information_ready": source_information_ready(review),
