@@ -11,3 +11,17 @@ map_generation_instructions = (
     "Erfinde keine funktionierenden Satelliten-/Gelände-/Street-View-Modi aus bloß vorhandenem altem Skriptcode. "
     "Andere tatsächliche Originalfunktionen bleiben vollständig zu erhalten."
 )
+
+
+def bound_map_generation_instructions(brief):
+    if not brief.get("map_bindings") or brief.get("update_request_id"):
+        return map_generation_instructions
+    return map_generation_instructions + (
+        " map_bindings enthält unveränderliche vorbereitete Mehrstandortkarten aus den gesicherten Originalebenen. "
+        "Erhalte alle files und media unverändert. Importiere mount aus module mit passendem relativem TypeScript-Pfad. "
+        "Setze auf der angegebenen page genau einen leeren sichtbaren Container gemäß mount_selector ein und rufe mount(container) auf. "
+        "Die gemeinsame Komponente enthält bereits alle ursprünglichen Standortnamen, Kontakte, Bilder, Koordinaten und die lokalisierte Bedienung. "
+        "Ersetze sie nicht durch eine selbst verfasste verkürzte Standortliste oder eine einzelne allgemeine Karte. "
+        "decisions dokumentiert vorgeschlagene Originalkorrekturen; sie sind keine vollständige Freigabe aller Funktionen. "
+        "Die vollständige Original-/Nachbauprüfung einschließlich aller Standorte und tatsächlich vorhandener Kartenfunktionen bleibt zwingend."
+    )

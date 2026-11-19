@@ -5,6 +5,7 @@ from app.form_feedback import form_contract, form_repair_feedback
 from app.source_catalog_content import catalog_runtime_texts, check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
+from app.source_map_mounts import check_map_mounts
 from app.source_maps import map_route_urls
 from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
@@ -41,8 +42,9 @@ def check_source_functions(source):
         raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
 
 
-def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=()):
+def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=()):
     check_catalog_mounts(workspace, source, catalog_bindings)
+    check_map_mounts(workspace, source, map_bindings)
     documents, issues = {}, []
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
@@ -129,6 +131,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
             feedback.update(issue_count=len(issues), omitted_issues=len(issues) - 30)
         raise SiteValidationError(feedback)
     return {
+        **({"original_location_maps": "PENDING"} if map_bindings else {}),
         **({"original_catalogs": "PENDING"} if any(page.get("catalog_states") for page in source["pages"]) else {}),
         "original_text": "PASSED",
         "original_links": "PASSED",

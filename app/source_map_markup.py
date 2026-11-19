@@ -3,6 +3,8 @@ from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from app.source_umap_text import umap_text
+
 
 def map_address(value, base):
     if not isinstance(value, str) or not value or len(value) > 4096 or any(ord(character) <= 32 or ord(character) == 127 for character in value):
@@ -45,12 +47,16 @@ class MapMarkup(HTMLParser):
         if tag not in supported or set(attrs) - {"href", "target", "rel", "title"}:
             raise ValueError("Originalkarte enthält eine noch nicht gesondert übernommene Darstellung oder Funktion: " + tag)
         node = {"kind": "element", "tag": tag, "children": []}
+        if "title" in attrs:
+            if not isinstance(attrs["title"], str) or len(attrs["title"]) > 2000:
+                raise ValueError("Originale Kartenbeschriftung überschreitet ihre Textgrenze")
+            node["title"] = attrs["title"]
         if tag == "a":
             value = attrs.get("href", "")
             node["href"] = map_address(value, self.base)
             if value.startswith("www."):
                 self.changes.append({"kind": "BARE_HOST_LINK", "original": urljoin(self.base, value), "replacement": node["href"]})
-        elif attrs:
+        elif set(attrs) - {"title"}:
             raise ValueError("Originalkarte besitzt weitere noch ungeprüfte Darstellungsattribute")
         self.add(node)
         if tag not in {"br", "hr"}:
@@ -69,11 +75,7 @@ class MapMarkup(HTMLParser):
 
 
 def map_markup(value, base, media, properties=None):
-    if not isinstance(value, str) or len(value) > 131072:
-        raise ValueError("Originalkarte benötigt begrenzten tatsächlich erfassten Text")
-    for key, item in (properties or {}).items():
-        if isinstance(item, (str, int, float)) and not isinstance(item, bool):
-            value = value.replace("{" + key + "}", str(item))
+    value = umap_text(value, properties or {})
     if "{{{" in value:
         raise ValueError("Eingebetteter Karteninhalt benötigt eine vollständige gesonderte Funktionsübernahme")
     value = re.sub(r"\{\{([^{}|]+)(?:\|[^{}]*)?\}\}", lambda match: '<map-image src="' + escape(match[1], quote=True) + '">', value)

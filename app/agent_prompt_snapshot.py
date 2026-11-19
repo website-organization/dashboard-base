@@ -19,7 +19,7 @@ def prompt_snapshot(workspace, brief):
     entries = workspace.snapshot()
     protected = {
         name
-        for binding in brief.get("catalog_bindings", [])
+        for binding in [*brief.get("catalog_bindings", []), *brief.get("map_bindings", [])]
         for name in binding["files"]
         if name.startswith(binding["prefix"] + "/") and not brief.get("update_request_id")
     }

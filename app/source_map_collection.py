@@ -76,7 +76,7 @@ def map_collection_data(value, media_library, language):
                     "name": name,
                     "latitude": latitude,
                     "longitude": longitude,
-                    "color": preferences.get("color", options.get("color", properties.get("color", "DodgerBlue"))),
+                    "color": preferences.get("color") or options.get("color") or properties.get("color") or "DodgerBlue",
                     "content": content,
                     "original": feature,
                 }

@@ -19,6 +19,7 @@ from app.source_function_plan import prepare_source_function_plans
 from app.source_generation_hints import generation_text_hints
 from app.source_initial_media import prepare_initial_media
 from app.source_link_cleanup import prepare_source_links
+from app.source_map_preparation import prepare_map_bindings
 from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_preservation import check_source_preservation
 from app.source_process import collect_public_source as collect_source
@@ -106,6 +107,7 @@ def generate_website(progress, repository, directory):
                     request_generation(progress, workspace, progress.state.get("feedback"))
                 prepare_panorama_bindings(progress, workspace)
                 prepare_catalog_bindings(progress, workspace)
+                prepare_map_bindings(progress, workspace)
                 prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))
@@ -119,7 +121,11 @@ def generate_website(progress, repository, directory):
                 function_download_files(progress.state, workspace)
                 progress.save("SOURCE_CHECKS")
                 content_checks = check_source_preservation(
-                    workspace, transferred_source(progress), cached_resource_bindings(progress), progress.state.get("catalog_bindings", [])
+                    workspace,
+                    transferred_source(progress),
+                    cached_resource_bindings(progress),
+                    progress.state.get("catalog_bindings", []),
+                    progress.state.get("map_bindings", []),
                 )
                 checks = repository.check_lint()
                 progress.save("SOURCE_CHECKS_READY")

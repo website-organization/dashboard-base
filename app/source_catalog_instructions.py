@@ -1,10 +1,11 @@
-from app.source_map_instructions import map_generation_instructions
+from app.source_map_instructions import bound_map_generation_instructions
 
 
 def catalog_generation_instructions(brief):
+    maps = bound_map_generation_instructions(brief)
     if not brief.get("catalog_bindings") or brief.get("update_request_id"):
-        return map_generation_instructions
-    return map_generation_instructions + (
+        return maps
+    return maps + (
         " catalog_bindings enthält vorbereitete vollständige Original-Produktkataloge. "
         "Erhalte deren files und alle referenzierten Originalmedien unverändert; prepared-Metadaten ersetzen nur die wiederholte Quelltextausgabe. "
         "Importiere mount aus dem angegebenen module mit einem zur aufrufenden TypeScript-Datei passenden relativen Pfad. "

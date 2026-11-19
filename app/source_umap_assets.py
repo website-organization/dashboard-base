@@ -3,6 +3,8 @@ from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
+from app.source_umap_text import umap_text
+
 
 class UmapReferences(HTMLParser):
     def __init__(self, base):
@@ -39,9 +41,7 @@ class UmapReferences(HTMLParser):
 
 
 def popup_references(text, base, properties):
-    for key, value in properties.items():
-        if isinstance(value, (str, int, float)) and not isinstance(value, bool):
-            text = text.replace("{" + key + "}", str(value))
+    text = umap_text(text, properties)
     parser = UmapReferences(base)
     parser.feed(text)
     patterns = [

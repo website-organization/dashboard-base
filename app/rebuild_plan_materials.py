@@ -18,9 +18,9 @@ from app.source_maps import original_maps
 
 def rebuild_materials(progress, workspace, components, catalogue):
     review = progress.state
-    paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []) if "path" in entry}
-    paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []))
-    paths.update(path for entry in review.get("catalog_bindings", []) for path in entry["files"])
+    paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []) if "path" in entry}
+    paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []))
+    paths.update(path for entry in [*review.get("catalog_bindings", []), *review.get("map_bindings", [])] for path in entry["files"])
     paths.update(entry["path"] for entry in review.get("media_library", []))
     paths.update(entry["path"] for entry in review.get("source_downloads", []) if entry.get("kind") == "FILE")
     inventory = workspace.inventory()
@@ -55,6 +55,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "media_information_ready": source_information_ready(review),
         "panoramas": review.get("panorama_bindings", []),
         "catalogs": review.get("catalog_bindings", []),
+        "location_collections": review.get("map_bindings", []),
         "downloads": review.get("source_downloads", []),
         "form_backend": function_form_identity(review),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
@@ -68,8 +69,8 @@ def scope_rebuild_materials(materials, original, page_index):
     selected["original_resource_texts"] = [
         entry for entry in materials["original_resource_texts"] if page_index is None or page_index in entry["pages"]
     ]
-    for field in ["panoramas", "catalogs"]:
-        selected[field] = [entry for entry in materials[field] if entry["source_page"] == page_index]
+    for field in ["panoramas", "catalogs", "location_collections"]:
+        selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
     urls = {entry["url"] for entry in original.get("media", [])} if original else set()
     selected["media"] = [entry for entry in materials["media"] if urls & {entry["url"], *entry.get("source_urls", [])}]
     if page_index is not None and not (selected["panoramas"] or selected["catalogs"] or materials["form_backend"] or original_maps(original)):

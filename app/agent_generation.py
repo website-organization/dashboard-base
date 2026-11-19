@@ -10,6 +10,7 @@ def requested_changes(progress, workspace, brief, feedback):
     brief = {
         "panorama_bindings": progress.state.get("panorama_bindings", []),
         "catalog_bindings": progress.state.get("catalog_bindings", []),
+        "map_bindings": progress.state.get("map_bindings", []),
         **brief,
     }
     if feedback:

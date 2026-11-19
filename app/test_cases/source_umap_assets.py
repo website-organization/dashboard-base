@@ -63,6 +63,8 @@ class SourceUmapAssetCases(TestCase):
         self.assertTrue(any(entry["url"] == "https://video.example.invalid/embed/123" for entry in missing_umap_maps(source)))
 
     def test_missing_popup_assets_or_unsafe_addresses_cannot_be_accepted_as_a_complete_original_map(self):
+        with self.assertRaises(ValueError):
+            popup_references("{large}" * 100, "https://map.example.invalid/", {"large": "x" * 2000})
         source = self.source("{{https://assets.example.invalid/photo.jpg}}")
         self.assertTrue(source_function_inventory(source)["capture_complete"])
         absent = copy.deepcopy(source["pages"][0])

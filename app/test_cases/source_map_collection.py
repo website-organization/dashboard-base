@@ -44,6 +44,9 @@ class SourceMapCollectionCases(TestCase):
         self.assertTrue(any(entry["kind"] == "BARE_HOST_LINK" for entry in evidence["changes"]))
         self.assertFalse(evidence["complete_function_approval"])
         self.assertEqual(data["backgrounds"][0]["template"], "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+        value["layers"][0]["data"].update(_umap_options={"color": "OrangeRed"})
+        value["layers"][0]["data"]["features"][0]["properties"].update(_umap_options={"color": None})
+        self.assertEqual(map_collection_data(value, [], "de")[0]["locations"][0]["color"], "OrangeRed")
 
     def test_popup_markup_keeps_text_contacts_original_images_and_formatting_without_executing_source_html(self):
         url = "https://own.example.invalid/photo.png"
@@ -55,6 +58,10 @@ class SourceMapCollectionCases(TestCase):
         image = next(entry for entry in nodes if entry["kind"] == "image")
         self.assertEqual((image["url"], image["width"], image["height"]), ("assets/original-photo.png", 320, 200))
         self.assertEqual(changes, [])
+        titled, _ = map_markup('<a href="https://own.example.invalid/" title="Original title">Own link</a>', url, media)
+        self.assertEqual(titled[0]["title"], "Original title")
+        with self.assertRaises(ValueError):
+            map_markup("{large}" * 100, url, media, {"large": "x" * 2000})
         for unsafe in [
             "<script>Own script</script>",
             '<b onclick="own()">Own text</b>',

@@ -17,6 +17,13 @@ class SourceDocumentCases(SourceCase):
         self.assertEqual(source_page('<html xml:lang="en"><p>Own text</p></html>')["language"], "en")
         for language in ["gb", "GB"]:
             self.assertEqual(source_page(f'<html lang="{language}"><p>Own text</p></html>')["language"], "en")
+        evidence = '<meta name="nextshopcms-language" content="ru"><a class="lang_act" href="/ru">Original language</a>'
+        actual = source_page('<html lang="gb">' + evidence + "</html>")
+        self.assertEqual((actual["language"], actual["declared_language"]), ("ru", "en"))
+        self.assertEqual(actual["language_evidence"]["method"], "CMS_AND_ACTIVE_LANGUAGE_LINK")
+        for active in ["/de", "https://foreign.example.invalid/ru"]:
+            with self.subTest(active=active), self.assertRaises(ValueError):
+                source_page('<html lang="gb">' + evidence.replace('href="/ru"', 'href="' + active + '"') + "</html>")
 
     def test_document_addresses_reject_credentials_controls_ports_and_oversize(self):
         parser = SourceDocument("https://own-source.example.invalid/path/")

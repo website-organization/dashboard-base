@@ -50,18 +50,18 @@ def write_catalog_modules(workspace, files, bindings):
     for entry in [entry for binding in bindings for entry in binding["media"]]:
         path = website_path(entry["path"], media=True)
         if path not in current:
-            raise AgentFileError("Katalogmodul benötigt sein vorhandenes vorbereitetes Originalbild")
+            raise AgentFileError("Funktionsmodul benötigt sein vorhandenes vorbereitetes Originalbild")
         with (workspace.site / path).open("rb") as content:
             if hashlib.file_digest(content, "sha256").hexdigest() != entry["sha256"]:
-                raise AgentFileError("Katalogmodul benötigt sein unverändertes vorbereitetes Originalbild")
+                raise AgentFileError("Funktionsmodul benötigt sein unverändertes vorbereitetes Originalbild")
     replacements = {website_path(name): website_text(content) for name, content in files.items()}
     prospective = {**current, **{name: len(content) for name, content in replacements.items()}}
     if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:
-        raise AgentFileError("Vorbereitete Katalogmodule überschreiten die Website-Grenzen")
+        raise AgentFileError("Vorbereitete Funktionsmodule überschreiten die Website-Grenzen")
     if any(parent.as_posix() in prospective for name in replacements for parent in (workspace.site / name).relative_to(workspace.site).parents):
-        raise AgentFileError("Vorbereitete Katalogmodule widersprechen vorhandenen Dateipfaden")
+        raise AgentFileError("Vorbereitete Funktionsmodule widersprechen vorhandenen Dateipfaden")
     if any((workspace.site / name).is_dir() for name in replacements):
-        raise AgentFileError("Vorbereitetes Katalogmodul darf kein Verzeichnis ersetzen")
+        raise AgentFileError("Vorbereitetes Funktionsmodul darf kein Verzeichnis ersetzen")
     for name, content in replacements.items():
         if name in current and (workspace.site / name).read_bytes() == content:
             continue

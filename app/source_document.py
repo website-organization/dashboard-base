@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlsplit
 from app.media_document import MediaDocument
 from app.source_behavior import SourceBehavior
 from app.source_forms import SourceForms
+from app.source_languages import SourceLanguages
 from app.source_visibility import SourceVisibility
 
 
@@ -29,13 +30,16 @@ class SourceDocument(HTMLParser):
         self.anchors = set()
         self.viewport = False
         self.language = ""
+        self.languages = SourceLanguages(url)
 
     def feed(self, content):
+        self.languages.feed(content)
         self.resources.feed(content)
         self.behavior.feed(content)
         super().feed(content)
 
     def close(self):
+        self.languages.close()
         self.resources.close()
         self.behavior.close()
         super().close()
@@ -119,7 +123,7 @@ class SourceDocument(HTMLParser):
     def document(self):
         links = self.links + ([self.anchor] if self.anchor is not None else [])
         return {
-            **({"language": self.language} if self.language else {}),
+            **self.languages.result(),
             "url": self.url,
             "title": " ".join(self.title),
             "text": self.text,

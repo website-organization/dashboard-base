@@ -1,4 +1,8 @@
 source_test_names = {
+    "prepared_map_modules_resume_unchanged_and_restore_only_bound_files_without_claiming_runtime_approval": (
+        "Originalkartenmodule unverändert fortsetzen"
+    ),
+    "map_binding_identity_includes_actual_image_bytes_and_missing_source_mounts_or_media_never_pass": ("Kartenmodule an Original und Bilder binden"),
     "collection_preserves_every_original_location_property_and_documents_bare_host_and_background_replacements": "Standortdaten unverändert erhalten",
     "popup_markup_keeps_text_contacts_original_images_and_formatting_without_executing_source_html": "Standortinhalte sicher übertragen",
     "unknown_location_information_and_geometry_or_custom_popup_never_silently_become_a_complete_replacement": "Unbekannte Karteninhalte sperren",
