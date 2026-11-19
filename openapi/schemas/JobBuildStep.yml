@@ -1,0 +1,14 @@
+type: object
+required: [id, label, status, started_at, updated_at, finished_at, attempts, completed, total, count_label, reason]
+properties:
+  id: {type: string}
+  label: {type: string}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
+  started_at: {type: string, format: date-time, nullable: true}
+  updated_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  attempts: {type: integer, minimum: 0}
+  completed: {type: integer, minimum: 0, nullable: true}
+  total: {type: integer, minimum: 0, nullable: true}
+  count_label: {type: string, nullable: true}
+  reason: {type: string, nullable: true}

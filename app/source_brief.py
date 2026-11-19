@@ -6,6 +6,17 @@ from app.source_routes import page_routes
 shared_fields = ("links", "media", "forms", "interactive_elements", "scripts")
 
 
+def expanded_source(source):
+    shared = source.get("shared_values", {})
+    pages = []
+    for page in source["pages"]:
+        expanded = dict(page)
+        for field in shared_fields:
+            expanded[field] = [shared[entry["source_ref"]] if set(entry) == {"source_ref"} else entry for entry in page.get(field, [])]
+        pages.append(expanded)
+    return {**{key: value for key, value in source.items() if key != "shared_values"}, "pages": pages}
+
+
 def compact_source(source):
     records = [entry for page in source["pages"] for field in shared_fields for entry in page.get(field, [])]
     keys = [json.dumps(entry, sort_keys=True, ensure_ascii=True) for entry in records]

@@ -4,6 +4,7 @@ from sqlalchemy import select
 from app.access import require_role
 from app.database import database
 from app.domain_retry import prepare_domain_retry
+from app.job_build_progress import job_build_progress
 from app.job_context import job_query, related_jobs
 from app.job_history import requeue_job
 from app.job_inventory import job_record, list_job_inventory, retry_blocked_reason
@@ -42,6 +43,7 @@ def job_details(job_id):
         ],
         workflow=[job_record(item) for item in database.session.execute(related_jobs(job, customer, build))],
         logs=log_records(job_id),
+        build_progress=job_build_progress(job, build),
     )
 
 

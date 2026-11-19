@@ -1,0 +1,28 @@
+.job-build-progress ol {
+  display: grid;
+  gap: 0.65rem;
+  padding-left: 1.5rem;
+}
+.job-build-progress li {
+  padding: 0.7rem;
+  border: 1px solid #cbd5ce;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.job-build-progress li[data-status="RUNNING"] {
+  border-color: #176d54;
+}
+.job-build-progress li[data-status="FAILED"],
+.job-build-progress li[data-status="BLOCKED"] {
+  border-color: #aa3535;
+}
+.job-build-status {
+  display: block;
+  margin-top: 0.3rem;
+}
+.job-build-progress progress {
+  width: 100%;
+}
+.job-build-reason {
+  color: #8b2424;
+}

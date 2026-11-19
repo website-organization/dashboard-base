@@ -1,6 +1,8 @@
 import re
+from datetime import UTC, datetime
 
 from app.build_progress import check_job_lease
+from app.build_steps import updated_build_steps
 from app.database import database
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
@@ -67,5 +69,7 @@ def save_function_execution(build, execution, proof=None):
     if proof:
         publication = {name: execution["identity"][name] for name in ["commit", "sequence", "source_tree"]}
         review["checks"] = completed_original_links(review, proof, build.id, publication)
+    stage = "SOURCE_FUNCTIONS_READY" if proof else "SOURCE_FUNCTIONS"
+    review["build_steps"] = updated_build_steps(review, stage, datetime.now(UTC).isoformat())
     build.review = review
     database.session.commit()

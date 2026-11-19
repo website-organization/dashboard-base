@@ -1,0 +1,7 @@
+type: object
+required: [steps, has_recorded_history]
+properties:
+  steps:
+    type: array
+    items: {$ref: JobBuildStep.yml}
+  has_recorded_history: {type: boolean}

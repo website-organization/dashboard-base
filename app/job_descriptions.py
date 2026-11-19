@@ -44,6 +44,16 @@ wait_labels = {
     "HOSTING_MEASUREMENT_PENDING": "Wartet auf aktuelle Hosting-Messungen",
 }
 stage_labels = {
+    "SOURCE_CAPTURE": "Originalseiten, Sprachen und Texte werden erfasst",
+    "SOURCE_IMAGES_READY": "Originalbilder gesichert",
+    "SOURCE_MEDIA_INFORMATION": "Informationen aus Originalgrafiken werden erfasst",
+    "SOURCE_INFORMATION_READY": "Original-Bildinformationen erfasst",
+    "SOURCE_MEDIA_QUALITY": "Bildschärfe und Bildvarianten werden geprüft",
+    "FORMATTING": "Website-Dateien werden formatiert",
+    "SOURCE_CHECKS": "Inhalte, Medien und Dateien werden abgeglichen",
+    "SOURCE_CHECKS_READY": "Inhalte, Medien und Dateien abgeglichen",
+    "FUNCTIONS_PLANNING": "Browserprüfung der erzeugten Website wird vorbereitet",
+    "BUILDING": "Konkrete Vorschau-Version wird gebaut",
     "PENDING": "Website-Auftrag eingereiht",
     "SOURCE_READY": "Ausgangswebsite eingelesen",
     "SOURCE_MEDIA": "Originalbilder werden vorbereitet",

@@ -12,6 +12,15 @@ from integration.fixtures import approved_customer
 
 
 class ActualBuildProgressCases(ActualBuildCase):
+    def test_saved_build_substeps_survive_progress_reconstruction_with_same_times(self):
+        self.progress.save("SOURCE_CAPTURE")
+        self.progress.save("SOURCE_READY")
+        restarted = BuildProgress(self.payload)
+        self.assertEqual(restarted.state["build_steps"], self.progress.state["build_steps"])
+        self.assertEqual(restarted.state["build_steps"]["original_pages"]["status"], "PASSED")
+        self.assertIsNotNone(restarted.state["build_steps"]["original_pages"]["finished_at"])
+        self.assertNotIn("rebuild_plan", restarted.state["build_steps"])
+
     def test_progress_restart_retains_request_token_candidate_commit_and_history(self):
         original = dict(self.progress.state)
         self.progress.save("COMMITTED", commit_sha="b" * 40)

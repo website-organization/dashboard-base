@@ -1,4 +1,7 @@
 transport_test_names = {
+    "repair_hints_resolve_shared_original_media_and_scripts_before_compacting_again": (
+        "Gemeinsame Originalmedien und Skripte bei Reparaturen verlustfrei auflösen"
+    ),
     "compact_batch_grouping_preserves_every_original_page_language_and_shared_value": "Gemeinsame Quelldaten ohne Informationsverlust gruppieren",
     "compact_batch_grouping_keeps_distinct_source_limits_resume_and_adaptive_reduction": "Abschnittsgrenzen und Fortsetzung bei Gruppierung erhalten",
     "generation_batch_receives_exact_original_downloads_only_for_its_pages_without_losing_the_global_plan": "Originaldownloads je Abschnitt erhalten",

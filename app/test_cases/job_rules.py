@@ -1,12 +1,30 @@
 import unittest
 from types import SimpleNamespace
 
+from app.build_steps import updated_build_steps
+from app.job_build_progress import job_build_progress
 from app.job_descriptions import failure_description, job_step
 from app.job_inventory import retry_blocked_reason, views
 from app.job_retry import build_retry_blocker
 
 
 class JobRuleCases(unittest.TestCase):
+    def test_build_steps_preserve_timestamps_and_restart_attempts_without_approving_unperformed_work(self):
+        state = {"build_steps": updated_build_steps({}, "SOURCE_CAPTURE", "2026-11-19T10:00:00+00:00")}
+        state["build_steps"] = updated_build_steps(state, "SOURCE_READY", "2026-11-19T10:01:00+00:00")
+        record = state["build_steps"]["original_pages"]
+        self.assertEqual((record["status"], record["attempts"], record["started_at"]), ("PASSED", 1, "2026-11-19T10:00:00+00:00"))
+        state["build_steps"] = updated_build_steps(state, "SOURCE_CAPTURE", "2026-11-19T10:02:00+00:00")
+        self.assertEqual(state["build_steps"]["original_pages"]["attempts"], 2)
+        self.assertIsNone(state["build_steps"]["original_pages"]["finished_at"])
+        job = SimpleNamespace(status="FAILED", last_error="SourceUnavailable")
+        build = SimpleNamespace(update_request_id=None, review=state)
+        result = {entry["id"]: entry for entry in job_build_progress(job, build)["steps"]}
+        self.assertEqual(result["original_pages"]["status"], "FAILED")
+        self.assertIsNotNone(result["original_pages"]["reason"])
+        self.assertEqual(result["original_verification"]["status"], "PENDING")
+        self.assertEqual(result["admin_review"]["status"], "PENDING")
+
     def test_failed_jobs_are_also_history(self):
         self.assertIn("FAILED", views["FAILED"])
         self.assertEqual(set(views["HISTORY"]), {"DONE", "FAILED", "CANCELLED"})

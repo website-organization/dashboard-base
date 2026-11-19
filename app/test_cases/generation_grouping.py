@@ -3,11 +3,26 @@ from copy import deepcopy
 from unittest import TestCase
 
 from app.generation_scope import batch_context, generation_batch_bytes
-from app.source_brief import compact_source
+from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_generation_hints import generation_text_hints
 
 
 class GenerationGroupingCases(TestCase):
+    def test_repair_hints_resolve_shared_original_media_and_scripts_before_compacting_again(self):
+        state = self.state()
+        media = {"url": "https://own.example.invalid/original-image.png", "kind": "img", "alt": "Original information"}
+        for page in state["source"]["pages"]:
+            page["media"] = [dict(media)]
+        original = deepcopy(state)
+        compact = repair_source(state["source"], {"issues": [{"source_page": 0}]})
+        self.assertIn("source_ref", compact["pages"][0]["media"][0])
+        expanded = expanded_source(compact)
+        pages = [generation_text_hints(state, page, index) for index, page in enumerate(expanded["pages"])]
+        result = expanded_source(compact_source({**expanded, "pages": pages}))
+        self.assertEqual([page["media"] for page in result["pages"]], [[media]] * 6)
+        self.assertEqual([page["scripts"] for page in result["pages"]], [page["scripts"] for page in state["source"]["pages"]])
+        self.assertEqual(state, original)
+
     def state(self):
         pages = []
         for index in range(6):

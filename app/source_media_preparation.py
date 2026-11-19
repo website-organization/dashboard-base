@@ -1,6 +1,5 @@
 import hashlib
 from io import BytesIO
-from urllib.parse import urlsplit
 
 from PIL import Image
 from sqlalchemy import select
@@ -12,23 +11,10 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
-from app.source_image_locations import larger_original_url
 from app.source_image_recovery import collect_source_image, declared_image_recoveries
-from app.source_image_variants import linked_source_images, preferred_source_images, source_image_visibility
+from app.source_image_urls import source_image_urls
+from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
-
-
-def source_image_urls(source, variants=True):
-    urls = dict.fromkeys(
-        item["url"]
-        for page in source["pages"]
-        for item in page.get("media", [])
-        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background", "panorama-content"}
-        and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
-    )
-    urls.update(dict.fromkeys(linked_source_images(source, urls)))
-    additional = [address for url in urls if (address := larger_original_url(url))] if variants else []
-    return list(dict.fromkeys([*urls, *additional]))
 
 
 def cached_source_images(progress):
@@ -83,6 +69,7 @@ def prepare_source_media(progress, workspace):
         return
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
+    progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
     visibility = source_image_visibility(progress.state["source"])
     informative = informative_original_urls(progress.state["source"])
     images = []
@@ -93,7 +80,10 @@ def prepare_source_media(progress, workspace):
         with Image.open(BytesIO(content)) as image:
             if getattr(image, "n_frames", 1) == 1:
                 images.append({"source_sha256": asset.source_sha256, "content": content, "size": image.size})
+    progress.save("SOURCE_MEDIA_INFORMATION")
     information = source_image_information(progress, assets, informative, aliases)
+    progress.save("SOURCE_INFORMATION_READY")
+    progress.save("SOURCE_MEDIA_QUALITY")
     assessments = assess_images(progress, images)
     plan, library, incoming = [], [], {}
     for asset in assets:

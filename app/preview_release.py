@@ -66,6 +66,7 @@ def prepare_checked_release(progress, repository, commit):
             "source_tree": repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}"),
         }
         environment = {**repository.environment, "SITE_RELEASE_COMMIT": commit, "SITE_RELEASE_SEQUENCE": sequence}
+        progress.save("BUILDING")
         repository.check_command("build", ["just", "build-site", repository.slug], environment)
         artifact = root / ".website-release.json"
         if artifact.is_symlink() or not artifact.is_file() or artifact.stat().st_size > 4096 or json.loads(artifact.read_text()) != expected:

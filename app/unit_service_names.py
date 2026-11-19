@@ -5,6 +5,9 @@ from app.unit_retirement_names import retirement_test_names
 from app.unit_version_names import version_test_names
 
 service_test_names = {
+    "build_steps_preserve_timestamps_and_restart_attempts_without_approving_unperformed_work": (
+        "Auftragsschritte und Versuche erhalten, ungeprüfte Arbeit offenlassen"
+    ),
     "unconfigured_sampler_creates_no_thread_and_never_reads_hosting_files": "Hosting-Messwertübernahme ohne Konfiguration nicht starten",
     "sampling_uses_own_application_context_and_releases_it_after_collector_failure": "Messwertkontext auch nach Datenbankfehler freigeben",
     "sampler_runs_on_distinct_daemon_thread_and_retries_after_error_without_private_diagnostics": (

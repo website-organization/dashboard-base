@@ -123,3 +123,4 @@
     min-width: 0;
   }
 }
+@import "./job-build-progress.css";

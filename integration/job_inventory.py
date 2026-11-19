@@ -8,6 +8,25 @@ from integration.payment_fixtures import confirmed_invoice
 
 
 class ActualJobInventoryCases(InventoryCase):
+    def test_admin_details_include_persistent_build_steps_and_counts_without_private_review_fields(self):
+        customer = self.customer(1, ordered=False)
+        build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id))
+        build.review = {
+            "token": "own-private-token-never-expose",
+            "source": {"pages": [{"text": ["Original content"], "links": []}]},
+            "build_steps": {"original_pages": {"status": "RUNNING", "started_at": "2026-11-19T10:00:00+00:00", "attempts": 1}},
+        }
+        database.session.commit()
+        job = self.job("BUILD", {"build_id": build.id}, "RUNNING")
+        result = self.get("/api/jobs/" + str(job.id))
+        steps = {entry["id"]: entry for entry in result["build_progress"]["steps"]}
+        self.assertEqual((steps["original_pages"]["status"], steps["original_pages"]["completed"]), ("RUNNING", 1))
+        self.assertIsNone(steps["original_pages"]["total"])
+        self.assertEqual(steps["original_verification"]["status"], "PENDING")
+        self.assertTrue(result["build_progress"]["has_recorded_history"])
+        self.assertNotIn("own-private-token-never-expose", str(result))
+        self.assertEqual(self.freelancer_client.get("/api/jobs/" + str(job.id)).status_code, 403)
+
     def job(self, kind, payload, status="DONE"):
         value = Job(kind=kind, payload=payload, status=status, deduplication_key="own-job-inventory-" + str(database.session.query(Job).count()))
         database.session.add(value)

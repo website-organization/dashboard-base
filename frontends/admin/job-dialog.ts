@@ -5,6 +5,7 @@ import type { TargetsApi } from "./generated/apis/TargetsApi";
 import { actionLink } from "./action-link";
 import { jobLinks } from "./job-links";
 import { jobAttempts } from "./job-attempts";
+import { jobBuildProgress } from "./job-build-progress";
 import { jobBadge, jobDate, jobTiming } from "./job-format";
 import { objectDialog } from "./object-dialog";
 import { objectFields } from "./object-fields";
@@ -24,7 +25,7 @@ export function jobDialog(
 ): () => Promise<void> {
   const body = document.createElement("div");
   body.className = "job-detail";
-  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""></div><h3>Verbundene Verarbeitungsschritte</h3>
+  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""></div><div data-job-build=""></div><h3>Verbundene Verarbeitungsschritte</h3>
 <p>Nur über denselben Build oder dieselbe Rechnung ausdrücklich verbundene Aufträge werden zusammen gezeigt.</p>
 <ol data-job-workflow=""></ol><h3>Alle Ausführungsversuche</h3><div data-job-attempts=""></div>
 <details><summary>Technisches Protokoll</summary><pre data-job-logs=""></pre></details><div data-job-actions=""></div>`;
@@ -74,6 +75,7 @@ export function jobDialog(
       workflow?.append(item);
     }
     body.querySelector("[data-job-attempts]")?.replaceChildren(jobAttempts(details.attempts));
+    body.querySelector("[data-job-build]")?.replaceChildren(jobBuildProgress(details.build_progress));
     const logs = body.querySelector("[data-job-logs]");
     if (logs)
       logs.textContent = details.logs.map((entry) => `${jobDate(entry.created_at)}  ${entry.event}`).join("\n") || "Noch keine Protokolleinträge.";
@@ -100,6 +102,10 @@ export function jobDialog(
     dialog.scrollTop = scroll;
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
-  liveView({ element: dialog, tables: ["jobs", "job_logs", "job_attempts", "mock_runs", "mock_run_sites", "mock_browser_tasks"], refresh });
+  liveView({
+    element: dialog,
+    tables: ["jobs", "job_logs", "job_attempts", "website_builds", "mock_runs", "mock_run_sites", "mock_browser_tasks"],
+    refresh,
+  });
   return refresh;
 }

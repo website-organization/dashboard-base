@@ -10,7 +10,7 @@ from app.generation_scope import pending_generation
 from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
-from app.source_brief import compact_source, repair_source
+from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.source_generation_hints import generation_text_hints
@@ -45,9 +45,9 @@ def request_generation(progress, workspace, feedback=None):
         brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
-    original = brief["original_website"]
+    original = expanded_source(brief["original_website"])
     pages = [generation_text_hints(progress.state, page, page.get("source_page_index", index)) for index, page in enumerate(original["pages"])]
-    brief["original_website"] = {**original, "pages": pages}
+    brief["original_website"] = compact_source({**original, "pages": pages})
     response = requested_changes(progress, workspace, brief, feedback)
     plan = apply_repair_response(progress, workspace, response)
     progress.save(
@@ -83,6 +83,7 @@ def generate_website(progress, repository, directory):
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
         if "source" not in progress.state:
             progress.verify()
+            progress.save("SOURCE_CAPTURE")
             original = collect_source(progress.brief["source_url"])
             progress.save(
                 "SOURCE_READY",
@@ -123,11 +124,14 @@ def generate_website(progress, repository, directory):
                 if not prepared:
                     repository.prepare()
                     prepared = True
+                progress.save("FORMATTING")
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
                 function_download_files(progress.state, workspace)
+                progress.save("SOURCE_CHECKS")
                 content_checks = check_source_preservation(workspace, transferred_source(progress), cached_resource_bindings(progress))
                 checks = repository.check_lint()
+                progress.save("SOURCE_CHECKS_READY")
             except SiteValidationError as error:
                 if progress.state.get("repair_round", 0) >= 2:
                     progress.save("VALIDATION_FAILED", validation_error=error.feedback)
@@ -137,6 +141,7 @@ def generate_website(progress, repository, directory):
             checks["formatting"] = "PASSED"
             checks.update(content_checks)
             checks.update(media_checks)
+            progress.save("FUNCTIONS_PLANNING")
             prepare_source_function_plans(progress, workspace, shared_function_components(repository.root))
             progress.save("PREPARED", checks=checks)
             return

@@ -8,6 +8,7 @@ from flask import g
 from sqlalchemy import select, text, update
 
 from app.agent_context import AgentRequestError, build_context
+from app.build_steps import updated_build_steps
 from app.database import database
 from app.models import Job, JobLog, WebsiteAsset, WebsiteBuild
 from app.queue import enqueue
@@ -78,6 +79,7 @@ class BuildProgress:
     def save(self, stage, **values):
         self.verify(lock=True)
         self.state = {**self.state, **values, "stage": stage}
+        self.state["build_steps"] = updated_build_steps(self.state, stage, datetime.now(UTC).isoformat())
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.review = stage, self.state
         if values.get("commit_sha"):

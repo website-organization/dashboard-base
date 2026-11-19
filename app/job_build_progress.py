@@ -1,0 +1,64 @@
+from app.build_steps import steps
+from app.job_descriptions import failure_description
+from app.media_process import MediaUnavailable
+from app.source_download_urls import source_download_urls
+from app.source_function_review import source_function_review_error
+
+
+def download_total(source):
+    try:
+        return len(source_download_urls(source)) if source.get("pages") else None
+    except (MediaUnavailable, KeyError, TypeError, ValueError):
+        return None
+
+
+def step_counts(review):
+    source = review.get("source", {})
+    pages = source.get("pages", [])
+    library = review.get("media_library", [])
+    return {
+        "original_pages": (len(pages), None, "Seiten erfasst"),
+        "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
+        "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
+        "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
+        "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),
+        "generation": (review.get("generation_next_page", 0), len(pages) if pages else None, "Quelldokumente umgesetzt"),
+        "function_planning": (len(review.get("function_planning", {}).get("pages", {})), len(pages) if pages else None, "Seiten mit Prüfplan"),
+        "browser_verification": (len(review.get("function_execution", {}).get("pages", {})), len(pages) if pages else None, "Seiten geprüft"),
+    }
+
+
+def job_build_progress(job, build):
+    if build is None or build.update_request_id:
+        return {"steps": [], "has_recorded_history": False}
+    review = build.review or {}
+    saved, counts = review.get("build_steps", {}), step_counts(review)
+    proof = review.get("source_functions", {}).get("status") == "PASSED"
+    verified = proof and source_function_review_error(build, review.get("validated_release")) is None
+    result = []
+    for key, label in steps:
+        record = dict(saved.get(key, {}))
+        status, reason = record.get("status", "PENDING"), None
+        if status == "RUNNING" and job.last_error and job.status in {"FAILED", "PENDING"}:
+            status, reason = "FAILED", failure_description(job.last_error)
+        if key == "browser_verification" and verified:
+            status = "PASSED"
+        if key == "admin_review" and verified and job.status == "DONE":
+            status = "PASSED"
+        completed, total, count_label = counts.get(key, (None, None, None))
+        result.append(
+            {
+                "id": key,
+                "label": label,
+                "status": status,
+                "started_at": record.get("started_at"),
+                "updated_at": record.get("updated_at"),
+                "finished_at": record.get("finished_at"),
+                "attempts": record.get("attempts", 0),
+                "completed": completed,
+                "total": total,
+                "count_label": count_label,
+                "reason": reason,
+            }
+        )
+    return {"steps": result, "has_recorded_history": bool(saved)}

@@ -115,6 +115,7 @@ components:
     LeadStatusResult: {$ref: ./schemas/LeadStatusResult.yml}, FreelancerProgress: {$ref: ./schemas/FreelancerProgress.yml},
     TargetPage: {$ref: ./schemas/TargetPage.yml}, JobRecord: {$ref: ./schemas/JobRecord.yml}, JobLogRecord: {$ref: ./schemas/JobLogRecord.yml},
     JobPage: {$ref: ./schemas/JobPage.yml}, JobDetails: {$ref: ./schemas/JobDetails.yml}, JobAttempt: {$ref: ./schemas/JobAttempt.yml},
+    JobBuildProgress: {$ref: ./schemas/JobBuildProgress.yml}, JobBuildStep: {$ref: ./schemas/JobBuildStep.yml},
     LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
     LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},
     LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml},

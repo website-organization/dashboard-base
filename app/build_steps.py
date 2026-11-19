@@ -1,0 +1,72 @@
+steps = [
+    ("original_pages", "Originalseiten, Sprachen und Texte erfassen"),
+    ("original_images", "Originalbilder sammeln und sichern"),
+    ("original_information", "Informationen aus Originalgrafiken erfassen"),
+    ("media_quality", "Bildschärfe prüfen und erforderliche Varianten erstellen"),
+    ("original_downloads", "PDFs und weitere Originaldownloads sichern"),
+    ("original_functions", "Originalfunktionen und Zustände inventarisieren"),
+    ("original_verification", "Originalbestand unabhängig gegenprüfen"),
+    ("rebuild_plan", "Nachbauplan und begründete Abweichungen prüfen"),
+    ("generation", "Website nach dem geprüften Plan generieren"),
+    ("formatting", "Website-Dateien formatieren"),
+    ("static_verification", "Inhalte, Medien und Dateistruktur abgleichen"),
+    ("function_planning", "Browserprüfung der erzeugten Website vorbereiten"),
+    ("artifact", "Konkrete Vorschau-Version bauen"),
+    ("browser_verification", "Darstellung und Funktionen auf Desktop und Mobil prüfen"),
+    ("repairs", "Befunde korrigieren und erneut prüfen"),
+    ("admin_review", "Vollständig geprüfte Vorschau zur Admin-Abnahme bereitstellen"),
+]
+events = {
+    "SOURCE_CAPTURE": ("original_pages", "RUNNING"),
+    "SOURCE_READY": ("original_pages", "PASSED"),
+    "SOURCE_MEDIA": ("original_images", "RUNNING"),
+    "SOURCE_IMAGES_READY": ("original_images", "PASSED"),
+    "SOURCE_MEDIA_INFORMATION": ("original_information", "RUNNING"),
+    "SOURCE_INFORMATION_READY": ("original_information", "PASSED"),
+    "SOURCE_MEDIA_QUALITY": ("media_quality", "RUNNING"),
+    "SOURCE_MEDIA_READY": ("media_quality", "PASSED"),
+    "SOURCE_DOWNLOADS": ("original_downloads", "RUNNING"),
+    "DOWNLOADS_READY": ("original_downloads", "PASSED"),
+    "SOURCE_INVENTORY": ("original_functions", "RUNNING"),
+    "SOURCE_INVENTORY_READY": ("original_functions", "PASSED"),
+    "SOURCE_AUDIT": ("original_verification", "RUNNING"),
+    "SOURCE_AUDIT_READY": ("original_verification", "PASSED"),
+    "REBUILD_PLANNING": ("rebuild_plan", "RUNNING"),
+    "REBUILD_PLAN_READY": ("rebuild_plan", "PASSED"),
+    "GENERATING": ("generation", "RUNNING"),
+    "GENERATED": ("generation", "PASSED"),
+    "FORMATTING": ("formatting", "RUNNING"),
+    "FORMATTED": ("formatting", "PASSED"),
+    "SOURCE_CHECKS": ("static_verification", "RUNNING"),
+    "SOURCE_CHECKS_READY": ("static_verification", "PASSED"),
+    "FUNCTIONS_PLANNING": ("function_planning", "RUNNING"),
+    "FUNCTIONS_PLANNED": ("function_planning", "RUNNING"),
+    "BUILDING": ("artifact", "RUNNING"),
+    "VALIDATED": ("artifact", "PASSED"),
+    "SOURCE_FUNCTIONS": ("browser_verification", "RUNNING"),
+    "SOURCE_FUNCTIONS_READY": ("browser_verification", "PASSED"),
+    "REPAIR_PENDING": ("repairs", "RUNNING"),
+}
+
+
+def updated_build_steps(state, stage, now):
+    records = dict(state.get("build_steps", {}))
+    if stage == "PREPARED" and records.get("repairs", {}).get("status") == "RUNNING":
+        records["repairs"] = {**records["repairs"], "status": "PASSED", "updated_at": now, "finished_at": now}
+    selected = events.get(stage)
+    if selected is None:
+        return records
+    key, status = selected
+    if stage == "FUNCTIONS_PLANNED" and state.get("function_planning", {}).get("complete") is True:
+        status = "PASSED"
+    previous = records.get(key, {})
+    restarting = status == "RUNNING" and previous.get("status") != "RUNNING"
+    started = now if restarting else previous.get("started_at")
+    records[key] = {
+        "status": status,
+        "started_at": started,
+        "updated_at": now,
+        "finished_at": now if status == "PASSED" else None,
+        "attempts": previous.get("attempts", 0) + int(restarting),
+    }
+    return records
