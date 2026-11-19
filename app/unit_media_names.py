@@ -1,4 +1,7 @@
 media_test_names = {
+    "canvas_normalization_removes_only_new_uniform_opposite_padding_without_resizing_image_content": "Neue leere Bildränder begrenzt entfernen",
+    "canvas_normalization_rejects_original_blank_edges_transparency_nonuniform_padding_and_wrong_content_aspect": "Originalränder erhalten",
+    "geometry_rejections_retry_once_but_never_skip_independent_visual_verification": "Bildformatfehler begrenzt korrigieren und unabhängig prüfen",
     "empty_original_image_contract_rejects_labels_handlers_sources_interactive_ancestors_and_ambiguous_references": "Leere Bildplätze prüfen",
     "only_exact_bounded_original_cms_missing_image_response_has_a_distinct_transport_failure": "Bestätigten CMS-Bildausfall exakt erkennen",
     "missing_image_scope_keeps_original_information_failure_evidence_and_exact_source_binding": "Bildausfälle an Originalinformationen binden",

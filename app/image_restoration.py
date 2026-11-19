@@ -13,9 +13,14 @@ from app.image_quality_cli import image_quality_call
 from app.image_quality_protocol import restoration_schema
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
+from app.restoration_canvas import restored_canvas
 
 
-def restored_image(value, generated_root, started, original_size, portrait=False):
+class RestorationGeometryError(CodexExecutionError):
+    pass
+
+
+def restored_image(value, generated_root, started, original_size, portrait=False, original=None):
     if not isinstance(value, dict) or set(value) != {"image_path", "image_generated"} or type(value["image_generated"]) is not bool:
         raise CodexExecutionError("Unvollständige Bildrestaurierung")
     if value["image_generated"] is False and value["image_path"] is None:
@@ -42,8 +47,13 @@ def restored_image(value, generated_root, started, original_size, portrait=False
     previous_width, previous_height = original_size
     ratio_change = width / height / (previous_width / previous_height)
     aspect_valid = 0.65 <= width / height <= 1.05 if portrait else 0.88 <= ratio_change <= 1.12
+    if not portrait and not aspect_valid and (normalized := restored_canvas(original, content)):
+        content = normalized
+        with Image.open(BytesIO(content)) as image:
+            width, height = image.size
+        aspect_valid = 0.88 <= width / height / (previous_width / previous_height) <= 1.12
     if extension != ".png" or max(width, height) < max(1024, max(original_size) * 0.95) or not aspect_valid:
-        raise CodexExecutionError("Bildrestaurierung verändert Format oder Seitenverhältnis unzulässig")
+        raise RestorationGeometryError("Bildrestaurierung verändert Format oder Seitenverhältnis unzulässig")
     return content
 
 
@@ -70,16 +80,18 @@ def restore_source_image(content, size, portrait=False):
             "This explicit portrait crop takes precedence over preserving the full-body composition and original aspect ratio."
         )
     authentication = current_app.config.get("CODEX_HOME") or Path.home() / ".codex"
-    for attempt in range(2):
+    feedback = ""
+    for _ in range(2):
         started = time.time()
-        request = prompt + (
-            " The preceding candidate failed independent visual verification; preserve the original identity and facts more faithfully."
-            if attempt
-            else ""
-        )
+        request = prompt + f" Original dimensions: {size[0]} by {size[1]} pixels. Do not add blank canvas margins. " + feedback
         value = image_quality_call([content], request, restoration_schema, generate=True)
-        candidate = restored_image(value, Path(authentication) / "generated_images", started, size, portrait=portrait)
+        try:
+            candidate = restored_image(value, Path(authentication) / "generated_images", started, size, portrait=portrait, original=content)
+        except RestorationGeometryError:
+            feedback = " The preceding output had invalid dimensions or aspect ratio. Keep the original framing without added borders."
+            continue
         accepted = candidate is not None and compare_restoration(content, candidate, portrait=portrait)
         if accepted:
             return candidate
+        feedback = " The preceding candidate failed independent visual verification; preserve original identity and facts more faithfully."
     raise MediaUnavailable("Keine unabhängig bestätigte scharfe Bildrestaurierung verfügbar")
