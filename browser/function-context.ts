@@ -43,7 +43,9 @@ export async function functionContext(
         await route.abort("blockedbyclient");
         return;
       }
-      const response = await route.fetch({ headers: { ...request.headers(), authorization: task.authorization }, maxRedirects: 0, timeout: 30_000 });
+      const headers: Record<string, string> = { ...request.headers(), authorization: task.authorization };
+      for (const name of ["if-none-match", "if-modified-since"]) delete headers[name];
+      const response = await route.fetch({ headers, maxRedirects: 0, timeout: 30_000 });
       forms?.observe(url, response);
       if (response.status() >= 300 && response.status() < 400) {
         errors.push("FUNCTION_REDIRECT_BLOCKED");
