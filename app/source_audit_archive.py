@@ -30,12 +30,30 @@ def write_audit_file(path, content):
         if attributes.st_size != len(content) or path.read_bytes() != content:
             raise ValueError("Originalbrowser-Archivdatei wurde nach ihrer Sicherung verändert")
         return
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
-    with os.fdopen(descriptor, "wb") as output:
-        os.fchmod(output.fileno(), 0o640)
-        output.write(content)
-        output.flush()
-        os.fsync(output.fileno())
+    pending = path.with_name(path.name + ".pending")
+    if pending.exists() or pending.is_symlink():
+        attributes = pending.lstat()
+        if not stat.S_ISREG(attributes.st_mode) or attributes.st_uid != os.geteuid() or stat.S_IMODE(attributes.st_mode) != 0o640:
+            raise ValueError("Unterbrochene Originalbrowser-Sicherung enthält eine fremde Datei")
+        pending.unlink()
+    descriptor = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    try:
+        with os.fdopen(descriptor, "wb") as output:
+            os.fchmod(output.fileno(), 0o640)
+            output.write(content)
+            output.flush()
+            os.fsync(output.fileno())
+        try:
+            os.link(pending, path, follow_symlinks=False)
+        except FileExistsError:
+            write_audit_file(path, content)
+    finally:
+        pending.unlink(missing_ok=True)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def publish_original_archive(directory, identifier, build_id, digest):
@@ -76,7 +94,7 @@ def release_original_archive(directory, identifier):
         attributes = file.lstat()
         if not stat.S_ISREG(attributes.st_mode) or attributes.st_uid != os.geteuid() or stat.S_IMODE(attributes.st_mode) != 0o640:
             raise ValueError("Originalbrowser-Zwischenspeicher enthält eine fremde oder veränderte Datei")
-        if file.name != "index.json" and not re.fullmatch(r"[a-f0-9]{64}\.body", file.name):
+        if not re.fullmatch(r"(?:index\.json|[a-f0-9]{64}\.body)(?:\.pending)?", file.name):
             raise ValueError("Originalbrowser-Zwischenspeicher enthält eine fremde Dateikennung")
     for file in files:
         file.unlink()

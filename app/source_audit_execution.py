@@ -59,6 +59,7 @@ def run_original_audit(progress):
     state["pages"], state["attempts"] = dict(state["pages"]), dict(state["attempts"])
     requests, responses = browser_directories()
     if not state.get("complete") and (not state.get("archive") or not original_archive_available(requests, state["id"], state["archive"])):
+        progress.save("SOURCE_AUDIT", original_audit=state)
         state["archive"] = publish_original_archive(requests, state["id"], progress.build_id, digest)
         progress.save("SOURCE_AUDIT", original_audit=state)
     if not set(state["pages"]) <= {str(index) for index in range(len(source["pages"]))}:

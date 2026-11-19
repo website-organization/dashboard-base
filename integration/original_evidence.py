@@ -2,7 +2,8 @@ from unittest.mock import patch
 
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import Job, WebsiteOriginalView
+from app.models import Job, WebsiteOriginalCatalogue, WebsiteOriginalView
+from app.original_catalogue_storage import prepare_original_catalogue
 from app.source_audit_execution import prepare_original_audit
 from integration.fixtures import actors
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
@@ -75,3 +76,17 @@ class OriginalEvidenceCases(IntegrationCase):
         row.screenshot = b"changed original screenshot"
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0/1440.jpg").status_code, 409)
+
+    def test_current_original_positions_are_scoped_to_the_page_and_modified_catalogues_are_rejected(self):
+        self.assertIsNone(self.admin.get(self.path + "/0").json["catalogue"])
+        catalogue = prepare_original_catalogue(self.progress)
+        detail = self.admin.get(self.path + "/0")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json["catalogue"]["items"], len(catalogue["items"]))
+        self.assertTrue(detail.json["positions"])
+        self.assertTrue(any(item["kind"] == "ARCHIVED_RESPONSE" for item in detail.json["catalogue"]["global_positions"]))
+        self.assertTrue(all(origin["page"] == 0 for item in detail.json["positions"] for origin in item["origins"]))
+        row = database.session.query(WebsiteOriginalCatalogue).one()
+        row.catalogue = {**row.catalogue, "items": []}
+        database.session.commit()
+        self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)

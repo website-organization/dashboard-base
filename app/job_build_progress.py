@@ -20,6 +20,7 @@ def step_counts(review):
     catalog_total = sum(len(catalog_controls(page)) for page in pages)
     resources = review.get("original_resources", {})
     original_audit = review.get("original_audit", {})
+    catalogue = review.get("original_catalogue", {})
     missing = len(resources.get("unavailable", []))
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
@@ -34,6 +35,7 @@ def step_counts(review):
             len(pages) if pages else None,
             "Originalseiten auf Desktop und Mobil gerendert",
         ),
+        "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
         "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),

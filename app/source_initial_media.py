@@ -1,4 +1,5 @@
 from app.database import database
+from app.original_catalogue_storage import prepare_original_catalogue
 from app.source_audit_execution import prepare_original_audit
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
@@ -19,6 +20,7 @@ def prepare_initial_media(progress, workspace):
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_resources")
         raise SourceFunctionUnavailable("Originaldateisicherung benötigt eine Klärung: " + str(error)) from error
     prepare_original_audit(progress)
+    prepare_original_catalogue(progress)
     try:
         check_source_functions(transferred_source(progress))
     except SourceFunctionUnavailable as error:

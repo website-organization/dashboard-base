@@ -11,6 +11,8 @@ from app.database import database
 from app.models import Target, WebsiteBuild
 from app.source_capture_archive import capture_source_response, configure_source_capture
 from app.source_function_inventory import inventory_digest
+from app.source_resource_inventory import original_resource_index
+from app.source_resource_preparation import captured_original_resources
 from app.source_snapshot import store_source_snapshot
 from app.test_cases.source_fixtures import source_page
 from integration.fixtures import approved_customer
@@ -36,7 +38,12 @@ def original_audit_fixture(case):
         "SOURCE_FILES_READY",
         source=source,
         original_snapshot=snapshot,
-        original_resources={"source_sha256": inventory_digest(source), "coverage_complete": True},
+        original_resources={
+            "source_sha256": inventory_digest(source),
+            "coverage_complete": True,
+            "index": original_resource_index(source),
+            "responses": captured_original_resources(build.id, inventory_digest(source), [url]),
+        },
     )
     requests, responses = case.directory / "requests", case.directory / "responses"
     for directory in [requests, responses]:

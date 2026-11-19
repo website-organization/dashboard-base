@@ -7,6 +7,7 @@ from sqlalchemy.orm import defer
 from app.database import database
 from app.job_context import job_query
 from app.models import Job, WebsiteOriginalView
+from app.original_catalogue_evidence import original_catalogue_evidence
 from app.source_function_inventory import inventory_digest
 
 
@@ -82,6 +83,7 @@ def original_evidence_detail(job_id, page_index):
         "source": pages[page_index],
         "findings": summary["findings"],
         "views": [{"width": row.width, "evidence": row.proof["view"], "screenshot_sha256": row.screenshot_sha256} for row in rows],
+        **original_catalogue_evidence(build, page_index),
     }
 
 

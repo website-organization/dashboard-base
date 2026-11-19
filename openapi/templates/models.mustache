@@ -28,7 +28,7 @@ export interface {{classname}} {
 {{/vendorExtensions.x-opaque-json-array}}
 {{/vendorExtensions.x-opaque-json}}
 {{/isEnum}}
-    {{#isNullable}}| null{{/isNullable}};
+    {{^vendorExtensions.x-opaque-json}}{{#isNullable}}| null{{/isNullable}}{{/vendorExtensions.x-opaque-json}};
 {{/vars}}
 }
 {{/isEnum}}

@@ -50,6 +50,8 @@ stage_labels = {
     "SOURCE_FILES_READY": "Originaldateien gesichert und fehlende Dateien dokumentiert",
     "SOURCE_AUDIT": "Originalseiten werden im Browser unabhängig gegen den erfassten Bestand geprüft",
     "SOURCE_DOM_READY": "Originalansichten erfasst; Befunde werden für den Nachbauplan ausgewertet",
+    "ORIGINAL_CATALOGUING": "Originalpositionen und Herkunftsbelege werden zusammengeführt",
+    "ORIGINAL_CATALOGUED": "Originalpositionen erfasst; vollständige Prüfung und Nachbauplan stehen noch aus",
     "SOURCE_IMAGES_READY": "Originalbilder gesichert",
     "SOURCE_IMAGE_INFO": "Informationen aus Originalgrafiken werden erfasst",
     "IMAGE_INFO_READY": "Original-Bildinformationen erfasst",

@@ -1,7 +1,7 @@
+from integration.original_cases import catalog as original_cases
+
 catalog = [
-    "integration.original_evidence",
-    "integration.source_audit_execution",
-    "integration.source_resource_preparation",
+    *original_cases,
     "integration.catalog_function_proof",
     "integration.website_forms",
     "integration.website_form_schema",

@@ -9,6 +9,11 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   const identity = document.createElement("p");
   identity.textContent = `Originalseite ${pageIndex + 1} · Desktop und Mobil gesichert · ${record.findings.length} Befunde`;
   body.append(identity);
+  const positions = document.createElement("p");
+  positions.textContent = record.catalogue
+    ? `${record.positions?.length ?? 0} Originalpositionen mit festen Kennungen und Herkunftsbelegen · Prüfung noch nicht freigegeben`
+    : "Originalpositionen mit festen Kennungen wurden noch nicht zusammengeführt.";
+  body.append(positions);
   const gallery = document.createElement("div");
   gallery.className = "original-gallery";
   body.append(gallery, originalFindings(record.findings));
@@ -16,7 +21,11 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   const summary = document.createElement("summary");
   summary.textContent = "Vollständigen strukturierten Originalbestand und Browsernachweise anzeigen";
   const source = document.createElement("pre");
-  source.textContent = JSON.stringify({ source_sha256: record.source_sha256, source: record.source, views: record.views }, null, 2);
+  source.textContent = JSON.stringify(
+    { source_sha256: record.source_sha256, source: record.source, catalogue: record.catalogue, positions: record.positions, views: record.views },
+    null,
+    2,
+  );
   inventory.append(summary, source);
   body.append(inventory);
   const dialog = objectDialog(title || `Originalseite ${pageIndex + 1}`, body);

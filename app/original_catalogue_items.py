@@ -1,0 +1,75 @@
+from app.source_function_inventory import inventory_digest
+
+source_collections = {"text": "TEXT", "links": "LINK", "media": "MEDIA", "forms": "FORM", "interactive_elements": "ELEMENT", "scripts": "SCRIPT"}
+rendered_collections = {"texts": "TEXT", "links": "LINK", "media": "RENDERED_MEDIA", "controls": "RENDERED_CONTROL", "frames": "FRAME"}
+
+
+class OriginalCatalogue:
+    def __init__(self):
+        self.items = {}
+        self.references = 0
+
+    def add(self, kind, value, origin):
+        digest = inventory_digest({"kind": kind, "source": value})
+        identifier = kind.casefold().replace("_", "-") + "-" + digest
+        item = self.items.setdefault(identifier, {"id": identifier, "kind": kind, "source": value, "origins": []})
+        if item["kind"] != kind or item["source"] != value:
+            raise ValueError("Originalposition besitzt widersprüchliche Inhalte unter derselben Kennung")
+        if origin in item["origins"]:
+            raise ValueError("Originalposition wurde an derselben Herkunftsstelle mehrfach inventarisiert")
+        self.references += 1
+        if self.references > 1000000 or len(self.items) > 200000:
+            raise ValueError("Originalpositionsbestand überschreitet seine begrenzte Menge")
+        item["origins"].append(origin)
+        return identifier
+
+    def source_page(self, page, index):
+        metadata = {key: value for key, value in page.items() if key not in {*source_collections, "catalog_states", "panoramas"}}
+        self.add("DOCUMENT", metadata, {"page": index, "collection": "source", "field": "document"})
+        for field, kind in source_collections.items():
+            for position, value in enumerate(page.get(field, [])):
+                self.add(kind, value, {"page": index, "collection": "source", "field": field, "position": position})
+        for position, state in enumerate(page.get("catalog_states", [])):
+            origin = {"page": index, "collection": "source", "field": "catalog_states", "position": position}
+            metadata = {key: value for key, value in state.items() if key not in {"text", "links", "media"}}
+            self.add("CATALOG_STATE", metadata, origin)
+            for field in ["text", "links", "media"]:
+                for child, value in enumerate(state[field]):
+                    self.add(source_collections[field], value, {**origin, "path": [field, child]})
+        for position, tour in enumerate(page.get("panoramas", [])):
+            origin = {"page": index, "collection": "source", "field": "panoramas", "position": position}
+            self.add("PANORAMA", {key: value for key, value in tour.items() if key != "scenes"}, origin)
+            for child, scene in enumerate(tour["scenes"]):
+                self.add("PANORAMA_SCENE", scene, {**origin, "path": ["scenes", child]})
+
+    def source_inventory(self, source):
+        self.add(
+            "SOURCE",
+            {key: value for key, value in source.items() if key not in {"pages", "unavailable_pages"}},
+            {"page": None, "collection": "source", "field": "inventory"},
+        )
+        for position, value in enumerate(source.get("unavailable_pages", [])):
+            self.add("UNAVAILABLE_DOCUMENT", value, {"page": None, "collection": "source", "field": "unavailable_pages", "position": position})
+
+    def rendered_view(self, page, width, document):
+        self.add(
+            "RENDERED_DOCUMENT",
+            {"title": document["title"], "language": document["language"]},
+            {"page": page, "collection": "rendered", "width": width, "field": "document"},
+        )
+        for field, kind in rendered_collections.items():
+            for position, value in enumerate(document[field]):
+                self.add(kind, value, {"page": page, "collection": "rendered", "width": width, "field": field, "position": position})
+
+    def finding(self, page, position, value):
+        original = {key: entry for key, entry in value.items() if key not in {"width", "id"}}
+        self.add("FINDING", original, {"page": page, "collection": "findings", "width": value["width"], "position": position})
+
+    def resource(self, entry, response):
+        value = {"resource_id": entry["id"], "url": entry["url"], "response": response}
+        for page, references in entry["references"].items():
+            self.add("RESOURCE", value, {"page": int(page), "collection": "resources", "references": references})
+
+    def result(self):
+        values = sorted(self.items.values(), key=lambda entry: entry["id"])
+        return {"policy": 1, "status": "CAPTURED_NOT_AUDITED", "items": values, "references": self.references}
