@@ -1,7 +1,9 @@
 import type { FunctionCase, FunctionStep } from "./function-cases.js";
 import { functionInteractions } from "./function-types.js";
 import type { FunctionInformation } from "./function-information.js";
-import type { FunctionMedia } from "./function-media.js";
+import { functionInformation } from "./information-protocol.js";
+import { functionCatalogs } from "./catalog-protocol.js";
+import type { FunctionCatalogContract } from "./catalog-types.js";
 import { functionDownloads } from "./download-protocol.js";
 import type { FunctionDownloadContract } from "./download-types.js";
 import type { FunctionFormContract } from "./form-types.js";
@@ -22,31 +24,7 @@ export interface FunctionPlanPayload {
   downloads?: FunctionDownloadContract[];
   forms?: FunctionFormContract[];
   maps?: FunctionMapContract[];
-}
-
-export function functionInformation(value: unknown, path: string): FunctionInformation {
-  const information = record(value);
-  if (Object.keys(information).sort().join() !== "media,paths,texts") throw new Error("FUNCTION_INFORMATION_FIELDS");
-  const { paths, texts } = information;
-  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 512 || !paths.every(functionPath)) throw new Error("FUNCTION_INFORMATION_PATHS");
-  if (new Set(paths).size !== paths.length || !paths.includes(path)) throw new Error("FUNCTION_INFORMATION_SCOPE");
-  if (!Array.isArray(texts) || texts.length > 4096 || !texts.every((text): text is string => string(text, 262144)))
-    throw new Error("FUNCTION_INFORMATION_TEXTS");
-  if (!Array.isArray(information.media) || information.media.length > 1024) throw new Error("FUNCTION_INFORMATION_MEDIA");
-  const media = information.media.map((entry: unknown): FunctionMedia => {
-    const image = record(entry);
-    if (Object.keys(image).sort().join() !== "native_height,native_width,sha256" || !digest(image.sha256))
-      throw new Error("FUNCTION_INFORMATION_IMAGE");
-    const dimensions = [image.native_width, image.native_height];
-    if (
-      !dimensions.every((size) => size === null) &&
-      !dimensions.every((size) => typeof size === "number" && Number.isSafeInteger(size) && size > 0 && size <= 40_000_000)
-    )
-      throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
-    return image as unknown as FunctionMedia;
-  });
-  if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
-  return { paths, texts, media };
+  catalogs?: FunctionCatalogContract[];
 }
 
 export function functionStep(value: unknown): FunctionStep {
@@ -73,6 +51,7 @@ export function functionStep(value: unknown): FunctionStep {
   if (step.kind === "frame" && !functionPath(step.value) && !mapFrameUrl(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
   if (step.kind === "download" && !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(step.value)) throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
   if (step.kind === "form" && !/^p[0-9]{1,3}:form[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_FORM_STEP_ID");
+  if (step.kind === "catalog" && !/^p[0-9]{1,3}:catalog0$/.test(step.value)) throw new Error("FUNCTION_CATALOG_STEP_ID");
   return step as unknown as FunctionStep;
 }
 
@@ -103,6 +82,7 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   if ("downloads" in payload) fields.push("downloads");
   if ("forms" in payload) fields.push("forms");
   if ("maps" in payload) fields.push("maps");
+  if ("catalogs" in payload) fields.push("catalogs");
   if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
@@ -111,6 +91,8 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const downloads = hasDownloads || "downloads" in payload ? functionDownloads(payload.downloads, cases) : undefined;
   const hasForms = cases.some((scenario) => scenario.steps.some((step) => step.kind === "form"));
   const forms = hasForms || "forms" in payload ? functionForms(payload.forms, cases) : undefined;
+  const hasCatalogs = cases.some((scenario) => scenario.steps.some((step) => step.kind === "catalog"));
+  const catalogs = hasCatalogs || "catalogs" in payload ? functionCatalogs(payload.catalogs, cases) : undefined;
   const mapSteps = cases.flatMap((scenario) =>
     scenario.steps.filter((step) => step.kind === "frame" && mapFrameUrl(step.value)).map((step) => ({ url: step.value, caseId: scenario.id })),
   );
@@ -140,5 +122,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     ...(downloads ? { downloads } : {}),
     ...(forms ? { forms } : {}),
     ...(maps ? { maps } : {}),
+    ...(catalogs ? { catalogs } : {}),
   };
 }

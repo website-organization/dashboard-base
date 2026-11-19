@@ -1,31 +1,15 @@
 import re
 from collections import Counter
 
+from app.function_catalog_protocol import requested_function_catalogs, validate_catalog_step
 from app.function_download_protocol import requested_function_downloads, validate_download_step
 from app.function_form_protocol import requested_function_forms, validate_form_step
 from app.function_interaction_values import validate_numeric_interaction
 from app.function_map_protocol import requested_function_maps
+from app.function_step_kinds import assertions, step_kinds
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
 from app.source_maps import map_frame_url
 
-interactions = {
-    "click",
-    "contextclick",
-    "resize",
-    "fill",
-    "select",
-    "check",
-    "uncheck",
-    "press",
-    "hover",
-    "drag",
-    "wheel",
-    "tour",
-    "download",
-    "form",
-}
-assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"}
-step_kinds = interactions | assertions
 case_identifier_pattern = r"[a-z0-9][a-z0-9_-]{0,63}"
 
 
@@ -73,6 +57,8 @@ def validate_function_case(value, paths):
             validate_download_step(step["value"])
         if kind == "form":
             validate_form_step(step["value"])
+        if kind == "catalog":
+            validate_catalog_step(step["value"])
         if kind == "frame" and not map_frame_url(step["value"]) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
             raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
         if (
@@ -147,4 +133,5 @@ def validate_function_plan(value, inventory):
         requested_function_downloads(own, page)
         requested_function_forms(own, page)
         requested_function_maps(own, page)
+        requested_function_catalogs(own, page)
     return value

@@ -17,6 +17,18 @@ def references_media(entry, targets):
 
 def prompt_snapshot(workspace, brief):
     entries = workspace.snapshot()
+    protected = {
+        name
+        for binding in brief.get("catalog_bindings", [])
+        for name in binding["files"]
+        if name.startswith(binding["prefix"] + "/") and not brief.get("update_request_id")
+    }
+    entries = [
+        {**{key: value for key, value in entry.items() if key != "content"}, "bytes": len(entry["content"].encode()), "prepared": True}
+        if entry["path"] in protected and "content" in entry
+        else entry
+        for entry in entries
+    ]
     batch = brief.get("generation_batch")
     feedback = brief.get("validation_feedback")
     if not batch and not feedback:

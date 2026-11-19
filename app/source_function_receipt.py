@@ -9,12 +9,14 @@ from flask import current_app
 from app.database import database
 from app.download_received import attest_download_results
 from app.form_received import attest_form_results
+from app.function_catalog_protocol import requested_function_catalogs
 from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_result_protocol import validate_function_results
 from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
 from app.panorama_received import attest_panorama_results
+from app.source_function_catalogs import source_function_catalogs
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
 from app.source_function_tours import source_function_tours
@@ -78,10 +80,14 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     result = {name: proof[name] for name in ["source_sha256", "plan_sha256", "views"]}
     requested_tours, requested_downloads = requested_function_tours(plan, page), requested_function_downloads(plan, page)
     requested_forms = requested_function_forms(plan, page)
-    review = database.session.get(WebsiteBuild, build_id).review if requested_tours or requested_downloads or requested_forms else {}
+    requested_catalogs = requested_function_catalogs(plan, page)
+    review = (
+        database.session.get(WebsiteBuild, build_id).review if requested_tours or requested_downloads or requested_forms or requested_catalogs else {}
+    )
     tours = source_function_tours(review, plan, page) if requested_tours else []
     downloads = source_function_downloads(review, plan, page) if requested_downloads else []
     forms = source_function_forms(review, plan, page) if requested_forms else []
+    catalogs = source_function_catalogs(review, plan, page, build_id) if requested_catalogs else []
     checked = validate_function_results(
         result,
         plan,
@@ -93,6 +99,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         require_download_comparison=False,
         forms=forms,
         require_form_comparison=False,
+        catalogs=catalogs,
     )
     if checked["status"] != "PASSED":
         raise ValueError("Automatische Browser-Funktionsprüfung enthält ungeklärte oder fehlgeschlagene Fähigkeiten")
@@ -103,5 +110,5 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     if forms:
         attest_form_results(proof, current, forms, review, checked_at)
     if tours or downloads or forms:
-        validate_function_results(result, plan, inventory, page, tours=tours, downloads=downloads, forms=forms)
+        validate_function_results(result, plan, inventory, page, tours=tours, downloads=downloads, forms=forms, catalogs=catalogs)
     return result

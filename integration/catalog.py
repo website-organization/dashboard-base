@@ -1,4 +1,5 @@
 catalog = [
+    "integration.catalog_function_proof",
     "integration.website_forms",
     "integration.website_form_schema",
     "integration.website_form_delivery",
@@ -116,6 +117,7 @@ catalog = [
     "integration.source_downloads",
     "integration.source_snapshot",
     "integration.source_catalog_snapshot",
+    "integration.source_catalog_bindings",
     "integration.source_function_downloads",
     "integration.html_download_release",
     "integration.source_function_release",

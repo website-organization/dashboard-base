@@ -1,8 +1,10 @@
 import re
 
+from app.catalog_proof_contract import validate_catalog_view
 from app.download_proof_contract import validate_download_view
 from app.form_proof_contract import validate_form_view
 from app.function_case_protocol import validate_function_plan
+from app.function_catalog_protocol import requested_function_catalogs
 from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_tour_protocol import requested_function_tours
@@ -44,6 +46,7 @@ def validate_function_results(
     require_download_comparison=True,
     forms=None,
     require_form_comparison=True,
+    catalogs=None,
 ):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
@@ -67,11 +70,16 @@ def validate_function_results(
     form_contracts = {entry["id"]: entry for entry in forms or []}
     if set(form_contracts) != set(required_forms):
         raise ValueError("Formularprüfung benötigt ihre vollständigen aktuellen Originalverträge")
+    required_catalogs = requested_function_catalogs(plan, page)
+    catalog_contracts = {entry["id"]: entry for entry in catalogs or []}
+    if set(catalog_contracts) != set(required_catalogs):
+        raise ValueError("Katalogprüfung benötigt ihre vollständigen aktuellen Originalverträge")
     widths, failures = set(), []
     for view in views:
         fields = {"width", "cases", "checks"} | ({"panoramas"} if required_tours else set())
         fields |= {"downloads"} if required_downloads else set()
         fields |= {"forms"} if required_forms else set()
+        fields |= {"catalogs"} if required_catalogs else set()
         if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
@@ -84,6 +92,8 @@ def validate_function_results(
             validate_download_view(view["downloads"], download_contracts, attested=require_download_comparison)
         if required_forms:
             validate_form_view(view["forms"], form_contracts, attested=require_form_comparison)
+        if required_catalogs:
+            validate_catalog_view(view["catalogs"], catalog_contracts)
         if required_tours:
             panoramas = view["panoramas"]
             if not isinstance(panoramas, list) or len(panoramas) != len(required_tours):

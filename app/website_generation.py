@@ -12,6 +12,7 @@ from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_capture_build import prepare_source_capture
+from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.source_generation_hints import generation_text_hints
@@ -105,6 +106,7 @@ def generate_website(progress, repository, directory):
                     repository.prepare()
                     request_generation(progress, workspace, progress.state.get("feedback"))
                 prepare_panorama_bindings(progress, workspace)
+                prepare_catalog_bindings(progress, workspace)
                 prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))
@@ -117,7 +119,9 @@ def generate_website(progress, repository, directory):
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
                 function_download_files(progress.state, workspace)
                 progress.save("SOURCE_CHECKS")
-                content_checks = check_source_preservation(workspace, transferred_source(progress), cached_resource_bindings(progress))
+                content_checks = check_source_preservation(
+                    workspace, transferred_source(progress), cached_resource_bindings(progress), progress.state.get("catalog_bindings", [])
+                )
                 checks = repository.check_lint()
                 progress.save("SOURCE_CHECKS_READY")
             except SiteValidationError as error:

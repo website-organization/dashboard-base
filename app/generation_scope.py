@@ -52,10 +52,15 @@ def generation_paths(state, start, end):
         return [routes[page["url"]] for page in state["source"]["pages"][start:end]]
     if type(policy) is not int or policy not in {1, 2}:
         raise ValueError("Unbekannte Abschnittsversion für Originaltexte")
+    catalog = {binding["source_page"]: binding["page"] for binding in state.get("catalog_bindings", [])}
     return [
         section["path"]
         for index, page in enumerate(state["source"]["pages"][start:end], start)
-        for section in source_text_sections(page, index, paragraph_markup=policy == 2, compact_wrappers=exported_html_page(state, page))
+        for section in (
+            [{"path": catalog[index]}]
+            if index in catalog
+            else source_text_sections(page, index, paragraph_markup=policy == 2, compact_wrappers=exported_html_page(state, page))
+        )
     ]
 
 

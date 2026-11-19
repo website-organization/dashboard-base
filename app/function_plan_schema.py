@@ -1,4 +1,5 @@
-from app.function_case_protocol import case_identifier_pattern, step_kinds
+from app.function_case_protocol import case_identifier_pattern
+from app.function_step_kinds import step_kinds
 
 
 def strict_object(properties):

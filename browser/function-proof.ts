@@ -2,6 +2,7 @@ import type { FunctionResult } from "./function-types.js";
 import type { FunctionDownloadProof } from "./download-types.js";
 import type { FunctionFormProof } from "./form-types.js";
 import type { PanoramaProof } from "./panorama-types.js";
+import type { FunctionCatalogProof } from "./catalog-types.js";
 
 export interface SourceFunctionView {
   width: number;
@@ -10,6 +11,7 @@ export interface SourceFunctionView {
   panoramas?: PanoramaProof[];
   downloads?: FunctionDownloadProof[];
   forms?: FunctionFormProof[];
+  catalogs?: FunctionCatalogProof[];
 }
 
 export interface SourceFunctionProof {

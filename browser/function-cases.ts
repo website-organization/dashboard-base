@@ -62,6 +62,7 @@ async function action(
   tour?: FunctionTourRunner,
   download?: FunctionTourRunner,
   form?: FunctionTourRunner,
+  catalog?: FunctionTourRunner,
 ): Promise<void> {
   if (step.kind === "resize") {
     const [width, height] = interactionNumbers(step.value, 2, 320, 1920);
@@ -82,6 +83,7 @@ async function action(
   else if (step.kind === "tour" && tour) await tour(element, step.value);
   else if (step.kind === "download" && download) await download(element, step.value);
   else if (step.kind === "form" && form) await form(element, step.value);
+  else if (step.kind === "catalog" && catalog) await catalog(element, step.value);
   else throw new Error("FUNCTION_ACTION_UNKNOWN");
 }
 
@@ -93,6 +95,7 @@ export async function executeFunctionCase(
   download?: FunctionTourRunner,
   form?: FunctionTourRunner,
   maps: FunctionMapContract[] = [],
+  catalog?: FunctionTourRunner,
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -110,7 +113,7 @@ export async function executeFunctionCase(
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await action(page, step, tour, download, form);
+      if (interactions.has(step.kind)) await action(page, step, tour, download, form, catalog);
       else {
         const deadline = performance.now() + 5000;
         while (

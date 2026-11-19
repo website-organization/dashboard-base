@@ -13,6 +13,7 @@ export const functionInteractions = [
   "tour",
   "download",
   "form",
+  "catalog",
 ] as const;
 
 export interface FunctionStep {
@@ -31,6 +32,7 @@ export interface FunctionStep {
     | "tour"
     | "download"
     | "form"
+    | "catalog"
     | "text"
     | "value"
     | "count"

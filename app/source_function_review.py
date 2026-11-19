@@ -2,6 +2,7 @@ import re
 
 from app.function_plan_schema import function_plan_schema
 from app.function_result_protocol import validate_function_results
+from app.source_function_catalogs import source_function_catalogs
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest, source_function_inventory
@@ -14,9 +15,11 @@ source_function_policy = 1
 
 def completed_original_links(review, proof, build_id, publication):
     checks = dict(review.get("checks", {}))
-    if checks.get("original_runtime_links") == "PENDING":
+    if any(checks.get(key) == "PENDING" for key in ["original_runtime_links", "original_catalogs"]):
         validate_source_function_review(review, proof, build_id, publication)
-        checks["original_runtime_links"] = "PASSED"
+        for key in ["original_runtime_links", "original_catalogs"]:
+            if checks.get(key) == "PENDING":
+                checks[key] = "PASSED"
     return checks
 
 
@@ -63,6 +66,7 @@ def validate_source_function_review(review, proof, build_id, publication):
             tours=source_function_tours(review, plans[key], page),
             downloads=source_function_downloads(review, plans[key], page),
             forms=source_function_forms(review, plans[key], page),
+            catalogs=source_function_catalogs(review, plans[key], page, build_id),
         )
         if checked["status"] != "PASSED":
             raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])
@@ -78,6 +82,8 @@ def source_function_review_error(build, publication):
         if type(review["source_function_policy"]) is not int or review["source_function_policy"] != source_function_policy:
             raise ValueError("Automatische Originalfunktionsprüfung hat keine gültige Prüfversion.")
         validate_source_function_review(review, review.get("source_functions"), build.id, publication)
+        if any(page.get("catalog_states") for page in review["source"]["pages"]) and review.get("checks", {}).get("original_catalogs") != "PASSED":
+            raise ValueError("Nachgeladene Originalkataloge benötigen noch ihre vollständige aktuelle Zustandsprüfung.")
         if review.get("checks", {}).get("original_runtime_links") not in {None, "NOT_REQUIRED", "PASSED"}:
             raise ValueError("Dynamische Originalverweise besitzen noch keinen abgeschlossenen Browsernachweis.")
     except (ValueError, TypeError, KeyError) as error:

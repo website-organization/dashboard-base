@@ -9,6 +9,7 @@ from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
 from app.preview_address import preview_url
 from app.source_function_access import source_function_authorization
+from app.source_function_catalogs import source_function_catalogs
 from app.source_function_downloads import source_function_downloads
 from app.source_function_execution_state import function_execution_context, save_function_execution
 from app.source_function_files import function_payload_bytes, publish_function_payload
@@ -57,6 +58,7 @@ def run_source_function_checks(build, customer, publication):
                 tours=source_function_tours(build.review, plan, page),
                 downloads=source_function_downloads(build.review, plan, page),
                 forms=source_function_forms(build.review, plan, page),
+                catalogs=source_function_catalogs(build.review, plan, page, build.id),
             )
             if checked["status"] != "PASSED":
                 raise ValueError("Gespeicherter Originalfunktionsnachweis ist nicht vollständig bestanden")
@@ -99,6 +101,9 @@ def run_source_function_checks(build, customer, publication):
         maps = requested_function_maps(plan, page)
         if maps:
             payload["maps"] = maps
+        catalogs = source_function_catalogs(build.review, plan, page, build.id)
+        if catalogs:
+            payload["catalogs"] = catalogs
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

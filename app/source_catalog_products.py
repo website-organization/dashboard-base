@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 
 from app.source_document import SourceDocument
 from app.source_errors import SourceUnavailable
-from app.source_preservation import normalized_text
+from app.source_text_normalization import normalized_text
 from app.source_visibility import void_elements
 
 

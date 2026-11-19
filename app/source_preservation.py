@@ -1,8 +1,8 @@
 import json
-import unicodedata
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
+from app.source_catalog_content import catalog_runtime_texts, check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_maps import map_route_urls
@@ -10,15 +10,12 @@ from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
+from app.source_text_normalization import normalized_text as normalized_text
 from app.website_validation import SiteValidationError
 
 
 class SourceFunctionUnavailable(RuntimeError):
     pass
-
-
-def normalized_text(value):
-    return " ".join(unicodedata.normalize("NFKC", value).split())
 
 
 def form_signature(form):
@@ -40,7 +37,8 @@ def check_source_functions(source):
         raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
 
 
-def check_source_preservation(workspace, source, resource_bindings=()):
+def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=()):
+    check_catalog_mounts(workspace, source, catalog_bindings)
     documents, issues = {}, []
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
@@ -56,6 +54,7 @@ def check_source_preservation(workspace, source, resource_bindings=()):
     original_links, original_forms, runtime_links = set(), set(), False
     original_links.update(map_route_urls(source))
     for page_index, page in enumerate(source["pages"]):
+        runtime_texts = {normalized_text(value) for value in catalog_runtime_texts(page)}
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))
@@ -66,7 +65,7 @@ def check_source_preservation(workspace, source, resource_bindings=()):
         elif page.get("language") and page["language"].casefold() != documents[path].get("language", "").casefold():
             issues.append({"path": path, "code": "original-language-changed", "source_page": page_index})
         for text_index, value in enumerate(page["text"]):
-            if normalized_text(value) not in visible:
+            if normalized_text(value) not in visible and normalized_text(value) not in runtime_texts:
                 issues.append({"path": path, "code": "original-text-missing", "source_page": page_index, "text_index": text_index})
         for link_index, link in enumerate(page["links"]):
             address = routed_address(link["url"], routes)
@@ -126,6 +125,7 @@ def check_source_preservation(workspace, source, resource_bindings=()):
             feedback.update(issue_count=len(issues), omitted_issues=len(issues) - 30)
         raise SiteValidationError(feedback)
     return {
+        **({"original_catalogs": "PENDING"} if any(page.get("catalog_states") for page in source["pages"]) else {}),
         "original_text": "PASSED",
         "original_links": "PASSED",
         "original_runtime_links": "PENDING" if runtime_links else "NOT_REQUIRED",

@@ -1,0 +1,28 @@
+import type { FunctionInformation } from "./function-information.js";
+import type { FunctionMedia } from "./function-media.js";
+import { digest, functionPath, record, string } from "./function-values.js";
+
+export function functionInformation(value: unknown, path: string): FunctionInformation {
+  const information = record(value);
+  if (Object.keys(information).sort().join() !== "media,paths,texts") throw new Error("FUNCTION_INFORMATION_FIELDS");
+  const { paths, texts } = information;
+  if (!Array.isArray(paths) || paths.length < 1 || paths.length > 512 || !paths.every(functionPath)) throw new Error("FUNCTION_INFORMATION_PATHS");
+  if (new Set(paths).size !== paths.length || !paths.includes(path)) throw new Error("FUNCTION_INFORMATION_SCOPE");
+  if (!Array.isArray(texts) || texts.length > 4096 || !texts.every((text): text is string => string(text, 262144)))
+    throw new Error("FUNCTION_INFORMATION_TEXTS");
+  if (!Array.isArray(information.media) || information.media.length > 1024) throw new Error("FUNCTION_INFORMATION_MEDIA");
+  const media = information.media.map((entry: unknown): FunctionMedia => {
+    const image = record(entry);
+    if (Object.keys(image).sort().join() !== "native_height,native_width,sha256" || !digest(image.sha256))
+      throw new Error("FUNCTION_INFORMATION_IMAGE");
+    const dimensions = [image.native_width, image.native_height];
+    if (
+      !dimensions.every((size) => size === null) &&
+      !dimensions.every((size) => typeof size === "number" && Number.isSafeInteger(size) && size > 0 && size <= 40_000_000)
+    )
+      throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
+    return image as unknown as FunctionMedia;
+  });
+  if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
+  return { paths, texts, media };
+}

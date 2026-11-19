@@ -1,6 +1,7 @@
 import { chromium, type Browser } from "playwright";
 import { browserLaunchOptions } from "./launch.js";
 import { executeFunctionCase } from "./function-cases.js";
+import { executeFunctionCatalog } from "./catalog-execute.js";
 import { FunctionDownloadArtifacts } from "./download-artifacts.js";
 import { executeFunctionDownload } from "./download-execute.js";
 import { executeFunctionForm } from "./form-execute.js";
@@ -40,6 +41,7 @@ export async function sourceFunctionScenario(
       if (payload.tours?.length) view.panoramas = [];
       if (payload.downloads?.length) view.downloads = [];
       if (payload.forms?.length) view.forms = [];
+      if (payload.catalogs?.length) view.catalogs = [];
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
@@ -73,6 +75,11 @@ export async function sourceFunctionScenario(
               view.forms.push(await executeFunctionForm(page, target, contract, formSession, task.origin));
             },
             payload.maps,
+            async (target, identifier) => {
+              const contract = payload.catalogs?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
+              if (!contract || !view.catalogs) throw new Error("FUNCTION_CATALOG_SCOPE_MISSING");
+              view.catalogs.push(await executeFunctionCatalog(page, target, contract, images));
+            },
           ),
         );
         const inspected = await inspectFunctionPage(page);
