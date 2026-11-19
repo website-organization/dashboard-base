@@ -115,6 +115,8 @@ def agent_instructions(brief):
             "Verhindere intrinsische Mindestbreiten in Grid/Flex mit min-width: 0 und minmax(0, 1fr), falls erforderlich. "
             "Lange Wörter müssen umbrechen können; overflow: hidden darf unpassenden Text niemals nur verdecken. "
             "Prüfe auch sinnvolle Zeilenbreiten: Kontaktzeilen dürfen in Flex/Grid nicht auf einzelne Buchstaben zusammenschrumpfen. "
+            "Prüfe lokale eingebettete Rundgänge auch in ihrer tatsächlichen iFrame-Breite und -Höhe, nicht nur als direkt geöffnete Seite. "
+            "Plane ausreichend Höhe für Bild und vollständige Bedienung; vermeide zusätzliche innere Scrollbereiche für Raumwahl und Kontakt. "
         )
     if brief.get("update_request_id"):
         instructions += (
