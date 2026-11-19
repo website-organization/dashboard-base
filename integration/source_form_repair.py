@@ -18,6 +18,9 @@ class SourceFormRepairCases(SourceFormCase):
         for index, page in enumerate(repair_source["pages"]):
             self.assertEqual(page.pop("source_page_index"), index)
             references = page.pop("text_refs")
+            sections = page.pop("text_sections")
+            self.assertEqual([(entry["start"], entry["end"]) for entry in sections], [(0, len(page["text"]))])
+            self.assertTrue(all(type(entry["expanded_lines"]) is int and entry["expanded_lines"] > 0 for entry in sections))
             self.assertEqual([entry["ref"] for entry in references], [f"{{{{text:{index}:{position}}}}}" for position in range(len(page["text"]))])
             self.assertTrue(all(type(entry["lines"]) is int and entry["lines"] > 0 for entry in references))
         self.assertEqual(repair_source, original)

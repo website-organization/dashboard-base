@@ -6,7 +6,7 @@ from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
 from app.generation_batches import generate_batches
 from app.generation_scope import pending_generation
-from app.media_cache import media_assets, restore_cached_media
+from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
@@ -134,7 +134,7 @@ def generate_website(progress, repository, directory):
                     prepared = True
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
-                content_checks = check_source_preservation(workspace, transferred_source(progress))
+                content_checks = check_source_preservation(workspace, transferred_source(progress), cached_resource_bindings(progress))
                 checks = repository.check_lint()
             except SiteValidationError as error:
                 if progress.state.get("repair_round", 0) >= 2:

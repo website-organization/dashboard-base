@@ -47,6 +47,7 @@ class SourceFormCase(ActualBuildCase):
             self.repository(changed=False) as repository,
             patch("app.website_generation.collect_source", return_value=deepcopy(self.original)) as collector,
             patch("app.agent_generation.generate_changes", side_effect=agent),
+            patch("app.website_generation.prepare_source_function_plans", return_value={}),
         ):
             try:
                 generate_website(self.progress, repository, self.directory)

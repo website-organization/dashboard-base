@@ -1,12 +1,32 @@
+import hashlib
 from io import BytesIO
 
 from PIL import Image
 
 from app.source_preservation import check_source_preservation
 from app.test_cases.source_fixtures import SourceCase, source_page, viewport
+from app.website_validation import SiteValidationError
 
 
 class SourceMediaLinkCases(SourceCase):
+    def test_original_resource_links_accept_only_their_verified_local_image_or_pdf_bytes(self):
+        for suffix, content in [("png", self.image), ("pdf", b"%PDF-1.4\nOwn original document\n%%EOF")]:
+            with self.subTest(suffix=suffix):
+                url = "https://own-source.example.invalid/original." + suffix
+                path = "assets/own." + suffix
+                source = {"pages": [source_page('<p>Own content</p><a href="' + url + '">Original</a>')]}
+                self.files({"index.html": viewport + '<p>Own content</p><a href="' + path + '">Original</a>'})
+                self.workspace.receive_media({path: content})
+                binding = {"path": path, "url": url, "sha256": hashlib.sha256(content).hexdigest()}
+                self.assertEqual(check_source_preservation(self.workspace, source, [binding])["original_links"], "PASSED")
+                for invalid in [[], [{**binding, "sha256": "0" * 64}], [{**binding, "url": url + "?other"}], [{**binding, "path": "../own.pdf"}]]:
+                    with self.subTest(binding=invalid), self.assertRaises(SiteValidationError) as failure:
+                        check_source_preservation(self.workspace, source, invalid)
+                    self.assertIn("original-link-missing", [item["code"] for item in failure.exception.feedback["issues"]])
+                self.workspace.receive_media({path: content + b"changed"})
+                with self.assertRaises(SiteValidationError):
+                    check_source_preservation(self.workspace, source, [binding])
+
     def setUp(self):
         super().setUp()
         output = BytesIO()

@@ -5,6 +5,7 @@ from urllib.parse import unquote, urldefrag, urlsplit
 from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
 from app.source_page_scope import source_page_documents
+from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
 from app.website_validation import SiteValidationError
@@ -34,9 +35,10 @@ def check_source_functions(source):
         raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
 
 
-def check_source_preservation(workspace, source):
+def check_source_preservation(workspace, source, resource_bindings=()):
     documents, issues = {}, []
     files = workspace.files()
+    resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)
     languages = {routes[page["url"]]: page.get("language", "").casefold() for page in source["pages"]}
     for name, content in files.items():
@@ -51,7 +53,7 @@ def check_source_preservation(workspace, source):
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))
-        links = {link["url"] for document in own for link in document["links"]}
+        links = {target for document in own for link in document["links"] for target in preserved_link_targets(link["url"], resources)}
         forms = {form_signature(form) for document in own for form in document["forms"]}
         if path not in documents:
             issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})

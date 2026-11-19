@@ -1,4 +1,5 @@
 source_test_names = {
+    "original_resource_links_accept_only_their_verified_local_image_or_pdf_bytes": "Originalverweise an geprüfte lokale Dateien binden",
     "original_lightbox_and_download_links_keep_their_targets_and_require_real_function_cases": "Bildvergrößerungen und Downloads erfassen",
     "captured_runtime_navigation_stays_pending_without_reclassifying_static_or_unknown_original_links": "Dynamische Originalnavigation offen prüfen",
     "pending_original_links_only_complete_after_current_full_desktop_mobile_function_proof": "Originalverweise mit Funktionsnachweis abschließen",

@@ -110,3 +110,10 @@ def restore_cached_media(progress, workspace):
         if selected.get(asset.path) == asset.source_url and asset.content is not None and hashlib.sha256(asset.content).hexdigest() == asset.sha256
     }
     workspace.receive_media(incoming)
+
+
+def cached_resource_bindings(progress):
+    records = database.session.execute(
+        select(WebsiteAsset.path, WebsiteAsset.source_url, WebsiteAsset.sha256).where(WebsiteAsset.build_id == progress.build_id)
+    )
+    return [{"path": path, "url": url, "sha256": digest} for path, url, digest in records]

@@ -2,7 +2,7 @@ from app.agent_context import AgentRequestError
 from app.agent_files import AgentFileError
 from app.build_progress import JobLeaseLost
 from app.database import database
-from app.media_cache import media_assets, restore_cached_media
+from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_process import MediaUnavailable
 from app.models import Job, Target, WebsiteAsset, WebsiteBuild
 from app.website_validation import SiteValidationError
@@ -15,6 +15,7 @@ class ActualMediaCacheCases(MediaCacheCase):
         self.assertEqual(media_assets(self.progress, self.workspace), {"media": "PASSED", "media_files": 1})
         row = database.session.query(WebsiteAsset).one()
         self.assertEqual((row.source_url, row.content_type, row.content), (self.url, "image/png", self.content))
+        self.assertEqual(cached_resource_bindings(self.progress), [{"path": row.path, "url": self.url, "sha256": row.sha256}])
         self.assertEqual(self.workspace.files()["media/own.png"], self.content)
         self.assertEqual(self.progress.state["stage"], "MEDIA_READY")
         self.assertEqual(self.build.review["media_plan"], self.plan)
