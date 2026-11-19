@@ -7,6 +7,8 @@ from app.agent_files import website_path
 from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
+from app.rebuild_plan_resources import rebuild_resource_texts
+from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.source_function_components import function_component_brief
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
@@ -14,7 +16,7 @@ from app.source_image_information import source_information_ready
 from app.source_maps import original_maps
 
 
-def rebuild_materials(progress, workspace, components):
+def rebuild_materials(progress, workspace, components, catalogue):
     review = progress.state
     paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []) if "path" in entry}
     paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []))
@@ -55,11 +57,17 @@ def rebuild_materials(progress, workspace, components):
         "catalogs": review.get("catalog_bindings", []),
         "downloads": review.get("source_downloads", []),
         "form_backend": function_form_identity(review),
+        "original_views": rebuild_visual_metadata(review, progress.build_id),
+        "original_resource_texts": rebuild_resource_texts(review, progress.build_id, catalogue),
     }
 
 
 def scope_rebuild_materials(materials, original, page_index):
     selected = {**materials}
+    selected["original_views"] = materials["original_views"].get(str(page_index), [])
+    selected["original_resource_texts"] = [
+        entry for entry in materials["original_resource_texts"] if page_index is None or page_index in entry["pages"]
+    ]
     for field in ["panoramas", "catalogs"]:
         selected[field] = [entry for entry in materials[field] if entry["source_page"] == page_index]
     urls = {entry["url"] for entry in original.get("media", [])} if original else set()
@@ -75,7 +83,5 @@ def scope_rebuild_materials(materials, original, page_index):
         methods.append("OWN_FORM_BACKEND")
     if original and original_maps(original):
         methods.append("APPROVED_OSM_LOCATION")
-    if original:
-        methods.append("LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE")
     selected["available_methods"] = methods
     return selected

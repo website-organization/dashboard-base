@@ -12,12 +12,15 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
+from app.media_formats import verified_image
 
 
-def assess_source_functions(prompt, schema):
-    encoded = json.dumps(prompt, ensure_ascii=True).encode()
+def assess_source_functions(prompt, schema, images=()):
+    encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > 1048576:
         raise CodexExecutionError("Originalfunktionsprüfung überschreitet die begrenzte Auftragseingabe")
+    if len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024:
+        raise CodexExecutionError("Originalfunktionsprüfung überschreitet acht Bildreferenzen oder 8 MiB")
     configuration = current_app.config
     binary = shutil.which(configuration["CODEX_BINARY"])
     if not binary:
@@ -27,7 +30,14 @@ def assess_source_functions(prompt, schema):
         schema_file, output = root / "schema.json", root / "result.json"
         schema_file.write_text(json.dumps(schema))
         schema_file.chmod(0o600)
-        command = codex_command(binary, SimpleNamespace(root=root), schema_file, output)
+        references = []
+        for index, content in enumerate(images):
+            extension, _, _ = verified_image(content)
+            path = root / f"original-{index}{extension}"
+            path.write_bytes(content)
+            path.chmod(0o600)
+            references.append(path)
+        command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, references)
         with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,

@@ -103,7 +103,7 @@ class OriginalEvidenceCases(IntegrationCase):
             patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal),
             patch(
                 "app.rebuild_plan_execution.assess_rebuild_review",
-                side_effect=lambda context, plan: {**rebuild_review(), "uncertain": context["page_index"] is None},
+                side_effect=lambda context, plan, images: {**rebuild_review(), "uncertain": context["page_index"] is None},
             ),
             self.assertRaises(SourceFunctionUnavailable),
         ):

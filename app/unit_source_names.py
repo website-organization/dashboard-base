@@ -1,4 +1,5 @@
 source_test_names = {
+    "compact_original_origins_preserve_every_page_position_viewport_and_nested_reference": "Originalherkunft ohne Informationsverlust verdichten",
     "rendered_original_additions_reach_generation_without_mutating_or_duplicating_the_raw_source": "Gerenderte Originalinhalte übernehmen",
     "compact_model_input_preserves_exact_nested_original_values_and_unmatched_capability_fields": "Originaleingabe verlustfrei verdichten",
     "nested_original_catalog_functions_block_instead_of_disappearing_from_the_capture": "Weitere Funktionen in Produktantworten nicht verlieren",

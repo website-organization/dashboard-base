@@ -45,7 +45,7 @@ class RebuildPlanningCases(IntegrationCase):
         self.catalogue = prepare_original_catalogue(self.progress)
         self.workspace = AgentWorkspace(self.directory / "workspace", "own-source")
         self.propose = patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal)
-        self.review = patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=lambda context, plan: rebuild_review())
+        self.review = patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=lambda context, plan, images: rebuild_review())
         self.proposals, self.reviews = self.propose.start(), self.review.start()
         self.addCleanup(self.propose.stop)
         self.addCleanup(self.review.stop)
@@ -58,6 +58,8 @@ class RebuildPlanningCases(IntegrationCase):
         hints = generation_text_hints(self.progress.state, self.progress.state["source"]["pages"][0], 0)
         self.assertEqual(hints["rebuild_plan"]["plan"]["page_index"], 0)
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 2))
+        self.assertEqual(self.proposals.call_args.args[1], self.reviews.call_args.args[2])
+        self.assertEqual(len(self.proposals.call_args.args[1]), 2)
         restarted = BuildProgress({"build_id": self.build.id})
         self.assertEqual(prepare_rebuild_plans(restarted, self.workspace, []), result)
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 2))
@@ -67,13 +69,13 @@ class RebuildPlanningCases(IntegrationCase):
         with self.assertRaisesRegex(RuntimeError, "interrupted"):
             prepare_rebuild_plans(self.progress, self.workspace, [])
         self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record["status"], "PROPOSED")
-        self.reviews.side_effect = lambda context, plan: rebuild_review()
+        self.reviews.side_effect = lambda context, plan, images: rebuild_review()
         restarted = BuildProgress({"build_id": self.build.id})
         self.assertEqual(prepare_rebuild_plans(restarted, self.workspace, [])["status"], "APPROVED")
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 3))
 
     def test_uncertain_review_and_missing_or_changed_plan_rows_block_generation(self):
-        self.reviews.side_effect = lambda context, plan: {**rebuild_review(), "uncertain": True}
+        self.reviews.side_effect = lambda context, plan, images: {**rebuild_review(), "uncertain": True}
         with self.assertRaisesRegex(SourceFunctionUnavailable, "Nachbauplan"):
             prepare_rebuild_plans(self.progress, self.workspace, [])
         self.assertEqual(self.progress.state["rebuild_plan"]["status"], "BLOCKED")

@@ -72,6 +72,8 @@ def validate_rebuild_plan(value, context):
         if capability["method"] == "SUPPORT_ONLY" and original_capabilities[capability["id"]]["kind"] != "SCRIPT":
             raise ValueError("Nachbauplan darf eine ursprüngliche Besucherfunktion nicht als bloße Unterstützung auslassen")
         source = original_capabilities[capability["id"]]["source"]
+        if source.get("embedded_path") and capability["method"] not in {"LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE", "UNRESOLVED"}:
+            raise ValueError("Erfasste Originaleinbettung benötigt ihre eigene vollständig geprüfte Nachbauseite")
         if source.get("original_map") and capability["method"] not in {"ORIGINAL_REMOTE_UMAP", "UNRESOLVED"}:
             raise ValueError("Mehrstandortkarte benötigt ihre eigene tatsächlich verfügbare Übernahmemethode")
         if (

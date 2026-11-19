@@ -6,6 +6,7 @@ from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_i
 from app.rebuild_plan_materials import rebuild_materials
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
+from app.rebuild_plan_visuals import rebuild_visual_inputs
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 
@@ -30,7 +31,7 @@ def current_rebuild_contexts(review, catalogue, materials):
 
 def run_rebuild_plans(progress, workspace, components):
     catalogue = load_original_catalogue(progress.state, progress.build_id)
-    materials = rebuild_materials(progress, workspace, components)
+    materials = rebuild_materials(progress, workspace, components, catalogue)
     contexts = current_rebuild_contexts(progress.state, catalogue, materials)
     identity = {**contexts.identity, "materials_sha256": inventory_digest(materials)}
     prior = progress.state.get("rebuild_plan", {})
@@ -54,13 +55,13 @@ def run_rebuild_plans(progress, workspace, components):
         record = load_rebuild_record(progress.build_id, context, expected)
         if record is None:
             progress.verify()
-            plan = assess_rebuild_proposal(context)
+            plan = assess_rebuild_proposal(context, rebuild_visual_inputs(progress.build_id, context))
             record = rebuild_record(plan, context)
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
         if record["review"] is None:
             progress.verify()
-            independent = assess_rebuild_review(context, record["plan"])
+            independent = assess_rebuild_review(context, record["plan"], rebuild_visual_inputs(progress.build_id, context))
             record = rebuild_record(record["plan"], context, independent)
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)

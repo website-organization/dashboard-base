@@ -1,6 +1,7 @@
 import re
 from collections import defaultdict
 
+from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_function_evidence import source_function_evidence
@@ -8,15 +9,6 @@ from app.source_function_inventory import inventory_digest, source_function_inve
 from app.source_routes import page_routes
 
 capability_fields = {"form": "forms", "control": "interactive_elements", "script": "scripts", "panorama": "panoramas"}
-
-
-def original_scope_positions(catalogue, page_index):
-    result = []
-    for item in catalogue["items"]:
-        origins = [origin for origin in item["origins"] if origin["page"] == page_index]
-        if origins:
-            result.append({**item, "origins": origins})
-    return result
 
 
 def original_scope_groups(items):
@@ -55,6 +47,7 @@ class RebuildContexts:
         self.source = apply_original_projection(review["source"], self.projection)
         self.inventory = source_function_inventory(self.source)
         self.routes = page_routes(self.source)
+        self.indices = {page["url"]: index for index, page in enumerate(self.source["pages"])}
         self.identity = {
             "source_sha256": inventory_digest(review["source"]),
             "original_audit_sha256": inventory_digest(review["original_audit"]),
@@ -76,7 +69,7 @@ class RebuildContexts:
             for page_index, values in origins.items():
                 self.positions[page_index].append({**item, "origins": values})
 
-    def page(self, page_index):
+    def page(self, page_index, include_dependencies=True):
         if page_index is not None and (type(page_index) is not int or not 0 <= page_index < len(self.source["pages"])):
             raise ValueError("Nachbauplan benötigt eine vorhandene Originalseite oder den globalen Originalbestand")
         items = self.positions[page_index]
@@ -93,6 +86,10 @@ class RebuildContexts:
         if issues := [entry for entry in self.projection["issues"] if page_index is None or entry["page"] == page_index]:
             missing["rendered_form_contracts"] = issues
         prepared = scope_rebuild_materials(self.materials, original, page_index) if self.materials else {"available_methods": ["STATIC_NATIVE"]}
+        related = related_original_pages(self, original)
+        embedded = embedded_original_evidence(self, related) if include_dependencies else []
+        if embedded:
+            prepared["available_methods"] = [*prepared["available_methods"], "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"]
         return {
             **self.identity,
             "page_index": page_index,
@@ -105,6 +102,9 @@ class RebuildContexts:
             "source_capture_complete": self.inventory["capture_complete"],
             "available_methods": prepared["available_methods"],
             "prepared_materials": prepared,
+            "visual_evidence": prepared.get("original_views", []),
+            "related_original_pages": related,
+            "embedded_original_evidence": embedded,
             "missing_source_information": missing,
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),

@@ -1,4 +1,5 @@
 catalog = [
+    "integration.rebuild_evidence_inputs",
     "integration.rebuild_planning",
     "integration.source_umap",
     "integration.original_catalogue",

@@ -1,4 +1,4 @@
-def rebuild_proposal(context):
+def rebuild_proposal(context, images=()):
     def action():
         return {
             "action": "REVISE",

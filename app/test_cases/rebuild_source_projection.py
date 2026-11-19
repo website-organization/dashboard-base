@@ -1,7 +1,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
-from app.rebuild_prompt import compact_rebuild_context, decoded_original_value
+from app.rebuild_prompt import compact_rebuild_context, decode_original_origins, decoded_original_value
 from app.rebuild_source_projection import apply_original_projection, native_original_projection, planned_original_source
 from app.source_function_inventory import inventory_digest
 from app.test_cases.source_fixtures import source_page
@@ -52,3 +52,18 @@ class RebuildSourceProjectionCases(TestCase):
         self.assertEqual(context, before)
         encoded = compact["capabilities"][0]["source_tree"]
         self.assertEqual(decoded_original_value(encoded, {item["id"]: item}), capability["source"])
+
+    def test_compact_original_origins_preserve_every_page_position_viewport_and_nested_reference(self):
+        origins = [
+            {"page": 9, "collection": "source", "field": "catalog_states", "position": 4, "path": ["media", 2]},
+            {"page": 9, "collection": "rendered", "width": 1440, "field": "media", "position": 12},
+            {"page": 9, "collection": "rendered", "width": 390, "field": "media", "position": 14},
+            {"page": None, "collection": "resources", "references": {"media": [1, 3]}},
+        ]
+        item = {"id": "original-position", "source": "Original", "origins": origins}
+        context = {"groups": [{"items": [item]}], "capabilities": []}
+        original = deepcopy(context)
+        compact = compact_rebuild_context(context)
+        self.assertEqual(context, original)
+        rows = compact["groups"][0]["items"][0]["origin_rows"]
+        self.assertEqual(decode_original_origins(rows, compact["origin_formats"]), origins)
