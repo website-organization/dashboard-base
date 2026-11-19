@@ -1,5 +1,6 @@
 import json
 
+from app.rebuild_shared_values import SharedOriginalValues
 from app.source_function_inventory import inventory_digest
 
 
@@ -48,20 +49,29 @@ def original_value_index(items):
     return index
 
 
-def encoded_original_value(value, index):
+def encoded_original_value(value, index, shared=None):
     if not isinstance(value, (dict, list, str)) or isinstance(value, str) and len(value) < 128:
         return {"literal": value}
     reference = index.get(inventory_digest(value))
     if reference:
         return {"original": reference}
+    if shared and (reference := shared.reference(value)):
+        return reference
     if isinstance(value, dict):
-        return {"object": {key: encoded_original_value(child, index) for key, child in value.items()}}
-    if isinstance(value, list):
-        return {"array": [encoded_original_value(child, index) for child in value]}
-    return {"literal": value}
+        encoded = {"object": {key: encoded_original_value(child, index, shared) for key, child in value.items()}}
+    elif isinstance(value, list):
+        encoded = {"array": [encoded_original_value(child, index, shared) for child in value]}
+    else:
+        return {"literal": value}
+    literal = {"literal": value}
+    return encoded if len(json.dumps(encoded, ensure_ascii=False)) < len(json.dumps(literal, ensure_ascii=False)) else literal
 
 
-def decoded_original_value(value, items):
+def decoded_original_value(value, items, shared=None):
+    if set(value) == {"shared"}:
+        if shared is None or value["shared"] not in shared:
+            raise ValueError("Gemeinsamer unveränderter Originalwert fehlt")
+        return shared[value["shared"]]
     if set(value) == {"original"}:
         reference = value["original"]
         source = items[reference["position"]]["source"]
@@ -69,9 +79,9 @@ def decoded_original_value(value, items):
             source = source[key]
         return source
     if set(value) == {"object"}:
-        return {key: decoded_original_value(child, items) for key, child in value["object"].items()}
+        return {key: decoded_original_value(child, items, shared) for key, child in value["object"].items()}
     if set(value) == {"array"}:
-        return [decoded_original_value(child, items) for child in value["array"]]
+        return [decoded_original_value(child, items, shared) for child in value["array"]]
     if set(value) == {"literal"}:
         return value["literal"]
     raise ValueError("Originalfunktions-Eingabe enthält eine unbekannte verlustfreie Referenzart")
@@ -80,11 +90,12 @@ def decoded_original_value(value, items):
 def compact_rebuild_context(context):
     items = {item["id"]: item for group in context["groups"] for item in group["items"]}
     index = original_value_index(items)
+    shared = SharedOriginalValues(context["capabilities"])
     capabilities = []
     for capability in context["capabilities"]:
         original = capability["source"]
-        encoded = encoded_original_value(original, index)
-        if decoded_original_value(encoded, items) != original:
+        encoded = encoded_original_value(original, index, shared)
+        if decoded_original_value(encoded, items, shared.values) != original:
             raise ValueError("Verlustfreie Originalfunktions-Eingabe stimmt nicht mit ihrem vollständigen Ursprungswert überein")
         if len(json.dumps(encoded)) < len(json.dumps(original)):
             capabilities.append({**{key: value for key, value in capability.items() if key != "source"}, "source_tree": encoded})
@@ -92,6 +103,8 @@ def compact_rebuild_context(context):
             capabilities.append(capability)
     groups, formats = compact_original_origins(context["groups"])
     result = {**context, "capabilities": capabilities, "groups": groups, "origin_formats": formats}
+    if values := shared.retained_values(capabilities):
+        result["source_values"] = values
     if "embedded_original_evidence" in context:
         result["embedded_original_evidence"] = [compact_rebuild_context(child) for child in context["embedded_original_evidence"]]
     return result

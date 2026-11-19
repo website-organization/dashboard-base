@@ -1,0 +1,97 @@
+import json
+import posixpath
+import re
+from urllib.parse import urldefrag
+
+from app.source_function_inventory import inventory_digest
+from app.source_maps import original_maps
+
+
+def original_material_values(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for child in value.values():
+            yield from original_material_values(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from original_material_values(child)
+
+
+def component_dependency_paths(components, roots):
+    entries = {entry["path"]: entry for entry in components}
+    selected, pending = set(), list(roots)
+    while pending:
+        name = pending.pop()
+        if name in selected:
+            continue
+        if name not in entries:
+            return set(entries)
+        selected.add(name)
+        entry = entries[name]
+        if "content" not in entry or name.startswith("node_modules/"):
+            continue
+        text = entry["content"]
+        if re.search(r"\b(?:import|require)\s*\(|@import", text):
+            return set(entries)
+        references = re.findall(r"(?:from\s*|import\s*)[\"']([^\"']+)[\"']", text)
+        for reference in references:
+            if reference.startswith("."):
+                path = posixpath.normpath(posixpath.join(posixpath.dirname(name), reference))
+                candidates = [path, path + ".ts", path + ".tsx", path + "/index.ts"]
+                matching = [path for path in candidates if path in entries]
+                if len(matching) != 1:
+                    return set(entries)
+                pending.extend(matching)
+            else:
+                parts = reference.split("/")
+                length = 2 if reference.startswith("@") else 1
+                package = "node_modules/" + "/".join(parts[:length])
+                manifest = package + "/package.json"
+                if manifest not in entries or "content" not in entries[manifest]:
+                    return set(entries)
+                metadata = json.loads(entries[manifest]["content"])
+                main = metadata.get("main", "index.js")
+                if not isinstance(main, str):
+                    return set(entries)
+                pending.extend([manifest, posixpath.normpath(package + "/" + main)])
+                if len(parts) > length:
+                    pending.append(package + "/" + "/".join(parts[length:]))
+    return selected
+
+
+def scoped_component_evidence(materials, original, selected):
+    roots = []
+    for field, root in [("panoramas", "panorama"), ("catalogs", "catalog"), ("location_collections", "location-collection")]:
+        if selected[field]:
+            roots.append("shared/" + root + ".ts")
+    if original.get("embedded_maps"):
+        roots.append("shared/location-collection.ts")
+    if original_maps(original):
+        roots.append("shared/location-map.ts")
+    if selected["form_backend"]:
+        return materials["components"]
+    paths = component_dependency_paths(materials["components"], roots)
+    return [entry if entry["path"] in paths else {"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
+
+
+def scope_prepared_files(materials, original, selected):
+    values = set(original_material_values(original))
+    bindings = [entry for key in ["panoramas", "catalogs", "location_collections"] for entry in selected[key]]
+    media = {entry["path"]: entry for entry in materials["media"]}
+    required = [entry for binding in bindings for entry in binding.get("media", [])]
+    if any(entry["path"] not in media or entry.get("sha256") != media[entry["path"]].get("sha256") for entry in required):
+        raise ValueError("Seitenspezifische Funktionsplanung benötigt ihre unveränderten gebundenen Bilder")
+    paths = {entry["path"] for entry in required}
+    selected["media"] = [entry for entry in materials["media"] if entry["path"] in paths or values & {entry["url"], *entry.get("source_urls", [])}]
+    addresses = {urldefrag(value)[0] for value in values if value.startswith(("https://", "http://"))}
+    selected["downloads"] = [entry for entry in materials.get("downloads", []) if entry["url"] in addresses]
+    if "files" not in materials:
+        return
+    paths = {entry["path"] for entry in selected["media"]}
+    paths.update(entry["path"] for entry in selected["downloads"] if entry.get("kind") == "FILE")
+    paths.update(entry["path"] for entry in bindings if "path" in entry)
+    prefixes = [entry["module"].rsplit("/", 1)[0] + "/" for entry in bindings]
+    paths.update(entry["module"] for entry in bindings)
+    paths.update(name for name in materials["files"] if name.endswith(".ts") and any(name.startswith(prefix) for prefix in prefixes))
+    selected["files"] = {name: digest for name, digest in materials["files"].items() if name in paths}

@@ -7,6 +7,7 @@ from app.agent_files import website_path
 from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
+from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.source_function_components import function_component_brief
@@ -72,11 +73,11 @@ def scope_rebuild_materials(materials, original, page_index):
     for field in ["panoramas", "catalogs", "location_collections"]:
         selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
     selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
-    urls = {entry["url"] for entry in original.get("media", [])} if original else set()
-    selected["media"] = [entry for entry in materials["media"] if urls & {entry["url"], *entry.get("source_urls", [])}]
-    dynamic = selected["panoramas"] or selected["catalogs"] or selected["location_collections"] or selected["form_backend"]
-    if page_index is not None and not (dynamic or original.get("embedded_maps") or original_maps(original)):
-        selected["components"] = [{"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
+    if page_index is not None:
+        scope_prepared_files(materials, original, selected)
+        selected["components"] = scoped_component_evidence(materials, original, selected)
+    else:
+        selected["media"] = []
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")
