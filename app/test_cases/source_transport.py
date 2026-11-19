@@ -6,6 +6,20 @@ from app.test_cases.http_fixtures import HttpCase, HttpResponse, address, framed
 
 
 class SourceTransportCases(HttpCase):
+    def test_optional_download_metadata_comes_only_from_the_complete_final_response(self):
+        self.responses = [
+            HttpResponse(status=302, headers={"Location": "/final.pdf", "Content-Disposition": 'attachment; filename="wrong.pdf"'}),
+            HttpResponse(b"Own file", headers={"Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="Original.pdf"'}),
+        ]
+        metadata = {}
+        self.assertEqual(fetch_public("https://own.example.invalid/start", response_metadata=metadata)[2], b"Own file")
+        self.assertEqual(metadata, {"content_disposition": 'attachment; filename="Original.pdf"'})
+        self.responses = [HttpResponse(status=403, headers={"Content-Disposition": 'attachment; filename="unread.pdf"'})]
+        metadata = {}
+        with self.assertRaises(SourceUnavailable):
+            fetch_public("https://own.example.invalid/blocked", response_metadata=metadata)
+        self.assertEqual(metadata, {})
+
     def test_public_source_url_rejects_credentials_private_mixed_and_mapped_dns_targets(self):
         for value in [
             None,

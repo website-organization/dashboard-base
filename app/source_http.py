@@ -79,7 +79,7 @@ def pinned_connection(addresses):
     return connect
 
 
-def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None):
+def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None, response_metadata=None):
     deadline = time.monotonic() + timeout
     current = url
     cookies = redirect_cookies or RedirectCookies()
@@ -137,6 +137,8 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_
                     content = decoded.read(maximum_bytes + 1)
                 if len(content) > maximum_bytes:
                     raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
+            if response_metadata is not None:
+                response_metadata["content_disposition"] = response.getheader("Content-Disposition", "")
             return current, content_type, content
         except (OSError, EOFError, http.client.HTTPException, UnicodeError, ValueError, zlib.error):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None

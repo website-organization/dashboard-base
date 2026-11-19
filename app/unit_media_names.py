@@ -1,4 +1,7 @@
 media_test_names = {
+    "original_download_names_preserve_spaces_unicode_and_rfc2231_without_invented_fallbacks": "Originale Download-Dateinamen lesen",
+    "original_download_names_reject_paths_controls_empty_and_unbounded_headers": "Unsichere Download-Dateinamen abweisen",
+    "download_filename_is_opt_in_and_validated_with_the_unchanged_binary_transport": "Dateiname und Downloadbytes zusammen prüfen",
     "outdated_graphic_information_cannot_unlock_otherwise_matching_function_evidence": "Veraltete Bildlesungen vor Freigabe sperren",
     "prepared_original_modules_preserve_camera_and_paths_and_repair_only_their_own_tampered_data": "Original-Rundgangsmodule unverändert vorbereiten",
     "independent_reference_uses_all_six_original_directions_without_browser_or_generated_scene_labels": "Originale Panoramareferenz berechnen",

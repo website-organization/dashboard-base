@@ -23,7 +23,9 @@ def planning_fixture():
     state = {
         "source": {"pages": pages},
         "media_library": [{"url": pages[0]["media"][0]["url"], "source_information": {"kind": "TEXT_GRAPHIC", "texts": ["Original"]}}],
+        "source_downloads": [{"url": "https://original.example/original.pdf", "filename": "original.pdf", "sha256": "a" * 64}],
     }
+    pages[0]["interactive_elements"].append({"tag": "a", "attributes": {"href": state["source_downloads"][0]["url"], "download": "true"}})
     workspace = SimpleNamespace(files=lambda: files.copy(), fingerprint=lambda: inventory_digest({key: value.hex() for key, value in files.items()}))
     progress = SimpleNamespace(state=state, verify=Mock(), save=lambda stage, **values: state.update(values))
     return files, workspace, progress
@@ -31,7 +33,9 @@ def planning_fixture():
 
 def planned_page(page, *arguments):
     return {
-        "capabilities": [{"id": page["capabilities"][0]["id"], "status": "CASES_REQUIRED", "reason": "Originalaktion", "case_ids": ["calculate"]}],
+        "capabilities": [
+            {"id": entry["id"], "status": "CASES_REQUIRED", "reason": "Originalaktion", "case_ids": ["calculate"]} for entry in page["capabilities"]
+        ],
         "cases": [function_case(page["path"])],
     }
 
@@ -39,7 +43,7 @@ def planned_page(page, *arguments):
 class SourceFunctionPlanCases(TestCase):
     def test_changed_input_replans_only_affected_pages_and_never_reuses_browser_results(self):
         changes = [("unchanged", 0), ("page", 1), ("source", 1), ("facts", 1), ("component", 2), ("script", 2)]
-        changes += [("planner", 2), ("legacy", 2), ("legacy_same", 0)]
+        changes += [("planner", 2), ("legacy", 2), ("legacy_same", 0), ("download", 1)]
         for change, expected in changes:
             files, workspace, progress = planning_fixture()
             components = [{"path": "shared/example.ts", "content": "original"}]
@@ -59,6 +63,8 @@ class SourceFunctionPlanCases(TestCase):
                     files["main.ts"] += b" changed"
                 elif change == "planner":
                     progress.state["function_planning"]["planner_sha256"] = "0" * 64
+                elif change == "download":
+                    progress.state["source_downloads"][0]["filename"] = "changed.pdf"
                 elif change in {"legacy", "legacy_same"}:
                     progress.state["function_planning"].pop("page_inputs")
                     if change == "legacy":

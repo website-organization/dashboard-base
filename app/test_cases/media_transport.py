@@ -10,6 +10,18 @@ from app.media_process import MediaUnavailable, collect_public_media
 
 
 class MediaTransportCases(unittest.TestCase):
+    def test_download_filename_is_opt_in_and_validated_with_the_unchanged_binary_transport(self):
+        metadata = {**self.metadata, "filename": "Original file.png"}
+        self.process.communicate.return_value = (self.frame(metadata), None)
+        self.assertEqual(collect_public_media(self.metadata["final_url"], response_filename=True), (metadata, self.content))
+        self.assertEqual(json.loads(self.process.communicate.call_args.args[0]), {"url": self.metadata["final_url"], "response_filename": True})
+        with self.assertRaises(MediaUnavailable):
+            collect_public_media(self.metadata["final_url"])
+        for name in [1, [], "../foreign.pdf", "", "x" * 241]:
+            self.process.communicate.return_value = (self.frame({**metadata, "filename": name}), None)
+            with self.subTest(name=name), self.assertRaises(MediaUnavailable):
+                collect_public_media(self.metadata["final_url"], response_filename=True)
+
     def setUp(self):
         self.content = b"Own opaque media response"
         self.metadata = {

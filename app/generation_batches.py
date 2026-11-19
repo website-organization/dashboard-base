@@ -24,6 +24,7 @@ def source_batch(progress, start, end):
         "page_routes": routes,
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
+        "source_downloads": progress.state.get("source_downloads", []),
         "text_section_policy": progress.state.get("text_section_policy"),
         "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(progress.state, start, end)},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "

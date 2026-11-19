@@ -30,8 +30,15 @@ def shared_function_components(repository):
     return [*result, *libraries]
 
 
-def function_website_identity(site_sha256, components, information=None):
-    return inventory_digest({"site_sha256": site_sha256, "shared_components": components, "original_media_information": information or []})
+def function_website_identity(site_sha256, components, information=None, downloads=None):
+    return inventory_digest(
+        {
+            "site_sha256": site_sha256,
+            "shared_components": components,
+            "original_media_information": information or [],
+            "original_downloads": downloads or [],
+        }
+    )
 
 
 def function_component_brief(components):

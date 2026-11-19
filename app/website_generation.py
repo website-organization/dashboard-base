@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 from app.agent_apply import apply_agent_response
-from app.agent_files import change_set
 from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
 from app.generation_batches import generate_batches
@@ -22,17 +21,8 @@ from app.source_text_references import source_text_hints
 from app.website_form_inheritance import inherit_form_backend
 from app.website_form_transfer import transferred_source
 from app.website_format import format_website
+from app.website_snapshot import saved_response
 from app.website_validation import SiteValidationError
-
-
-def saved_response(workspace, original_names):
-    files = workspace.files()
-    response = {
-        "files": [{"path": entry["path"], "content": entry["content"]} for entry in workspace.snapshot() if "content" in entry],
-        "delete": sorted(set(original_names) - set(files)),
-    }
-    change_set(response)
-    return response
 
 
 def request_generation(progress, workspace, feedback=None):
@@ -46,6 +36,7 @@ def request_generation(progress, workspace, feedback=None):
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
+        "source_downloads": progress.state.get("source_downloads", []),
         "text_section_policy": progress.state.get("text_section_policy"),
     }
     if feedback:

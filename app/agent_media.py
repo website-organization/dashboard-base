@@ -2,6 +2,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from app.agent_files import AgentFileError, media_extensions, website_path
+from app.source_download_urls import source_download_urls
 from app.source_image_locations import larger_original_url
 from app.website_limits import maximum_website_files
 
@@ -39,6 +40,7 @@ def media_endpoint(address):
 def source_media_plan(plan, source, response):
     entries = media_changes(plan)
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
+    allowed.update(source_download_urls(source))
     endpoints = {media_endpoint(address) for address in allowed}
     allowed.update(
         link["url"]

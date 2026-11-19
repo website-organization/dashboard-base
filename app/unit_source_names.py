@@ -1,4 +1,7 @@
 source_test_names = {
+    "exact_vendor_template_identifies_only_the_browser_trigger_and_keeps_server_tasks_unknown": "Herstellerbeleg auf den Browseraufruf begrenzen",
+    "changed_templates_custom_requests_missing_code_and_non_script_controls_get_no_vendor_attestation": "Fremden Code nicht als Hersteller belegen",
+    "independent_planner_receives_the_exact_manufacturer_evidence_instead_of_a_forced_success": "Herstellerbelege unabhängig beurteilen lassen",
     "changed_input_replans_only_affected_pages_and_never_reuses_browser_results": "Nur geänderte Funktionspläne neu erstellen",
     "reused_page_still_requires_complete_valid_case_mapping": "Wiederverwendete Prüfpläne vollständig validieren",
     "original_resource_links_accept_only_their_verified_local_image_or_pdf_bytes": "Originalverweise an geprüfte lokale Dateien binden",

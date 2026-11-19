@@ -4,7 +4,9 @@ from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
 from app.function_planning_instructions import function_instructions
+from app.source_download_urls import source_download_urls
 from app.source_function_components import function_component_brief, function_website_identity
+from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 
 
@@ -20,7 +22,7 @@ def assessed_function_plan(prompt, inventory):
     raise ValueError("Originalfunktions-Prüfprogramm wurde nicht vollständig erstellt")
 
 
-def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None, information=None):
+def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None, information=None, downloads=None):
     cache = support_cache if support_cache is not None else {}
     required, retained = [], []
     for capability in inventory_page["capabilities"]:
@@ -40,6 +42,8 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "website_files": website_files,
             "shared_components": function_component_brief(components or []),
             "original_media_information": information or [],
+            "manufacturer_evidence": source_function_evidence(partial),
+            "original_downloads": downloads or [],
         }
         generated = assessed_function_plan(prompt, inventory)
     else:
@@ -70,7 +74,8 @@ def prepare_source_function_plans(progress, workspace, components=None):
         for entry in progress.state.get("media_library", [])
         if entry.get("source_information")
     ]
-    website_sha256 = function_website_identity(site_sha256, components or [], information)
+    downloads = progress.state.get("source_downloads", [])
+    website_sha256 = function_website_identity(site_sha256, components or [], information, downloads)
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
@@ -92,14 +97,27 @@ def prepare_source_function_plans(progress, workspace, components=None):
         urls = {entry["url"] for entry in original.get("media", [])}
         facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
         files = page_function_files(workspace, page["path"])
-        inputs[key] = inventory_digest({"policy": 1, "page": page, "original": original, "files": files, "components": components, "facts": facts})
+        download_urls = set(source_download_urls({"pages": [original]}))
+        own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
+        inputs[key] = inventory_digest(
+            {
+                "policy": 1,
+                "page": page,
+                "original": original,
+                "files": files,
+                "components": components,
+                "facts": facts,
+                "manufacturer_evidence": source_function_evidence(page),
+                "original_downloads": own_downloads,
+            }
+        )
         if key in plans:
             validate_function_plan(plans[key], {"pages": [page]})
             continue
         if key in known and known_inputs.get(key) == inputs[key]:
             plans[key] = validate_function_plan(known[key], {"pages": [page]})
         else:
-            plans[key] = page_function_plan(page, original, files, support, components, facts)
+            plans[key] = page_function_plan(page, original, files, support, components, facts, own_downloads)
         if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {

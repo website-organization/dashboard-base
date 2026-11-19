@@ -86,6 +86,8 @@ def agent_instructions(brief):
         "Originalmedien und direkt verlinkte Original-Mediendateien aus original_website sind freigegeben; plane sie unter media mit url und path. "
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "media_library enthält bereits unabhängig vorbereitete und geprüfte Bilder mit lokalen Pfaden und Pixelmaßen. "
+        "source_downloads enthält geprüfte Downloads: Nutze deren lokale path-Ziele und bekannte filename-Werte als download-Attribut. "
+        "HTML_PAGE verweist dabei auf die neu erzeugte eigene HTML-Seite; diese als Download verlinken statt fremden HTML-Code zu kopieren. "
         "initially_hidden kennzeichnet anfangs ausgeblendete Originalmedien: Zeige sie nur, wenn die übernommene Quellfunktion dies erfordert. "
         "Inhaltstragende Originalbilder und Logos auch mobil sichtbar halten; kleine Ansichten neu anordnen statt Bilder auszublenden. "
         "Erfinde keine Sprachwahl aus versteckten Flaggen, wenn die Quelle keine tatsächlich vorhandenen Sprachseiten anbietet. "

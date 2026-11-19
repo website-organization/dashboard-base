@@ -9,6 +9,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from app.agent_files import media_extensions
+from app.download_filename import response_download_filename, valid_download_filename
 from app.media_formats import verified_media
 from app.source_http import SourceHttpError, fetch_public
 
@@ -23,7 +24,7 @@ class MediaHttpUnavailable(MediaUnavailable):
         super().__init__(f"Originalmedium antwortet mit HTTP {status}")
 
 
-def collect_public_media(url, timeout=35):
+def collect_public_media(url, timeout=35, response_filename=False):
     if not isinstance(url, str) or len(url) > 4096 or type(timeout) not in {int, float} or not 0 < timeout <= 60:
         raise MediaUnavailable("Begrenzte Medienquelle und Übernahmezeit erforderlich")
     environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
@@ -40,7 +41,8 @@ def collect_public_media(url, timeout=35):
         start_new_session=True,
     )
     try:
-        output, _ = process.communicate(json.dumps({"url": url}, ensure_ascii=True).encode(), timeout=timeout)
+        request = {"url": url, **({"response_filename": True} if response_filename else {})}
+        output, _ = process.communicate(json.dumps(request, ensure_ascii=True).encode(), timeout=timeout)
     except BaseException as error:
         with suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
@@ -71,6 +73,8 @@ def collect_public_media(url, timeout=35):
     except (ValueError, UnicodeError):
         raise MediaUnavailable("Medienprüfung lieferte keine gültigen Metadaten") from None
     expected = {"extension", "content_type", "source_sha256", "sha256", "final_url"}
+    if response_filename:
+        expected.add("filename")
     if not isinstance(metadata, dict) or set(metadata) != expected or metadata["sha256"] != hashlib.sha256(content).hexdigest():
         raise MediaUnavailable("Medienprüfung lieferte widersprüchliche Dateidaten")
     if (
@@ -84,13 +88,17 @@ def collect_public_media(url, timeout=35):
         raise MediaUnavailable("Medienprüfung lieferte keinen gültigen Original-Hash")
     if not isinstance(metadata["final_url"], str) or len(metadata["final_url"]) > 4096:
         raise MediaUnavailable("Medienprüfung lieferte keine begrenzte Original-Adresse")
+    if response_filename and not valid_download_filename(metadata["filename"]):
+        raise MediaUnavailable("Originaldownload lieferte keinen gültigen begrenzten Dateinamen")
     return metadata, content
 
 
 if __name__ == "__main__":
     try:
         request = json.loads(sys.stdin.buffer.read(32768))
-        final, content_type, content = fetch_public(request["url"], maximum_bytes=20 * 1024 * 1024, timeout=30, allow_gzip=True)
+        response_metadata = {} if request.get("response_filename") is True else None
+        options = {"response_metadata": response_metadata} if response_metadata is not None else {}
+        final, content_type, content = fetch_public(request["url"], maximum_bytes=20 * 1024 * 1024, timeout=30, allow_gzip=True, **options)
         original = hashlib.sha256(content).hexdigest()
         extension, content_type, content = verified_media(content_type, content)
         metadata = {
@@ -100,6 +108,8 @@ if __name__ == "__main__":
             "sha256": hashlib.sha256(content).hexdigest(),
             "final_url": final,
         }
+        if response_metadata is not None:
+            metadata["filename"] = response_download_filename(response_metadata["content_disposition"])
         sys.stdout.buffer.write(json.dumps(metadata, ensure_ascii=True).encode() + b"\n" + content)
     except SourceHttpError as error:
         sys.stdout.buffer.write(json.dumps({"error": "http", "status": error.status}).encode())

@@ -7,6 +7,7 @@ from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_embeds import SourceEmbedCases
 from app.test_cases.source_function_components import SourceFunctionComponentCases
+from app.test_cases.source_function_evidence import SourceFunctionEvidenceCases
 from app.test_cases.source_function_files import SourceFunctionFileCases
 from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
@@ -41,6 +42,7 @@ source_groups = [
             PanoramaSnapshotCases,
             SourceFunctionPlanCases,
             SourceFunctionComponentCases,
+            SourceFunctionEvidenceCases,
             SourceFunctionFileCases,
             SourceFunctionReviewCases,
             SourceResourceCases,

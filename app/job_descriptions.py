@@ -48,6 +48,8 @@ stage_labels = {
     "SOURCE_READY": "Ausgangswebsite eingelesen",
     "SOURCE_MEDIA": "Originalbilder werden vorbereitet",
     "SOURCE_MEDIA_READY": "Originalbilder für die Website vorbereitet",
+    "SOURCE_DOWNLOADS": "Originaldownloads werden vorbereitet",
+    "DOWNLOADS_READY": "Originaldownloads für die Website vorbereitet",
     "FUNCTIONS_PLANNED": "Prüfung der Originalfunktionen vorbereitet",
     "GENERATING": "Website-Abschnitte werden erstellt",
     "GENERATED": "Website-Dateien erzeugt",
