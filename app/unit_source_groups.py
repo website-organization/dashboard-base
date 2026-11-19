@@ -25,6 +25,7 @@ from app.test_cases.source_resources import SourceResourceCases
 from app.test_cases.source_runtime_links import SourceRuntimeLinkCases
 from app.test_cases.source_sessions import SourceSessionCases
 from app.test_cases.source_text_sections import SourceTextSectionCases
+from app.test_cases.static_text_targets import StaticTextTargetCases
 from app.test_cases.textarea_values import TextareaValueCases
 
 source_groups = [
@@ -48,6 +49,7 @@ source_groups = [
             PanoramaFunctionProtocolCases,
             PanoramaSnapshotCases,
             SourceFunctionPlanCases,
+            StaticTextTargetCases,
             SourceFunctionComponentCases,
             SourceFunctionEvidenceCases,
             SourceFunctionFileCases,

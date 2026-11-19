@@ -9,6 +9,7 @@ from app.source_function_evidence import source_function_evidence
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_scope import page_function_files
+from app.static_text_targets import static_text_targets
 
 
 def assessed_function_plan(prompt, inventory):
@@ -41,6 +42,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "inventory": inventory,
             "original_page": original_page,
             "website_files": website_files,
+            "static_text_targets": static_text_targets(website_files),
             "shared_components": function_component_brief(components or []),
             "original_media_information": information or [],
             "manufacturer_evidence": source_function_evidence(partial),
