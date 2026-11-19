@@ -87,6 +87,7 @@ def agent_instructions(brief):
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "media_library enthält bereits unabhängig vorbereitete und geprüfte Bilder mit lokalen Pfaden und Pixelmaßen. "
         "initially_hidden kennzeichnet anfangs ausgeblendete Originalmedien: Zeige sie nur, wenn die übernommene Quellfunktion dies erfordert. "
+        "Inhaltstragende Originalbilder und Logos auch mobil sichtbar halten; kleine Ansichten neu anordnen statt Bilder auszublenden. "
         "Erfinde keine Sprachwahl aus versteckten Flaggen, wenn die Quelle keine tatsächlich vorhandenen Sprachseiten anbietet. "
         "source_urls nennt kleinere Originalvarianten desselben Bildes: Verwende auch an deren Stellen den größeren vorbereiteten path. "
         "Verwende deren path unverändert, ohne dieselbe URL erneut unter einem anderen Pfad zu planen oder Bilder selbst zu generieren. "

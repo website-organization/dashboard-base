@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import { inspectFunctionPage } from "./function-context.js";
 import { checkOriginalMedia, type FunctionMedia } from "./function-media.js";
+import { originalVisibleText } from "./information-text.js";
 
 export interface FunctionInformation {
   paths: string[];
@@ -22,7 +23,7 @@ export async function checkOriginalInformation(
     if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_INFORMATION_PAGE_UNAVAILABLE");
     const checks = await inspectFunctionPage(page);
     if (Object.values(checks).some((status) => status !== "PASSED")) throw new Error("FUNCTION_INFORMATION_PRESENTATION_FAILED");
-    visible.push(await page.locator("body").innerText());
+    visible.push(await originalVisibleText(page));
     for (const digest of await checkOriginalMedia(page, information.media, images)) media.add(digest);
   }
   const normalize = (text: string): string => text.normalize("NFKC").replace(/\s+/gu, " ").trim();

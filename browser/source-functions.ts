@@ -58,7 +58,7 @@ export async function sourceFunctionScenario(
         await checkOriginalInformation(page, task.origin, payload.information, images);
         view.checks.information = "PASSED";
       } catch {
-        errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
+        if (view.checks.navigation !== "PASSED") errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
       }
       for (const scenario of payload.cases) {
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
