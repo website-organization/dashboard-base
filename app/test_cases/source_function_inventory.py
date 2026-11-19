@@ -7,6 +7,24 @@ from app.test_cases.source_fixtures import source_page
 
 
 class SourceFunctionInventoryCases(TestCase):
+    def test_javascript_links_require_independent_cases_even_when_their_script_is_shared(self):
+        first = source_page('<script src="catalog.js"></script><a href="javascript:anw(29,\'de\')">Alarmgeräte</a>')
+        first["scripts"][0].update(text="function anw(id,lang) { loadProducts(id,lang); }", external=False)
+        second = source_page(
+            '<script src="catalog.js"></script><a href="JaVaScRiPt:anw(29,\'en\')">Alarm devices</a><a href="products.html">Products</a>',
+            "https://own-source.example.invalid/english",
+        )
+        second["scripts"][0].update(text=None, external=False, shared=True)
+        source = {"pages": [first, second]}
+        original = deepcopy(source)
+        inventory = source_function_inventory(source)
+        for page in inventory["pages"]:
+            capabilities = page["capabilities"]
+            self.assertEqual([entry["kind"] for entry in capabilities], ["CONTROL", "SCRIPT"])
+            self.assertIn("anw(29,", capabilities[0]["source"]["attributes"]["href"])
+            self.assertEqual(capabilities[0]["source"]["tag"], "a")
+        self.assertEqual(source, original)
+
     def test_original_lightbox_and_download_links_keep_their_targets_and_require_real_function_cases(self):
         page = source_page(
             '<base href="https://own-source.example.invalid/assets/">'

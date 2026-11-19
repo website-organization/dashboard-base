@@ -33,7 +33,8 @@ def control_requires_case(element, index, elements):
     tag, attributes = element["tag"], element.get("attributes", {})
     events = any(name.startswith("on") for name in attributes)
     lightbox = tag == "a" and any(value.startswith("lightbox") for value in attributes.get("rel", "").lower().split())
-    if source_download_control(element) or lightbox:
+    scripted_link = tag == "a" and attributes.get("href", "").lstrip().casefold().startswith("javascript:")
+    if source_download_control(element) or lightbox or scripted_link:
         return True
     if tag in {"form", "summary", "option", "label", "output"}:
         return events and tag != "form"
