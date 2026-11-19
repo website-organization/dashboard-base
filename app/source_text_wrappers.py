@@ -1,0 +1,31 @@
+import re
+
+from app.agent_files import AgentFileError, maximum_line_characters
+
+source_text_wrapper = re.compile(
+    r'\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"){0,2}>)'
+    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
+)
+source_text_link_wrapper = re.compile(
+    r'\s*(?P<opening><(?P<tag>a)(?:\s+(?:href="[^"<>\x00-\x1f\x7f]{1,4096}"|(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*")){1,3}>)'
+    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</a>\s*"
+)
+
+
+def match_source_wrapper(line, compact):
+    match = source_text_wrapper.fullmatch(line)
+    return match or (source_text_link_wrapper.fullmatch(line) if compact else None)
+
+
+def expand_source_wrapper(wrapper, lines, compact, path):
+    opening, closing = wrapper["opening"], "</" + wrapper["tag"] + ">"
+    if compact:
+        if len(opening + closing) > 60:
+            raise AgentFileError("Kompakte Originaltext-Hülle überschreitet 60 Zeichen", path)
+        combined = opening + lines[0] + closing
+        return [combined] if len(lines) == 1 and len(combined) <= maximum_line_characters else [opening, *lines, closing]
+    if opening != "<" + wrapper["tag"] + ">":
+        return [opening, *lines, closing]
+    lines[0] = opening + lines[0]
+    lines[-1] += closing
+    return lines

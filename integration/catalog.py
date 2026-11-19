@@ -113,6 +113,7 @@ catalog = [
     "integration.media_cache",
     "integration.source_downloads",
     "integration.source_function_downloads",
+    "integration.html_download_release",
     "integration.source_panorama_media",
     "integration.source_function_review",
     "integration.source_function_access",

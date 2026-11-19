@@ -1,6 +1,7 @@
 import json
 
 from app.probe_protocol import source_result
+from app.source_download_pages import exported_html_page
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
@@ -46,7 +47,7 @@ def generation_paths(state, start, end):
     return [
         section["path"]
         for index, page in enumerate(state["source"]["pages"][start:end], start)
-        for section in source_text_sections(page, index, paragraph_markup=policy == 2)
+        for section in source_text_sections(page, index, paragraph_markup=policy == 2, compact_wrappers=exported_html_page(state, page))
     ]
 
 

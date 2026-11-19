@@ -89,9 +89,16 @@ class SourceDownloadCases(MediaCacheCase):
         url = source["pages"][0]["url"]
         source["pages"][0]["interactive_elements"] = [{"tag": "a", "attributes": {"href": url, "download": "true"}}]
         self.progress.save("GENERATING", source=source)
-        self.assertEqual(
-            prepare_source_downloads(self.progress, self.workspace), [{"kind": "HTML_PAGE", "url": url, "path": "index.html", "filename": None}]
-        )
+        original = b"<!doctype html><h1>Original document</h1>"
+        with patch("app.source_document_downloads.fetch_public", return_value=(url, "text/html; charset=UTF-8", original)) as original_fetch:
+            records = prepare_source_downloads(self.progress, self.workspace)
+            self.assertEqual(prepare_source_downloads(self.progress, self.workspace), records)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["kind"], "HTML_PAGE")
+        self.assertEqual(records[0]["path"], "index.html")
+        self.assertEqual(records[0]["source_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertIsNone(records[0]["filename"])
+        original_fetch.assert_called_once()
         self.assertEqual(self.progress.state["stage"], "GENERATING")
         self.assertEqual(self.workspace.files(), {"index.html": b"Own index"})
         self.assertEqual(database.session.query(WebsiteAsset).count(), 0)

@@ -7,6 +7,7 @@ from app.database import database
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.source_document_downloads import prepare_document_downloads
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
 from app.source_routes import page_routes
@@ -50,11 +51,11 @@ def prepare_source_downloads(progress, workspace):
     if not requested:
         return []
     routes = page_routes(progress.state["source"])
-    documents = [{"kind": "HTML_PAGE", "url": url, "path": routes[url], "filename": None} for url in requested if url in routes]
     urls = [url for url in requested if url not in routes]
     source_sha256 = inventory_digest(progress.state["source"])
     compatible = progress.state.get("source_downloads_policy") == 2 and progress.state.get("source_downloads_source_sha256") == source_sha256
     records = {entry["url"]: entry for entry in progress.state.get("source_downloads", [])} if compatible else {}
+    documents = prepare_document_downloads(progress, requested, routes, records)
     progress.verify()
     query = select(WebsiteAsset).where(
         WebsiteAsset.build_id == progress.build_id, WebsiteAsset.source_url.in_(urls), WebsiteAsset.path.like("assets/download-%")

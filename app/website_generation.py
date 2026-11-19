@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
+from app.function_download_files import function_download_files
 from app.generation_batches import generate_batches
 from app.generation_scope import pending_generation
 from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
@@ -11,13 +12,13 @@ from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, repair_source
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
+from app.source_generation_hints import generation_text_hints
 from app.source_initial_media import prepare_initial_media
 from app.source_link_cleanup import prepare_source_links
 from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
-from app.source_text_references import source_text_hints
 from app.website_form_inheritance import inherit_form_backend
 from app.website_form_transfer import transferred_source
 from app.website_format import format_website
@@ -44,10 +45,7 @@ def request_generation(progress, workspace, feedback=None):
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     original = brief["original_website"]
-    pages = [
-        source_text_hints(page, page.get("source_page_index", index), paragraph_markup=progress.state.get("text_section_policy") == 2)
-        for index, page in enumerate(original["pages"])
-    ]
+    pages = [generation_text_hints(progress.state, page, page.get("source_page_index", index)) for index, page in enumerate(original["pages"])]
     brief["original_website"] = {**original, "pages": pages}
     response = requested_changes(progress, workspace, brief, feedback)
     plan = apply_repair_response(progress, workspace, response)
@@ -125,6 +123,7 @@ def generate_website(progress, repository, directory):
                     prepared = True
                 formatting = format_website(repository, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
+                function_download_files(progress.state, workspace)
                 content_checks = check_source_preservation(workspace, transferred_source(progress), cached_resource_bindings(progress))
                 checks = repository.check_lint()
             except SiteValidationError as error:

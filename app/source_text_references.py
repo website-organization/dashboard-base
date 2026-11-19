@@ -4,12 +4,9 @@ import textwrap
 from pathlib import PurePosixPath
 
 from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters, website_text
+from app.source_text_wrappers import expand_source_wrapper, match_source_wrapper
 
 source_text_marker = re.compile(r"\s*\{\{text:([0-9]{1,3}):([0-9]{1,5})\}\}\s*")
-source_text_wrapper = re.compile(
-    r'\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"){0,2}>)'
-    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
-)
 
 
 def source_text_lines(value):
@@ -18,21 +15,29 @@ def source_text_lines(value):
     return textwrap.wrap(html.escape(value), width=130, break_long_words=False, break_on_hyphens=False) or [""]
 
 
-def source_text_hints(page, index, paragraph_markup=False):
+def source_text_weight(value, paragraph_markup=False, compact_wrappers=False):
+    lines = source_text_lines(value)
+    if compact_wrappers:
+        return 1 if len(lines) == 1 and len(lines[0]) + 60 <= maximum_line_characters else len(lines) + 2
+    return len(lines) + (2 if paragraph_markup else 0)
+
+
+def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=False):
     return {
         **page,
         "source_page_index": index,
-        "text_sections": source_text_sections(page, index, paragraph_markup),
+        "text_sections": source_text_sections(page, index, paragraph_markup, compact_wrappers),
+        **({"compact_text_wrappers": True} if compact_wrappers else {}),
         "text_refs": [
             {"ref": f"{{{{text:{index}:{position}}}}}", "lines": len(source_text_lines(value))} for position, value in enumerate(page["text"])
         ],
     }
 
 
-def source_text_sections(page, index, paragraph_markup=False):
+def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=False):
     sections, start, total = [], 0, 0
     for position, value in enumerate(page["text"]):
-        weight = len(source_text_lines(value)) + (2 if paragraph_markup else 0)
+        weight = source_text_weight(value, paragraph_markup, compact_wrappers)
         if total and total + weight > 90:
             sections.append({"start": start, "end": position, "expanded_lines": total})
             start, total = position, 0
@@ -72,7 +77,8 @@ def expand_source_text(response, source=None, routes=None):
         pages = {page.get("source_page_index", index): page for index, page in enumerate(source.get("pages", []))}
         lines, actual = [], {"lines": 0, "bytes": 0, "longest_line": 0}
         for line in entry["content"].splitlines():
-            wrapper = source_text_wrapper.fullmatch(line)
+            compact = own_page.get("compact_text_wrappers") is True
+            wrapper = match_source_wrapper(line, compact)
             marker = source_text_marker.fullmatch(wrapper["marker"] if wrapper else line)
             if marker:
                 index, position = int(marker[1]), int(marker[2])
@@ -85,11 +91,9 @@ def expand_source_text(response, source=None, routes=None):
                     raise AgentFileError("Originalabsatz gehört nicht zur Sprache oder zum Inhalt dieser Seite", path)
                 expanded = source_text_lines(value)
                 if wrapper:
-                    if wrapper["opening"] != "<" + wrapper["tag"] + ">":
-                        expanded = [wrapper["opening"], *expanded, "</" + wrapper["tag"] + ">"]
-                    else:
-                        expanded[0] = wrapper["opening"] + expanded[0]
-                        expanded[-1] += "</" + wrapper["tag"] + ">"
+                    expanded = expand_source_wrapper(wrapper, expanded, compact, path)
+                elif compact:
+                    raise AgentFileError("Kompakte Originaltexte benötigen eine vollständige semantische Elementhülle", path)
             elif "{{text:" in line:
                 raise AgentFileError("Quelltextreferenz muss eine vollständige eigene Zeile belegen", path)
             else:

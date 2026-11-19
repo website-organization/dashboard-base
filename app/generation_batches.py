@@ -6,8 +6,8 @@ from app.agent_generation import requested_changes
 from app.generation_scope import batch_context, generation_paths, pending_generation
 from app.source_brief import compact_source
 from app.source_download_urls import source_download_urls
+from app.source_generation_hints import generation_text_hints
 from app.source_routes import page_routes
-from app.source_text_references import source_text_hints
 from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
@@ -15,10 +15,7 @@ from app.website_validation import SiteValidationError
 def source_batch(progress, start, end):
     source = transferred_source(progress)
     routes = page_routes(source)
-    selected = [
-        source_text_hints(page, index, paragraph_markup=progress.state.get("text_section_policy") == 2)
-        for index, page in enumerate(source["pages"][start:end], start)
-    ]
+    selected = [generation_text_hints(progress.state, page, index) for index, page in enumerate(source["pages"][start:end], start)]
     downloads = set(source_download_urls({"pages": selected}))
     return {
         **progress.brief,

@@ -2,6 +2,7 @@ from pathlib import PurePosixPath
 
 from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
+from app.function_download_files import function_download_files
 from app.function_plan_schema import function_plan_schema
 from app.function_planning_instructions import function_instructions
 from app.source_download_urls import source_download_urls
@@ -74,7 +75,11 @@ def prepare_source_function_plans(progress, workspace, components=None):
         for entry in progress.state.get("media_library", [])
         if entry.get("source_information")
     ]
-    downloads = progress.state.get("source_downloads", [])
+    download_files = function_download_files(progress.state, workspace)
+    downloads = [
+        {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
+        for entry in progress.state.get("source_downloads", [])
+    ]
     website_sha256 = function_website_identity(site_sha256, components or [], information, downloads)
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
@@ -126,10 +131,11 @@ def prepare_source_function_plans(progress, workspace, components=None):
             "pages": plans,
             "page_inputs": inputs,
             "support_scripts": support,
+            "download_files": download_files,
             "complete": len(plans) == len(inventory["pages"]),
         }
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
-    if inputs != saved.get("page_inputs", {}):
-        saved = {**saved, "page_inputs": inputs}
+    if inputs != saved.get("page_inputs", {}) or download_files != saved.get("download_files", {}):
+        saved = {**saved, "page_inputs": inputs, "download_files": download_files}
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
     return saved

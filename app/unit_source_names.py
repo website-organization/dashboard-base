@@ -1,4 +1,9 @@
 source_test_names = {
+    "compact_export_text_and_anchor_references_fit_one_complete_page_and_reject_unsafe_or_unbounded_wrappers": "Exporttexte kompakt erhalten",
+    "exported_primary_document_cannot_borrow_missing_text_or_links_from_its_separate_sections": "Export muss Texte und Links selbst enthalten",
+    "html_reference_preparation_reads_bounded_headers_once_and_keeps_original_html_out_of_the_workspace": "HTML-Originalmetadaten sicher vorbereiten",
+    "html_contract_uses_the_bound_built_document_and_original_name_instead_of_original_or_source_html_bytes": "Gebautes eigenes HTML nachweisen",
+    "exported_page_changes_replan_its_inbound_download_without_reusing_browser_results": "HTML-Export bei Zieländerung erneut planen",
     "original_download_requires_native_file_action_in_its_own_case_instead_of_an_attribute_or_plain_click": "Originaldownload tatsächlich bedienen",
     "download_contract_binds_current_source_original_bytes_safe_filename_and_own_media_path": "Originaldatei und Dateiname eindeutig binden",
     "successful_case_alone_cannot_replace_complete_attested_desktop_and_mobile_download_files": "Downloaddateien in beiden Ansichten nachweisen",
