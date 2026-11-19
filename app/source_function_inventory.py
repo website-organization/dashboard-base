@@ -70,7 +70,10 @@ def source_function_inventory(source):
             capabilities.append({"id": f"p{page_index}:script{index}", "kind": "SCRIPT", "source": resolved})
         for index, tour in enumerate(page.get("panoramas", [])):
             capabilities.append({"id": f"p{page_index}:panorama{index}", "kind": "PANORAMA", "source": tour})
-        maps = [{"id": f"p{page_index}:script{entry['script_index']}", **entry} for entry in original_maps(page)]
+        maps = [
+            {"id": f"p{page_index}:script{entry['script_index']}", "dependency_id": f"p{page_index}:script{entry['dependency_index']}", **entry}
+            for entry in original_maps(page)
+        ]
         pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities, **({"maps": maps} if maps else {})})
     missing = missing_embedded_documents(source, routes)
     return {

@@ -48,6 +48,8 @@ function_instructions = (
     "Für diese Karte erst Nichtladen und sichtbare Adresse prüfen, Laden klicken und frame mit value=frame_url aus map_replacements verwenden. "
     "Diese Aktion prüft den tatsächlich geladenen OSM-Rahmen, Kartenpixel, Marker, Quellenangabe und den bestätigten Google-Routenlink. "
     "Ordne den Fall dem Originalkartenskript zu. Unbekannte zusätzliche Skriptfunktionen bleiben weiterhin ungeklärt. "
+    "dependency_id ist die alte HTTP-Google-SDK-Abhängigkeit des ausdrücklich freigegebenen Anbieterwechsels; ordne ihr denselben Ersatzfall zu. "
+    "Dies prüft nur den genehmigten Kartenersatz, ohne unbekannte zusätzliche SDK-Funktionen oder eine alte Google-Ausführung zu behaupten. "
     "Sie bestätigt das tatsächlich geladene vollständige eigene Dokument mit nichtleerem body, nicht bloß das deklarierte src-Attribut. "
     "SUPPORT_ONLY ist nur für reine Bibliotheken, Polyfills oder interne CMS-Wartung ohne eigene fachliche Besucherfunktion erlaubt. "
     "Erkläre hierfür konkret anhand des Skripts, warum keine separate Benutzerfunktion entsteht. "

@@ -24,13 +24,14 @@ def location_urls(latitude, longitude):
 
 def original_maps(page):
     dependencies = [
-        urlsplit(entry["url"])
-        for entry in page.get("scripts", [])
+        (index, urlsplit(entry["url"]))
+        for index, entry in enumerate(page.get("scripts", []))
         if entry.get("url") and urlsplit(entry["url"]).hostname in {"maps.google.com", "maps.googleapis.com"}
     ]
     if urlsplit(page.get("url", "")).scheme != "https" or len(dependencies) != 1:
         return []
-    if (dependencies[0].scheme, dependencies[0].path) != ("http", "/maps/api/js"):
+    dependency_index, dependency = dependencies[0]
+    if (dependency.scheme, dependency.path) != ("http", "/maps/api/js"):
         return []
     result = []
     for index, script in enumerate(page.get("scripts", [])):
@@ -49,6 +50,7 @@ def original_maps(page):
         result.append(
             {
                 "script_index": index,
+                "dependency_index": dependency_index,
                 "container_id": nodes[0],
                 "latitude": latitude,
                 "longitude": longitude,
