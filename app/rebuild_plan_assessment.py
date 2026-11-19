@@ -1,0 +1,32 @@
+from app.agent_assessment import assess_source_functions
+from app.rebuild_plan_blockers import validate_rebuild_review
+from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
+from app.rebuild_plan_protocol import validate_rebuild_plan
+from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
+from app.rebuild_prompt import compact_rebuild_context
+
+
+def assess_rebuild_proposal(context):
+    prompt = {"instructions": rebuild_instructions, "original": compact_rebuild_context(context)}
+    for attempt in range(2):
+        candidate = assess_source_functions(prompt, rebuild_plan_schema())
+        try:
+            return validate_rebuild_plan(candidate, context)["plan"]
+        except ValueError as error:
+            if attempt:
+                raise
+            prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": candidate}}
+    raise ValueError("Vollständiger konkreter Nachbauplan fehlt")
+
+
+def assess_rebuild_review(context, plan):
+    prompt = {"instructions": rebuild_review_instructions, "original": compact_rebuild_context(context), "proposed_plan": plan}
+    for attempt in range(2):
+        candidate = assess_source_functions(prompt, rebuild_review_schema())
+        try:
+            return validate_rebuild_review(candidate)
+        except ValueError as error:
+            if attempt:
+                raise
+            prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": candidate}}
+    raise ValueError("Vollständige unabhängige Nachbauplanprüfung fehlt")

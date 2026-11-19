@@ -1,4 +1,6 @@
 source_test_names = {
+    "rendered_original_additions_reach_generation_without_mutating_or_duplicating_the_raw_source": "Gerenderte Originalinhalte übernehmen",
+    "compact_model_input_preserves_exact_nested_original_values_and_unmatched_capability_fields": "Originaleingabe verlustfrei verdichten",
     "nested_original_catalog_functions_block_instead_of_disappearing_from_the_capture": "Weitere Funktionen in Produktantworten nicht verlieren",
     "catalog_capture_preserves_product_assignments_original_hashes_and_conditional_media": "Nachgeladene Produktzuordnungen sichern",
     "uncaptured_catalog_states_block_initial_generation_instead_of_claiming_complete_originals": "Unvollständige Originalzustände sperren",

@@ -6,6 +6,7 @@ from app.build_steps import updated_build_steps
 from app.database import database
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import function_plan_schema
+from app.rebuild_source_projection import planned_original_source
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
@@ -22,7 +23,7 @@ def function_execution_context(build, publication):
         raise ValueError("Unabhängige Originalfunktionsplanung ist noch nicht vollständig")
     if type(planning.get("policy")) is not int or planning["policy"] != 1:
         raise ValueError("Unabhängige Originalfunktionsplanung besitzt keine gültige Prüfversion")
-    inventory = source_function_inventory(review["source"])
+    inventory = source_function_inventory(planned_original_source(review))
     if not inventory["capture_complete"]:
         raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst")
     planner = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})

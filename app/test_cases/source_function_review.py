@@ -70,7 +70,7 @@ class SourceFunctionReviewCases(TestCase):
         self.assertEqual(
             validate_source_function_review(review, review["source_functions"], 1, publication), {"status": "PASSED", "pages": 1, "executed_cases": 2}
         )
-        self.assertIsNone(source_function_review_error(SimpleNamespace(id=1, review=review, update_request_id=None), publication))
+        self.assertIn("Nachbauplan fehlt", source_function_review_error(SimpleNamespace(id=1, review=review, update_request_id=None), publication))
         self.assertEqual(review, original)
 
     def test_missing_stale_foreign_or_unexecuted_function_proofs_cannot_unlock_admin_review(self):
@@ -136,7 +136,8 @@ class SourceFunctionReviewCases(TestCase):
             with self.subTest(policy=policy):
                 self.assertIsNotNone(source_function_review_error(build, publication))
         review.pop("source_function_policy")
-        self.assertIsNone(source_function_review_error(build, publication))
+        self.assertIsNotNone(source_function_review_error(build, publication))
+        self.assertIsNone(source_function_review_error(SimpleNamespace(id=1, review={}, update_request_id=None), publication))
         review["source_function_policy"] = 1
         build.update_request_id = 1
         review.pop("source_functions")

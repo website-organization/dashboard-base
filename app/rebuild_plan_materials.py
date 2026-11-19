@@ -1,0 +1,81 @@
+import hashlib
+
+from sqlalchemy import select
+from sqlalchemy.orm import defer
+
+from app.agent_files import website_path
+from app.database import database
+from app.image_quality_cache import image_quality_policy
+from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
+from app.source_function_components import function_component_brief
+from app.source_function_forms import function_form_identity
+from app.source_function_inventory import inventory_digest
+from app.source_image_information import source_information_ready
+from app.source_maps import original_maps
+
+
+def rebuild_materials(progress, workspace, components):
+    review = progress.state
+    paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []) if "path" in entry}
+    paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings"] for entry in review.get(key, []))
+    paths.update(path for entry in review.get("catalog_bindings", []) for path in entry["files"])
+    paths.update(entry["path"] for entry in review.get("media_library", []))
+    paths.update(entry["path"] for entry in review.get("source_downloads", []) if entry.get("kind") == "FILE")
+    inventory = workspace.inventory()
+    for entry in review.get("panorama_bindings", []):
+        prefix = entry["module"].rsplit("/", 1)[0] + "/"
+        paths.update(name for name in inventory if name.startswith(prefix) and name.endswith(".ts"))
+    files = {}
+    for name in sorted(paths):
+        path = workspace.site / website_path(name, media=True)
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Nachbauplan benötigt die tatsächlich vorbereiteten unveränderten Medien- und Funktionsdateien")
+        files[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    for entry in review.get("media_library", []):
+        if files[entry["path"]] != entry["sha256"]:
+            raise ValueError("Bilddatei des Nachbauplans wurde seit ihrer Vorbereitung verändert")
+    customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
+    assets = database.session.execute(select(WebsiteAsset.path, WebsiteAsset.source_sha256).where(WebsiteAsset.build_id == progress.build_id)).all()
+    source_hashes = dict(assets)
+    quality = database.session.scalars(
+        select(WebsiteImageQuality)
+        .where(WebsiteImageQuality.customer_id == customer_id, WebsiteImageQuality.policy == image_quality_policy)
+        .options(defer(WebsiteImageQuality.content))
+    ).all()
+    assessments = {entry.source_sha256: entry.assessment for entry in quality}
+    media = [{**entry, "original_quality_assessment": assessments.get(source_hashes.get(entry["path"]))} for entry in review.get("media_library", [])]
+    return {
+        "policy": 1,
+        "files": files,
+        "components_sha256": inventory_digest(components),
+        "components": function_component_brief(components),
+        "media": media,
+        "media_information_ready": source_information_ready(review),
+        "panoramas": review.get("panorama_bindings", []),
+        "catalogs": review.get("catalog_bindings", []),
+        "downloads": review.get("source_downloads", []),
+        "form_backend": function_form_identity(review),
+    }
+
+
+def scope_rebuild_materials(materials, original, page_index):
+    selected = {**materials}
+    for field in ["panoramas", "catalogs"]:
+        selected[field] = [entry for entry in materials[field] if entry["source_page"] == page_index]
+    urls = {entry["url"] for entry in original.get("media", [])} if original else set()
+    selected["media"] = [entry for entry in materials["media"] if urls & {entry["url"], *entry.get("source_urls", [])}]
+    if page_index is not None:
+        selected["components"] = [{"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
+    methods = ["STATIC_NATIVE"]
+    if selected["panoramas"]:
+        methods.append("SHARED_PANORAMA")
+    if selected["catalogs"]:
+        methods.append("SHARED_CATALOG")
+    if materials["form_backend"]:
+        methods.append("OWN_FORM_BACKEND")
+    if original and original_maps(original):
+        methods.append("APPROVED_OSM_LOCATION")
+    if original:
+        methods.append("LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE")
+    selected["available_methods"] = methods
+    return selected

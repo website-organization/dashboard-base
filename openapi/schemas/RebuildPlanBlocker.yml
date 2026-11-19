@@ -1,0 +1,6 @@
+type: object
+required: [subject, reason, next_action]
+properties:
+  subject: {type: string}
+  reason: {type: string}
+  next_action: {type: string}

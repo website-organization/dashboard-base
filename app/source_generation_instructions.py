@@ -3,6 +3,13 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    if any(page.get("rebuild_plan") for page in brief.get("original_website", {}).get("pages", [])):
+        instructions += (
+            " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
+            "Setze Gruppenentscheidungen, Einzelabweichungen, Funktionsmethoden und Abnahmekriterien vollständig um. "
+            "overridden_positions und source_findings enthalten die zugehörigen gesicherten Originalwerte mit Herkunftsstellen. "
+            "Im Originalbestand ergänzte gerenderte Menütexte, Linkziele und Bedienelemente sind ebenfalls vollständig zu erhalten. "
+        )
     if any(page.get("embedded_maps") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
             " embedded_maps enthält gesicherte Originalkarten mit allen Datenebenen, Standortobjekten, Koordinaten und Kontaktinformationen. "

@@ -121,6 +121,7 @@ components:
     JobBuildProgress: {$ref: ./schemas/JobBuildProgress.yml}, JobBuildStep: {$ref: ./schemas/JobBuildStep.yml},
     OriginalEvidencePage: {$ref: ./schemas/OriginalEvidencePage.yml}, OriginalEvidenceItem: {$ref: ./schemas/OriginalEvidenceItem.yml},
     OriginalEvidenceDetail: {$ref: ./schemas/OriginalEvidenceDetail.yml}, OriginalEvidenceView: {$ref: ./schemas/OriginalEvidenceView.yml},
+    RebuildPlanEvidence: {$ref: ./schemas/RebuildPlanEvidence.yml}, RebuildPlanBlocker: {$ref: ./schemas/RebuildPlanBlocker.yml},
     LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
     LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},
     LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml},

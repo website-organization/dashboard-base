@@ -48,7 +48,7 @@ class SourceRuntimeLinkCases(SourceCase):
         self.assertIsNotNone(source_function_review_error(build, publication))
         self.assertEqual(completed_original_links(review, proof, 1, publication)["original_runtime_links"], "PASSED")
         build.review = {**review, "checks": completed_original_links(review, proof, 1, publication)}
-        self.assertIsNone(source_function_review_error(build, publication))
+        self.assertIn("Nachbauplan fehlt", source_function_review_error(build, publication))
         self.assertEqual(review, original)
         for change in ["missing", "mobile", "failed", "foreign-publication"]:
             changed = deepcopy(proof)

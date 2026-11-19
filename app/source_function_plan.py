@@ -3,6 +3,7 @@ from app.function_case_protocol import validate_function_plan
 from app.function_download_files import function_download_files
 from app.function_plan_schema import function_plan_schema
 from app.function_planning_instructions import function_instructions
+from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
 from app.source_function_components import function_component_brief, function_website_identity
 from app.source_function_evidence import source_function_evidence
@@ -62,8 +63,8 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
 
 
 def prepare_source_function_plans(progress, workspace, components=None):
-    inventory = source_function_inventory(progress.state["source"])
-    site_sha256 = workspace.fingerprint()
+    original_source, site_sha256 = planned_original_source(progress.state), workspace.fingerprint()
+    inventory = source_function_inventory(original_source)
     information = [
         {key: entry[key] for key in ["url", "source_urls", "source_information"] if key in entry}
         for entry in progress.state.get("media_library", [])
@@ -74,9 +75,8 @@ def prepare_source_function_plans(progress, workspace, components=None):
         {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
         for entry in progress.state.get("source_downloads", [])
     ]
-    form_backend = function_form_identity(progress.state)
+    form_backend, components_sha256 = function_form_identity(progress.state), inventory_digest(components or [])
     website_sha256 = function_website_identity(site_sha256, components or [], information, downloads, form_backend)
-    components_sha256 = inventory_digest(components or [])
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
@@ -94,7 +94,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
             validate_function_plan(plans[key], {"pages": [page]})
             continue
         progress.verify()
-        original = progress.state["source"]["pages"][page["source_page"]]
+        original = original_source["pages"][page["source_page"]]
         urls = {entry["url"] for entry in original.get("media", [])}
         facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
         files = page_function_files(workspace, page["path"], progress.state.get("catalog_bindings", []))

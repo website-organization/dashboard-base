@@ -1,0 +1,26 @@
+from sqlalchemy import select
+
+from app.database import database
+from app.models import WebsiteRebuildPlan
+from app.source_function_inventory import inventory_digest
+
+
+def rebuild_generation_plan(review, page_index):
+    state = review.get("rebuild_plan", {})
+    if state.get("status") != "APPROVED":
+        return None
+    expected = state.get("pages", {}).get(str(page_index))
+    if not isinstance(expected, dict) or state.get("source_sha256") != inventory_digest(review["source"]):
+        raise ValueError("Generierung benötigt den aktuellen freigegebenen Nachbauplan ihrer Originalseite")
+    row = database.session.scalar(
+        select(WebsiteRebuildPlan).where(
+            WebsiteRebuildPlan.build_id == state["build_id"],
+            WebsiteRebuildPlan.page_index == page_index,
+            WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
+        )
+    )
+    if row is None or inventory_digest(row.record) != expected["record_sha256"] or row.record_sha256 != expected["record_sha256"]:
+        raise ValueError("Gesicherter Nachbauplan der Generierungsseite fehlt oder wurde verändert")
+    if row.record["status"] != "READY" or row.record["plan"]["page_index"] != page_index:
+        raise ValueError("Generierungsseite besitzt keinen vollständig geprüften Nachbauplan")
+    return {key: row.record[key] for key in ["plan", "overridden_positions", "source_findings"]}

@@ -21,6 +21,10 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         template["source_tree"] = selected.publication["source_tree"]
         proof.update(build_id=selected.build.id, **{name: selected.publication[name] for name in ["commit", "sequence", "source_tree"]})
         review = {**selected.build.review, **template}
+        review["rebuild_plan_policy"] = 1
+        planning = patch("app.source_function_review.validate_completed_rebuild_plan")
+        planning.start()
+        self.addCleanup(planning.stop)
         review["checks"] = {**review["checks"], "original_runtime_links": "PENDING"}
         review.pop("manual_approval")
         selected.build.review = review

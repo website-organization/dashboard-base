@@ -9,6 +9,7 @@ from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
 from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_references import check_media_references
+from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_capture_build import prepare_source_capture
@@ -92,7 +93,8 @@ def generate_website(progress, repository, directory):
             progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)
         prepare_initial_media(progress, workspace)
-        require_original_rebuild_plan(progress)
+        rebuild = prepare_rebuild_plans(progress, workspace, shared_function_components(repository.root))
+        require_original_rebuild_plan(progress, rebuild["materials"])
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)

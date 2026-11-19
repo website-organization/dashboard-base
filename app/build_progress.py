@@ -63,6 +63,7 @@ class BuildProgress:
             self.state = {"version": 1, "request": self.request, "token": secrets.token_hex(16)}
             if not self.brief.get("update_request_id"):
                 self.state["source_function_policy"] = 1
+                self.state["rebuild_plan_policy"] = 1
             self.save("PENDING")
 
     @property

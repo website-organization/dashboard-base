@@ -1,0 +1,14 @@
+type: object
+required: [scope_status, overall_status, overview, layout, improvements, blockers, record]
+properties:
+  scope_status: {type: string, enum: [PENDING, PROPOSED, READY, BLOCKED]}
+  overall_status: {type: string, enum: [PLANNING, BLOCKED, APPROVED, INVALID]}
+  overview: {type: string, nullable: true}
+  layout: {type: string, nullable: true}
+  improvements:
+    type: array
+    items: {type: string}
+  blockers:
+    type: array
+    items: {$ref: RebuildPlanBlocker.yml}
+  record: {type: object, additionalProperties: true, x-opaque-json: true}

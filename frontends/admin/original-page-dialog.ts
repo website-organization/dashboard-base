@@ -1,6 +1,8 @@
 import type { JobsApi } from "./generated/apis/JobsApi";
+import { liveView, unchanged } from "../shared/live-view";
 import { objectDialog } from "./object-dialog";
 import { originalFindings } from "./original-findings";
+import { rebuildPlanEvidence } from "./rebuild-plan-evidence";
 
 export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex: number, title: string): Promise<void> {
   const record = await api.getJobOriginal({ jobId, pageIndex });
@@ -17,6 +19,10 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   const gallery = document.createElement("div");
   gallery.className = "original-gallery";
   body.append(gallery, originalFindings(record.findings));
+  const plan = document.createElement("div");
+  plan.append(rebuildPlanEvidence(record.rebuild_plan));
+  unchanged(plan, record.rebuild_plan);
+  body.append(plan);
   const inventory = document.createElement("details");
   const summary = document.createElement("summary");
   summary.textContent = "Vollständigen strukturierten Originalbestand und Browsernachweise anzeigen";
@@ -29,6 +35,17 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   inventory.append(summary, source);
   body.append(inventory);
   const dialog = objectDialog(title || `Originalseite ${pageIndex + 1}`, body);
+  liveView({
+    element: dialog,
+    tables: ["website_builds"],
+    refresh: async () => {
+      const updated = await api.getJobOriginal({ jobId, pageIndex });
+      if (!dialog.isConnected || unchanged(plan, updated.rebuild_plan)) return;
+      const opened = [...plan.querySelectorAll("details")].map((details) => details.open);
+      plan.replaceChildren(rebuildPlanEvidence(updated.rebuild_plan));
+      [...plan.querySelectorAll("details")].forEach((details, index) => (details.open = opened[index] ?? false));
+    },
+  });
   const urls: string[] = [];
   dialog.addEventListener("close", () => urls.forEach((url) => URL.revokeObjectURL(url)), { once: true });
   for (const view of record.views) {

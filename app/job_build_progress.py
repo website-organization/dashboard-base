@@ -22,6 +22,8 @@ def step_counts(review):
     resources = review.get("original_resources", {})
     original_audit = review.get("original_audit", {})
     catalogue = review.get("original_catalogue", {})
+    rebuild = review.get("rebuild_plan", {})
+    planned = list(rebuild.get("pages", {}).values())
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
@@ -39,6 +41,11 @@ def step_counts(review):
             "Originalseiten auf Desktop und Mobil gerendert",
         ),
         "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
+        "rebuild_plan": (
+            sum(entry["status"] != "PROPOSED" for entry in planned),
+            rebuild.get("total_scopes"),
+            f"Nachbaubereiche unabhängig geprüft; {sum(entry['status'] == 'BLOCKED' for entry in planned)} ungeklärt",
+        ),
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),

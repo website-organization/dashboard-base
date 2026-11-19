@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from app.database import database
 from app.models import WebsiteFormBackend
+from app.rebuild_source_projection import planned_original_source
 from app.source_preservation import SourceFunctionUnavailable, form_signature
 from app.source_routes import session_bound_media
 
@@ -22,13 +23,14 @@ def form_path(build_id, key):
 
 def transferred_source(progress):
     original = progress.state["source"]
+    projected = planned_original_source(progress.state)
     identifier = progress.state.get("form_backend_id")
     if identifier is None:
-        return original
+        return projected
     backend = database.session.get(WebsiteFormBackend, identifier)
     if not backend or backend.build_id != progress.build_id or not backend.enabled or backend.source_sha256 != source_fingerprint(original):
         raise SourceFunctionUnavailable("Freigegebene Übernahme der Formularfunktion fehlt oder wurde geändert")
-    source, transferred = deepcopy(original), set()
+    source, transferred = deepcopy(projected), set()
     for page in source["pages"]:
         for form in page["forms"]:
             key = form_key(form)

@@ -1,11 +1,15 @@
 from unittest.mock import patch
 
+from app.agent_workspace import AgentWorkspace
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import Job, WebsiteOriginalCatalogue, WebsiteOriginalView
+from app.models import Job, WebsiteOriginalCatalogue, WebsiteOriginalView, WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
+from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.source_audit_execution import prepare_original_audit
+from app.source_preservation import SourceFunctionUnavailable
 from integration.fixtures import actors
+from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
 
@@ -88,5 +92,31 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertTrue(all(origin["page"] == 0 for item in detail.json["positions"] for origin in item["origins"]))
         row = database.session.query(WebsiteOriginalCatalogue).one()
         row.catalogue = {**row.catalogue, "items": []}
+        database.session.commit()
+        self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)
+
+    def test_page_plan_and_global_blockers_are_visible_only_with_current_original_evidence(self):
+        self.assertIsNone(self.admin.get(self.path + "/0").json["rebuild_plan"])
+        prepare_original_catalogue(self.progress)
+        workspace = AgentWorkspace(self.directory / "workspace", "own-source")
+        with (
+            patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal),
+            patch(
+                "app.rebuild_plan_execution.assess_rebuild_review",
+                side_effect=lambda context, plan: {**rebuild_review(), "uncertain": context["page_index"] is None},
+            ),
+            self.assertRaises(SourceFunctionUnavailable),
+        ):
+            prepare_rebuild_plans(self.progress, workspace, [])
+        detail = self.admin.get(self.path + "/0")
+        self.assertEqual(detail.status_code, 200)
+        plan = detail.json["rebuild_plan"]
+        self.assertEqual((plan["scope_status"], plan["overall_status"]), ("READY", "BLOCKED"))
+        self.assertTrue(plan["blockers"])
+        self.assertEqual(plan["record"]["page"]["plan"]["page_index"], 0)
+        self.assertIsNone(plan["record"]["global"]["plan"]["page_index"])
+        self.assertEqual(self.freelancer.get(self.path + "/0").status_code, 403)
+        row = database.session.query(WebsiteRebuildPlan).filter_by(page_index=0).one()
+        row.record = {**row.record, "status": "BLOCKED"}
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)

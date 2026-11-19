@@ -2,6 +2,8 @@ import re
 
 from app.function_plan_schema import function_plan_schema
 from app.function_result_protocol import validate_function_results
+from app.rebuild_plan_validation import validate_completed_rebuild_plan
+from app.rebuild_source_projection import planned_original_source
 from app.source_function_catalogs import source_function_catalogs
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
@@ -31,11 +33,15 @@ def validate_source_function_review(review, proof, build_id, publication):
         raise ValueError("Automatischer Funktionsnachweis ist nicht erfolgreich oder gehört zu einem anderen Build.")
     if not publication or type(proof["sequence"]) is not int:
         raise ValueError("Automatischer Funktionsnachweis ist nicht an eine veröffentlichte Version gebunden.")
+    if review.get("rebuild_plan_policy") is not None:
+        if type(review["rebuild_plan_policy"]) is not int or review["rebuild_plan_policy"] != 1:
+            raise ValueError("Nachbauplanung besitzt keine gültige Prüfversion.")
+        validate_completed_rebuild_plan(review, build_id)
     if any(proof[name] != publication.get(name) for name in ["commit", "sequence", "source_tree"]):
         raise ValueError("Automatischer Funktionsnachweis gehört zu einer anderen Veröffentlichung.")
     if proof["source_tree"] != review.get("source_tree") or not re.fullmatch(r"[a-f0-9]{40}", str(proof["source_tree"])):
         raise ValueError("Automatischer Funktionsnachweis gehört nicht zum geprüften Quellbaum.")
-    source, planning = review.get("source"), review.get("function_planning")
+    source, planning = planned_original_source(review), review.get("function_planning")
     if not source_information_ready(review):
         raise ValueError("Original-Bildinformationen benötigen aktuelle übereinstimmende unabhängige Lesungen.")
     if not isinstance(source, dict) or not isinstance(planning, dict) or planning.get("complete") is not True:
@@ -76,7 +82,11 @@ def validate_source_function_review(review, proof, build_id, publication):
 
 def source_function_review_error(build, publication):
     review = build.review or {}
-    if build.update_request_id or "source_function_policy" not in review:
+    if build.update_request_id:
+        return None
+    if review.get("source") and review.get("rebuild_plan_policy") is None:
+        return "Automatische Originalfunktionsprüfung ist noch nicht bestanden. Vollständiger aktueller Nachbauplan fehlt."
+    if "source_function_policy" not in review:
         return None
     try:
         if type(review["source_function_policy"]) is not int or review["source_function_policy"] != source_function_policy:

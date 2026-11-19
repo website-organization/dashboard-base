@@ -1,0 +1,89 @@
+from app.database import database
+from app.original_catalogue_storage import load_original_catalogue
+from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
+from app.rebuild_plan_context import RebuildContexts
+from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
+from app.rebuild_plan_materials import rebuild_materials
+from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
+from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
+from app.source_function_inventory import inventory_digest
+from app.source_preservation import SourceFunctionUnavailable
+
+
+def rebuild_planner_identity():
+    return inventory_digest(
+        {
+            "policy": 1,
+            "instructions": rebuild_instructions,
+            "schema": rebuild_plan_schema(),
+            "review": rebuild_review_instructions,
+            "review_schema": rebuild_review_schema(),
+        }
+    )
+
+
+def current_rebuild_contexts(review, catalogue, materials):
+    contexts = RebuildContexts(review, catalogue, materials)
+    contexts.identity["planner_sha256"] = rebuild_planner_identity()
+    return contexts
+
+
+def run_rebuild_plans(progress, workspace, components):
+    catalogue = load_original_catalogue(progress.state, progress.build_id)
+    materials = rebuild_materials(progress, workspace, components)
+    contexts = current_rebuild_contexts(progress.state, catalogue, materials)
+    identity = {**contexts.identity, "materials_sha256": inventory_digest(materials)}
+    prior = progress.state.get("rebuild_plan", {})
+    compatible = all(prior.get(key) == value for key, value in identity.items())
+    state = {
+        **identity,
+        "build_id": progress.build_id,
+        "policy": 1,
+        "status": "PLANNING",
+        "pages": dict(prior.get("pages", {})) if compatible else {},
+        "materials": materials,
+    }
+    state.update(
+        projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
+    )
+    progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1)
+    for page_index in [None, *range(len(contexts.source["pages"]))]:
+        key = "global" if page_index is None else str(page_index)
+        context = contexts.page(page_index)
+        expected = state["pages"].get(key)
+        record = load_rebuild_record(progress.build_id, context, expected)
+        if record is None:
+            progress.verify()
+            plan = assess_rebuild_proposal(context)
+            record = rebuild_record(plan, context)
+            state["pages"][key] = store_rebuild_record(progress, context, record)
+            progress.save("REBUILD_PLANNING", rebuild_plan=state)
+        if record["review"] is None:
+            progress.verify()
+            independent = assess_rebuild_review(context, record["plan"])
+            record = rebuild_record(record["plan"], context, independent)
+            state["pages"][key] = store_rebuild_record(progress, context, record)
+            progress.save("REBUILD_PLANNING", rebuild_plan=state)
+        elif expected is None:
+            state["pages"][key] = rebuild_record_summary(record, context)
+            progress.save("REBUILD_PLANNING", rebuild_plan=state)
+    state["blocked_scopes"] = sum(entry["status"] != "READY" for entry in state["pages"].values())
+    state["status"] = "BLOCKED" if state["blocked_scopes"] else "APPROVED"
+    if state["blocked_scopes"]:
+        reason = "Der Nachbauplan enthält noch nicht belegte Originalzustände oder Umsetzungen."
+        blockers = [blocker["reason"] for entry in state["pages"].values() for blocker in entry["first_blockers"]]
+        progress.save(
+            "SOURCE_REVIEW", rebuild_plan=state, source_review=(reason + " " + " ".join(blockers[:3]))[:2000], source_review_step="rebuild_plan"
+        )
+        raise SourceFunctionUnavailable(reason)
+    progress.save("REBUILD_PLAN_READY", rebuild_plan=state, source_review=None)
+    return state
+
+
+def prepare_rebuild_plans(progress, workspace, components):
+    try:
+        return run_rebuild_plans(progress, workspace, components)
+    except (ValueError, TypeError, KeyError, OSError) as error:
+        database.session.rollback()
+        progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="rebuild_plan")
+        raise SourceFunctionUnavailable("Nachbauplan benötigt eine Klärung: " + str(error)) from error

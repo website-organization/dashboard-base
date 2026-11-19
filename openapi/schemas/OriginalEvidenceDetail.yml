@@ -6,6 +6,9 @@ properties:
   document_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
   source: {type: object, additionalProperties: true, x-opaque-json: true}
   catalogue: {type: object, nullable: true, additionalProperties: true, x-opaque-json: true}
+  rebuild_plan:
+    allOf: [{$ref: RebuildPlanEvidence.yml}]
+    nullable: true
   positions:
     type: array
     x-opaque-json-array: true
