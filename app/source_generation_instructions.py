@@ -17,5 +17,7 @@ def source_generation_instructions(brief):
             "Übernimm keine Bearbeitungs-, Verwaltungs- oder API-Zugänge aus der öffentlichen Konfiguration in eigene Funktionen. "
             "Die Karte erst nach einer beschrifteten Aktivierung laden; ihr Rahmen muss auf Desktop und Mobil bedienbar sein. "
             "Standorte, Popupinformationen, Suche, Verschieben, Zoom, Ebenen und vorhandene Vollbildbedienung dürfen nicht ersatzlos fehlen. "
+            "embedded_map_assets ordnet Popup-Bilder, Links, Downloads und Einbettungen ihren Standortdaten zu. "
+            "Diese bedingten Inhalte vollständig in ihren Karten-Popups erhalten, nicht zusätzlich als Hauptseiteninhalt ausgeben. "
         )
     return instructions

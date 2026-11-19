@@ -9,7 +9,7 @@ def source_image_urls(source, variants=True):
         item["url"]
         for page in source["pages"]
         for item in page.get("media", [])
-        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background", "panorama-content"}
+        if item.get("kind") in {"img", "source", "image", "poster", "resource", "background", "panorama-content", "map-popup"}
         and urlsplit(item["url"]).path.casefold() != "/nextshopcms/cmsimagetext-zufall.asp"
     )
     urls.update(dict.fromkeys(linked_source_images(source, urls)))

@@ -24,7 +24,8 @@ class OriginalCatalogue:
         return identifier
 
     def source_page(self, page, index):
-        metadata = {key: value for key, value in page.items() if key not in {*source_collections, "catalog_states", "panoramas", "embedded_maps"}}
+        excluded = {*source_collections, "catalog_states", "panoramas", "embedded_maps", "embedded_map_assets"}
+        metadata = {key: value for key, value in page.items() if key not in excluded}
         self.add("DOCUMENT", metadata, {"page": index, "collection": "source", "field": "document"})
         for field, kind in source_collections.items():
             for position, value in enumerate(page.get(field, [])):
@@ -49,6 +50,9 @@ class OriginalCatalogue:
                 self.add("MAP_LAYER", metadata, {**origin, "path": ["layers", layer_index]})
                 for feature_index, feature in enumerate(layer["data"]["features"]):
                     self.add("MAP_FEATURE", feature, {**origin, "path": ["layers", layer_index, "features", feature_index]})
+        for position, value in enumerate(page.get("embedded_map_assets", [])):
+            origin = {"page": index, "collection": "source", "field": "embedded_map_assets", "position": position}
+            self.add("MAP_ASSET", value, origin)
 
     def source_inventory(self, source):
         self.add(

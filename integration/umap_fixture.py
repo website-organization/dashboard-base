@@ -39,7 +39,7 @@ def umap_documents():
     return {map_url: html.encode(), layer_url: json.dumps(layer).encode()}
 
 
-def collect_umap_fixture():
+def collect_umap_fixture(documents=None):
     url = "https://own-source.example.invalid/"
     html = (
         '<html lang="de"><title>Agencies</title><body><p>Agencies</p><iframe src="'
@@ -47,7 +47,7 @@ def collect_umap_fixture():
         + '"></iframe></body></html>'
     )
     page = {**source_page(html, url), "document_sha256": hashlib.sha256(html.encode()).hexdigest()}
-    documents, calls = umap_documents(), []
+    documents, calls = umap_documents() if documents is None else documents, []
 
     def read(address, **options):
         content = documents[address]

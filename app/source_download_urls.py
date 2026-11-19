@@ -13,6 +13,9 @@ def source_download_control(element):
 def source_download_urls(source):
     result = {}
     for page in source["pages"]:
+        for entry in page.get("embedded_map_assets", []):
+            if entry["kind"] == "DOWNLOAD":
+                result[urldefrag(entry["url"])[0]] = None
         for element in page.get("interactive_elements", []):
             attributes = element.get("attributes", {})
             if element["tag"] != "a" or "download" not in attributes:

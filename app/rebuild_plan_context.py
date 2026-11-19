@@ -27,6 +27,9 @@ def original_capability_references(capability, items, original):
     if kind == "control":
         fields["catalog_states"] = {position for position, entry in enumerate(original.get("catalog_states", [])) if entry["control"] == index}
         fields["embedded_maps"] = {position for position, entry in enumerate(original.get("embedded_maps", [])) if entry["control"] == index}
+        fields["embedded_map_assets"] = {
+            position for position, entry in enumerate(original.get("embedded_map_assets", [])) if entry["control"] == index
+        }
     references = [
         item["id"]
         for item in items

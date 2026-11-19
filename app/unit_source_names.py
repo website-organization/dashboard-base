@@ -1,4 +1,6 @@
 source_test_names = {
+    "original_map_popup_media_links_downloads_and_frames_enter_their_own_complete_source_inventory": "Karten-Popup-Medien vollständig erfassen",
+    "missing_popup_assets_or_unsafe_addresses_cannot_be_accepted_as_a_complete_original_map": "Fehlende oder unsichere Kartenmedien sperren",
     "compact_original_origins_preserve_every_page_position_viewport_and_nested_reference": "Originalherkunft ohne Informationsverlust verdichten",
     "rendered_original_additions_reach_generation_without_mutating_or_duplicating_the_raw_source": "Gerenderte Originalinhalte übernehmen",
     "compact_model_input_preserves_exact_nested_original_values_and_unmatched_capability_fields": "Originaleingabe verlustfrei verdichten",

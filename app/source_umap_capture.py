@@ -2,6 +2,7 @@ import time
 from urllib.parse import urldefrag
 
 from app.source_http import SourceUnavailable, fetch_public
+from app.source_umap_assets import collect_umap_assets
 from app.source_umap_document import umap_configuration, umap_identity, umap_layer, umap_layer_addresses
 
 
@@ -45,6 +46,7 @@ def collect_umap(page, deadline, cache):
                     layers.append(cache[layer["url"]])
                 cache[url] = {**value, "layers": layers}
             maps.append({"control": control, "frame_url": frame_url, **cache[url]})
+        page["embedded_maps"] = maps
+        collect_umap_assets(page)
     except (ValueError, KeyError, TypeError, UnicodeError, RecursionError) as error:
         raise SourceUnavailable("Ursprüngliche eingebettete Karte benötigt eine vollständige Erfassung: " + str(error)) from error
-    page["embedded_maps"] = maps

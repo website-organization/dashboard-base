@@ -2,6 +2,7 @@ import json
 import re
 from urllib.parse import urldefrag
 
+from app.source_umap_assets import embedded_map_assets, map_popup_media
 from app.source_umap_capture import umap_controls
 from app.source_umap_document import umap_identity, umap_layer, umap_layer_addresses
 
@@ -44,13 +45,30 @@ def umap_records_valid(page):
                 umap_layer(json.dumps(layer["data"], allow_nan=False).encode())
         except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
             return False
+    try:
+        assets = embedded_map_assets(records)
+        if page.get("embedded_map_assets", []) != assets:
+            return False
+        images = [entry for entry in page.get("media", []) if entry.get("kind") == "map-popup"]
+        if images != map_popup_media(assets):
+            return False
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
     return not required
 
 
 def missing_umap_maps(source):
-    return [
+    missing = [
         {"page": index, "control": control, "url": url}
         for index, page in enumerate(source["pages"])
         for control, url in umap_controls(page)
         if not umap_records_valid(page) or not any(entry["control"] == control for entry in page.get("embedded_maps", []))
     ]
+    captured = {urldefrag(url)[0] for page in source["pages"] for url in [page["url"], *page.get("aliases", [])]}
+    missing.extend(
+        {"page": index, "control": entry["control"], "url": entry["url"], "reason": "Eingebetteter Inhalt im ursprünglichen Karten-Popup fehlt."}
+        for index, page in enumerate(source["pages"])
+        for entry in page.get("embedded_map_assets", [])
+        if entry["kind"] == "FRAME" and urldefrag(entry["url"])[0] not in captured
+    )
+    return missing
