@@ -30,6 +30,8 @@ def form_owned(index, elements):
 def control_requires_case(element, index, elements):
     tag, attributes = element["tag"], element.get("attributes", {})
     events = any(name.startswith("on") for name in attributes)
+    if tag == "a" and ("download" in attributes or any(value.startswith("lightbox") for value in attributes.get("rel", "").lower().split())):
+        return True
     if tag in {"form", "summary", "option", "label", "output"}:
         return events and tag != "form"
     if tag in {"input", "select", "textarea", "button"} and not events and form_owned(index, elements):
@@ -69,7 +71,7 @@ def source_function_inventory(source):
     missing = missing_embedded_documents(source, routes)
     return {
         "policy": 1,
-        "capture_complete": all(page.get("behavior_version") == 2 for page in source["pages"]) and not missing,
+        "capture_complete": all(page.get("behavior_version") == 3 for page in source["pages"]) and not missing,
         "missing_embedded_documents": missing,
         "source_sha256": inventory_digest(source),
         "pages": pages,

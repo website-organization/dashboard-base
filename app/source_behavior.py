@@ -55,7 +55,10 @@ class SourceBehavior(HTMLParser):
         fields = {"id", "class", "name", "type", "for", "action", "method", "value", "checked", "selected", "required", "disabled", "hidden"}
         fields |= {"min", "max", "step", "multiple", "role", "aria-controls", "aria-expanded", "open"}
         fields |= {"src", "controls", "loop", "muted", "autoplay", "poster", "download", "form"}
-        selected = {name: value for name, value in values.items() if name in fields or name.startswith(("data-", "on"))}
+        fields |= {"href", "rel", "target"}
+        selected = {name: value for name, value in values.items() if name in fields or name.startswith(("data-", "aria-", "on"))}
+        if tag == "a" and "href" in selected:
+            selected["href"] = self.address(selected["href"]) or selected["href"]
         if tag in {"iframe", "object", "embed"}:
             for name in {"src", "data"} & set(values):
                 selected[name] = self.address(values[name]) or values[name]

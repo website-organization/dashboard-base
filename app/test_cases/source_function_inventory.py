@@ -7,6 +7,29 @@ from app.test_cases.source_fixtures import source_page
 
 
 class SourceFunctionInventoryCases(TestCase):
+    def test_original_lightbox_and_download_links_keep_their_targets_and_require_real_function_cases(self):
+        page = source_page(
+            '<base href="https://own-source.example.invalid/assets/">'
+            '<a href="network.jpg" rel="lightbox[network]" aria-label="Vergrößern">Bild</a>'
+            '<a href="instructions.pdf" download="Anleitung.pdf" target="_blank" rel="noopener">Anleitung</a>'
+            '<a href="../contact">Kontakt</a>'
+        )
+        source = {"pages": [page]}
+        inventory = source_function_inventory(source)
+        capabilities = inventory["pages"][0]["capabilities"]
+        self.assertTrue(inventory["capture_complete"])
+        self.assertEqual(len(capabilities), 2)
+        self.assertEqual([entry["kind"] for entry in capabilities], ["CONTROL", "CONTROL"])
+        first, second = [entry["source"]["attributes"] for entry in capabilities]
+        self.assertEqual(first["href"], "https://own-source.example.invalid/assets/network.jpg")
+        self.assertEqual(first["aria-label"], "Vergrößern")
+        self.assertEqual(first["rel"], "lightbox[network]")
+        self.assertEqual(second["href"], "https://own-source.example.invalid/assets/instructions.pdf")
+        self.assertEqual(second["download"], "Anleitung.pdf")
+        self.assertEqual(second["target"], "_blank")
+        page["behavior_version"] = 2
+        self.assertFalse(source_function_inventory(source)["capture_complete"])
+
     def test_inventory_includes_forms_owned_controls_native_media_roles_handlers_and_resolved_shared_scripts(self):
         first = source_page(
             '<form id="contact"><input name="email"><button>Send</button></form><input form="contact" name="extra">'
@@ -46,7 +69,7 @@ class SourceFunctionInventoryCases(TestCase):
         self.assertTrue(source_result(source))
         self.assertTrue(source_function_inventory(source)["capture_complete"])
         self.assertEqual(source_function_inventory(source)["pages"][0]["capabilities"][0]["source"]["tag"], "iframe")
-        for version in [True, "2", 1, 3]:
+        for version in [True, "3", 1, 2, 4]:
             page["behavior_version"] = version
             with self.subTest(version=version):
                 self.assertFalse(source_result(source))
