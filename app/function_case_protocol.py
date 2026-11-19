@@ -5,7 +5,7 @@ from app.function_interaction_values import validate_numeric_interaction
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
 
 interactions = {"click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
-assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size"}
+assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"}
 step_kinds = interactions | assertions
 case_identifier_pattern = r"[a-z0-9][a-z0-9_-]{0,63}"
 
@@ -50,6 +50,10 @@ def validate_function_case(value, paths):
         validate_numeric_interaction(kind, step["value"])
         if kind == "tour":
             validate_tour_step(step["value"])
+        if kind == "frame" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
+            raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
+        if kind == "frame" and (len(step["value"]) > 150 or any(part in {"", ".."} for part in step["value"].split("/"))):
+            raise ValueError("Browser-Einbettungsprüfung überschreitet den lokalen Seitenbereich")
         if kind in assertions:
             if changed:
                 after = True

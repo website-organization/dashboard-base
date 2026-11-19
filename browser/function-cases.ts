@@ -35,6 +35,21 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   if (step.kind === "text") return normalize(await elements.innerText()) === normalize(step.value);
   if (step.kind === "value") return (await elements.inputValue()) === step.value;
   if (step.kind === "attribute") return (await elements.getAttribute(step.attribute)) === step.value;
+  if (step.kind === "frame") {
+    const expected = new URL(step.value, origin + "/");
+    if (expected.origin !== origin) throw new Error("FUNCTION_FRAME_OUTSIDE_SCOPE");
+    const handle = await elements.elementHandle();
+    try {
+      const frame = await handle?.contentFrame();
+      if (!frame || frame.url() !== expected.href) return false;
+      return frame.locator("html").evaluate((node) => {
+        const document = node.ownerDocument;
+        return document.readyState === "complete" && !!document.body?.childElementCount;
+      });
+    } finally {
+      await handle?.dispose();
+    }
+  }
   if (step.kind === "size") {
     const bounds = await elements.boundingBox();
     const [minimumWidth, maximumWidth, minimumHeight, maximumHeight] = interactionNumbers(step.value, 4, 1, 4096);

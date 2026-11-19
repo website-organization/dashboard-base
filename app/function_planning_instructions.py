@@ -27,6 +27,8 @@ function_instructions = (
     "Es gibt keine freien Skripte, Datei-Uploads, beliebigen Tastenkombinationen oder unbeabsichtigten externen Schreibzugriffe. "
     "Nutze nur ausdrücklich aufgeführte Seitenpfade. Der Runner führt Fälle wirklich auf Desktop und Mobil aus. "
     "embedded_path bezeichnet das erwartete lokale Dokument eines Original-Frames: Prüfe sein tatsächliches Ziel und nicht nur die Sichtbarkeit. "
+    "Die Prüfung frame verwendet den eindeutigen iframe-Selektor und value=embedded_path, etwa pages/page-7.html. "
+    "Sie bestätigt das tatsächlich geladene vollständige eigene Dokument mit nichtleerem body, nicht bloß das deklarierte src-Attribut. "
     "SUPPORT_ONLY ist nur für reine Bibliotheken, Polyfills oder interne CMS-Wartung ohne eigene fachliche Besucherfunktion erlaubt. "
     "Erkläre hierfür konkret anhand des Skripts, warum keine separate Benutzerfunktion entsteht. "
     "Erkenne auch Funktionen innerhalb von gebündeltem Code; ein Bibliotheksname allein beweist nicht, dass nur Unterstützung enthalten ist. "

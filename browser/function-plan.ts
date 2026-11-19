@@ -44,7 +44,7 @@ export function functionStep(value: unknown): FunctionStep {
   const step = record(value);
   if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
   const actions = ["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"];
-  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size"];
+  const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"];
   if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
   if (
     !string(step.selector, 500, step.kind === "url" || step.kind === "resize") ||
@@ -61,6 +61,7 @@ export function functionStep(value: unknown): FunctionStep {
     throw new Error("FUNCTION_PLAN_KEY");
   validateNumericInteraction(step.kind, step.value);
   if (step.kind === "tour" && !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_PANORAMA_STEP_ID");
+  if (step.kind === "frame" && !functionPath(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
   return step as unknown as FunctionStep;
 }
 

@@ -20,6 +20,7 @@ export interface FunctionStep {
     | "attribute"
     | "range"
     | "size"
+    | "frame"
     | "url";
   selector: string;
   value: string;

@@ -25,10 +25,11 @@ class FunctionCaseProtocolCases(TestCase):
             ("range", ["-180,180", "180,-180", "NaN,180", "0,Infinity", "0,1000000000", "0,1,2"]),
             ("resize", ["844,390", "319,390", "844,1441", "844.5,390", "844,Infinity", "9999,390"]),
             ("size", ["1,390,200,900", "390,1,200,900", "1,390,900,200", "0,390,200,900", "1,9999,200,900", "1,390,200"]),
+            ("frame", ["pages/page-7.html", "https://foreign.example/page.html", "../page.html", "/page.html", "page.html?x=1", "empty//page.html"]),
         ]:
             for position, value in enumerate(values):
                 case = function_case()
-                if kind in {"range", "size"}:
+                if kind in {"range", "size", "frame"}:
                     case["steps"][2].update(kind=kind, value=value, attribute="data-camera-yaw" if kind == "range" else "")
                 else:
                     case["steps"][1].update(kind=kind, value=value, selector="" if kind == "resize" else "#calculate")
