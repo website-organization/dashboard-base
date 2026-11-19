@@ -2,6 +2,7 @@ from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_context import RebuildContexts
+from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_materials import rebuild_materials
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
@@ -86,5 +87,11 @@ def prepare_rebuild_plans(progress, workspace, components):
         return run_rebuild_plans(progress, workspace, components)
     except (ValueError, TypeError, KeyError, OSError) as error:
         database.session.rollback()
-        progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="rebuild_plan")
+        state = dict(progress.state.get("rebuild_plan", {}))
+        if state:
+            state["status"] = "BLOCKED"
+        if isinstance(error, InvalidRebuildAssessment):
+            state["failed_attempt"] = error.details
+        details = {"rebuild_plan": state} if state else {}
+        progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="rebuild_plan", **details)
         raise SourceFunctionUnavailable("Nachbauplan benötigt eine Klärung: " + str(error)) from error

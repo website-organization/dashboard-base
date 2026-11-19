@@ -21,6 +21,7 @@ rebuild_instructions = (
     "Plane eine verständlichere responsive Struktur, scharfe informative Medien, native barrierearme Bedienung und klare Navigation. "
     "Leere oder schlechte Originalbereiche sinnvoll überarbeiten und die konkrete Abweichung begründen. Erfinde keine Informationen. "
     "Sichtbare Inhalte und Besucherfunktionen nicht ersatzlos weglassen oder als SUPPORT_ONLY deklarieren. "
+    "Für MEDIA einschließlich verborgener Bilder sind OMIT und SUPPORT_ONLY unzulässig. Technische Dateien bei Bedarf konkret REPLACE planen. "
     "Jede Originalfunktion muss unter capabilities genau einmal erscheinen. Wähle nur verfügbare Methoden oder UNRESOLVED. "
     "SUPPORT_ONLY ist nur für nachweislich reine Unterstützungsskripte ohne verlorene Besucherfunktion zulässig. "
     "Unbekannter Skriptinhalt beweist keine Funktionslosigkeit. Dokumentiere Voraussetzungen und ungeklärte Fälle ausdrücklich. "

@@ -13,6 +13,7 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
+from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.rebuild_plan_protocol import validate_rebuild_plan
@@ -120,3 +121,20 @@ class RebuildPlanningCases(IntegrationCase):
             self.assertFalse(inspect(connection).has_table("website_rebuild_plans"))
             self.assertTrue(inspect(connection).has_table("website_original_catalogues"))
             migration.upgrade()
+
+    def test_invalid_model_decisions_keep_the_candidate_and_exact_original_position_visible_after_restart(self):
+        def answer(prompt, schema, images):
+            proposal = rebuild_proposal(prompt["original"])
+            for group in proposal["groups"]:
+                if group["kind"] == "TEXT":
+                    group["action"] = "OMIT"
+            return proposal
+
+        self.proposals.side_effect = assess_rebuild_proposal
+        with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=answer), self.assertRaises(SourceFunctionUnavailable):
+            prepare_rebuild_plans(self.progress, self.workspace, [])
+        saved = BuildProgress({"build_id": self.build.id}).state
+        failure = saved["rebuild_plan"]["failed_attempt"]
+        self.assertEqual((saved["rebuild_plan"]["status"], failure["phase"], failure["page_index"]), ("BLOCKED", "PROPOSAL", 0))
+        self.assertIn("(TEXT, OMIT)", failure["validation_error"])
+        self.assertIn('"action":"OMIT"', failure["candidate_json"])

@@ -5,6 +5,7 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import Job, WebsiteOriginalCatalogue, WebsiteOriginalView, WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
+from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.source_audit_execution import prepare_original_audit
 from app.source_preservation import SourceFunctionUnavailable
@@ -118,5 +119,25 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertEqual(self.freelancer.get(self.path + "/0").status_code, 403)
         row = database.session.query(WebsiteRebuildPlan).filter_by(page_index=0).one()
         row.record = {**row.record, "status": "BLOCKED"}
+        database.session.commit()
+        self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)
+
+    def test_rejected_proposal_and_concrete_reason_remain_visible_and_cannot_be_replaced_afterward(self):
+        prepare_original_catalogue(self.progress)
+        workspace = AgentWorkspace(self.directory / "workspace", "own-source")
+
+        def reject(context, images):
+            raise InvalidRebuildAssessment(ValueError("Originalposition text-fixture (TEXT, OMIT) ist unzulässig"), context, {}, "PROPOSAL")
+
+        with patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=reject), self.assertRaises(SourceFunctionUnavailable):
+            prepare_rebuild_plans(self.progress, workspace, [])
+        response = self.admin.get(self.path + "/0")
+        self.assertEqual(response.status_code, 200)
+        plan = response.json["rebuild_plan"]
+        self.assertEqual((plan["scope_status"], plan["overall_status"]), ("BLOCKED", "BLOCKED"))
+        self.assertIn("text-fixture", plan["blockers"][0]["reason"])
+        state = self.build.review["rebuild_plan"]
+        changed = {**state, "failed_attempt": {**state["failed_attempt"], "candidate_json": "changed"}}
+        self.build.review = {**self.build.review, "rebuild_plan": changed}
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)

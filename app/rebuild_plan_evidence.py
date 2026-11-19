@@ -1,3 +1,5 @@
+import hashlib
+
 from flask import abort
 from sqlalchemy import select
 
@@ -42,12 +44,23 @@ def rebuild_plan_evidence(build, page_index):
     page, shared = recorded_scope_plan(build, state, str(page_index)), recorded_scope_plan(build, state, "global")
     plan = page["plan"] if page else {}
     blockers = [entry for record in [page, shared] if record for entry in record["blockers"]]
+    failure = state.get("failed_attempt")
+    if failure and failure["page_index"] not in {None, page_index}:
+        failure = None
+    if failure:
+        if failure["source_sha256"] != state["source_sha256"]:
+            abort(409, "Abgewiesener Nachbauvorschlag gehört zu einem anderen Originalbestand")
+        if hashlib.sha256(failure["candidate_json"].encode()).hexdigest() != failure["candidate_sha256"]:
+            abort(409, "Abgewiesener Nachbauvorschlag wurde nach seiner Sicherung verändert")
+        blockers.append(
+            {"subject": "invalid_proposal", "reason": failure["validation_error"], "next_action": "Benannte Originalentscheidungen korrigieren."}
+        )
     return {
-        "scope_status": page["status"] if page else "PENDING",
+        "scope_status": page["status"] if page else "BLOCKED" if failure else "PENDING",
         "overall_status": overall,
         "overview": plan.get("overview"),
         "layout": plan.get("layout"),
         "improvements": plan.get("improvements", []),
         "blockers": list({(entry["subject"], entry["reason"]): entry for entry in blockers}.values()),
-        "record": {"page": page, "global": shared},
+        "record": {"page": page, "global": shared, "failed_attempt": failure},
     }

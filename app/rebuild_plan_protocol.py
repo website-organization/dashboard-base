@@ -4,6 +4,7 @@ from app.rebuild_plan_schema import finding_resolutions, rebuild_actions
 from app.source_function_inventory import inventory_digest
 
 visible_kinds = {"TEXT", "LINK", "MEDIA", "RENDERED_MEDIA", "FORM", "CATALOG_STATE", "PANORAMA", "PANORAMA_SCENE", "EMBEDDED_MAP", "MAP_FEATURE"}
+visible_kinds.add("MAP_ASSET")
 
 
 def plan_text(value, maximum=1600):
@@ -53,8 +54,15 @@ def validate_rebuild_plan(value, context):
     overrides = exact_records(value["overrides"], "id", identifiers, {"id", *action_fields}, 1024)
     if not set(overrides) <= set(items):
         raise ValueError("Nachbauplan überschreibt eine nicht erfasste Originalposition")
+    invalid = []
     for item in items.values():
-        validate_plan_action(overrides.get(item["id"], groups[item["kind"]]), item["kind"])
+        decision = overrides.get(item["id"], groups[item["kind"]])
+        try:
+            validate_plan_action(decision, item["kind"])
+        except ValueError as error:
+            invalid.append(f"{item['id']} ({item['kind']}, {decision.get('action')}): {error}")
+    if invalid:
+        raise ValueError("Ungültige Originalentscheidungen: " + "; ".join(invalid[:8]))
     capabilities = exact_records(
         value["capabilities"],
         "id",
