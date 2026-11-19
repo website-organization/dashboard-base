@@ -16,6 +16,7 @@ from app.test_cases.source_function_inventory import SourceFunctionInventoryCase
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
+from app.test_cases.source_maps import SourceMapCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_media_scope import SourceMediaScopeCases
 from app.test_cases.source_page_scope import SourcePageScopeCases
@@ -49,6 +50,7 @@ source_groups = [
             PanoramaFunctionProtocolCases,
             PanoramaSnapshotCases,
             SourceFunctionPlanCases,
+            SourceMapCases,
             StaticTextTargetCases,
             SourceFunctionComponentCases,
             SourceFunctionEvidenceCases,

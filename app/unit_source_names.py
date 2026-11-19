@@ -1,4 +1,7 @@
 source_test_names = {
+    "maps_derive_only_one_matching_original_center_and_marker_without_claiming_runtime_success": "Originalstandort ohne Laufzeitbehauptung zuordnen",
+    "map_frames_reject_foreign_points_credentials_queries_and_missing_or_duplicate_execution": "Kartenprüfung exakt an Originalstandort binden",
+    "map_route_survives_cleanup_only_for_original_point_and_unrelated_links_stay_blocked": "Nur den bestätigten Routenlink erhalten",
     "static_text_references_count_actual_siblings_without_inventing_a_missing_seventh_paragraph": "Statische Textziele exakt zählen",
     "static_text_references_preserve_inline_text_and_skip_hidden_scripts_implicit_table_paths_and_unbounded_hints": "Texthinweise begrenzen",
     "changed_shared_release_code_replans_its_actual_files_while_identical_components_need_no_copy_or_model": "Gemeinsamen Code erneut prüfen",

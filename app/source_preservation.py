@@ -4,6 +4,7 @@ from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
 from app.source_document import SourceDocument
+from app.source_maps import map_route_urls
 from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
@@ -49,6 +50,7 @@ def check_source_preservation(workspace, source, resource_bindings=()):
         parser.close()
         documents[name] = parser.document()
     original_links, original_forms, runtime_links = set(), set(), False
+    original_links.update(map_route_urls(source))
     for page_index, page in enumerate(source["pages"]):
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()

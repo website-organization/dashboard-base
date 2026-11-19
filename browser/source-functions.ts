@@ -29,7 +29,7 @@ export async function sourceFunctionScenario(
     const errors: string[] = [];
     const images = new Map<string, string>();
     const formSession = payload.forms?.length ? new FunctionFormSession(payload.forms) : undefined;
-    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession);
+    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession, payload.maps);
     try {
       const page = await context.newPage();
       const view: SourceFunctionView = {
@@ -72,6 +72,7 @@ export async function sourceFunctionScenario(
               if (!contract || !formSession || !view.forms) throw new Error("FUNCTION_FORM_SCOPE_MISSING");
               view.forms.push(await executeFunctionForm(page, target, contract, formSession, task.origin));
             },
+            payload.maps,
           ),
         );
         const inspected = await inspectFunctionPage(page);

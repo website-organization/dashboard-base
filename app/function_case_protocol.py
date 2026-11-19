@@ -4,7 +4,9 @@ from collections import Counter
 from app.function_download_protocol import requested_function_downloads, validate_download_step
 from app.function_form_protocol import requested_function_forms, validate_form_step
 from app.function_interaction_values import validate_numeric_interaction
+from app.function_map_protocol import requested_function_maps
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
+from app.source_maps import map_frame_url
 
 interactions = {
     "click",
@@ -71,9 +73,13 @@ def validate_function_case(value, paths):
             validate_download_step(step["value"])
         if kind == "form":
             validate_form_step(step["value"])
-        if kind == "frame" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
+        if kind == "frame" and not map_frame_url(step["value"]) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
             raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
-        if kind == "frame" and (len(step["value"]) > 150 or any(part in {"", ".."} for part in step["value"].split("/"))):
+        if (
+            kind == "frame"
+            and not map_frame_url(step["value"])
+            and (len(step["value"]) > 150 or any(part in {"", ".."} for part in step["value"].split("/")))
+        ):
             raise ValueError("Browser-Einbettungsprüfung überschreitet den lokalen Seitenbereich")
         if kind in assertions:
             if changed:
@@ -140,4 +146,5 @@ def validate_function_plan(value, inventory):
         requested_function_tours(own, page)
         requested_function_downloads(own, page)
         requested_function_forms(own, page)
+        requested_function_maps(own, page)
     return value

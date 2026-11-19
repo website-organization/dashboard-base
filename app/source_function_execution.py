@@ -3,6 +3,7 @@ import re
 import secrets
 from datetime import UTC, datetime, timedelta
 
+from app.function_map_protocol import requested_function_maps
 from app.function_result_protocol import validate_function_results
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
@@ -95,6 +96,9 @@ def run_source_function_checks(build, customer, publication):
         forms = source_function_forms(build.review, plan, page)
         if forms:
             payload["forms"] = forms
+        maps = requested_function_maps(plan, page)
+        if maps:
+            payload["maps"] = maps
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

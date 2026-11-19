@@ -2,6 +2,7 @@ from html.parser import HTMLParser
 from itertools import accumulate
 from urllib.parse import urljoin, urlsplit
 
+from app.source_maps import map_route_urls
 from app.source_routes import page_routes, routed_address
 from app.website_form_transfer import transferred_source
 
@@ -53,6 +54,7 @@ class OriginalLinkCleanup(HTMLParser):
 def normalize_source_links(workspace, source):
     routes = page_routes(source)
     allowed = {routed_address(link["url"], routes) for page in source["pages"] for link in page["links"]}
+    allowed.update(map_route_urls(source))
     files, removed = [], 0
     for path, content in workspace.files().items():
         if not path.endswith(".html"):

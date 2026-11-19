@@ -10,6 +10,7 @@ import { validateNumericInteraction } from "./function-gestures.js";
 import { digest, functionPath, record, string } from "./function-values.js";
 import { panoramaContract } from "./panorama-protocol.js";
 import type { PanoramaContract } from "./panorama-types.js";
+import { functionMaps, mapFrameUrl, type FunctionMapContract } from "./map-frames.js";
 
 export interface FunctionPlanPayload {
   source_sha256: string;
@@ -20,6 +21,7 @@ export interface FunctionPlanPayload {
   tours?: PanoramaContract[];
   downloads?: FunctionDownloadContract[];
   forms?: FunctionFormContract[];
+  maps?: FunctionMapContract[];
 }
 
 export function functionInformation(value: unknown, path: string): FunctionInformation {
@@ -68,7 +70,7 @@ export function functionStep(value: unknown): FunctionStep {
     throw new Error("FUNCTION_PLAN_KEY");
   validateNumericInteraction(step.kind, step.value);
   if (step.kind === "tour" && !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_PANORAMA_STEP_ID");
-  if (step.kind === "frame" && !functionPath(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
+  if (step.kind === "frame" && !functionPath(step.value) && !mapFrameUrl(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
   if (step.kind === "download" && !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(step.value)) throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
   if (step.kind === "form" && !/^p[0-9]{1,3}:form[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_FORM_STEP_ID");
   return step as unknown as FunctionStep;
@@ -100,6 +102,7 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   if ("tours" in payload) fields.push("tours");
   if ("downloads" in payload) fields.push("downloads");
   if ("forms" in payload) fields.push("forms");
+  if ("maps" in payload) fields.push("maps");
   if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
@@ -108,6 +111,10 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const downloads = hasDownloads || "downloads" in payload ? functionDownloads(payload.downloads, cases) : undefined;
   const hasForms = cases.some((scenario) => scenario.steps.some((step) => step.kind === "form"));
   const forms = hasForms || "forms" in payload ? functionForms(payload.forms, cases) : undefined;
+  const mapSteps = cases.flatMap((scenario) =>
+    scenario.steps.filter((step) => step.kind === "frame" && mapFrameUrl(step.value)).map((step) => ({ url: step.value, caseId: scenario.id })),
+  );
+  const maps = mapSteps.length || "maps" in payload ? functionMaps(payload.maps, mapSteps) : undefined;
   if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("FUNCTION_PLAN_CASE_DUPLICATE");
   const required = cases.flatMap((scenario) =>
     scenario.steps.filter((step) => step.kind === "tour").map((step) => ({ id: step.value, caseId: scenario.id })),
@@ -132,5 +139,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     ...(tours ? { tours } : {}),
     ...(downloads ? { downloads } : {}),
     ...(forms ? { forms } : {}),
+    ...(maps ? { maps } : {}),
   };
 }

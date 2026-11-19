@@ -1,4 +1,5 @@
 from app.agent_files import media_extensions, text_extensions
+from app.source_map_instructions import map_generation_instructions
 
 
 def agent_instructions(brief):
@@ -99,8 +100,7 @@ def agent_instructions(brief):
         "RESTORE kennzeichnet eine geprüfte scharfe Ableitung; deren bereitgestellte Datei statt des unscharfen Originals verwenden. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
         "Für Medien in TypeScript verwende new URL('./bild.png', import.meta.url).href; zusammengesetzte assets-Pfade werden nicht gebündelt. "
-        "Unter media stehen nur neue oder geänderte Medien; alle übrigen Einträge des vorhandenen Medienplans bleiben erhalten. "
-        "Entferne einen nicht mehr benötigten Medienpfad ausdrücklich unter delete, auch wenn der Download noch nicht erfolgt ist. "
+        "media enthält nur neue/geänderte Dateien; übrige Medien erhalten, überflüssige Pfade auch vor Download unter delete entfernen. "
         "Bei media-extension-mismatch: Benenne die Datei zur erwarteten Endung um, ändere ihre lokalen Verweise und lösche den alten Pfad. "
         "Bei original-media-unavailable: Entferne die fehlende Ressource und ihre Verweise oder ersetze sie durch ein verfügbares Originalmedium. "
         "Lösche Dateien nur, wenn dies durch den Auftrag erforderlich ist."
@@ -147,4 +147,4 @@ def agent_instructions(brief):
             "unter question (höchstens 300 Zeichen) und lasse files, delete und media leer. "
             "Erfinde fehlende Bilder oder zwingende Angaben nicht. Wenn die Änderung ausführbar ist, ist question null."
         )
-    return instructions
+    return instructions + map_generation_instructions

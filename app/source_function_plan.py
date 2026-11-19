@@ -47,6 +47,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "original_media_information": information or [],
             "manufacturer_evidence": source_function_evidence(partial),
             "original_downloads": downloads or [],
+            "map_replacements": inventory_page.get("maps", []),
         }
         generated = assessed_function_plan(prompt, inventory)
     else:

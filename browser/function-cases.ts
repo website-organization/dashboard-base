@@ -4,6 +4,7 @@ import { interactionNumbers, performFunctionGesture } from "./function-gestures.
 
 import type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 import { functionInteractions } from "./function-types.js";
+import { matchesFunctionFrame, type FunctionMapContract } from "./map-frames.js";
 export type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 
 const interactions = new Set<string>(functionInteractions);
@@ -21,7 +22,7 @@ async function visible(element: Locator): Promise<boolean> {
   });
 }
 
-async function matches(page: Page, step: FunctionStep, origin: string): Promise<boolean> {
+async function matches(page: Page, step: FunctionStep, origin: string, maps: FunctionMapContract[]): Promise<boolean> {
   if (step.kind === "url") {
     const expected = new URL(step.value, origin);
     if (expected.origin !== origin) throw new Error("FUNCTION_URL_OUTSIDE_SCOPE");
@@ -37,19 +38,7 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   if (step.kind === "value") return (await elements.inputValue()) === step.value;
   if (step.kind === "attribute") return (await elements.getAttribute(step.attribute)) === step.value;
   if (step.kind === "frame") {
-    const expected = new URL(step.value, origin + "/");
-    if (expected.origin !== origin) throw new Error("FUNCTION_FRAME_OUTSIDE_SCOPE");
-    const handle = await elements.elementHandle();
-    try {
-      const frame = await handle?.contentFrame();
-      if (!frame || frame.url() !== expected.href) return false;
-      return frame.locator("html").evaluate((node) => {
-        const document = node.ownerDocument;
-        return document.readyState === "complete" && !!document.body?.childElementCount;
-      });
-    } finally {
-      await handle?.dispose();
-    }
+    return matchesFunctionFrame(page, elements, step.value, origin, maps);
   }
   if (step.kind === "size") {
     const bounds = await elements.boundingBox();
@@ -103,6 +92,7 @@ export async function executeFunctionCase(
   tour?: FunctionTourRunner,
   download?: FunctionTourRunner,
   form?: FunctionTourRunner,
+  maps: FunctionMapContract[] = [],
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -123,7 +113,14 @@ export async function executeFunctionCase(
       if (interactions.has(step.kind)) await action(page, step, tour, download, form);
       else {
         const deadline = performance.now() + 5000;
-        while (!(await matches(page, step, origin))) {
+        while (
+          !(await matches(
+            page,
+            step,
+            origin,
+            maps.filter((entry) => entry.case_id === scenario.id),
+          ))
+        ) {
           if (performance.now() >= deadline) throw new Error("FUNCTION_EXPECTATION_FAILED");
           await setTimeout(100);
         }

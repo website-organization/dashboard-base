@@ -4,6 +4,7 @@ from urllib.parse import urldefrag
 
 from app.source_download_urls import source_download_control
 from app.source_embeds import missing_embedded_documents
+from app.source_maps import original_maps
 from app.source_routes import page_routes
 
 interactive_roles = {"button", "tab", "checkbox", "radio", "switch", "slider", "combobox", "menuitem", "treeitem", "searchbox"}
@@ -69,7 +70,8 @@ def source_function_inventory(source):
             capabilities.append({"id": f"p{page_index}:script{index}", "kind": "SCRIPT", "source": resolved})
         for index, tour in enumerate(page.get("panoramas", [])):
             capabilities.append({"id": f"p{page_index}:panorama{index}", "kind": "PANORAMA", "source": tour})
-        pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities})
+        maps = [{"id": f"p{page_index}:script{entry['script_index']}", **entry} for entry in original_maps(page)]
+        pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities, **({"maps": maps} if maps else {})})
     missing = missing_embedded_documents(source, routes)
     return {
         "policy": 1,
