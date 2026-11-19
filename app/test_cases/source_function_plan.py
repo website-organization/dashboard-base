@@ -1,13 +1,85 @@
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from app.source_function_inventory import inventory_digest
-from app.source_function_plan import page_function_plan
+from app.source_function_plan import page_function_plan, prepare_source_function_plans
 from app.test_cases.function_case_protocol import function_case
 
 
+def planning_fixture():
+    files = {"index.html": b"first", "pages/page-2.html": b"second", "main.ts": b"shared"}
+    pages = [
+        {
+            "url": "https://original.example/" + suffix,
+            "text": [suffix],
+            "media": [{"url": "https://original.example/image.jpg"}] if not suffix else [],
+            "interactive_elements": [{"tag": "button", "attributes": {}}],
+            "behavior_version": 3,
+        }
+        for suffix in ["", "second"]
+    ]
+    state = {
+        "source": {"pages": pages},
+        "media_library": [{"url": pages[0]["media"][0]["url"], "source_information": {"kind": "TEXT_GRAPHIC", "texts": ["Original"]}}],
+    }
+    workspace = SimpleNamespace(files=lambda: files.copy(), fingerprint=lambda: inventory_digest({key: value.hex() for key, value in files.items()}))
+    progress = SimpleNamespace(state=state, verify=Mock(), save=lambda stage, **values: state.update(values))
+    return files, workspace, progress
+
+
+def planned_page(page, *arguments):
+    return {
+        "capabilities": [{"id": page["capabilities"][0]["id"], "status": "CASES_REQUIRED", "reason": "Originalaktion", "case_ids": ["calculate"]}],
+        "cases": [function_case(page["path"])],
+    }
+
+
 class SourceFunctionPlanCases(TestCase):
+    def test_changed_input_replans_only_affected_pages_and_never_reuses_browser_results(self):
+        changes = [("unchanged", 0), ("page", 1), ("source", 1), ("facts", 1), ("component", 2), ("script", 2)]
+        changes += [("planner", 2), ("legacy", 2), ("legacy_same", 0)]
+        for change, expected in changes:
+            files, workspace, progress = planning_fixture()
+            components = [{"path": "shared/example.ts", "content": "original"}]
+            with self.subTest(change=change), patch("app.source_function_plan.page_function_plan", side_effect=planned_page) as model:
+                prepare_source_function_plans(progress, workspace, components)
+                self.assertEqual(model.call_count, 2)
+                model.reset_mock()
+                if change == "page":
+                    files["index.html"] += b" changed"
+                elif change == "source":
+                    progress.state["source"]["pages"][0]["text"].append("Original changed")
+                elif change == "facts":
+                    progress.state["media_library"][0]["source_information"]["texts"].append("Additional original")
+                elif change == "component":
+                    components[0]["content"] += " changed"
+                elif change == "script":
+                    files["main.ts"] += b" changed"
+                elif change == "planner":
+                    progress.state["function_planning"]["planner_sha256"] = "0" * 64
+                elif change in {"legacy", "legacy_same"}:
+                    progress.state["function_planning"].pop("page_inputs")
+                    if change == "legacy":
+                        files["assets/unrelated.png"] = b"new binary"
+                result = prepare_source_function_plans(progress, workspace, components)
+                self.assertEqual(model.call_count, expected)
+                self.assertTrue(result["complete"])
+                self.assertEqual(set(result["page_inputs"]), {"0", "1"})
+                self.assertNotIn("source_functions", progress.state)
+                self.assertNotIn("PASSED", str(result))
+
+    def test_reused_page_still_requires_complete_valid_case_mapping(self):
+        files, workspace, progress = planning_fixture()
+        with patch("app.source_function_plan.page_function_plan", side_effect=planned_page):
+            prepare_source_function_plans(progress, workspace)
+        progress.state["function_planning"]["pages"]["0"]["capabilities"][0]["case_ids"] = ["missing"]
+        files["assets/new.png"] = b"unrelated"
+        with patch("app.source_function_plan.page_function_plan") as model, self.assertRaisesRegex(ValueError, "Fallverweise"):
+            prepare_source_function_plans(progress, workspace)
+        model.assert_not_called()
+
     def test_independent_planning_repairs_only_its_invalid_case_mapping_and_never_claims_a_browser_success(self):
         page = {"path": "index.html", "capabilities": [{"id": "p0:control0", "kind": "CONTROL", "source": {"tag": "button"}}]}
         invalid = {"capabilities": [{"id": "p0:control0", "status": "CASES_REQUIRED", "reason": "Originalfunktion", "case_ids": []}], "cases": []}

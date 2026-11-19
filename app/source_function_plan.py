@@ -74,28 +74,44 @@ def prepare_source_function_plans(progress, workspace, components=None):
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
+    compatible = saved.get("planner_sha256") == planner_sha256
+    known = saved.get("pages", {}) if compatible else {}
+    known_inputs = saved.get("page_inputs", {}) if compatible else {}
     if all(saved.get(key) == value for key, value in identity.items()):
         plans, support = dict(saved.get("pages", {})), dict(saved.get("support_scripts", {}))
     else:
-        plans, support = {}, {}
+        plans, support = {}, dict(saved.get("support_scripts", {})) if compatible else {}
+    inputs = {key: known_inputs[key] for key in plans if key in known_inputs}
     for page in inventory["pages"]:
         key = str(page["source_page"])
-        if key in plans:
+        if key in plans and key in inputs:
             validate_function_plan(plans[key], {"pages": [page]})
             continue
         progress.verify()
         original = progress.state["source"]["pages"][page["source_page"]]
         urls = {entry["url"] for entry in original.get("media", [])}
         facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
-        plans[key] = page_function_plan(page, original, page_function_files(workspace, page["path"]), support, components, facts)
+        files = page_function_files(workspace, page["path"])
+        inputs[key] = inventory_digest({"policy": 1, "page": page, "original": original, "files": files, "components": components, "facts": facts})
+        if key in plans:
+            validate_function_plan(plans[key], {"pages": [page]})
+            continue
+        if key in known and known_inputs.get(key) == inputs[key]:
+            plans[key] = validate_function_plan(known[key], {"pages": [page]})
+        else:
+            plans[key] = page_function_plan(page, original, files, support, components, facts)
         if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {
             "policy": inventory["policy"],
             **identity,
             "pages": plans,
+            "page_inputs": inputs,
             "support_scripts": support,
             "complete": len(plans) == len(inventory["pages"]),
         }
+        progress.save("FUNCTIONS_PLANNED", function_planning=saved)
+    if inputs != saved.get("page_inputs", {}):
+        saved = {**saved, "page_inputs": inputs}
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
     return saved
