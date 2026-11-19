@@ -14,7 +14,7 @@ from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.source_function_components import function_component_brief
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
-from app.source_image_information import source_information_ready
+from app.source_image_information import source_information_policy, source_information_ready
 from app.source_maps import original_maps
 
 
@@ -47,7 +47,18 @@ def rebuild_materials(progress, workspace, components, catalogue):
         .options(defer(WebsiteImageQuality.content))
     ).all()
     assessments = {entry.source_sha256: entry.assessment for entry in quality}
-    media = [{**entry, "original_quality_assessment": assessments.get(source_hashes.get(entry["path"]))} for entry in review.get("media_library", [])]
+    information = database.session.scalars(
+        select(WebsiteImageQuality).where(WebsiteImageQuality.customer_id == customer_id, WebsiteImageQuality.policy == source_information_policy)
+    ).all()
+    readings = {entry.source_sha256: {"policy": entry.policy, "assessment": entry.assessment} for entry in information}
+    media = [
+        {
+            **entry,
+            "original_quality_assessment": assessments.get(source_hashes.get(entry["path"])),
+            "original_information_assessment": readings.get(source_hashes.get(entry["path"])),
+        }
+        for entry in review.get("media_library", [])
+    ]
     return {
         "policy": 1,
         "files": files,

@@ -85,6 +85,7 @@ def prepare_source_media(progress, workspace):
     progress.save("SOURCE_IMAGE_INFO")
     information = source_image_information(progress, assets, informative, aliases)
     progress.save("IMAGE_INFO_READY")
+    images = [entry for entry in images if information.get(entry["source_url"], {}).get("kind") != "TEXT_GRAPHIC"]
     progress.save("SOURCE_MEDIA_QUALITY")
     assessments = assess_images(progress, images)
     plan, library, incoming = [], [], {}
@@ -122,6 +123,8 @@ def prepare_source_media(progress, workspace):
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
         if facts := information.get(asset.source_url):
             library[-1].update(source_content=True, source_information=facts)
+            if facts["kind"] == "TEXT_GRAPHIC":
+                library[-1]["quality"] = "TEXT_GRAPHIC"
         if record and record.assessment["decision"] == "REBUILD":
             facts = {"source_sha256": asset.source_sha256, **record.assessment["reconstruction"]["original_information"]}
             library[-1].update(source_content=True, source_information=facts)

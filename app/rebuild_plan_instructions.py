@@ -42,6 +42,8 @@ rebuild_instructions = (
     "Belegte sitzungsabhängige Besucherfunktionen, externe Einbettungen und zusätzliche Interaktionszustände benötigen eigene Nachweise. "
     "Nicht wiederholte HTTP-Header allein belegen keine verlorene Besucherfunktion. Benenne die tatsächlich betroffene Funktion. "
     "Bilder müssen scharf sein und sämtliche ursprünglichen Informationen unverfälscht zeigen. Bei fehlenden Nachweisen UNRESOLVED. "
+    "TEXT_GRAPHIC mit original_information_assessment enthält unabhängig bestätigte Originaltexte: vollständig als scharfes zugängliches HTML "
+    "planen. Für diesen belegten Textnachbau ist keine Bitmap-Neugenerierung erforderlich; alle Angaben und Besucherfunktionen bleiben Pflicht. "
     "Panoramen benötigen alle ursprünglichen Szenen, Ansichten, Hotspots und Bedienungen; ein Bild ersetzt keinen Rundgang. "
     "Eingebettete Karten benötigen alle ursprünglichen Standorte, Kontaktdaten und vorhandenen Besucherfunktionen. "
     "Nenne konkrete Verbesserungen gegenüber dem Original. Keine unbelegten pauschalen Vollständigkeits- oder Qualitätszusagen. "
@@ -50,6 +52,7 @@ rebuild_instructions = (
 
 rebuild_review_instructions = (
     "Prüfe den vorgeschlagenen Nachbauplan unabhängig gegen sämtliche beigefügten Originalpositionen und ihre Herkunft. "
+    "TEXT_GRAPHIC benötigt vollständig scharf umgesetzte Originaltexte aus original_information_assessment, keine neue Bitmap. "
     "origin_rows bewahrt alle Herkunftsstellen: erster Wert ist der origin_formats-Index, danach folgen die zugehörigen Feldwerte. "
     "original_position_indices löst du nullbasiert über sämtliche groups[].items[] in ihrer Reihenfolge vollständig auf. "
     "Prüfe die beigefügten Originalansichten in visual_evidence-Reihenfolge und die unveränderten original_resource_texts. "

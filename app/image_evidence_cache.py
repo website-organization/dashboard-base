@@ -8,10 +8,11 @@ from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.source_preservation import SourceFunctionUnavailable
 from app.technical_image_receipt import validate_technical_image
+from app.text_graphic_evidence import validate_text_graphic_evidence
 
 
 def validate_cached_image_evidence(progress, policy):
-    required = [entry for entry in progress.state.get("media_library", []) if entry.get("quality") in {"REBUILD", "RESTORE"}]
+    required = [entry for entry in progress.state.get("media_library", []) if entry.get("quality") in {"REBUILD", "RESTORE", "TEXT_GRAPHIC"}]
     if not required:
         return
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
@@ -23,6 +24,9 @@ def validate_cached_image_evidence(progress, policy):
             generated = by_path.get(entry["path"])
             if generated is None:
                 raise MediaUnavailable("Vorbereitete unabhängig geprüfte Bilddatei fehlt: " + entry["url"])
+            if entry["quality"] == "TEXT_GRAPHIC":
+                validate_text_graphic_evidence(entry, generated, customer_id)
+                continue
             record = database.session.get(WebsiteImageQuality, (customer_id, generated.source_sha256, policy))
             if record is None or not isinstance(record.assessment, dict) or record.assessment.get("decision") != entry["quality"]:
                 raise MediaUnavailable("Unabhängiger vorbereiteter Bildnachweis fehlt: " + entry["url"])
