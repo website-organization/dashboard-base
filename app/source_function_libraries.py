@@ -39,13 +39,13 @@ def referenced_function_libraries(repository, components):
                 or path.is_symlink()
                 or not path.is_file()
                 or path.suffix not in {".json", ".js", ".mjs", ".cjs", ".css"}
-                or path.stat().st_size > 131072
+                or path.stat().st_size > (524288 if path.suffix in {".js", ".mjs", ".cjs"} else 131072)
             ):
                 raise ValueError("Gemeinsame Funktionsbibliothek besitzt keine begrenzte eigene lesbare Implementierung")
             label = path.relative_to(root).as_posix()
             if label not in result:
                 total += path.stat().st_size
-                if len(result) >= 64 or total > 524288:
+                if len(result) >= 64 or total > 786432:
                     raise ValueError("Gemeinsame Funktionsbibliotheken überschreiten den unabhängigen Prüfbereich")
                 result[label] = path.read_text(encoding="utf-8")
     return [{"path": path, "content": content} for path, content in sorted(result.items())]

@@ -1,0 +1,99 @@
+import re
+from urllib.parse import urlsplit
+
+from app.source_function_inventory import inventory_digest
+from app.source_map_markup import map_content_text, map_markup
+from app.source_umap_document import umap_geometry_valid
+
+
+def collection_backgrounds(value, media):
+    result, changes = [], []
+    originals = value["configuration"]["properties"].get("tilelayers", [])
+    if not isinstance(originals, list) or not originals or len(originals) > 64:
+        raise ValueError("Originalkarte benötigt ihre vollständig erfasste Hintergrundauswahl")
+    for original in originals:
+        template = original.get("url_template", "")
+        if template.startswith("//"):
+            template = "https:" + template
+        parsed = urlsplit(re.sub(r"\{[a-z]+\}", "0", template))
+        unsafe = re.search(r"(?:[?&])(?:api[-_]?key|token|access_token|key)=", template, re.I)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or unsafe or "cartodb-basemaps-" in parsed.hostname:
+            changes.append({"kind": "BACKGROUND_REPLACEMENT_REQUIRED", "name": original.get("name", ""), "original": template})
+            continue
+        attribution, deviations = map_markup(original.get("attribution", ""), value["url"], media)
+        if deviations:
+            raise ValueError("Kartenlizenzangaben benötigen eine gesonderte Zielprüfung")
+        result.append(
+            {
+                "id": inventory_digest(original)[:20],
+                "name": original["name"],
+                "template": template,
+                "maximumZoom": original.get("maxZoom", 19),
+                "attribution": attribution,
+            }
+        )
+    primary = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    ordered = sorted(result, key=lambda entry: entry["template"] != primary)
+    if not ordered or ordered[0]["template"] != primary:
+        raise ValueError("Originalkarte besitzt noch keine belegte schlüssellose Ersatzkarte")
+    changes.append({"kind": "DEFAULT_BACKGROUND", "original": value["configuration"]["properties"].get("tilelayer"), "replacement": primary})
+    return ordered, changes
+
+
+def map_collection_data(value, media_library, language):
+    if language.split("-", 1)[0].lower() not in {"de", "en", "fr", "es", "ru"}:
+        raise ValueError("Originalkarte benötigt eine Übersetzung ihrer Bedienoberfläche")
+    media = {url: entry for entry in media_library for url in [entry["url"], *entry.get("source_urls", [])]}
+    properties = value["configuration"]["properties"]
+    if properties.get("popupContentTemplate") or properties.get("popupTemplate") not in {None, "Default"}:
+        raise ValueError("Originalkarte benötigt die vollständige Übernahme ihrer eigenen Popup-Vorlage")
+    locations, changes, identifiers = [], [], set()
+    for layer in value["layers"]:
+        options = layer["data"].get("_umap_options", {})
+        if options.get("popupContentTemplate") or options.get("popupTemplate") not in {None, "Default"}:
+            raise ValueError("Originale Kartenebene benötigt die Übernahme ihrer eigenen Popup-Vorlage")
+        for feature in layer["data"]["features"]:
+            if feature["geometry"]["type"] != "Point" or not umap_geometry_valid(feature["geometry"]):
+                raise ValueError("Originalkarte benötigt die gesonderte vollständige Übernahme ihrer Linien oder Flächen")
+            original, preferences = feature["properties"], feature["properties"].get("_umap_options", {})
+            if preferences.get("popupContentTemplate") or preferences.get("popupTemplate") not in {None, "Default"}:
+                raise ValueError("Originaler Standort benötigt die Übernahme seiner eigenen Popup-Vorlage")
+            if set(original) - {"name", "description", "_umap_options", "extent"}:
+                raise ValueError("Originaler Standort besitzt zusätzliche noch nicht zugeordnete Informationen")
+            name_nodes, name_changes = map_markup(original.get("name", ""), value["url"], media, original)
+            content, deviations = map_markup(original.get("description", ""), value["url"], media, original)
+            name = " ".join(map_content_text(name_nodes).split())
+            identifier = str(feature.get("id") or inventory_digest(feature)[:20])
+            if not name or identifier in identifiers or not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", identifier):
+                raise ValueError("Originaler Kartenstandort besitzt keine vollständige eindeutige Zuordnung")
+            longitude, latitude = feature["geometry"]["coordinates"][:2]
+            if abs(latitude) > 85:
+                raise ValueError("Polarer Originalstandort benötigt eine geeignete eigene Kartenprojektion")
+            identifiers.add(identifier)
+            locations.append(
+                {
+                    "id": identifier,
+                    "name": name,
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "color": preferences.get("color", options.get("color", properties.get("color", "DodgerBlue"))),
+                    "content": content,
+                    "original": feature,
+                }
+            )
+            changes.extend({**entry, "feature": identifier} for entry in [*name_changes, *deviations])
+    backgrounds, background_changes = collection_backgrounds(value, media)
+    longitude, latitude = value["configuration"]["geometry"]["coordinates"][:2]
+    result = {
+        "id": "source-map-" + str(properties["id"]),
+        "title": properties["name"],
+        "language": language,
+        "latitude": latitude,
+        "longitude": longitude,
+        "zoom": properties.get("zoom", 3),
+        "locations": locations,
+        "backgrounds": backgrounds,
+    }
+    changes.extend(background_changes)
+    changes.append({"kind": "SINGLE_ACCESSIBLE_DETAIL_PANEL", "reason": "Vollständige Standortansicht ohne überlappende alte Popups."})
+    return result, {"source_sha256": inventory_digest(value), "changes": changes, "complete_function_approval": False}

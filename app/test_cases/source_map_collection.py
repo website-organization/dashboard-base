@@ -1,0 +1,79 @@
+import copy
+from unittest import TestCase
+
+from app.source_map_collection import map_collection_data
+from app.source_map_markup import map_content_text, map_markup
+
+
+class SourceMapCollectionCases(TestCase):
+    def original(self):
+        background = {
+            "name": "OpenStreetMap",
+            "url_template": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            "maxZoom": 19,
+            "attribution": "© [[https://www.openstreetmap.org/copyright|OpenStreetMap]]",
+        }
+        feature = {
+            "id": "own-agency",
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [12, 50]},
+            "properties": {
+                "name": "<b>Own agency</b><br>Own country",
+                "description": "Own address\n[[www.own.example.invalid]]",
+                "extent": [11, 49, 13, 51],
+            },
+        }
+        return {
+            "url": "https://umap.openstreetmap.fr/de/map/own_12345",
+            "configuration": {
+                "geometry": {"type": "Point", "coordinates": [12, 50]},
+                "properties": {"id": 12345, "name": "Own locations", "tilelayers": [background], "zoom": 3},
+            },
+            "layers": [{"data": {"features": [feature]}}],
+        }
+
+    def test_collection_preserves_every_original_location_property_and_documents_bare_host_and_background_replacements(self):
+        value = self.original()
+        before = copy.deepcopy(value)
+        data, evidence = map_collection_data(value, [], "de")
+        self.assertEqual(value, before)
+        point = data["locations"][0]
+        self.assertEqual((point["name"], point["latitude"], point["longitude"]), ("Own agency Own country", 50, 12))
+        self.assertEqual(point["original"], value["layers"][0]["data"]["features"][0])
+        self.assertIn("Own address", map_content_text(point["content"]))
+        self.assertTrue(any(entry["kind"] == "BARE_HOST_LINK" for entry in evidence["changes"]))
+        self.assertFalse(evidence["complete_function_approval"])
+        self.assertEqual(data["backgrounds"][0]["template"], "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+
+    def test_popup_markup_keeps_text_contacts_original_images_and_formatting_without_executing_source_html(self):
+        url = "https://own.example.invalid/photo.png"
+        media = {url: {"path": "assets/original-photo.png", "width": 320, "height": 200}}
+        nodes, changes = map_markup("# **Own heading**\nOwn address\n{{" + url + "}}\n[[mailto:own@example.invalid|Own email]]", url, media)
+        self.assertIn("Own heading", map_content_text(nodes))
+        self.assertIn("Own address", map_content_text(nodes))
+        self.assertIn("Own email", map_content_text(nodes))
+        image = next(entry for entry in nodes if entry["kind"] == "image")
+        self.assertEqual((image["url"], image["width"], image["height"]), ("assets/original-photo.png", 320, 200))
+        self.assertEqual(changes, [])
+        for unsafe in [
+            "<script>Own script</script>",
+            '<b onclick="own()">Own text</b>',
+            "{{{https://own.example.invalid/frame}}}",
+            "[[javascript:own()|Own action]]",
+            "{{https://own.example.invalid/missing.png}}",
+        ]:
+            with self.subTest(source=unsafe), self.assertRaises(ValueError):
+                map_markup(unsafe, url, media)
+
+    def test_unknown_location_information_and_geometry_or_custom_popup_never_silently_become_a_complete_replacement(self):
+        for field, value in [
+            ("geometry", {"type": "LineString", "coordinates": [[12, 50], [13, 51]]}),
+            ("properties", {"name": "Own", "description": "Own", "additional_original_information": "Own fact"}),
+            ("properties", {"name": "Own", "description": "Own", "_umap_options": {"popupContentTemplate": "{custom}"}}),
+        ]:
+            original = self.original()
+            original["layers"][0]["data"]["features"][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                map_collection_data(original, [], "en")
+        with self.assertRaises(ValueError):
+            map_collection_data(self.original(), [], "unsupported")

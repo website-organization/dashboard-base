@@ -15,9 +15,11 @@ from app.test_cases.source_function_components import SourceFunctionComponentCas
 from app.test_cases.source_function_evidence import SourceFunctionEvidenceCases
 from app.test_cases.source_function_files import SourceFunctionFileCases
 from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
+from app.test_cases.source_function_libraries import SourceFunctionLibraryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
+from app.test_cases.source_map_collection import SourceMapCollectionCases
 from app.test_cases.source_maps import SourceMapCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_media_scope import SourceMediaScopeCases
@@ -45,6 +47,7 @@ source_groups = [
             SourceCatalogCases,
             SourceCatalogTransportCases,
             SourceFunctionInventoryCases,
+            SourceFunctionLibraryCases,
             SourceEmbedCases,
             SourcePanoramaCases,
             FunctionCaseProtocolCases,
@@ -57,6 +60,7 @@ source_groups = [
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,
             SourceMapCases,
+            SourceMapCollectionCases,
             StaticTextTargetCases,
             SourceFunctionComponentCases,
             SourceFunctionEvidenceCases,
