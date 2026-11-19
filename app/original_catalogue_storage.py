@@ -34,6 +34,17 @@ def load_original_catalogue(review, build_id):
         raise ValueError("Gesicherter Originalpositionsbestand fehlt oder wurde nach seiner Erfassung verändert")
     if row.catalogue["audit_sha256"] != inventory_digest(audit) or row.catalogue["resources_sha256"] != inventory_digest(resources):
         raise ValueError("Gesicherter Originalpositionsbestand gehört zu einem anderen Browser- oder Dateinachweis")
+    integrity = [item["source"] for item in row.catalogue["items"] if item["kind"] == "ARCHIVE_INTEGRITY"]
+    if (
+        len(integrity) != 1
+        or type(integrity[0].get("policy")) is not int
+        or integrity[0]["policy"] != 1
+        or integrity[0].get("source_sha256") != source
+        or integrity[0].get("all_initial_responses_preserved") is not True
+    ):
+        raise ValueError(
+            "Originalpositionsbestand benötigt den aktuellen Integritätsnachweis; Originalsicherung und Positionsabgleich erneut durchführen"
+        )
     return row.catalogue
 
 

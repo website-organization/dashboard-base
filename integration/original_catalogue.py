@@ -13,8 +13,9 @@ from app.job_deferred import JobDeferred
 from app.models import WebsiteOriginalCatalogue, WebsiteSourceResource
 from app.original_catalogue_capture import capture_original_catalogue
 from app.original_catalogue_items import OriginalCatalogue
-from app.original_catalogue_storage import load_original_catalogue, prepare_original_catalogue
+from app.original_catalogue_storage import load_original_catalogue, original_catalogue_summary, prepare_original_catalogue
 from app.source_audit_execution import prepare_original_audit
+from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
@@ -101,6 +102,16 @@ class OriginalCatalogueCases(IntegrationCase):
             self.assertFalse(inspect(connection).has_table("website_original_catalogues"))
             self.assertTrue(inspect(connection).has_table("website_source_resources"))
             migration.upgrade()
+
+    def test_legacy_catalogue_without_exact_initial_membership_is_rejected_even_with_matching_saved_hashes(self):
+        catalogue = prepare_original_catalogue(self.progress)
+        legacy = {**catalogue, "items": [item for item in catalogue["items"] if item["kind"] != "ARCHIVE_INTEGRITY"]}
+        row = database.session.query(WebsiteOriginalCatalogue).one()
+        row.catalogue, row.catalogue_sha256 = legacy, inventory_digest(legacy)
+        database.session.commit()
+        review = {**self.progress.state, "original_catalogue": original_catalogue_summary(legacy)}
+        with self.assertRaisesRegex(ValueError, "aktuellen Integritätsnachweis"):
+            load_original_catalogue(review, self.build.id)
 
     def test_catalogue_enumerates_each_catalogue_state_and_panorama_scene_with_stable_identifiers(self):
         page = copy.deepcopy(self.progress.state["source"]["pages"][0])

@@ -49,6 +49,7 @@ def store_source_snapshot(build_id, source, directory):
         "source_sha256": source_sha256,
         "manifest_sha256": manifest_digest,
         "resources": len(records),
+        "resource_keys": sorted(entry["key"] for entry in records),
         "bytes": manifest["bytes"],
         "status": "CAPTURED_NOT_AUDITED",
     }

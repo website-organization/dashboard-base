@@ -11,6 +11,7 @@ catalog = [
     "integration.rebuild_prepared_visuals",
     "integration.source_umap",
     "integration.original_catalogue",
+    "integration.original_archive_evidence",
     "integration.original_archive_resume",
     "integration.original_evidence",
     "integration.source_audit_execution",
