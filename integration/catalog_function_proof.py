@@ -2,7 +2,9 @@ from copy import deepcopy
 
 from app.function_case_protocol import validate_function_plan
 from app.function_result_protocol import validate_function_results
+from app.source_catalog_anchors import catalog_original_anchors
 from app.source_catalog_preparation import prepare_catalog_bindings
+from app.source_errors import SourceUnavailable
 from app.source_function_catalogs import source_function_catalogs
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_information_scope import source_information_scope
@@ -10,6 +12,26 @@ from integration.source_catalog_fixture import CatalogIntegrationCase
 
 
 class CatalogFunctionProofCases(CatalogIntegrationCase):
+    def test_original_catalog_anchors_require_complete_unique_trigger_and_panel(self):
+        page = deepcopy(self.source["pages"][0])
+        state = page["catalog_states"][0]
+        trigger = page["interactive_elements"][state["control"]]
+        self.assertEqual(catalog_original_anchors(page, state), {"trigger": None, "panel": None})
+        trigger["attributes"]["id"] = "bt31"
+        with self.assertRaises(SourceUnavailable):
+            catalog_original_anchors(page, state)
+        panel = {"tag": "div", "attributes": {"id": "kat31"}}
+        page["interactive_elements"].append(panel)
+        self.assertEqual(catalog_original_anchors(page, state), {"trigger": "bt31", "panel": "kat31"})
+        for invalid in [deepcopy(panel), {"tag": "a", "attributes": {"id": "bt31"}}]:
+            changed = deepcopy(page)
+            changed["interactive_elements"].append(invalid)
+            with self.subTest(invalid=invalid), self.assertRaises(SourceUnavailable):
+                catalog_original_anchors(changed, state)
+        panel["tag"] = "span"
+        with self.assertRaises(SourceUnavailable):
+            catalog_original_anchors(page, state)
+
     def setUp(self):
         super().setUp()
         prepare_catalog_bindings(self.progress, self.workspace)
@@ -48,6 +70,7 @@ class CatalogFunctionProofCases(CatalogIntegrationCase):
                 {
                     **{key: contract[key] for key in ["id", "case_id", "contract_sha256"]},
                     "navigation": ["pages/page-2.html"],
+                    "controls": {key: "PASSED" for key in ["fragments", "selection", "print"]},
                     "states": [
                         {
                             "id": entry["id"],
@@ -84,7 +107,7 @@ class CatalogFunctionProofCases(CatalogIntegrationCase):
         contracts = self.contracts()
         result = self.result(contracts[0])
         self.assertEqual(validate_function_results(result, self.plan, self.inventory, self.page, catalogs=contracts)["status"], "PASSED")
-        changes = [({"states": []}), ({"navigation": []}), ({"contract_sha256": "0" * 64})]
+        changes = [({"states": []}), ({"navigation": []}), ({"contract_sha256": "0" * 64}), ({"controls": {}})]
         for fields in changes:
             changed = deepcopy(result)
             changed["views"][0]["catalogs"][0].update(fields)

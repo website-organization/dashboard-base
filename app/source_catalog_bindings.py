@@ -43,7 +43,9 @@ def group_module(group, product_names):
     lines.extend(
         [
             "const original = JSON.parse(data) as {",
-            "  letter: string; title: string; entries: { id: string; label: string; products: number[] }[];",
+            "  letter: string; title: string; entries: {",
+            "    id: string; label: string; products: number[]; anchors: { trigger: string | null; panel: string | null };",
+            "  }[];",
             "};",
             "const products: CatalogProduct[] = [",
             *("  p" + str(index) + "," for index in range(len(products))),

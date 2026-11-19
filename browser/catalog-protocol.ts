@@ -17,7 +17,20 @@ function productContract(value: unknown): CatalogProductContract {
 
 function entryContract(value: unknown): CatalogEntryContract {
   const entry = record(value);
-  if (Object.keys(entry).sort().join() !== "group,id,label,letter,products,response_sha256,texts") throw new Error("FUNCTION_CATALOG_ENTRY_FIELDS");
+  if (Object.keys(entry).sort().join() !== "anchors,group,id,label,letter,products,response_sha256,texts")
+    throw new Error("FUNCTION_CATALOG_ENTRY_FIELDS");
+  const anchors = record(entry.anchors);
+  if (
+    Object.keys(anchors).sort().join() !== "panel,trigger" ||
+    ![anchors.trigger, anchors.panel].every(
+      (value) =>
+        value === null ||
+        (string(value, 128) &&
+          !/\s/u.test(value) &&
+          ![...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)),
+    )
+  )
+    throw new Error("FUNCTION_CATALOG_ANCHORS");
   if (!string(entry.id, 128) || !/^catalog-[a-z]{2,8}-[1-9][0-9]{0,5}$/.test(entry.id) || !digest(entry.response_sha256))
     throw new Error("FUNCTION_CATALOG_ENTRY_IDENTITY");
   if (![entry.label, entry.letter, entry.group].every((text) => string(text, 8000))) throw new Error("FUNCTION_CATALOG_ENTRY_LABEL");
@@ -44,6 +57,8 @@ export function catalogContract(value: unknown): FunctionCatalogContract {
     throw new Error("FUNCTION_CATALOG_STATE_LIMIT");
   const entries = contract.entries.map(entryContract);
   if (new Set(entries.map((entry) => entry.id)).size !== entries.length) throw new Error("FUNCTION_CATALOG_STATE_DUPLICATE");
+  const anchors = entries.flatMap((entry) => [entry.anchors.trigger, entry.anchors.panel]).filter((value) => value !== null);
+  if (new Set(anchors).size !== anchors.length) throw new Error("FUNCTION_CATALOG_ANCHOR_DUPLICATE");
   return contract as unknown as FunctionCatalogContract;
 }
 

@@ -9,6 +9,7 @@ export interface CatalogProductContract {
 export interface CatalogEntryContract {
   id: string;
   label: string;
+  anchors: { trigger: string | null; panel: string | null };
   letter: string;
   group: string;
   response_sha256: string;
@@ -39,4 +40,5 @@ export interface FunctionCatalogProof {
   contract_sha256: string;
   states: CatalogStateProof[];
   navigation: string[];
+  controls: Record<"fragments" | "selection" | "print", "PASSED">;
 }

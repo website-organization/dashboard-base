@@ -2,6 +2,7 @@ import hashlib
 from email.message import Message
 
 from app.agent_files import website_path
+from app.source_catalog_anchors import catalog_original_anchors
 from app.source_catalog_contract import catalog_states_valid
 from app.source_catalog_products import catalog_group, catalog_products
 from app.source_errors import SourceUnavailable
@@ -60,7 +61,9 @@ def source_catalog_data(source, page, originals, media_library):
         group = catalog_group(page, state)
         if not groups or any(groups[-1][key] != value for key, value in group.items()):
             groups.append({**group, "entries": []})
-        groups[-1]["entries"].append({"id": state["id"], "label": state["label"], "products": prepared})
+        groups[-1]["entries"].append(
+            {"id": state["id"], "label": state["label"], "anchors": catalog_original_anchors(page, state), "products": prepared}
+        )
         if not products:
             decisions.append(
                 {

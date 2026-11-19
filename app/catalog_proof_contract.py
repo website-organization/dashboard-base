@@ -4,8 +4,10 @@ def validate_catalog_view(values, contracts):
     recorded = set()
     checks = {key: "PASSED" for key in ["text", "images", "links", "layout", "keyboard"]}
     for value in values:
-        if not isinstance(value, dict) or set(value) != {"id", "case_id", "contract_sha256", "states", "navigation"}:
+        if not isinstance(value, dict) or set(value) != {"id", "case_id", "contract_sha256", "states", "navigation", "controls"}:
             raise ValueError("Katalognachweis benötigt seine vollständigen aktuellen Zustands- und Navigationsdaten")
+        if value["controls"] != {key: "PASSED" for key in ["fragments", "selection", "print"]}:
+            raise ValueError("Katalognachweis benötigt tatsächlich geprüfte Sprungziele, Auswahl und Druckinformationen")
         identifier = value["id"]
         if not isinstance(identifier, str) or identifier not in contracts or identifier in recorded:
             raise ValueError("Katalognachweis besitzt fremde oder doppelte Originalzuordnungen")

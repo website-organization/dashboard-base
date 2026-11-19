@@ -49,6 +49,7 @@ def source_function_catalogs(review, plan, page, build_id):
                 {
                     "id": entry["id"],
                     "label": entry["label"],
+                    "anchors": entry["anchors"],
                     "letter": group["letter"],
                     "group": group["title"],
                     "response_sha256": state["response_sha256"],

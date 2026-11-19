@@ -14,8 +14,17 @@ export async function checkCatalogState(
   const trigger = root.locator(`[data-source-catalog-trigger="${entry.id}"]`);
   if ((await trigger.count()) !== 1 || catalogText(await trigger.innerText()) !== catalogText(entry.label))
     throw new Error("FUNCTION_CATALOG_TRIGGER_CHANGED");
-  await trigger.click();
   const panel = root.locator(`[data-source-catalog="${entry.id}"]`);
+  for (const [target, identifier] of [
+    [trigger, entry.anchors.trigger],
+    [panel, entry.anchors.panel],
+  ] as const) {
+    if (identifier === null) continue;
+    if ((await target.getAttribute("id")) !== identifier) throw new Error("FUNCTION_CATALOG_ANCHOR_CHANGED");
+    const count = await page.locator("[id]").evaluateAll((nodes, id) => nodes.filter((node) => node.id === id).length, identifier);
+    if (count !== 1) throw new Error("FUNCTION_CATALOG_ANCHOR_DUPLICATE");
+  }
+  await trigger.click();
   await panel.waitFor({ state: "visible" });
   await page.waitForFunction(
     (selector) => !!document.querySelector(selector)?.textContent?.trim(),

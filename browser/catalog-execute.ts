@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import type { FunctionCatalogContract, FunctionCatalogProof } from "./catalog-types.js";
 import { checkCatalogState } from "./catalog-state.js";
+import { checkCatalogControls } from "./catalog-controls.js";
 
 export async function executeFunctionCatalog(
   page: Page,
@@ -21,6 +22,7 @@ export async function executeFunctionCatalog(
     contract_sha256: contract.contract_sha256,
     states: [],
     navigation: [],
+    controls: { fragments: "PASSED", selection: "PASSED", print: "PASSED" },
   };
   const targets = new Map<string, string>();
   for (const entry of contract.entries) {
@@ -39,6 +41,7 @@ export async function executeFunctionCatalog(
       checks: { text: "PASSED", images: "PASSED", links: "PASSED", layout: "PASSED", keyboard: "PASSED" },
     });
   }
+  proof.controls = await checkCatalogControls(page, root, contract, images);
   for (const [path, state] of targets) {
     if (page.url() !== destination) {
       const response = await page.goto(destination);
