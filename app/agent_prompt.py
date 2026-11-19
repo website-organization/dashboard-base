@@ -117,6 +117,8 @@ def agent_instructions(brief):
             "Prüfe auch sinnvolle Zeilenbreiten: Kontaktzeilen dürfen in Flex/Grid nicht auf einzelne Buchstaben zusammenschrumpfen. "
             "Prüfe lokale eingebettete Rundgänge auch in ihrer tatsächlichen iFrame-Breite und -Höhe, nicht nur als direkt geöffnete Seite. "
             "Plane ausreichend Höhe für Bild und vollständige Bedienung; vermeide zusätzliche innere Scrollbereiche für Raumwahl und Kontakt. "
+            "Setze data-panorama-fit-frame am Container vollständiger eingebetteter Rundgänge, damit der Viewer den lokalen iFrame anpasst. "
+            "Kleine Rundgangsansichten in der Seitenleiste erhalten dieses Attribut nicht. "
         )
     if brief.get("update_request_id"):
         instructions += (
