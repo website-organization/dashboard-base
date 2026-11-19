@@ -1,6 +1,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
+from app.rebuild_position_references import decode_original_positions
 from app.rebuild_prompt import compact_rebuild_context, decode_original_origins, decoded_original_value
 from app.rebuild_source_projection import apply_original_projection, native_original_projection, planned_original_source
 from app.source_function_inventory import inventory_digest
@@ -8,6 +9,26 @@ from app.test_cases.source_fixtures import source_page
 
 
 class RebuildSourceProjectionCases(TestCase):
+    def test_compact_capability_positions_preserve_exact_ids_order_repetitions_and_source_values_and_reject_unknown_indices(self):
+        items = [{"id": "original-" + str(index) * 64, "source": "Originalinhalt " + str(index)} for index in range(4)]
+        positions = [items[index]["id"] for index in [2, 0, 2, 3]]
+        capability = {"id": "p0:control0", "source": {"text": items[1]["id"]}, "original_positions": positions}
+        context = {"groups": [{"items": items}], "capabilities": [capability]}
+        before = deepcopy(context)
+        compact = compact_rebuild_context(context)
+        actual = compact["capabilities"][0]
+        self.assertEqual(actual["original_position_indices"], [2, 0, 2, 3])
+        self.assertEqual(decode_original_positions(actual, compact["groups"]), positions)
+        self.assertEqual(actual["source"], capability["source"])
+        self.assertEqual([item["id"] for item in compact["groups"][0]["items"]], [item["id"] for item in items])
+        self.assertEqual(context, before)
+        for indices in [[-1], [True], [4], ["0"]]:
+            with self.subTest(indices=indices), self.assertRaisesRegex(ValueError, "ungültigen"):
+                decode_original_positions({"original_position_indices": indices}, compact["groups"])
+        context["capabilities"][0]["original_positions"] = ["foreign"]
+        with self.assertRaisesRegex(ValueError, "fremde"):
+            compact_rebuild_context(context)
+
     def test_rendered_original_additions_reach_generation_without_mutating_or_duplicating_the_raw_source(self):
         page = source_page('<p>Original</p><button id="menu">Menü</button>')
         source = {"pages": [page]}

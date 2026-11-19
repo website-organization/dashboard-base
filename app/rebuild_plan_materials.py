@@ -8,6 +8,7 @@ from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
+from app.rebuild_module_sources import prepared_module_sources
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.source_function_components import function_component_brief
@@ -50,6 +51,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
     return {
         "policy": 1,
         "files": files,
+        "module_sources": prepared_module_sources(workspace, files),
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components),
         "media": media,
@@ -75,9 +77,11 @@ def scope_rebuild_materials(materials, original, page_index):
     selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
     if page_index is not None:
         scope_prepared_files(materials, original, selected)
+        selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         selected["components"] = scoped_component_evidence(materials, original, selected)
     else:
         selected["media"] = []
+        selected["module_sources"] = []
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")

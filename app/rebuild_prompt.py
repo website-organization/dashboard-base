@@ -1,5 +1,6 @@
 import json
 
+from app.rebuild_position_references import compact_position_references
 from app.rebuild_shared_values import SharedOriginalValues
 from app.source_function_inventory import inventory_digest
 
@@ -102,6 +103,7 @@ def compact_rebuild_context(context):
         else:
             capabilities.append(capability)
     groups, formats = compact_original_origins(context["groups"])
+    capabilities = compact_position_references(capabilities, groups)
     result = {**context, "capabilities": capabilities, "groups": groups, "origin_formats": formats}
     if values := shared.retained_values(capabilities):
         result["source_values"] = values
