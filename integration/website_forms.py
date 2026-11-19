@@ -67,6 +67,24 @@ class WebsiteFormCases(WebsiteFormCase):
         self.assertEqual(receipt.headers["Content-Language"], "de")
         self.assertIn("Ihre Nachricht wurde entgegengenommen", receipt.text)
 
+    def test_legacy_form_feedback_recovers_a_unique_original_language_without_guessing_ambiguous_pages(self):
+        self.backend.contracts = {self.key: {"form": deepcopy(self.original["pages"][0]["forms"][0])}}
+        for language in ["de", "en", "fr", "es", "ru"]:
+            source = deepcopy(self.original)
+            source["pages"][0]["language"] = language
+            self.build.review = {"source": source}
+            self.backend.source_sha256 = source_fingerprint(source)
+            database.session.commit()
+            response = self.client.get(self.path + "/receipt/missing", base_url=self.base, headers={"Accept-Language": "en"})
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(response.headers["Content-Language"], language)
+        source["pages"].append({**deepcopy(source["pages"][0]), "language": "de"})
+        self.build.review = {"source": source}
+        database.session.commit()
+        response = self.client.get(self.path + "/receipt/missing", base_url=self.base, headers={"Accept-Language": "fr"})
+        self.assertEqual(response.headers["Content-Language"], "fr")
+        self.assertEqual(database.session.query(WebsiteFormMessage).count(), 0)
+
     def test_authenticated_native_cookie_challenge_queues_fixed_recipient_and_replay_is_idempotent(self):
         challenge = self.challenge()
         self.assertIn("HttpOnly", challenge.headers["Set-Cookie"])

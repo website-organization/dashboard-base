@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.database import database
 from app.models import AuditLog, WebsiteBuild, WebsiteFormBackend
 from app.source_routes import session_bound_media, unsupported_functions
+from app.website_form_language import original_form_language
 from app.website_form_transfer import form_key, source_fingerprint
 
 
@@ -46,6 +47,9 @@ def inherit_form_backend(progress):
     if any(previous.contracts[key].get("form") != form for key, form in required.items()):
         return
     recipient, contracts = previous.preview_recipient, deepcopy(previous.contracts)
+    for contract in contracts.values():
+        if language := original_form_language(source, contract["form"]):
+            contract["language"] = language
     if database.session.get(WebsiteFormBackend, progress.build_id) is not None:
         return
     database.session.add(

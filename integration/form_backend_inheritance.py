@@ -12,6 +12,16 @@ from integration.support import IntegrationCase
 
 
 class ActualFormInheritanceCases(IntegrationCase):
+    def test_inherited_form_backend_refreshes_known_original_language_without_changing_the_previous_approval(self):
+        self.prepare()
+        original = deepcopy(self.approved.contracts)
+        self.source["pages"][0]["language"] = "de"
+        self.progress.save("SOURCE_READY", source=deepcopy(self.source))
+        inherit_form_backend(self.progress)
+        inherited = database.session.get(WebsiteFormBackend, self.current.id)
+        self.assertEqual(inherited.contracts[form_key(self.form)]["language"], "de")
+        self.assertEqual(self.approved.contracts, original)
+
     def prepare(self):
         self.customer = approved_customer(1)
         url = "https://own-source.example.invalid/"
