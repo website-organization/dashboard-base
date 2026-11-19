@@ -1,4 +1,6 @@
 media_test_names = {
+    "declared_cms_medium_images_resolve_larger_originals_without_changing_asset_mode_or_other_query_values": "Echte CMS-Originalauflösung ermitteln",
+    "larger_cms_source_selection_keeps_original_aliases_and_rejects_incompatible_dimensions": "Kompatible Originalvarianten eindeutig zuordnen",
     "canvas_normalization_removes_only_new_uniform_opposite_padding_without_resizing_image_content": "Neue leere Bildränder begrenzt entfernen",
     "canvas_normalization_rejects_original_blank_edges_transparency_nonuniform_padding_and_wrong_content_aspect": "Originalränder erhalten",
     "geometry_rejections_retry_once_but_never_skip_independent_visual_verification": "Bildformatfehler begrenzt korrigieren und unabhängig prüfen",
