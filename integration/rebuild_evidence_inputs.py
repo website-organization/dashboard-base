@@ -41,7 +41,7 @@ class RebuildEvidenceInputCases(IntegrationCase):
             prepare_original_audit(self.progress)
         proof = original_audit_proof(self.progress, responses)
         for view in proof["views"]:
-            view["requests"].append({"url": url, "method": "GET", "status": "ARCHIVED", "sha256": entry["sha256"]})
+            view["requests"].append({"url": url, "method": "GET", "status": "ARCHIVED", "sha256": entry["sha256"], "resource_type": "stylesheet"})
         publish_original_audit_proof(self.progress, responses, proof)
         prepare_original_audit(self.progress)
         self.catalogue = prepare_original_catalogue(self.progress)
@@ -88,6 +88,13 @@ class RebuildEvidenceInputCases(IntegrationCase):
         catalogue = {**builder.result(), "source_sha256": inventory_digest(review["source"])}
         catalogue.update(audit_sha256=inventory_digest(review["original_audit"]), limitations=[])
         contexts = RebuildContexts(review, catalogue)
+        global_context = contexts.page(None)
+        self.assertEqual([entry["page_index"] for entry in global_context["related_original_pages"]], [0, 1])
+        for entry in global_context["related_original_pages"]:
+            self.assertTrue(entry["separate_rebuild_plan_required"])
+            self.assertFalse(entry["embedded"])
+            self.assertEqual(entry["document_sha256"], review["source"]["pages"][entry["page_index"]]["document_sha256"])
+        self.assertEqual(global_context["embedded_original_evidence"], [])
         parent = contexts.page(0)
         child = parent["embedded_original_evidence"][0]
         self.assertEqual(child["page_index"], 1)

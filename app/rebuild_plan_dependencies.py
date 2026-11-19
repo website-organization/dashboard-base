@@ -5,10 +5,10 @@ from app.source_function_inventory import inventory_digest
 
 
 def related_original_pages(contexts, original):
-    if original is None:
-        return []
-    current = contexts.indices[original["url"]]
-    addresses = {urldefrag(value)[0] for value in original_material_values(original) if value.startswith(("https://", "http://"))}
+    current = contexts.indices[original["url"]] if original else None
+    addresses = (
+        {urldefrag(value)[0] for value in original_material_values(original) if value.startswith(("https://", "http://"))} if original else set()
+    )
     paths = {
         entry["source"]["embedded_path"]
         for page in contexts.inventory["pages"]
@@ -31,7 +31,11 @@ def related_original_pages(contexts, original):
         }
         for index, page in enumerate(contexts.source["pages"])
         if index != current
-        and (contexts.routes[page["url"]] in paths or addresses & {urldefrag(url)[0] for url in [page["url"], *page.get("aliases", [])]})
+        and (
+            original is None
+            or contexts.routes[page["url"]] in paths
+            or addresses & {urldefrag(url)[0] for url in [page["url"], *page.get("aliases", [])]}
+        )
     ]
 
 
