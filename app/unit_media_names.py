@@ -1,4 +1,6 @@
 media_test_names = {
+    "portrait_comparison_requires_the_complete_original_frame_even_when_remaining_details_are_sharper": "Vollständigen Porträtinhalt verlangen",
+    "cached_portrait_rejects_observed_changed_aspect_and_legacy_policy_without_silently_reusing_it": "Verkürzte und alte Bildvarianten abweisen",
     "declared_cms_medium_images_resolve_larger_originals_without_changing_asset_mode_or_other_query_values": "Echte CMS-Originalauflösung ermitteln",
     "larger_cms_source_selection_keeps_original_aliases_and_rejects_incompatible_dimensions": "Kompatible Originalvarianten eindeutig zuordnen",
     "canvas_normalization_removes_only_new_uniform_opposite_padding_without_resizing_image_content": "Neue leere Bildränder begrenzt entfernen",

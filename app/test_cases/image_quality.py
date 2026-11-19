@@ -11,7 +11,7 @@ from PIL import Image
 
 from app.agent_errors import CodexExecutionError
 from app.agent_media import source_media_plan
-from app.image_comparison import comparison_result
+from app.image_comparison import RestorationFidelityError, comparison_result
 from app.image_quality_protocol import quality_result, quality_schema
 from app.image_restoration import restore_source_image, restored_image
 from app.media_process import MediaUnavailable
@@ -114,12 +114,24 @@ class ImageQualityCases(unittest.TestCase):
                 with patch("app.image_restoration.compare_restoration", side_effect=[False, True]) as compare:
                     self.assertEqual(restore_source_image(b"Own original", (200, 100)), path.read_bytes())
                     self.assertEqual((generate.call_count, compare.call_count), (2, 2))
+                    self.assertEqual(generate.call_args.args[0], [b"Own original", path.read_bytes()])
+                    self.assertIn("num_last_images_to_include=2", generate.call_args.args[1])
+                    self.assertIn("second attached image is the REJECTED", generate.call_args.args[1])
                 with patch("app.image_restoration.compare_restoration", return_value=False) as compare, self.assertRaises(MediaUnavailable):
                     restore_source_image(b"Own original", (200, 100))
                 self.assertEqual(compare.call_count, 2)
-                Image.new("RGB", (1024, 1280)).save(path)
+                with (
+                    patch("app.image_restoration.compare_restoration", side_effect=RestorationFidelityError("Own invented chest lettering")),
+                    self.assertRaisesRegex(MediaUnavailable, "Own invented chest lettering"),
+                ):
+                    restore_source_image(b"Own original", (200, 100))
+                self.assertIn("Own invented chest lettering", generate.call_args.args[1])
+                Image.new("RGB", (1024, 1536)).save(path)
                 with patch("app.image_restoration.compare_restoration", return_value=True) as compare:
                     self.assertEqual(restore_source_image(b"Own original", (167, 250), portrait=True), path.read_bytes())
                     compare.assert_called_once_with(b"Own original", path.read_bytes(), portrait=True)
-                with self.assertRaises(CodexExecutionError):
-                    restored_image(value, root / "generated_images", time.time(), (167, 250))
+                self.assertEqual(restored_image(value, root / "generated_images", time.time(), (167, 250)), path.read_bytes())
+                Image.new("RGB", (1136, 1385)).save(path)
+                for portrait in [True, False]:
+                    with self.subTest(portrait=portrait), self.assertRaises(CodexExecutionError):
+                        restored_image(value, root / "generated_images", time.time(), (167, 250), portrait=portrait)

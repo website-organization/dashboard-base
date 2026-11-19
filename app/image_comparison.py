@@ -4,10 +4,17 @@ from app.image_quality_cli import image_quality_call
 comparison_fields = {"identity_preserved", "factual_content_preserved", "composition_preserved", "sharpness_improved"}
 comparison_schema = {
     "type": "object",
-    "properties": {name: {"type": "boolean"} for name in sorted(comparison_fields)},
-    "required": sorted(comparison_fields),
+    "properties": {
+        **{name: {"type": "boolean"} for name in sorted(comparison_fields)},
+        "findings": {"type": "array", "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 600}},
+    },
+    "required": [*sorted(comparison_fields), "findings"],
     "additionalProperties": False,
 }
+
+
+class RestorationFidelityError(CodexExecutionError):
+    pass
 
 
 def comparison_result(value):
@@ -26,13 +33,25 @@ def compare_restoration(original, restored, portrait=False):
         "Originally illegible marks must not become fabricated new legible claims. "
         "Approve composition_preserved only if framing, pose, arrangement and background remain materially the same. "
         "Approve sharpness_improved only if image 2 visibly provides clearer useful detail for responsive display rather than just blur. "
-        "Return the four independent boolean judgments accurately. Do not infer success from the requested task or image dimensions."
+        "Return the four independent boolean judgments accurately. For every failed judgment, describe the actual visible loss or "
+        "fabrication in findings; use an empty findings list only when every judgment passes. "
+        "Do not infer success from the requested task or image dimensions."
     )
     if portrait:
         prompt += (
-            " This is an explicitly requested tight head-and-shoulders portrait crop: composition_preserved permits cropping out the "
-            "torso and chest emblems. Require the complete head, hair, ears and glasses, same pose, expression, upper collar and background. "
-            "Assess factual_content_preserved on what is actually included: cropped-out shirt motifs need not be reproduced. "
-            "Reject newly fabricated lettering or emblems, altered visible facial details, missing head parts or a different person."
+            " The original photograph contains a person: require the FULL original frame and every originally visible part of the "
+            "body, arms, clothing, shirt motifs and background. Cropping out torso or emblems is a composition and content failure. "
+            "Do not overlook missing details merely because the remaining head-and-shoulders region looks sharper."
         )
-    return comparison_result(image_quality_call([original, restored], prompt, comparison_schema))
+    value = image_quality_call([original, restored], prompt, comparison_schema)
+    if not isinstance(value, dict) or set(value) != {*comparison_fields, "findings"}:
+        raise CodexExecutionError("Vollständige unabhängige Bildbefunde fehlen")
+    findings = value["findings"]
+    if not isinstance(findings, list) or len(findings) > 8 or any(not isinstance(item, str) or not 0 < len(item) <= 600 for item in findings):
+        raise CodexExecutionError("Unabhängige Bildbefunde sind ungültig")
+    accepted = comparison_result({key: value[key] for key in comparison_fields})
+    if accepted == bool(findings):
+        raise CodexExecutionError("Unabhängige Bildbewertung widerspricht ihren Befunden")
+    if not accepted:
+        raise RestorationFidelityError("; ".join(findings)[:1800])
+    return True

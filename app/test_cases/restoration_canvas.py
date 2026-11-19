@@ -1,12 +1,17 @@
+import hashlib
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
 from flask import Flask
 from PIL import Image
 
+from app.agent_errors import CodexExecutionError
+from app.image_comparison import RestorationFidelityError, compare_restoration, comparison_fields
+from app.image_quality_cache import image_quality_policy, selected_image
 from app.image_restoration import restore_source_image
 from app.media_process import MediaUnavailable
 from app.restoration_canvas import restored_canvas
@@ -19,6 +24,39 @@ def png(image):
 
 
 class RestorationCanvasCases(TestCase):
+    def test_portrait_comparison_requires_the_complete_original_frame_even_when_remaining_details_are_sharper(self):
+        rejected = dict.fromkeys(comparison_fields, True)
+        rejected["composition_preserved"] = False
+        rejected["findings"] = ["Own cropped shirt motifs"]
+        with (
+            patch("app.image_comparison.image_quality_call", return_value=rejected) as compare,
+            self.assertRaisesRegex(RestorationFidelityError, "Own cropped shirt motifs"),
+        ):
+            compare_restoration(b"original", b"cropped", portrait=True)
+        self.assertEqual(compare.call_args.args[0], [b"original", b"cropped"])
+        self.assertIn("FULL original frame", compare.call_args.args[1])
+        self.assertIn("Cropping out torso or emblems is a composition and content failure", compare.call_args.args[1])
+        valid = {**dict.fromkeys(comparison_fields, True), "findings": []}
+        with patch("app.image_comparison.image_quality_call", return_value=valid):
+            self.assertTrue(compare_restoration(b"original", b"preserved", portrait=True))
+        for invalid in [{**valid, "findings": ["contradiction"]}, {**rejected, "findings": []}, {**valid, "findings": [None]}]:
+            with patch("app.image_comparison.image_quality_call", return_value=invalid), self.assertRaises(CodexExecutionError):
+                compare_restoration(b"original", b"candidate", portrait=True)
+
+    def test_cached_portrait_rejects_observed_changed_aspect_and_legacy_policy_without_silently_reusing_it(self):
+        original = png(Image.new("RGB", (167, 250)))
+        content = png(Image.new("RGB", (1136, 1385)))
+        record = SimpleNamespace(assessment={"decision": "RESTORE"}, policy=image_quality_policy)
+        record.content, record.sha256 = content, hashlib.sha256(content).hexdigest()
+        with self.assertRaises(MediaUnavailable):
+            selected_image(record, original)
+        record.content = png(Image.new("RGB", (1024, 1536)))
+        record.sha256 = hashlib.sha256(record.content).hexdigest()
+        self.assertEqual(selected_image(record, original), (".png", record.content, (1024, 1536)))
+        record.policy -= 1
+        with self.assertRaises(MediaUnavailable):
+            selected_image(record, original)
+
     def originals(self):
         source = Image.new("RGB", (200, 20), (0, 70, 130))
         source.paste((130, 70, 0), (100, 0, 200, 20))
