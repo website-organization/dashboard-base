@@ -17,6 +17,9 @@ def original_resource_index(source):
             for position, entry in enumerate(state["media"])
         )
         positions.extend(("download", position, url) for position, url in enumerate(source_download_urls({"pages": [page]})))
+        for map_index, value in enumerate(page.get("embedded_maps", [])):
+            positions.append(("embedded_map", {"map": map_index, "control": value["control"]}, value["url"]))
+            positions.extend(("map_layer", {"map": map_index, "layer": index}, layer["url"]) for index, layer in enumerate(value["layers"]))
         for tour_index, tour in enumerate(page.get("panoramas", [])):
             positions.extend(
                 ("panorama_skin", {"tour": tour_index, "image": position}, entry["url"]) for position, entry in enumerate(tour["skin_images"])

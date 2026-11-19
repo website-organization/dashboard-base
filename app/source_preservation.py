@@ -11,6 +11,7 @@ from app.source_resource_links import bound_resource_links, preserved_link_targe
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
 from app.source_text_normalization import normalized_text as normalized_text
+from app.source_umap_contract import missing_umap_maps
 from app.website_validation import SiteValidationError
 
 
@@ -30,6 +31,9 @@ def form_signature(form):
 
 
 def check_source_functions(source):
+    maps = missing_umap_maps(source)
+    if maps:
+        raise SourceFunctionUnavailable(f"Originalkarte einschließlich ihrer Standorte und Kontaktinformationen fehlt noch: {maps[0]['url']}")
     missing = missing_catalog_states(source)
     if missing:
         raise SourceFunctionUnavailable(f"{len(missing)} nachgeladene Originalzustände fehlen, etwa {missing[0]['label']} auf {missing[0]['url']}")

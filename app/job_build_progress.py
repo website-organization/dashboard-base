@@ -4,6 +4,7 @@ from app.media_process import MediaUnavailable
 from app.source_catalog_contract import catalog_controls
 from app.source_download_urls import source_download_urls
 from app.source_function_review import source_function_review_error
+from app.source_umap_capture import umap_controls
 
 
 def download_total(source):
@@ -21,6 +22,8 @@ def step_counts(review):
     resources = review.get("original_resources", {})
     original_audit = review.get("original_audit", {})
     catalogue = review.get("original_catalogue", {})
+    maps = [value for page in pages for value in page.get("embedded_maps", [])]
+    locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
@@ -36,6 +39,7 @@ def step_counts(review):
             "Originalseiten auf Desktop und Mobil gerendert",
         ),
         "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
+        "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
         "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),
@@ -59,6 +63,8 @@ def job_build_progress(job, build):
     verified = proof and source_function_review_error(build, review.get("validated_release")) is None
     result = []
     for key, label in steps:
+        if key == "original_maps" and not counts["original_maps"][1]:
+            continue
         record = dict(saved.get(key, {}))
         status, reason = record.get("status", "PENDING"), None
         if key == review.get("source_review_step", "original_functions") and build.status == "SOURCE_REVIEW":

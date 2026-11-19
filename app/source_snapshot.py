@@ -4,6 +4,7 @@ from app.source_archive_manifest import open_source_archive, source_archive_entr
 from app.source_catalog_capture import parsed_catalog_response
 from app.source_function_inventory import inventory_digest
 from app.source_resource_storage import check_original_storage_limit, store_original_resource
+from app.source_umap_archive import umap_snapshot_records, verify_umap_response
 
 
 def store_source_snapshot(build_id, source, directory):
@@ -25,8 +26,11 @@ def store_source_snapshot(build_id, source, directory):
     if not {state["response_sha256"] for state in states} <= archived:
         raise ValueError("Nachgeladene Originalzustände fehlen im unveränderten Quellarchiv")
     source_sha256 = inventory_digest(source)
-    verified_states = set()
+    verified_states, verified_maps, maps = set(), set(), umap_snapshot_records(source)
     for entry, content in source_archive_entries(root, manifest):
+        verified_map = verify_umap_response(maps, entry, content)
+        if verified_map:
+            verified_maps.add(verified_map)
         matching = [state for state in states if state["response_sha256"] == entry["sha256"] and state["url"] == entry["url"] == entry["final_url"]]
         if matching:
             original = parsed_catalog_response(entry["final_url"], entry["content_type"], content)
@@ -36,6 +40,8 @@ def store_source_snapshot(build_id, source, directory):
         store_original_resource(build_id, source_sha256, entry, content)
     if verified_states != {inventory_digest(state) for state in states}:
         raise ValueError("Nachgeladene Originalzustände benötigen ihre vollständige unveränderte Antwortherkunft")
+    if set(maps) != verified_maps:
+        raise ValueError("Eingebettete Originalkarten und Standortdaten fehlen im unveränderten Quellarchiv")
     check_original_storage_limit(build_id)
     database.session.commit()
     return {

@@ -24,7 +24,7 @@ class OriginalCatalogue:
         return identifier
 
     def source_page(self, page, index):
-        metadata = {key: value for key, value in page.items() if key not in {*source_collections, "catalog_states", "panoramas"}}
+        metadata = {key: value for key, value in page.items() if key not in {*source_collections, "catalog_states", "panoramas", "embedded_maps"}}
         self.add("DOCUMENT", metadata, {"page": index, "collection": "source", "field": "document"})
         for field, kind in source_collections.items():
             for position, value in enumerate(page.get(field, [])):
@@ -41,6 +41,14 @@ class OriginalCatalogue:
             self.add("PANORAMA", {key: value for key, value in tour.items() if key != "scenes"}, origin)
             for child, scene in enumerate(tour["scenes"]):
                 self.add("PANORAMA_SCENE", scene, {**origin, "path": ["scenes", child]})
+        for position, value in enumerate(page.get("embedded_maps", [])):
+            origin = {"page": index, "collection": "source", "field": "embedded_maps", "position": position, "control": value["control"]}
+            self.add("EMBEDDED_MAP", {key: item for key, item in value.items() if key not in {"control", "layers"}}, origin)
+            for layer_index, layer in enumerate(value["layers"]):
+                metadata = {**layer, "data": {key: item for key, item in layer["data"].items() if key != "features"}}
+                self.add("MAP_LAYER", metadata, {**origin, "path": ["layers", layer_index]})
+                for feature_index, feature in enumerate(layer["data"]["features"]):
+                    self.add("MAP_FEATURE", feature, {**origin, "path": ["layers", layer_index, "features", feature_index]})
 
     def source_inventory(self, source):
         self.add(

@@ -36,7 +36,15 @@ def describe_source_content(source):
             interactive = any(
                 value and functions[value] < len(pages) * 0.8 for item in page.get("interactive_elements", []) if (value := content_control(item))
             )
-            if page["forms"] or page.get("panoramas") or unique_media or downloads or interactive or sum(map(len, distinct)) >= 40:
+            if (
+                page["forms"]
+                or page.get("panoramas")
+                or page.get("embedded_maps")
+                or unique_media
+                or downloads
+                or interactive
+                or sum(map(len, distinct)) >= 40
+            ):
                 continue
             descriptions[page["url"]] = "SPARSE" if distinct else "NAVIGATION_ONLY"
     return {

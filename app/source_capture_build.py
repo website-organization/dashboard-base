@@ -26,3 +26,5 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
     )
     if source_function_inventory(source)["capture_complete"]:
         progress.save("SOURCE_INDEX_READY")
+    if any(page.get("embedded_maps") for page in source["pages"]):
+        progress.save("SOURCE_MAPS_READY")

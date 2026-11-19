@@ -1,4 +1,5 @@
 catalog = [
+    "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_resume",
     "integration.original_evidence",

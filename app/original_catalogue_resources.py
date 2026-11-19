@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_capture_archive import capture_count_limit, capture_limit
+from app.source_umap_archive import umap_snapshot_records
 
 
 def catalogue_archived_responses(catalogue, review, build_id, digest):
@@ -26,6 +27,7 @@ def catalogue_archived_responses(catalogue, review, build_id, digest):
         catalogue.add("ARCHIVED_RESPONSE", value, {"page": None, "collection": "archive", "resource_key": row.resource_key})
     expected = {page["document_sha256"] for page in review["source"]["pages"]}
     expected.update(state["response_sha256"] for page in review["source"]["pages"] for state in page.get("catalog_states", []))
+    expected.update(digest for _, digest in umap_snapshot_records(review["source"]))
     if not expected <= hashes or count < review["original_snapshot"]["resources"] or total < review["original_snapshot"]["bytes"]:
         raise ValueError("Originalpositionsbestand enthält nicht mehr sämtliche ursprünglich gesicherten Dokumentantworten")
     catalogue.add("SNAPSHOT", review["original_snapshot"], {"page": None, "collection": "archive", "field": "snapshot"})

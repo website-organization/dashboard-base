@@ -7,6 +7,7 @@ from app.source_download_urls import source_download_control
 from app.source_embeds import missing_embedded_documents
 from app.source_maps import original_maps
 from app.source_routes import page_routes
+from app.source_umap_contract import missing_umap_maps
 
 interactive_roles = {"button", "tab", "checkbox", "radio", "switch", "slider", "combobox", "menuitem", "treeitem", "searchbox"}
 interactive_tags = {"button", "input", "select", "textarea", "details", "iframe", "object", "embed", "audio", "video", "canvas"}
@@ -68,6 +69,9 @@ def source_function_inventory(source):
                 if element["tag"] in {"iframe", "object", "embed"}:
                     address = element.get("attributes", {}).get("src") or element.get("attributes", {}).get("data", "")
                     description = {**element, "embedded_path": routes.get(urldefrag(address)[0])}
+                    embedded = next((entry for entry in page.get("embedded_maps", []) if entry["control"] == index), None)
+                    if embedded:
+                        description["original_map"] = embedded
                 capabilities.append({"id": f"p{page_index}:control{index}", "kind": "CONTROL", "source": description})
         for index, entry in enumerate(page.get("scripts", [])):
             text = entry.get("text")
@@ -83,11 +87,16 @@ def source_function_inventory(source):
         pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities, **({"maps": maps} if maps else {})})
     missing = missing_embedded_documents(source, routes)
     catalog_missing = missing_catalog_states(source)
+    maps_missing = missing_umap_maps(source)
     return {
         "policy": 1,
-        "capture_complete": all(page.get("behavior_version") == 3 for page in source["pages"]) and not missing and not catalog_missing,
+        "capture_complete": all(page.get("behavior_version") == 3 for page in source["pages"])
+        and not missing
+        and not catalog_missing
+        and not maps_missing,
         "missing_embedded_documents": missing,
         "missing_catalog_states": catalog_missing,
+        "missing_embedded_maps": maps_missing,
         "source_sha256": inventory_digest(source),
         "pages": pages,
     }

@@ -3,6 +3,7 @@ import re
 from app.site_health_result import inspection_result
 from app.source_catalog_contract import catalog_states_valid
 from app.source_limits import maximum_source_pages, maximum_source_requests
+from app.source_umap_contract import umap_records_valid
 
 
 def source_result(value):
@@ -26,7 +27,7 @@ def source_result(value):
     for page in pages:
         if not isinstance(page, dict) or not isinstance(page.get("title"), str) or type(page.get("viewport")) is not bool:
             return False
-        if not catalog_states_valid(page):
+        if not catalog_states_valid(page) or not umap_records_valid(page):
             return False
         language = page.get("language")
         if "behavior_version" in page and (type(page["behavior_version"]) is not int or page["behavior_version"] != 3):

@@ -16,6 +16,7 @@ from app.source_panorama import collect_panorama
 from app.source_reader import SourceReader
 from app.source_scripts import collect_scripts
 from app.source_styles import collect_styles
+from app.source_umap_capture import collect_umap
 
 
 def source_document(url, timeout=20):
@@ -51,7 +52,7 @@ def collect_source(url, parallel=False):
 def collect_pages(url, reader, deadline):
     pages, pending, requested, collected = [], [url], {url}, set()
     origin, stylesheets, scripts, documents = None, {}, {}, {}
-    panoramas, catalogs = {}, {}
+    panoramas, catalogs, maps = {}, {}, {}
     unavailable_pages = []
     reader.submit(url)
     while pending:
@@ -92,6 +93,7 @@ def collect_pages(url, reader, deadline):
         collect_scripts(page, deadline, scripts)
         collect_panorama(page, deadline, scripts, panoramas)
         collect_catalog(page, deadline, scripts, catalogs, parallel=reader.executor is not None)
+        collect_umap(page, deadline, maps)
         collected.add(canonical)
         pages.append(page)
         documents[fingerprint] = page

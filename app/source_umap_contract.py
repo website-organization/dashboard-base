@@ -1,0 +1,56 @@
+import json
+import re
+from urllib.parse import urldefrag
+
+from app.source_umap_capture import umap_controls
+from app.source_umap_document import umap_identity, umap_layer, umap_layer_addresses
+
+
+def umap_records_valid(page):
+    if "embedded_maps" not in page:
+        return True
+    records = page["embedded_maps"]
+    if not isinstance(records, list) or not 1 <= len(records) <= 8:
+        return False
+    required = dict(umap_controls(page))
+    if len(records) != len(required):
+        return False
+    for entry in records:
+        if not isinstance(entry, dict) or set(entry) != {"control", "url", "frame_url", "response_sha256", "configuration", "layers"}:
+            return False
+        if type(entry["control"]) is not int or entry["frame_url"] != required.pop(entry["control"], None):
+            return False
+        if entry["url"] != urldefrag(entry["frame_url"])[0]:
+            return False
+        if not isinstance(entry["response_sha256"], str) or not re.fullmatch("[a-f0-9]{64}", entry["response_sha256"]):
+            return False
+        try:
+            configuration = entry["configuration"]
+            if configuration["type"] != "Feature" or type(configuration["properties"]["id"]) is not int:
+                return False
+            if configuration["properties"]["id"] != umap_identity(entry["url"]):
+                return False
+            json.dumps(configuration, allow_nan=False)
+            addresses = umap_layer_addresses(configuration)
+            if len(entry["layers"]) != len(addresses):
+                return False
+            for layer, address in zip(entry["layers"], addresses, strict=True):
+                if set(layer) != {"id", "url", "response_sha256", "data"} or any(layer[key] != address[key] for key in ["id", "url"]):
+                    return False
+                if not isinstance(layer["response_sha256"], str) or not re.fullmatch("[a-f0-9]{64}", layer["response_sha256"]):
+                    return False
+                if layer["data"].get("type") != "FeatureCollection" or not isinstance(layer["data"].get("features"), list):
+                    return False
+                umap_layer(json.dumps(layer["data"], allow_nan=False).encode())
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+            return False
+    return not required
+
+
+def missing_umap_maps(source):
+    return [
+        {"page": index, "control": control, "url": url}
+        for index, page in enumerate(source["pages"])
+        for control, url in umap_controls(page)
+        if not umap_records_valid(page) or not any(entry["control"] == control for entry in page.get("embedded_maps", []))
+    ]

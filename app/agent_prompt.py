@@ -1,5 +1,5 @@
 from app.agent_files import media_extensions, text_extensions
-from app.source_catalog_instructions import catalog_generation_instructions
+from app.source_generation_instructions import source_generation_instructions
 
 
 def agent_instructions(brief):
@@ -147,4 +147,4 @@ def agent_instructions(brief):
             "unter question (höchstens 300 Zeichen) und lasse files, delete und media leer. "
             "Erfinde fehlende Bilder oder zwingende Angaben nicht. Wenn die Änderung ausführbar ist, ist question null."
         )
-    return instructions + catalog_generation_instructions(brief)
+    return instructions + source_generation_instructions(brief)
