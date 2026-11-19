@@ -17,6 +17,8 @@ def requested_function_maps(plan, page):
             selected[entry["id"]] = {key: entry[key] for key in ["id", "frame_url", "route_url"]} | {"case_id": case["id"]}
     for capability in plan["capabilities"]:
         identifier = capability["id"]
+        if identifier in available and capability["status"] == "SUPPORT_ONLY":
+            raise ValueError("Originalkartenkonfiguration darf nicht als reine Bibliotheksunterstützung entfallen")
         if (
             identifier in available
             and capability["status"] == "CASES_REQUIRED"

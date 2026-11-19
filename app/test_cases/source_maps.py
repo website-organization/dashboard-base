@@ -76,14 +76,16 @@ class SourceMapCases(TestCase):
         self.assertTrue(map_frame_url(frame))
         for value in [frame + "&marker=1,2", frame.replace("www.openstreetmap.org", "user@www.openstreetmap.org"), frame + "#map"]:
             self.assertFalse(map_frame_url(value))
-        for change in ["point", "missing", "duplicate"]:
+        for change in ["point", "missing", "duplicate", "support"]:
             changed = deepcopy(plan)
             if change == "point":
                 changed["cases"][0]["steps"][-1]["value"] = location_urls(52, 7)["frame_url"]
             elif change == "missing":
                 changed["cases"][0]["steps"][-1] = {"kind": "visible", "selector": "iframe", "value": "", "attribute": ""}
-            else:
+            elif change == "duplicate":
                 changed["cases"][0]["steps"].append(deepcopy(changed["cases"][0]["steps"][-1]))
+            else:
+                changed["capabilities"][-1].update(status="SUPPORT_ONLY", case_ids=[])
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_function_plan(changed, {"pages": [page]})
         self.assertEqual(requested_function_maps(plan, page)[0]["route_url"], page["maps"][0]["route_url"])
