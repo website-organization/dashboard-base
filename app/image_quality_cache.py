@@ -13,6 +13,7 @@ from app.image_restoration import restoration_geometry_valid, restore_source_ima
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
+from app.restoration_marking_evidence import validate_marking_preservation
 from app.technical_image_receipt import validate_technical_image
 from app.technical_image_reconstruction import reconstruct_technical_image
 
@@ -26,10 +27,13 @@ def image_dimensions(content):
 
 def assessed_restoration(progress, entry, assessment):
     try:
-        options = {"portrait": True} if assessment["kind"] == "PORTRAIT" else {}
+        preservation = {}
+        options = {"portrait": True, "preservation": preservation} if assessment["kind"] == "PORTRAIT" else {}
         content = restore_source_image(entry["content"], entry["size"], **options)
         if content is None:
             raise MediaUnavailable("Die erforderliche scharfe Bildvariante fehlt")
+        if preservation:
+            assessment["preservation"] = preservation
         return content
     except MediaUnavailable as error:
         database.session.rollback()
@@ -47,6 +51,8 @@ def assess_images(progress, entries):
         if record:
             if isinstance(record.assessment, dict) and record.assessment.get("decision") == "REBUILD":
                 validate_technical_image(record, entry["content"])
+            elif isinstance(record.assessment, dict) and "preservation" in record.assessment:
+                validate_marking_preservation(record, entry["content"])
             else:
                 quality_result({"images": {digest: record.assessment}}, [digest])
             require_authentic_image(progress, entry, record.assessment)
@@ -114,4 +120,6 @@ def selected_image(record, original):
         raise MediaUnavailable("Gespeicherte Bildrestaurierung benötigt die aktuelle Prüfung des vollständigen Originalformats")
     if record.assessment["decision"] == "REBUILD":
         validate_technical_image(record, original)
+    elif "preservation" in record.assessment:
+        validate_marking_preservation(record, original)
     return ".png", content, size

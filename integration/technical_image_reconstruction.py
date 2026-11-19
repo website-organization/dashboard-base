@@ -103,7 +103,7 @@ class TechnicalImageReconstructionCases(MediaCacheCase):
         record = database.session.query(WebsiteImageQuality).one()
         record.assessment = {**record.assessment, "reconstruction": None}
         database.session.commit()
-        with self.assertRaisesRegex(SourceFunctionUnavailable, "Vollständiger technischer Bildnachweis fehlt"):
+        with self.assertRaisesRegex(SourceFunctionUnavailable, "nicht vollständig belegt"):
             prepare_source_media(self.progress, self.fresh_workspace())
         self.assertEqual(self.progress.state["stage"], "SOURCE_REVIEW")
         self.assertIsNone(self.progress.state["source_media_version"])

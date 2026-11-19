@@ -5,6 +5,7 @@ from PIL import Image
 from sqlalchemy import select
 
 from app.database import database
+from app.image_evidence_cache import validate_cached_image_evidence
 from app.image_quality_cache import assess_images, image_quality_policy, selected_image
 from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
@@ -15,7 +16,6 @@ from app.source_image_recovery import collect_source_image, declared_image_recov
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
-from app.technical_image_cache import validate_cached_technical_images
 
 
 def cached_source_images(progress):
@@ -66,7 +66,7 @@ def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
     media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 4)
     if media_ready and source_information_ready(progress.state):
-        validate_cached_technical_images(progress, image_quality_policy)
+        validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
