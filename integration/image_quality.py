@@ -42,7 +42,7 @@ class ActualImagePreparationCases(MediaCacheCase):
         self.assertEqual(self.progress.state["media_plan"], [{"path": entry["path"], "url": full}])
 
     def prepare(self):
-        boundary = patch("app.source_media_preparation.collect_public_media", new=self.transport)
+        boundary = patch("app.source_image_recovery.collect_public_media", new=self.transport)
         boundary.start()
         self.addCleanup(boundary.stop)
         self.content = self.remote_content = own_quality_image((64, 128))

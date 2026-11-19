@@ -1,4 +1,7 @@
 media_test_names = {
+    "image_recovery_requires_exact_original_cms_asset_declaration_without_mutating_source": "Defekte Bildpfade nur aus Originalmetadaten zuordnen",
+    "image_recovery_preserves_original_http_failure_and_binds_actual_verified_image": "Originalausfall und echtes CMS-Bild nachvollziehbar binden",
+    "image_recovery_rejects_transient_failures_unverified_replacements_and_missing_assets": "Unbelegte Bildersetzungen und temporäre Fehler abweisen",
     "document_recovery_preserves_original_failure_and_pins_publisher_evidence_target_bytes_and_metadata": "Belegte Ersatzdokumente sicher binden",
     "unregistered_urls_authentication_failures_rate_limits_and_temporary_failures_never_use_replacements": "Unbelegte Download-Ersetzungen abweisen",
     "missing_publisher_reference_changed_title_target_and_bytes_reject_recovery": "Geänderte Herausgeberbelege und Ersatzdateien abweisen",

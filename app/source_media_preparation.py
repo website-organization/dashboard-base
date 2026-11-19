@@ -9,10 +9,11 @@ from app.database import database
 from app.image_quality_cache import assess_images, image_quality_policy, selected_image
 from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
-from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
+from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
 from app.source_image_locations import larger_original_url
+from app.source_image_recovery import collect_source_image, declared_image_recoveries
 from app.source_image_variants import linked_source_images, preferred_source_images, source_image_visibility
 
 
@@ -29,20 +30,6 @@ def source_image_urls(source, variants=True):
     return list(dict.fromkeys([*urls, *additional]))
 
 
-def collect_source_image(request):
-    url, optional = request
-    try:
-        return url, collect_public_media(url)
-    except MediaHttpUnavailable as error:
-        if error.status not in {404, 410} and not optional:
-            raise
-        return url, None
-    except MediaUnavailable:
-        if not optional:
-            raise
-        return url, None
-
-
 def cached_source_images(progress):
     urls, required = source_image_urls(progress.state["source"]), set(source_image_urls(progress.state["source"], variants=False))
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/original-%"))
@@ -50,7 +37,9 @@ def cached_source_images(progress):
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
     total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()
-    with parallel_media([(url, url not in required) for url in urls if url not in original], collect_source_image) as downloads:
+    recoveries = declared_image_recoveries(progress.state["source"])
+    pending = [(url, url not in required, recoveries.get(url)) for url in urls if url not in original]
+    with parallel_media(pending, collect_source_image) as downloads:
         for url, result in downloads:
             progress.verify(lock=True)
             if result is None:
@@ -73,6 +62,8 @@ def cached_source_images(progress):
             )
             database.session.add(asset)
             database.session.commit()
+            if recovery := metadata.get("source_recovery"):
+                progress.save(progress.state["stage"], source_image_recoveries={**progress.state.get("source_image_recoveries", {}), url: recovery})
             original[url] = asset
     assets = [original[url] for url in urls if url in original]
     if any(asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256 for asset in assets):
@@ -81,7 +72,7 @@ def cached_source_images(progress):
 
 
 def prepare_source_media(progress, workspace):
-    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 1)
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 2)
     if media_ready and source_information_ready(progress.state):
         restore_cached_media(progress, workspace)
         return
@@ -136,6 +127,8 @@ def prepare_source_media(progress, workspace):
             library[-1].update(source_content=True, source_information=facts)
         if related and all(visibility[url] for url in related):
             library[-1]["initially_hidden"] = True
+        if recovery := progress.state.get("source_image_recoveries", {}).get(asset.source_url):
+            library[-1]["source_recovery"] = recovery
     if sum(map(len, incoming.values())) > 50 * 1024 * 1024:
         raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
     progress.verify(lock=True)
@@ -143,7 +136,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
-        source_media_library_policy=1,
+        source_media_library_policy=2,
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,
