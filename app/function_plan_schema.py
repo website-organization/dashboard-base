@@ -1,4 +1,4 @@
-from app.function_case_protocol import step_kinds
+from app.function_case_protocol import case_identifier_pattern, step_kinds
 
 
 def strict_object(properties):
@@ -6,6 +6,7 @@ def strict_object(properties):
 
 
 def function_plan_schema():
+    identifier = {"type": "string", "pattern": "^" + case_identifier_pattern + "$"}
     step = strict_object(
         {
             "kind": {"type": "string", "enum": sorted(step_kinds)},
@@ -16,7 +17,7 @@ def function_plan_schema():
     )
     case = strict_object(
         {
-            "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+            "id": identifier,
             "path": {"type": "string", "maxLength": 150},
             "description": {"type": "string", "minLength": 1, "maxLength": 1000},
             "steps": {"type": "array", "minItems": 3, "maxItems": 48, "items": step},
@@ -27,7 +28,7 @@ def function_plan_schema():
             "id": {"type": "string", "maxLength": 100},
             "status": {"type": "string", "enum": ["CASES_REQUIRED", "SUPPORT_ONLY", "UNSUPPORTED"]},
             "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
-            "case_ids": {"type": "array", "maxItems": 128, "items": {"type": "string", "maxLength": 64}},
+            "case_ids": {"type": "array", "maxItems": 128, "items": identifier},
         }
     )
     return strict_object(

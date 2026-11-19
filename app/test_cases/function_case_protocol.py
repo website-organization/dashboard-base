@@ -52,6 +52,10 @@ class FunctionCaseProtocolCases(TestCase):
         duplicated = {**deepcopy(original), "cases": [function_case(), function_case()]}
         with self.assertRaisesRegex(ValueError, "doppelte Kennungen: calculate"):
             validate_function_plan(duplicated, self.inventory)
+        unresolved = deepcopy(original)
+        unresolved["capabilities"][0]["case_ids"] = ["p8:tour"]
+        with self.assertRaisesRegex(ValueError, r"p8:tour.*vorhandene Fall-ids \[calculate\]"):
+            validate_function_plan(unresolved, self.inventory)
         for change in ["missing", "duplicate", "foreign", "missing_case", "unreferenced", "wrong_page"]:
             plan = deepcopy(original)
             with self.subTest(change=change):

@@ -7,6 +7,7 @@ from app.function_tour_protocol import requested_function_tours, validate_tour_s
 interactions = {"click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
 assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size"}
 step_kinds = interactions | assertions
+case_identifier_pattern = r"[a-z0-9][a-z0-9_-]{0,63}"
 
 
 def bounded_string(value, maximum, empty=False):
@@ -16,7 +17,7 @@ def bounded_string(value, maximum, empty=False):
 def validate_function_case(value, paths):
     if not isinstance(value, dict) or set(value) != {"id", "path", "description", "steps"}:
         raise ValueError("Browser-Funktionsfall benötigt seine vollständigen gebundenen Angaben")
-    if not isinstance(value["id"], str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value["id"]):
+    if not isinstance(value["id"], str) or not re.fullmatch(case_identifier_pattern, value["id"]):
         raise ValueError("Browser-Funktionsfall benötigt eine eindeutige begrenzte Kennung")
     if not bounded_string(value["path"], 150) or value["path"] not in paths or not bounded_string(value["description"], 1000):
         raise ValueError("Browser-Funktionsfall gehört nicht zu einer erfassten Website-Seite")
@@ -87,8 +88,13 @@ def validate_function_plan(value, inventory):
         if not bounded_string(entry["reason"], 2000) or not isinstance(entry["case_ids"], list):
             raise ValueError("Originalfunktion benötigt eine konkrete begrenzte Begründung")
         selected = entry["case_ids"]
-        if any(not isinstance(case, str) or case not in identifiers for case in selected) or len(selected) != len(set(selected)):
-            raise ValueError("Originalfunktion verweist auf einen fehlenden oder doppelten Browserfall")
+        if any(not isinstance(case, str) for case in selected):
+            raise ValueError("Originalfunktion benötigt gültige Browserfall-Kennungen")
+        unknown = [case for case in selected if case not in identifiers]
+        if unknown or len(selected) != len(set(selected)):
+            details = ", ".join(case[:64] for case in (unknown or selected)[:8])
+            available = ", ".join(sorted(identifiers)[:8])
+            raise ValueError(f"Originalfunktion {identifier}: fehlende oder doppelte Fallverweise [{details}]; vorhandene Fall-ids [{available}]")
         if status == "SUPPORT_ONLY" and required[identifier]["kind"] != "SCRIPT":
             raise ValueError("Bedienelemente und Formulare dürfen nicht als reine Bibliotheksunterstützung entfallen")
         if status == "SUPPORT_ONLY" and not bounded_string(required[identifier].get("source", {}).get("text"), 262144):
