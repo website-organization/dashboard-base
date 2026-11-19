@@ -106,6 +106,7 @@ class RebuildContexts:
             "available_methods": prepared["available_methods"],
             "prepared_materials": prepared,
             "visual_evidence": prepared.get("original_views", []),
+            "prepared_visual_evidence": prepared.get("prepared_visuals", []),
             "related_original_pages": related,
             "embedded_original_evidence": embedded,
             "missing_source_information": missing,

@@ -11,6 +11,7 @@ from app.rebuild_material_scope import scope_prepared_files, scoped_component_ev
 from app.rebuild_module_sources import prepared_module_sources
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
+from app.rebuild_prepared_visuals import prepared_visual_metadata
 from app.source_function_components import function_component_brief
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
@@ -66,6 +67,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components),
         "media": media,
+        "prepared_visuals": prepared_visual_metadata(media, inventory, source_hashes),
         "media_information_ready": source_information_ready(review),
         "panoramas": review.get("panorama_bindings", []),
         "catalogs": review.get("catalog_bindings", []),
@@ -88,10 +90,13 @@ def scope_rebuild_materials(materials, original, page_index):
     selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
     if page_index is not None:
         scope_prepared_files(materials, original, selected)
+        paths = {entry["path"] for entry in selected["media"]}
+        selected["prepared_visuals"] = [entry for entry in materials.get("prepared_visuals", []) if entry["path"] in paths]
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         selected["components"] = scoped_component_evidence(materials, original, selected)
     else:
         selected["media"] = []
+        selected["prepared_visuals"] = []
         selected["module_sources"] = []
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:

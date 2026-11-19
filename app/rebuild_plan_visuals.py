@@ -5,11 +5,12 @@ from sqlalchemy.orm import defer
 
 from app.database import database
 from app.models import WebsiteOriginalView
+from app.rebuild_prepared_visuals import prepared_visual_inputs
 from app.source_function_inventory import inventory_digest
 
 
 def validate_rebuild_visual_arguments(context, images):
-    expected = context.get("visual_evidence", [])
+    expected = [*context.get("visual_evidence", []), *context.get("prepared_visual_evidence", [])]
     if len(expected) != len(images):
         raise ValueError("Nachbauplanung benötigt genau die ausgewiesenen eigenen Originalbildreferenzen")
     for entry, content in zip(expected, images, strict=True):
@@ -43,7 +44,7 @@ def rebuild_visual_metadata(review, build_id):
 def rebuild_visual_inputs(build_id, context):
     expected = context.get("visual_evidence", [])
     if context["page_index"] is None:
-        if expected:
+        if expected or context.get("prepared_visual_evidence"):
             raise ValueError("Globale Nachbauplanung darf keine beliebigen Seitenbilder zugeordnet bekommen")
         return []
     if [entry["width"] for entry in expected] != [1440, 390]:
@@ -63,4 +64,4 @@ def rebuild_visual_inputs(build_id, context):
         if len(row.screenshot) != entry["bytes"] or hashlib.sha256(row.screenshot).hexdigest() != entry["sha256"]:
             raise ValueError("Gesicherte Originalansicht wurde nach ihrer Nachbauzuordnung verändert")
         images.append(row.screenshot)
-    return images
+    return [*images, *prepared_visual_inputs(build_id, context)]

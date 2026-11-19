@@ -8,6 +8,7 @@ catalog = [
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",
     "integration.rebuild_bound_schema",
+    "integration.rebuild_prepared_visuals",
     "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_resume",
