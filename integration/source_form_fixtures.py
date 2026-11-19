@@ -1,7 +1,7 @@
 import shlex
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from app.test_cases.source_fixtures import source_page, viewport
 from app.website_generation import generate_website
@@ -46,13 +46,14 @@ class SourceFormCase(ActualBuildCase):
         with (
             self.repository(changed=False) as repository,
             patch("app.website_generation.collect_source", return_value=deepcopy(self.original)) as collector,
+            patch("app.source_capture_build.store_source_snapshot", return_value={"status": "CAPTURED_NOT_AUDITED"}),
             patch("app.agent_generation.generate_changes", side_effect=agent),
             patch("app.website_generation.prepare_source_function_plans", return_value={}),
         ):
             try:
                 generate_website(self.progress, repository, self.directory)
             finally:
-                collector.assert_called_once_with(self.progress.brief["source_url"])
+                collector.assert_called_once_with(self.progress.brief["source_url"], archive_directory=ANY)
 
     def assert_feedback(self, feedback):
         changed = [entry for entry in feedback["issues"] if entry["code"] == "original-form-changed"]

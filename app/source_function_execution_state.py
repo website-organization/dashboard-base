@@ -69,7 +69,7 @@ def save_function_execution(build, execution, proof=None):
     if proof:
         publication = {name: execution["identity"][name] for name in ["commit", "sequence", "source_tree"]}
         review["checks"] = completed_original_links(review, proof, build.id, publication)
-    stage = "SOURCE_FUNCTIONS_READY" if proof else "SOURCE_FUNCTIONS"
+    stage = "FUNCTIONS_VERIFIED" if proof else "SOURCE_FUNCTIONS"
     review["build_steps"] = updated_build_steps(review, stage, datetime.now(UTC).isoformat())
     build.review = review
     database.session.commit()

@@ -36,6 +36,8 @@ class SourceProcessTransportCases(ProbeProcessCase):
             {**self.result, "pages": [{}]},
             {**self.result, "pages": [{**self.page, "text": []}]},
             {**self.result, "pages": [{**self.page, "forms": False}]},
+            {**self.result, "pages": [{**self.page, "document_sha256": []}]},
+            {**self.result, "pages": [{**self.page, "document_sha256": "not-a-digest"}]},
         ]:
             self.output(value)
             with self.subTest(value=value), self.assertRaises(SourceUnavailable):

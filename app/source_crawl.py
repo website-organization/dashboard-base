@@ -32,6 +32,7 @@ def source_document(url, timeout=20):
         parser.feed(text)
         parser.close()
         result = parser.document()
+        result["document_sha256"] = hashlib.sha256(content).hexdigest()
         json.dumps(result, ensure_ascii=False).encode("utf-8")
     except (UnicodeError, LookupError, ValueError):
         raise SourceUnavailable("Website-Inhalt ist nicht als Text lesbar") from None

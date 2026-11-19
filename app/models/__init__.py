@@ -17,6 +17,7 @@ from app.models.orders import CustomerOrder
 from app.models.portal import CustomerSubscription, PortalLoginLimit, PortalRequest, PortalUpload
 from app.models.portal_acceptance import PortalAcceptance
 from app.models.preview_ticket import PreviewTicket
+from app.models.source_resources import WebsiteSourceResource
 from app.models.system_mail import HostingAlert, SystemMail
 from app.models.targets import Customer, LeadAssignment, Target
 from app.models.website_forms import WebsiteFormBackend, WebsiteFormMessage
@@ -30,6 +31,7 @@ __all__ = [
     "BillingSettings",
     "User",
     "WebsiteAsset",
+    "WebsiteSourceResource",
     "WebsiteImageQuality",
     "Domain",
     "Invoice",

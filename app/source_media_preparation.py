@@ -80,9 +80,9 @@ def prepare_source_media(progress, workspace):
         with Image.open(BytesIO(content)) as image:
             if getattr(image, "n_frames", 1) == 1:
                 images.append({"source_sha256": asset.source_sha256, "content": content, "size": image.size})
-    progress.save("SOURCE_MEDIA_INFORMATION")
+    progress.save("SOURCE_IMAGE_INFO")
     information = source_image_information(progress, assets, informative, aliases)
-    progress.save("SOURCE_INFORMATION_READY")
+    progress.save("IMAGE_INFO_READY")
     progress.save("SOURCE_MEDIA_QUALITY")
     assessments = assess_images(progress, images)
     plan, library, incoming = [], [], {}

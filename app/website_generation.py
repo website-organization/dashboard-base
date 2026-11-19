@@ -11,6 +11,7 @@ from app.media_cache import cached_resource_bindings, media_assets, restore_cach
 from app.media_references import check_media_references
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
+from app.source_capture_build import prepare_source_capture
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.source_generation_hints import generation_text_hints
@@ -82,20 +83,7 @@ def generate_website(progress, repository, directory):
         if progress.state.get("base_fingerprint") not in {None, fingerprint}:
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
         if "source" not in progress.state:
-            progress.verify()
-            progress.save("SOURCE_CAPTURE")
-            original = collect_source(progress.brief["source_url"])
-            progress.save(
-                "SOURCE_READY",
-                source=original,
-                base_fingerprint=fingerprint,
-                base_sha=repository.git("rev-parse", "HEAD"),
-                base_names=list(workspace.inventory()),
-                generation_strategy="SOURCE_REFERENCES",
-                generation_batch_policy=2,
-                text_section_policy=2,
-                generation_next_page=0,
-            )
+            prepare_source_capture(progress, workspace, repository, directory, collect_source)
         elif "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.inventory()))
         if "source_function_policy" not in progress.state:

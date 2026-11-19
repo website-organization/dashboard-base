@@ -8,6 +8,7 @@ import zlib
 from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
+from app.source_capture_archive import capture_source_response
 from app.source_cookies import RedirectCookies
 
 
@@ -139,6 +140,7 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_
                     raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
             if response_metadata is not None:
                 response_metadata["content_disposition"] = response.getheader("Content-Disposition", "")
+            capture_source_response(url, current, content_type, content)
             return current, content_type, content
         except (OSError, EOFError, http.client.HTTPException, UnicodeError, ValueError, zlib.error):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None

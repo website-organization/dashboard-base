@@ -36,6 +36,9 @@ def source_result(value):
             return False
         if "content_state" in page and (not isinstance(page["content_state"], str) or page["content_state"] not in {"NAVIGATION_ONLY", "SPARSE"}):
             return False
+        digest = page.get("document_sha256")
+        if "document_sha256" in page and (not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+            return False
         for field in ["links", "media", "forms", "interactive_elements", "scripts"]:
             if not isinstance(page.get(field), list) or any(not isinstance(entry, dict) for entry in page[field]):
                 return False

@@ -7,12 +7,13 @@ from contextlib import suppress
 from pathlib import Path
 
 from app.probe_protocol import source_result
+from app.source_capture_archive import configure_source_capture, private_capture_directory
 from app.source_crawl import collect_source
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_output_bytes
 
 
-def collect_public_source(url, timeout=115):
+def collect_public_source(url, timeout=115, archive_directory=None):
     if not isinstance(url, str) or len(url) > 4096 or type(timeout) not in {int, float} or not 0 < timeout <= 120:
         raise SourceUnavailable("Begrenzte Website-Quelle und Einlesezeit erforderlich")
     environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
@@ -29,7 +30,10 @@ def collect_public_source(url, timeout=115):
         start_new_session=True,
     )
     try:
-        output, _ = process.communicate(json.dumps({"url": url}, ensure_ascii=True).encode(), timeout=timeout)
+        request = {"url": url}
+        if archive_directory is not None:
+            request["archive_directory"] = str(private_capture_directory(archive_directory))
+        output, _ = process.communicate(json.dumps(request, ensure_ascii=True).encode(), timeout=timeout)
     except BaseException as error:
         with suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
@@ -51,6 +55,8 @@ def collect_public_source(url, timeout=115):
 if __name__ == "__main__":
     try:
         request = json.loads(sys.stdin.buffer.read(32768))
+        if request.get("archive_directory"):
+            configure_source_capture(request["archive_directory"])
         sys.stdout.write(json.dumps(collect_source(request["url"], parallel=True), ensure_ascii=True))
     except (SourceUnavailable, ValueError, KeyError, TypeError):
         raise SystemExit(2) from None

@@ -46,8 +46,8 @@ wait_labels = {
 stage_labels = {
     "SOURCE_CAPTURE": "Originalseiten, Sprachen und Texte werden erfasst",
     "SOURCE_IMAGES_READY": "Originalbilder gesichert",
-    "SOURCE_MEDIA_INFORMATION": "Informationen aus Originalgrafiken werden erfasst",
-    "SOURCE_INFORMATION_READY": "Original-Bildinformationen erfasst",
+    "SOURCE_IMAGE_INFO": "Informationen aus Originalgrafiken werden erfasst",
+    "IMAGE_INFO_READY": "Original-Bildinformationen erfasst",
     "SOURCE_MEDIA_QUALITY": "Bildschärfe und Bildvarianten werden geprüft",
     "FORMATTING": "Website-Dateien werden formatiert",
     "SOURCE_CHECKS": "Inhalte, Medien und Dateien werden abgeglichen",
