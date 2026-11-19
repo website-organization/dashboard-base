@@ -91,6 +91,7 @@ def generate_website(progress, repository, directory):
                 base_sha=repository.git("rev-parse", "HEAD"),
                 base_names=list(workspace.inventory()),
                 generation_strategy="SOURCE_REFERENCES",
+                generation_batch_policy=2,
                 text_section_policy=2,
                 generation_next_page=0,
             )

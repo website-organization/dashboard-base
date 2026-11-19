@@ -1,4 +1,6 @@
 transport_test_names = {
+    "compact_batch_grouping_preserves_every_original_page_language_and_shared_value": "Gemeinsame Quelldaten ohne Informationsverlust gruppieren",
+    "compact_batch_grouping_keeps_distinct_source_limits_resume_and_adaptive_reduction": "Abschnittsgrenzen und Fortsetzung bei Gruppierung erhalten",
     "generation_batch_receives_exact_original_downloads_only_for_its_pages_without_losing_the_global_plan": "Originaldownloads je Abschnitt erhalten",
     "optional_download_metadata_comes_only_from_the_complete_final_response": "Downloadheader der vollständigen Zielantwort lesen",
     "lint_repair_keeps_the_concrete_validator_explanation_without_full_tool_output": "Konkrete Validatorhinweise für Korrekturen erhalten",

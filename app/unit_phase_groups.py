@@ -4,6 +4,7 @@ from app.test_cases.e2e_readiness import E2EReadinessCases
 from app.test_cases.form_feedback import FormRepairCases
 from app.test_cases.generation_batch_repairs import GenerationBatchRepairCases
 from app.test_cases.generation_batches import GenerationBatchCases
+from app.test_cases.generation_grouping import GenerationGroupingCases
 from app.test_cases.generation_output_limits import GenerationOutputLimitCases
 from app.test_cases.mock_step_evidence import MockStepEvidenceCases
 from app.test_cases.mock_step_plan import MockStepPlanCases
@@ -20,7 +21,7 @@ phase_groups = [
     (
         "generation",
         "Vollständige Erstellung großer Kundenwebsites",
-        [GenerationBatchCases, GenerationBatchRepairCases, GenerationOutputLimitCases, RepairContextCases, RepairMediaCases],
+        [GenerationBatchCases, GenerationBatchRepairCases, GenerationGroupingCases, GenerationOutputLimitCases, RepairContextCases, RepairMediaCases],
     ),
     ("source-repair", "Formularübernahme und konkrete Reparaturhinweise", [FormRepairCases]),
     (

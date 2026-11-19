@@ -1,7 +1,9 @@
 import json
 
 from app.probe_protocol import source_result
+from app.source_brief import compact_source
 from app.source_download_pages import exported_html_page
+from app.source_generation_hints import generation_text_hints
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
@@ -28,12 +30,18 @@ def batch_context(state):
     limit = state.get("generation_batch_limit", generation_batch_size)
     if type(limit) is not int or not 1 <= limit <= generation_batch_size:
         raise ValueError("Gültige Website-Abschnittsgröße erforderlich")
+    policy = state.get("generation_batch_policy")
+    if policy is not None and (type(policy) is not int or policy != 2):
+        raise ValueError("Unbekannte Website-Abschnittsplanung")
     end, size = start, 0
     for page in source["pages"][start : start + limit]:
-        weight = len(json.dumps(page, ensure_ascii=True).encode())
-        if end > start and size + weight > generation_batch_bytes:
+        weight = size + len(json.dumps(page, ensure_ascii=True).encode())
+        if policy == 2:
+            selected = [generation_text_hints(state, item, index) for index, item in enumerate(source["pages"][start : end + 1], start)]
+            weight = len(json.dumps(compact_source({**source, "pages": selected}), ensure_ascii=True).encode())
+        if end > start and weight > generation_batch_bytes:
             break
-        end, size = end + 1, size + weight
+        end, size = end + 1, weight
     return {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(state, start, end)}
 
 
