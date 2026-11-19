@@ -72,7 +72,7 @@ def scope_rebuild_materials(materials, original, page_index):
         selected[field] = [entry for entry in materials[field] if entry["source_page"] == page_index]
     urls = {entry["url"] for entry in original.get("media", [])} if original else set()
     selected["media"] = [entry for entry in materials["media"] if urls & {entry["url"], *entry.get("source_urls", [])}]
-    if page_index is not None:
+    if page_index is not None and not (selected["panoramas"] or selected["catalogs"] or materials["form_backend"] or original_maps(original)):
         selected["components"] = [{"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:

@@ -12,6 +12,7 @@ from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_context import RebuildContexts
+from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_inputs, rebuild_visual_metadata
 from app.source_audit_execution import prepare_original_audit
@@ -22,6 +23,25 @@ from integration.support import IntegrationCase
 
 
 class RebuildEvidenceInputCases(IntegrationCase):
+    def test_dynamic_page_feasibility_receives_actual_components_instead_of_only_unreadable_hashes(self):
+        components = [{"path": "shared/panorama.ts", "content": "export const ownEvidence = 'complete original scene binding';"}]
+        materials = {
+            "components": components,
+            "original_views": {},
+            "original_resource_texts": [],
+            "panoramas": [{"source_page": 1, "module": "own-tour.ts"}],
+            "catalogs": [],
+            "media": [],
+            "form_backend": None,
+        }
+        original = {"media": [], "interactive_elements": [], "links": []}
+        selected = scope_rebuild_materials(materials, original, 1)
+        self.assertEqual(selected["components"], components)
+        self.assertIn("SHARED_PANORAMA", selected["available_methods"])
+        other = scope_rebuild_materials(materials, original, 0)
+        self.assertEqual(other["components"], [{"path": components[0]["path"], "sha256": inventory_digest(components[0])}])
+        self.assertEqual(materials["components"], components)
+
     def setUp(self):
         super().setUp()
         context = self.application.app_context()
