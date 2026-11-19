@@ -14,6 +14,7 @@ from app.models.mock_run import MockBrowserTask, MockRun, MockRunSite
 from app.models.mock_site import MockSite
 from app.models.offer_settings import OfferSettings
 from app.models.orders import CustomerOrder
+from app.models.original_views import WebsiteOriginalView
 from app.models.portal import CustomerSubscription, PortalLoginLimit, PortalRequest, PortalUpload
 from app.models.portal_acceptance import PortalAcceptance
 from app.models.preview_ticket import PreviewTicket
@@ -32,6 +33,7 @@ __all__ = [
     "User",
     "WebsiteAsset",
     "WebsiteSourceResource",
+    "WebsiteOriginalView",
     "WebsiteImageQuality",
     "Domain",
     "Invoice",

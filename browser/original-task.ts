@@ -1,0 +1,74 @@
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { digest, record, string } from "./function-values.js";
+import type { OriginalAuditPayload, OriginalAuditTask, OriginalResource } from "./original-types.js";
+
+export function originalAuditTask(value: unknown, id: string): OriginalAuditTask {
+  const task = record(value);
+  if (Object.keys(task).sort().join() !== "build_id,expires_at,id,kind,page_index,payload_sha256" || task.kind !== "original-audit")
+    throw new Error("ORIGINAL_TASK_FIELDS");
+  if (task.id !== id || !/^[a-f0-9]{32}$/.test(id) || !digest(task.payload_sha256)) throw new Error("ORIGINAL_TASK_IDENTITY");
+  if (typeof task.build_id !== "number" || !Number.isSafeInteger(task.build_id) || task.build_id < 1) throw new Error("ORIGINAL_TASK_BUILD");
+  if (typeof task.page_index !== "number" || !Number.isSafeInteger(task.page_index) || task.page_index < 0 || task.page_index >= 512)
+    throw new Error("ORIGINAL_TASK_PAGE");
+  const expiry = string(task.expires_at, 100) ? Date.parse(task.expires_at) : NaN;
+  if (!Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now() + 900_000) throw new Error("ORIGINAL_TASK_EXPIRED");
+  return task as unknown as OriginalAuditTask;
+}
+
+export async function originalFile(path: string, owner: number, maximum: number, expected?: string): Promise<Buffer> {
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const attributes = await file.stat();
+    if (!attributes.isFile() || attributes.uid !== owner || (attributes.mode & 0o777) !== 0o640 || attributes.size > maximum)
+      throw new Error("ORIGINAL_FILE_INVALID");
+    const content = await file.readFile();
+    if (content.byteLength !== attributes.size || (expected && createHash("sha256").update(content).digest("hex") !== expected))
+      throw new Error("ORIGINAL_FILE_CHANGED");
+    return content;
+  } finally {
+    await file.close();
+  }
+}
+
+function publicAddress(value: unknown): value is string {
+  if (!string(value, 4096)) return false;
+  const url = new URL(value);
+  return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.hash;
+}
+
+export async function originalPayload(directory: string, task: OriginalAuditTask, owner: number): Promise<OriginalAuditPayload> {
+  const content = await originalFile(join(directory, task.id + ".functions"), owner, 1_048_576, task.payload_sha256);
+  const payload = record(JSON.parse(content.toString("utf8")) as unknown);
+  if (Object.keys(payload).sort().join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url")
+    throw new Error("ORIGINAL_PAYLOAD_FIELDS");
+  if (!digest(payload.source_sha256) || !digest(payload.document_sha256) || !digest(payload.manifest_sha256))
+    throw new Error("ORIGINAL_PAYLOAD_DIGEST");
+  if (!string(payload.archive_id, 32) || !/^[a-f0-9]{32}$/.test(payload.archive_id) || !publicAddress(payload.url))
+    throw new Error("ORIGINAL_PAYLOAD_SCOPE");
+  if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
+    throw new Error("ORIGINAL_PAYLOAD_ALIASES");
+  return payload as unknown as OriginalAuditPayload;
+}
+
+export function originalResources(value: unknown, source: string): OriginalResource[] {
+  const manifest = record(value);
+  if (Object.keys(manifest).sort().join() !== "policy,resources,source_sha256" || manifest.policy !== 1 || manifest.source_sha256 !== source)
+    throw new Error("ORIGINAL_MANIFEST_SCOPE");
+  if (!Array.isArray(manifest.resources) || !manifest.resources.length || manifest.resources.length > 2048)
+    throw new Error("ORIGINAL_MANIFEST_COUNT");
+  let total = 0;
+  for (const value of manifest.resources) {
+    const entry = record(value);
+    if (Object.keys(entry).sort().join() !== "content_type,final_url,sha256,size,url") throw new Error("ORIGINAL_RESOURCE_FIELDS");
+    if (!publicAddress(entry.url) || !publicAddress(entry.final_url) || !digest(entry.sha256) || !string(entry.content_type, 256, true))
+      throw new Error("ORIGINAL_RESOURCE_SCOPE");
+    if (typeof entry.size !== "number" || !Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > 20 * 1024 * 1024)
+      throw new Error("ORIGINAL_RESOURCE_SIZE");
+    total += entry.size;
+  }
+  if (total > 512 * 1024 * 1024) throw new Error("ORIGINAL_MANIFEST_SIZE");
+  return manifest.resources as OriginalResource[];
+}

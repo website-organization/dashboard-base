@@ -1,4 +1,5 @@
 catalog = [
+    "integration.source_audit_execution",
     "integration.source_resource_preparation",
     "integration.catalog_function_proof",
     "integration.website_forms",

@@ -1,0 +1,90 @@
+import hashlib
+import os
+import re
+import stat
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
+
+from flask import current_app
+from PIL import Image
+
+
+def audit_screenshot(directory, current, width, image, checked_at):
+    if not isinstance(image, dict) or set(image) != {"file", "sha256", "bytes"}:
+        raise ValueError("Originalansicht benötigt ein vollständiges Browserbild")
+    pattern = re.escape(current["id"]) + "-" + str(width) + r"-[0-9]{3}\.jpg"
+    if not isinstance(image["file"], str) or not re.fullmatch(pattern, image["file"]):
+        raise ValueError("Originalansicht gehört nicht zum eigenen Browserauftrag")
+    descriptor = os.open(directory / image["file"], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as source:
+        attributes = os.fstat(source.fileno())
+        if not stat.S_ISREG(attributes.st_mode) or attributes.st_uid != current_app.config["MOCK_BROWSER_UID"]:
+            raise ValueError("Originalansicht benötigt eine eigene reguläre Browserdatei")
+        if stat.S_IMODE(attributes.st_mode) != 0o640 or type(image["bytes"]) is not int or attributes.st_size != image["bytes"]:
+            raise ValueError("Originalansicht besitzt unpassende Zugriffsrechte oder Größe")
+        if not 0 < attributes.st_size <= 1048576:
+            raise ValueError("Originalansicht überschreitet ihre Bildgrenze")
+        modified = datetime.fromtimestamp(attributes.st_mtime, UTC)
+        issued = datetime.fromisoformat(current["expires_at"]) - timedelta(minutes=15)
+        if not issued - timedelta(seconds=1) <= modified <= checked_at + timedelta(seconds=1):
+            raise ValueError("Originalansicht gehört nicht zur Laufzeit des Browserauftrags")
+        content = source.read(1048577)
+    if len(content) != image["bytes"] or hashlib.sha256(content).hexdigest() != image["sha256"]:
+        raise ValueError("Originalansicht wurde seit der Aufnahme verändert")
+    with Image.open(BytesIO(content)) as picture:
+        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (width, 1000):
+            raise ValueError("Originalansicht besitzt keine passende tatsächliche Desktop- oder Mobilfläche")
+        picture.verify()
+    return content
+
+
+def original_audit_receipt(proof, current, build_id, digest, archive, page, responses):
+    fields = {
+        "id",
+        "build_id",
+        "page_index",
+        "source_sha256",
+        "manifest_sha256",
+        "document_sha256",
+        "checked_at",
+        "status",
+        "views",
+        "error",
+        "diagnostic",
+    }
+    if not isinstance(proof, dict) or set(proof) != fields:
+        raise ValueError("Vollständiger Originalbrowser-Nachweis fehlt")
+    identity = {
+        "id": current["id"],
+        "build_id": build_id,
+        "page_index": current["page_index"],
+        "source_sha256": digest,
+        "manifest_sha256": archive["sha256"],
+        "document_sha256": page["document_sha256"],
+    }
+    if any(proof[key] != value for key, value in identity.items()) or type(proof["build_id"]) is not int or type(proof["page_index"]) is not int:
+        raise ValueError("Originalbrowser-Nachweis gehört nicht zum aktuellen eigenen Originalbestand")
+    checked_at = datetime.fromisoformat(proof["checked_at"]) if isinstance(proof["checked_at"], str) else None
+    expires = datetime.fromisoformat(current["expires_at"])
+    if not checked_at or checked_at.tzinfo is None or not expires - timedelta(minutes=15) <= checked_at <= min(expires, datetime.now(UTC)):
+        raise ValueError("Originalbrowser-Nachweis gehört nicht zur gültigen Auftragslaufzeit")
+    if proof["status"] == "FAILED":
+        error = proof["error"]
+        if not isinstance(error, str) or not re.fullmatch(r"ORIGINAL_[A-Z_]{1,60}", error):
+            raise ValueError("Originalbrowser meldet keinen eindeutigen begrenzten Fehler")
+        diagnostic = proof["diagnostic"]
+        if not isinstance(diagnostic, str) or len(diagnostic) > 2000:
+            raise ValueError("Originalbrowser meldet keine begrenzte konkrete Fehlerursache")
+        raise ValueError("Originalseite konnte nicht zuverlässig gerendert werden: " + error + "; " + " ".join(diagnostic.split()))
+    if proof["status"] != "CAPTURED" or proof["error"] is not None or proof["diagnostic"] is not None:
+        raise ValueError("Originalbrowser hat keine vollständigen Ansichten erfasst")
+    if not isinstance(proof["views"], list) or len(proof["views"]) != 2:
+        raise ValueError("Originalbrowser hat keine vollständigen Ansichten erfasst")
+    results = []
+    for view, width in zip(proof["views"], [1440, 390], strict=True):
+        if not isinstance(view, dict) or set(view) != {"width", "document", "requests", "errors", "screenshot"} or type(view["width"]) is not int:
+            raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
+        if view["width"] != width:
+            raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
+        results.append((view, audit_screenshot(responses, current, width, view["screenshot"], checked_at)))
+    return results

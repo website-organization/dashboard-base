@@ -1,0 +1,57 @@
+export interface OriginalAuditTask {
+  kind: "original-audit";
+  id: string;
+  build_id: number;
+  page_index: number;
+  expires_at: string;
+  payload_sha256: string;
+}
+
+export interface OriginalAuditPayload {
+  source_sha256: string;
+  archive_id: string;
+  manifest_sha256: string;
+  url: string;
+  aliases: string[];
+  document_sha256: string;
+}
+
+export interface OriginalResource {
+  url: string;
+  final_url: string;
+  sha256: string;
+  size: number;
+  content_type: string;
+}
+
+export interface OriginalDom {
+  title: string;
+  language: string;
+  texts: string[];
+  links: { url: string; text: string }[];
+  media: { url: string; alt: string; width: number; height: number; natural_width: number; natural_height: number }[];
+  controls: { tag: string; attributes: Record<string, string>; text: string }[];
+  frames: string[];
+}
+
+export interface OriginalAuditView {
+  width: number;
+  document: OriginalDom;
+  requests: { url: string; method: string; status: "ARCHIVED" | "MISSING" | "AMBIGUOUS" | "BLOCKED"; sha256: string | null }[];
+  errors: string[];
+  screenshot: { file: string; sha256: string; bytes: number };
+}
+
+export interface OriginalAuditProof {
+  id: string;
+  build_id: number;
+  page_index: number;
+  source_sha256: string;
+  manifest_sha256: string;
+  document_sha256: string;
+  checked_at: string;
+  status: "CAPTURED" | "FAILED";
+  views: OriginalAuditView[];
+  error: string | null;
+  diagnostic: string | null;
+}

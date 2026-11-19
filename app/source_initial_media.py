@@ -1,12 +1,14 @@
 from app.database import database
+from app.source_audit_execution import prepare_original_audit
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
 from app.source_errors import SourceUnavailable
 from app.source_media_preparation import prepare_source_media
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_preparation import prepare_panorama_bindings
-from app.source_preservation import SourceFunctionUnavailable
+from app.source_preservation import SourceFunctionUnavailable, check_source_functions
 from app.source_resource_preparation import prepare_source_resources
+from app.website_form_transfer import transferred_source
 
 
 def prepare_initial_media(progress, workspace):
@@ -16,6 +18,12 @@ def prepare_initial_media(progress, workspace):
         database.session.rollback()
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_resources")
         raise SourceFunctionUnavailable("Originaldateisicherung benötigt eine Klärung: " + str(error)) from error
+    prepare_original_audit(progress)
+    try:
+        check_source_functions(transferred_source(progress))
+    except SourceFunctionUnavailable as error:
+        progress.save("SOURCE_REVIEW", source_review=str(error), source_review_step="original_functions")
+        raise
     prepare_source_media(progress, workspace)
     prepare_source_downloads(progress, workspace)
     prepare_panorama_media(progress, workspace)

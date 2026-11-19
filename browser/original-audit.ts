@@ -1,0 +1,89 @@
+import { chromium, type Browser } from "playwright";
+import { lstat } from "node:fs/promises";
+import { join } from "node:path";
+import { browserLaunchOptions } from "./launch.js";
+import { originalFile, originalResources } from "./original-task.js";
+import { originalDom } from "./original-dom.js";
+import { originalNetwork } from "./original-network.js";
+import { PanoramaArtifacts } from "./panorama-artifacts.js";
+import type { OriginalAuditPayload, OriginalAuditProof, OriginalAuditTask, OriginalAuditView } from "./original-types.js";
+
+export async function executeOriginalAudit(
+  task: OriginalAuditTask,
+  payload: OriginalAuditPayload,
+  requests: string,
+  responses: string,
+  owner: number,
+): Promise<OriginalAuditProof> {
+  const proof: OriginalAuditProof = {
+    id: task.id,
+    build_id: task.build_id,
+    page_index: task.page_index,
+    source_sha256: payload.source_sha256,
+    manifest_sha256: payload.manifest_sha256,
+    document_sha256: payload.document_sha256,
+    checked_at: new Date().toISOString(),
+    status: "FAILED",
+    views: [],
+    error: null,
+    diagnostic: null,
+  };
+  let browser: Browser | undefined;
+  const timeout = setTimeout(() => {
+    void browser?.close();
+  }, 120_000);
+  try {
+    const directory = join(requests, payload.archive_id + ".original");
+    const attributes = await lstat(directory);
+    if (!attributes.isDirectory() || attributes.isSymbolicLink() || attributes.uid !== owner || (attributes.mode & 0o777) !== 0o750)
+      throw new Error("ORIGINAL_ARCHIVE_DIRECTORY");
+    const content = await originalFile(join(directory, "index.json"), owner, 4_194_304, payload.manifest_sha256);
+    const resources = originalResources(JSON.parse(content.toString("utf8")) as unknown, payload.source_sha256);
+    const artifacts = new PanoramaArtifacts(responses, task.id);
+    browser = await chromium.launch({ ...browserLaunchOptions(), args: ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] });
+    for (const width of [1440, 390]) {
+      if (Date.parse(task.expires_at) <= Date.now() + 90_000) throw new Error("ORIGINAL_TASK_EXPIRED");
+      const context = await browser.newContext({
+        viewport: { width, height: 1000 },
+        isMobile: width === 390,
+        hasTouch: width === 390,
+        serviceWorkers: "block",
+        acceptDownloads: false,
+        proxy: { server: "http://127.0.0.1:9" },
+      });
+      try {
+        const requests: OriginalAuditView["requests"] = [];
+        const errors: string[] = [];
+        await originalNetwork(context, payload, resources, directory, owner, requests);
+        const page = await context.newPage();
+        page.on("pageerror", (error) => errors.push("ORIGINAL_SCRIPT_ERROR: " + error.message.slice(0, 400)));
+        await page.goto(payload.url, { waitUntil: "load", timeout: 30_000 });
+        await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => errors.push("ORIGINAL_REQUESTS_NOT_SETTLED"));
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          if (document.documentElement.scrollHeight > 24000) throw new Error("ORIGINAL_SCROLL_LIMIT");
+          for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight) {
+            scrollTo(0, top);
+            await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          }
+          scrollTo(0, 0);
+        });
+        const capturedDocument = await originalDom(page);
+        const screenshot = await artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
+        proof.views.push({ width, document: capturedDocument, requests, errors: [...new Set(errors)], screenshot });
+      } finally {
+        await context.close();
+      }
+    }
+    proof.status = "CAPTURED";
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    proof.error = message.match(/\bORIGINAL_[A-Z_]{1,60}\b/u)?.[0] ?? "ORIGINAL_RENDER_FAILED";
+    proof.diagnostic = message.slice(0, 2000);
+  } finally {
+    clearTimeout(timeout);
+    await browser?.close();
+    proof.checked_at = new Date().toISOString();
+  }
+  return proof;
+}

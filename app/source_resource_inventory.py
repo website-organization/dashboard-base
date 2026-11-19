@@ -17,6 +17,18 @@ def original_resource_index(source):
             for position, entry in enumerate(state["media"])
         )
         positions.extend(("download", position, url) for position, url in enumerate(source_download_urls({"pages": [page]})))
+        for tour_index, tour in enumerate(page.get("panoramas", [])):
+            positions.extend(
+                ("panorama_skin", {"tour": tour_index, "image": position}, entry["url"]) for position, entry in enumerate(tour["skin_images"])
+            )
+            for scene_index, scene in enumerate(tour["scenes"]):
+                location = {"tour": tour_index, "scene": scene_index}
+                positions.append(("panorama_scene", location, scene["url"]))
+                positions.extend(("panorama_face", {**location, "face": position}, url) for position, url in enumerate(scene["faces"]))
+                for input_index, value in enumerate(scene["inputs"]):
+                    positions.extend(
+                        ("panorama_input", {**location, "input": input_index, "face": position}, url) for position, url in enumerate(value["faces"])
+                    )
         for kind, position, address in positions:
             if not isinstance(address, str) or not 1 <= len(address) <= 4096:
                 raise ValueError("Originaldatei besitzt keine begrenzte erfasste Quelladresse")

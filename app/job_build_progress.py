@@ -19,6 +19,7 @@ def step_counts(review):
     library = review.get("media_library", [])
     catalog_total = sum(len(catalog_controls(page)) for page in pages)
     resources = review.get("original_resources", {})
+    original_audit = review.get("original_audit", {})
     missing = len(resources.get("unavailable", []))
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
@@ -28,6 +29,11 @@ def step_counts(review):
             f"Dateireferenzen abgeglichen; {missing} nicht erreichbar",
         ),
         "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
+        "original_verification": (
+            len(original_audit.get("pages", {})),
+            len(pages) if pages else None,
+            "Originalseiten auf Desktop und Mobil gerendert",
+        ),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
         "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),

@@ -19,8 +19,9 @@ from app.source_generation_hints import generation_text_hints
 from app.source_initial_media import prepare_initial_media
 from app.source_link_cleanup import prepare_source_links
 from app.source_panorama_preparation import prepare_panorama_bindings
-from app.source_preservation import SourceFunctionUnavailable, check_source_functions, check_source_preservation
+from app.source_preservation import check_source_preservation
 from app.source_process import collect_public_source as collect_source
+from app.source_rebuild_gate import require_original_rebuild_plan
 from app.source_routes import page_routes
 from app.website_form_inheritance import inherit_form_backend
 from app.website_form_transfer import transferred_source
@@ -90,12 +91,8 @@ def generate_website(progress, repository, directory):
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)
-        try:
-            check_source_functions(transferred_source(progress))
-        except SourceFunctionUnavailable as error:
-            progress.save("SOURCE_REVIEW", source_review=str(error), source_review_step="original_functions")
-            raise
         prepare_initial_media(progress, workspace)
+        require_original_rebuild_plan(progress)
         if "response" in progress.state:
             workspace.apply(progress.state["response"])
             restore_cached_media(progress, workspace)
