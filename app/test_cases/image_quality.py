@@ -12,6 +12,7 @@ from PIL import Image
 from app.agent_errors import CodexExecutionError
 from app.agent_media import source_media_plan
 from app.image_comparison import RestorationFidelityError, comparison_result
+from app.image_quality_cache import selected_image
 from app.image_quality_protocol import quality_result, quality_schema
 from app.image_restoration import restore_source_image, restored_image
 from app.media_process import MediaUnavailable
@@ -26,10 +27,12 @@ class ImageQualityCases(unittest.TestCase):
         source = {"pages": [{"links": [{"url": urls[2]}, {"url": "https://own.example.invalid/file.pdf"}]}]}
         self.assertEqual(linked_source_images(source, urls[:1]), [urls[2]])
         self.assertEqual(image_variant_key(urls[0]), image_variant_key(urls[2]))
+        self.assertEqual(image_variant_key(root + "4"), image_variant_key(urls[2]))
         self.assertNotEqual(image_variant_key(urls[0]), image_variant_key(urls[2].replace("3263", "3264")))
         self.assertNotEqual(image_variant_key(urls[0]), image_variant_key(urls[2] + "&fkt=2"))
         self.assertEqual(image_variant_key(urls[0] + "&size=3"), urls[0] + "&size=3")
         self.assertEqual(larger_original_url(urls[0]), urls[2])
+        self.assertEqual(larger_original_url(root + "4"), urls[2])
         self.assertIsNone(larger_original_url(urls[0].replace("size=1", "size=1&size=2")))
         self.assertIsNone(larger_original_url(urls[2]))
         original = {"pages": [{"media": [{"url": urls[0]}]}]}
@@ -51,6 +54,10 @@ class ImageQualityCases(unittest.TestCase):
         self.assertEqual(quality_result({"images": images}, digests), list(images.values()))
         portrait = {"images": {digests[0]: {"decision": "RESTORE", "kind": "PORTRAIT"}}}
         self.assertEqual(quality_result(portrait, [digests[0]])[0]["kind"], "PORTRAIT")
+        technical = {"images": {digests[0]: {"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"}}}
+        self.assertEqual(quality_result(technical, [digests[0]])[0]["decision"], "AUTHENTIC_REQUIRED")
+        with self.assertRaises(MediaUnavailable):
+            selected_image(SimpleNamespace(assessment=technical["images"][digests[0]]), b"Own technical original")
         self.assertEqual(quality_schema(digests)["properties"]["images"]["required"], digests)
         for invalid in [
             {},
@@ -58,6 +65,7 @@ class ImageQualityCases(unittest.TestCase):
             {"images": {digests[0]: images[digests[0]]}},
             {"images": {**images, "c" * 64: images[digests[0]]}},
             {"images": {**images, digests[1]: {"decision": "RESTORE", "kind": "TECHNICAL"}}},
+            {"images": {**images, digests[1]: {"decision": "AUTHENTIC_REQUIRED", "kind": "PHOTO"}}},
             {"images": {**images, digests[1]: {"decision": [], "kind": "PHOTO"}}},
             {"images": {**images, digests[1]: {"decision": "KEEP", "kind": "OTHER", "extra": True}}},
         ]:

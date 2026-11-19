@@ -1,6 +1,6 @@
 from app.agent_errors import CodexExecutionError
 
-decisions = {"KEEP", "RESTORE", "NATIVE_SIZE"}
+decisions = {"KEEP", "RESTORE", "NATIVE_SIZE", "AUTHENTIC_REQUIRED"}
 kinds = {"PORTRAIT", "PHOTO", "BANNER", "TECHNICAL", "ICON", "OTHER"}
 
 
@@ -34,6 +34,8 @@ def quality_result(value, digests):
             raise CodexExecutionError("Ungültige Bildentscheidung")
         if item["kind"] in {"TECHNICAL", "ICON"} and item["decision"] == "RESTORE":
             raise CodexExecutionError("Technische Originaldetails dürfen nicht generativ erfunden werden")
+        if item["decision"] == "AUTHENTIC_REQUIRED" and item["kind"] not in {"TECHNICAL", "ICON"}:
+            raise CodexExecutionError("Fotografische Restaurierungen dürfen nicht durch eine technische Bildentscheidung übersprungen werden")
     return [value["images"][digest] for digest in digests]
 
 

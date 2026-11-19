@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from app.build_progress import BuildProgress
 from app.database import database
+from app.image_quality_cache import image_quality_policy
 from app.job_build_progress import job_build_progress
 from app.media_process import MediaUnavailable
 from app.models import Job, WebsiteImageQuality
@@ -13,6 +14,45 @@ from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ImageRestorationReviewCases(MediaCacheCase):
+    def test_blurry_technical_original_blocks_with_a_persistent_reason_instead_of_reusing_legacy_native_approval(self):
+        boundary = patch("app.source_image_recovery.collect_public_media", new=self.transport)
+        boundary.start()
+        self.addCleanup(boundary.stop)
+        self.content = self.remote_content = own_quality_image((128, 256))
+        digest = hashlib.sha256(self.content).hexdigest()
+        self.progress.state.pop("response")
+        self.progress.save(
+            "SOURCE_READY",
+            source={"pages": [{"media": [{"url": self.url, "kind": "img"}]}]},
+            media_plan=[],
+            source_media_version=image_quality_policy - 1,
+            source_media_library_policy=4,
+        )
+        database.session.add(
+            WebsiteImageQuality(
+                customer_id=self.customer.id,
+                source_sha256=digest,
+                policy=image_quality_policy - 1,
+                assessment={"decision": "NATIVE_SIZE", "kind": "TECHNICAL"},
+            )
+        )
+        database.session.commit()
+        assessment = {"images": {digest: {"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"}}}
+        with (
+            patch("app.image_quality_cache.image_quality_call", return_value=assessment) as audit,
+            patch("app.image_quality_cache.restore_source_image") as restore,
+            self.assertRaisesRegex(SourceFunctionUnavailable, "nicht ausreichend scharf"),
+        ):
+            prepare_source_media(self.progress, self.workspace)
+        audit.assert_called_once()
+        restore.assert_not_called()
+        fresh = BuildProgress(self.payload)
+        self.assertEqual(fresh.state["stage"], "SOURCE_REVIEW")
+        self.assertEqual(fresh.state["source_image_failure"]["source_sha256"], digest)
+        self.assertIn("authentische", fresh.state["source_image_failure"]["reason"])
+        self.assertNotEqual(fresh.state["source_media_version"], image_quality_policy)
+        self.assertEqual(database.session.query(WebsiteImageQuality).count(), 1)
+
     def test_failed_fidelity_stays_bound_to_original_image_and_visible_job_step_until_verified_recovery(self):
         boundary = patch("app.source_image_recovery.collect_public_media", new=self.transport)
         boundary.start()

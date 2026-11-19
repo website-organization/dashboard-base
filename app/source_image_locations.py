@@ -9,7 +9,7 @@ def image_variant_key(address):
         parsed.path.casefold() not in {"/cmsimage.asp", "/nextshopcms/cmsimage.asp"}
         or len(values) != len(fields)
         or not values.get("id", "").isdigit()
-        or not (values.get("size") in {"1", "2", "3"} or "size" not in values and values.get("fkt") == "2")
+        or not (values.get("size") in {"1", "2", "3", "4"} or "size" not in values and values.get("fkt") == "2")
     ):
         return address
     return parsed.scheme, parsed.netloc, parsed.path, tuple(sorted((key, value) for key, value in fields if key != "size"))
