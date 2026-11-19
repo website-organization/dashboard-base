@@ -77,7 +77,15 @@ def prepare_source_downloads(progress, workspace):
         if asset is not None:
             database.session.expire(asset, ["content"])
     previous_stage = progress.state.get("stage", "PENDING")
-    initial = previous_stage in {"PENDING", "SOURCE_READY", "SOURCE_MEDIA", "SOURCE_MEDIA_READY", "SOURCE_DOWNLOADS", "DOWNLOADS_READY"}
+    initial = previous_stage in {
+        "PENDING",
+        "SOURCE_READY",
+        "SOURCE_FILES_READY",
+        "SOURCE_MEDIA",
+        "SOURCE_MEDIA_READY",
+        "SOURCE_DOWNLOADS",
+        "DOWNLOADS_READY",
+    }
     if pending and initial:
         progress.save("SOURCE_DOWNLOADS")
     plan = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}

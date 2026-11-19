@@ -1,4 +1,5 @@
 catalog = [
+    "integration.source_resource_preparation",
     "integration.catalog_function_proof",
     "integration.website_forms",
     "integration.website_form_schema",

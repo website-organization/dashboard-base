@@ -93,7 +93,7 @@ def generate_website(progress, repository, directory):
         try:
             check_source_functions(transferred_source(progress))
         except SourceFunctionUnavailable as error:
-            progress.save("SOURCE_REVIEW", source_review=str(error))
+            progress.save("SOURCE_REVIEW", source_review=str(error), source_review_step="original_functions")
             raise
         prepare_initial_media(progress, workspace)
         if "response" in progress.state:

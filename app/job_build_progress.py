@@ -18,8 +18,15 @@ def step_counts(review):
     pages = source.get("pages", [])
     library = review.get("media_library", [])
     catalog_total = sum(len(catalog_controls(page)) for page in pages)
+    resources = review.get("original_resources", {})
+    missing = len(resources.get("unavailable", []))
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
+        "original_resources": (
+            len(resources.get("responses", {})),
+            len(resources.get("index", [])),
+            f"Dateireferenzen abgeglichen; {missing} nicht erreichbar",
+        ),
         "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
@@ -46,7 +53,7 @@ def job_build_progress(job, build):
     for key, label in steps:
         record = dict(saved.get(key, {}))
         status, reason = record.get("status", "PENDING"), None
-        if key == "original_functions" and build.status == "SOURCE_REVIEW":
+        if key == review.get("source_review_step", "original_functions") and build.status == "SOURCE_REVIEW":
             status, reason = "BLOCKED", str(review.get("source_review") or "Originalfunktionen benötigen weitere Erfassung")[:2000]
         if status == "RUNNING" and job.last_error and job.status in {"FAILED", "PENDING"}:
             status, reason = "FAILED", failure_description(job.last_error)

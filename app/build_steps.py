@@ -1,5 +1,6 @@
 steps = [
     ("original_pages", "Originalseiten, Sprachen und Texte erfassen"),
+    ("original_resources", "Referenzierte Originaldateien sichern und fehlende Dateien dokumentieren"),
     ("original_images", "Originalbilder sammeln und sichern"),
     ("original_information", "Informationen aus Originalgrafiken erfassen"),
     ("media_quality", "Bildschärfe prüfen und erforderliche Varianten erstellen"),
@@ -19,6 +20,8 @@ steps = [
 events = {
     "SOURCE_CAPTURE": ("original_pages", "RUNNING"),
     "SOURCE_READY": ("original_pages", "PASSED"),
+    "SOURCE_RESOURCES": ("original_resources", "RUNNING"),
+    "SOURCE_FILES_READY": ("original_resources", "PASSED"),
     "SOURCE_MEDIA": ("original_images", "RUNNING"),
     "SOURCE_IMAGES_READY": ("original_images", "PASSED"),
     "SOURCE_IMAGE_INFO": ("original_information", "RUNNING"),
