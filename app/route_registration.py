@@ -13,6 +13,7 @@ from app.routes.hosting import hosting
 from app.routes.hosting_authorization import hosting_authorization
 from app.routes.imports import imports
 from app.routes.interactive_tests import interactive_tests
+from app.routes.job_originals import job_originals
 from app.routes.jobs import jobs
 from app.routes.lead_workflow import lead_workflow_routes
 from app.routes.leads import leads
@@ -52,6 +53,7 @@ def register_routes(application):
         hosting,
         hosting_authorization,
         jobs,
+        job_originals,
         leads,
         lead_workflow_routes,
         mail,

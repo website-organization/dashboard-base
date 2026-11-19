@@ -1,0 +1,77 @@
+from unittest.mock import patch
+
+from app.database import database
+from app.job_deferred import JobDeferred
+from app.models import Job, WebsiteOriginalView
+from app.source_audit_execution import prepare_original_audit
+from integration.fixtures import actors
+from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
+from integration.support import IntegrationCase
+
+
+class OriginalEvidenceCases(IntegrationCase):
+    def setUp(self):
+        super().setUp()
+        context = self.application.app_context()
+        context.push()
+        self.addCleanup(context.pop)
+        capture = patch("app.source_capture_archive.capture", None)
+        capture.start()
+        self.addCleanup(capture.stop)
+        self.build, self.progress, _, self.responses = original_audit_fixture(self)
+        with self.assertRaises(JobDeferred):
+            prepare_original_audit(self.progress)
+        proof = original_audit_proof(self.progress, self.responses)
+        publish_original_audit_proof(self.progress, self.responses, proof)
+        prepare_original_audit(self.progress)
+        self.job = Job(kind="BUILD", payload={"build_id": self.build.id}, deduplication_key="own-original-evidence")
+        database.session.add(self.job)
+        database.session.commit()
+        admin, freelancer = actors()
+        self.admin = self.application.test_client()
+        self.freelancer = self.application.test_client()
+        for client, user, password in [
+            (self.admin, admin, "Own-Integration-Password!"),
+            (self.freelancer, freelancer, "Own-Freelancer-Password!"),
+        ]:
+            self.assertEqual(client.post("/api/login", json={"username": user.username, "password": password}).status_code, 200)
+        self.path = "/api/jobs/" + str(self.job.id) + "/originals"
+
+    def test_saved_original_metadata_and_images_are_admin_only_and_do_not_expose_private_build_state(self):
+        for suffix in ["", "/0", "/0/1440.jpg"]:
+            self.assertEqual(self.client.get(self.path + suffix).status_code, 401)
+            self.assertEqual(self.freelancer.get(self.path + suffix).status_code, 403)
+        response = self.admin.get(self.path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.json["total"], response.json["captured_pages"]), (1, 1))
+        self.assertFalse(response.json["inventory_approved"])
+        detail = self.admin.get(self.path + "/0")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual([view["width"] for view in detail.json["views"]], [1440, 390])
+        self.assertNotIn("token", detail.json)
+        image = self.admin.get(self.path + "/0/1440.jpg")
+        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=1440).one()
+        self.assertEqual(image.data, row.screenshot)
+        self.assertEqual(image.mimetype, "image/jpeg")
+        self.assertEqual(image.headers["Cache-Control"], "no-store")
+
+    def test_missing_and_stale_original_views_are_never_replaced_by_other_saved_evidence(self):
+        self.assertEqual(self.admin.get(self.path + "/1").status_code, 404)
+        self.assertEqual(self.admin.get(self.path + "/0/999.jpg").status_code, 404)
+        self.assertEqual(self.admin.get(self.path + "?page_size=999").status_code, 400)
+        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=390).one()
+        database.session.delete(row)
+        database.session.commit()
+        self.assertFalse(self.admin.get(self.path).json["items"][0]["captured"])
+        self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)
+        self.assertEqual(self.admin.get(self.path + "/0/390.jpg").status_code, 404)
+        source = {**self.build.review["source"], "source_url": "https://other.example.invalid/"}
+        self.build.review = {**self.build.review, "source": source}
+        database.session.commit()
+        self.assertEqual(self.admin.get(self.path).status_code, 409)
+
+    def test_changed_original_image_bytes_cannot_be_served_as_verified_evidence(self):
+        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=1440).one()
+        row.screenshot = b"changed original screenshot"
+        database.session.commit()
+        self.assertEqual(self.admin.get(self.path + "/0/1440.jpg").status_code, 409)

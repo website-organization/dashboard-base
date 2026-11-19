@@ -60,7 +60,8 @@
   display: block;
   margin-top: 0.5rem;
 }
-.job-detail pre {
+.job-detail pre,
+.original-evidence pre {
   max-height: 25rem;
   overflow: auto;
   white-space: pre-wrap;

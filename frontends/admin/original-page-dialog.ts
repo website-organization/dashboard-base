@@ -1,0 +1,48 @@
+import type { JobsApi } from "./generated/apis/JobsApi";
+import { objectDialog } from "./object-dialog";
+import { originalFindings } from "./original-findings";
+
+export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex: number, title: string): Promise<void> {
+  const record = await api.getJobOriginal({ jobId, pageIndex });
+  const body = document.createElement("div");
+  body.className = "original-evidence";
+  const identity = document.createElement("p");
+  identity.textContent = `Originalseite ${pageIndex + 1} · Desktop und Mobil gesichert · ${record.findings.length} Befunde`;
+  body.append(identity);
+  const gallery = document.createElement("div");
+  gallery.className = "original-gallery";
+  body.append(gallery, originalFindings(record.findings));
+  const inventory = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Vollständigen strukturierten Originalbestand und Browsernachweise anzeigen";
+  const source = document.createElement("pre");
+  source.textContent = JSON.stringify({ source_sha256: record.source_sha256, source: record.source, views: record.views }, null, 2);
+  inventory.append(summary, source);
+  body.append(inventory);
+  const dialog = objectDialog(title || `Originalseite ${pageIndex + 1}`, body);
+  const urls: string[] = [];
+  dialog.addEventListener("close", () => urls.forEach((url) => URL.revokeObjectURL(url)), { once: true });
+  for (const view of record.views) {
+    const blob = await api.getJobOriginalImage({ jobId, pageIndex, width: view.width });
+    if (!dialog.isConnected) return;
+    const url = URL.createObjectURL(blob);
+    urls.push(url);
+    const figure = document.createElement("figure");
+    const image = document.createElement("img");
+    image.src = url;
+    image.width = view.width;
+    image.height = 1000;
+    image.alt = `Gesichertes Original auf ${view.width === 1440 ? "Desktop" : "Mobil"} · ${view.width}px`;
+    const caption = document.createElement("figcaption");
+    const full = document.createElement("a");
+    full.href = url;
+    full.target = "_blank";
+    full.rel = "noopener noreferrer";
+    full.textContent = `${view.width === 1440 ? "Desktop" : "Mobil"} · ${view.width}px · Vollbild öffnen`;
+    caption.append(full);
+    figure.append(image, caption);
+    gallery.append(figure);
+  }
+  await Promise.all([...gallery.querySelectorAll("img")].map((image) => image.decode()));
+  if (dialog.isConnected) dialog.scrollTop = 0;
+}

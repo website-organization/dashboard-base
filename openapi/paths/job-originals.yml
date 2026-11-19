@@ -1,0 +1,14 @@
+get:
+  tags: [Jobs]
+  operationId: listJobOriginals
+  parameters:
+    - {name: job_id, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+    - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, enum: [10, 20, 50], default: 10}}
+  responses:
+    "200":
+      description: Originalseiten mit dauerhaftem Browsernachweis und Befundanzahl; keine automatische Qualitätsfreigabe
+      content:
+        application/json:
+          schema: {$ref: ../schemas/OriginalEvidencePage.yml}
+    default: {$ref: ../responses/error.yml}

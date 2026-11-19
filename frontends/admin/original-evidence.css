@@ -1,0 +1,29 @@
+.original-evidence {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.original-evidence li {
+  margin-bottom: 1rem;
+}
+.original-evidence details {
+  margin: 0.75rem 0;
+}
+.original-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.original-gallery figure {
+  min-width: 0;
+  margin: 0;
+}
+.original-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #cbd5ce;
+}
+.original-gallery figcaption {
+  margin-top: 0.5rem;
+}

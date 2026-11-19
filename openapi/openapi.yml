@@ -57,6 +57,9 @@ paths: { '/api/website/forms/{identifier}/{key}/challenge.png': {$ref: ./paths/w
     '/api/leads/{target_id}/status': {$ref: ./paths/lead-status.yml}, '/api/jobs': {$ref: ./paths/jobs.yml},
     '/api/jobs/{job_id}': {$ref: ./paths/job-details.yml}, '/api/jobs/{job_id}/logs': {$ref: ./paths/job-logs.yml},
     '/api/jobs/{job_id}/retry': {$ref: ./paths/job-retry.yml},
+    '/api/jobs/{job_id}/originals': {$ref: ./paths/job-originals.yml},
+    '/api/jobs/{job_id}/originals/{page_index}': {$ref: ./paths/job-original-page.yml},
+    '/api/jobs/{job_id}/originals/{page_index}/{width}.jpg': {$ref: ./paths/job-original-image.yml},
 }
 components:
   securitySchemes: {
@@ -116,6 +119,8 @@ components:
     TargetPage: {$ref: ./schemas/TargetPage.yml}, JobRecord: {$ref: ./schemas/JobRecord.yml}, JobLogRecord: {$ref: ./schemas/JobLogRecord.yml},
     JobPage: {$ref: ./schemas/JobPage.yml}, JobDetails: {$ref: ./schemas/JobDetails.yml}, JobAttempt: {$ref: ./schemas/JobAttempt.yml},
     JobBuildProgress: {$ref: ./schemas/JobBuildProgress.yml}, JobBuildStep: {$ref: ./schemas/JobBuildStep.yml},
+    OriginalEvidencePage: {$ref: ./schemas/OriginalEvidencePage.yml}, OriginalEvidenceItem: {$ref: ./schemas/OriginalEvidenceItem.yml},
+    OriginalEvidenceDetail: {$ref: ./schemas/OriginalEvidenceDetail.yml}, OriginalEvidenceView: {$ref: ./schemas/OriginalEvidenceView.yml},
     LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
     LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},
     LeadDecisionBatchResult: {$ref: ./schemas/LeadDecisionBatchResult.yml},

@@ -1,0 +1,9 @@
+type: object
+required: [index, url, title, language, captured, finding_count]
+properties:
+  index: {type: integer, minimum: 0, maximum: 511}
+  url: {type: string}
+  title: {type: string}
+  language: {type: string}
+  captured: {type: boolean}
+  finding_count: {type: integer, minimum: 0}

@@ -1,0 +1,13 @@
+type: object
+required: [items, total, captured_pages, capture_complete, inventory_approved, limitations]
+properties:
+  items:
+    type: array
+    items: {$ref: OriginalEvidenceItem.yml}
+  total: {type: integer, minimum: 0}
+  captured_pages: {type: integer, minimum: 0}
+  capture_complete: {type: boolean}
+  inventory_approved: {type: boolean}
+  limitations:
+    type: array
+    items: {type: string}

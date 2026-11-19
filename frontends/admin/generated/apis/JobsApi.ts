@@ -8,6 +8,10 @@ import type { JobPage } from "../models/JobPage";
 export type { JobPage };
 import type { JobRecord } from "../models/JobRecord";
 export type { JobRecord };
+import type { OriginalEvidenceDetail } from "../models/OriginalEvidenceDetail";
+export type { OriginalEvidenceDetail };
+import type { OriginalEvidencePage } from "../models/OriginalEvidencePage";
+export type { OriginalEvidencePage };
 import { request, type ClientOptions } from "../runtime";
 
 export class JobsApi {
@@ -23,6 +27,34 @@ export class JobsApi {
     const path = "/api/jobs/{job_id}/logs".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async getJobOriginal(parameters: { jobId: number; pageIndex: number }): Promise<OriginalEvidenceDetail> {
+    const path = "/api/jobs/{job_id}/originals/{page_index}"
+      .replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)))
+      .replace("{" + "page_index" + "}", encodeURIComponent(String(parameters.pageIndex)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async getJobOriginalImage(parameters: { jobId: number; pageIndex: number; width: 1440 | 390 }): Promise<Blob> {
+    const path = "/api/jobs/{job_id}/originals/{page_index}/{width}.jpg"
+      .replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)))
+      .replace("{" + "page_index" + "}", encodeURIComponent(String(parameters.pageIndex)))
+      .replace("{" + "width" + "}", encodeURIComponent(String(parameters.width)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async listJobOriginals(parameters: { jobId: number; page?: number; pageSize?: 10 | 20 | 50 }): Promise<OriginalEvidencePage> {
+    const path = "/api/jobs/{job_id}/originals".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    if (parameters.page !== undefined) query.set("page", String(parameters.page));
+    if (parameters.pageSize !== undefined) query.set("page_size", String(parameters.pageSize));
     const body = undefined;
     return request(this.options, path, "GET", query, body, headers);
   }

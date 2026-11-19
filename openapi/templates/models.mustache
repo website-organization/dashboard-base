@@ -16,7 +16,17 @@ export interface {{classname}} {
     {{#isArray}}>{{/isArray}}
 {{/isEnum}}
 {{^isEnum}}
+{{#vendorExtensions.x-opaque-json}}
+    unknown
+{{/vendorExtensions.x-opaque-json}}
+{{#vendorExtensions.x-opaque-json-array}}
+    Array<unknown>
+{{/vendorExtensions.x-opaque-json-array}}
+{{^vendorExtensions.x-opaque-json}}
+{{^vendorExtensions.x-opaque-json-array}}
     {{{datatype}}}
+{{/vendorExtensions.x-opaque-json-array}}
+{{/vendorExtensions.x-opaque-json}}
 {{/isEnum}}
     {{#isNullable}}| null{{/isNullable}};
 {{/vars}}

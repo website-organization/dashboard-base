@@ -1,0 +1,14 @@
+type: object
+required: [index, source_sha256, document_sha256, source, findings, views]
+properties:
+  index: {type: integer, minimum: 0, maximum: 511}
+  source_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+  document_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+  source: {type: object, additionalProperties: true, x-opaque-json: true}
+  findings:
+    type: array
+    x-opaque-json-array: true
+    items: {type: object, additionalProperties: true}
+  views:
+    type: array
+    items: {$ref: OriginalEvidenceView.yml}

@@ -1,0 +1,6 @@
+type: object
+required: [width, evidence, screenshot_sha256]
+properties:
+  width: {type: integer, enum: [1440, 390]}
+  evidence: {type: object, additionalProperties: true, x-opaque-json: true}
+  screenshot_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
