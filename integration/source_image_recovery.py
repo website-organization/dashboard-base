@@ -30,7 +30,7 @@ class ActualImageRecoveryCases(MediaCacheCase):
         self.assertEqual(entry["source_recovery"]["url"], candidate)
         self.assertEqual(entry["source_recovery"]["original_status"], 404)
         self.assertEqual(self.workspace.files()[entry["path"]], self.content)
-        self.assertEqual(self.progress.state["source_media_library_policy"], 2)
+        self.assertEqual(self.progress.state["source_media_library_policy"], 3)
         with patch("app.source_image_recovery.collect_public_media") as fetch:
             fresh = self.fresh_workspace()
             prepare_source_media(self.progress, fresh)

@@ -1,5 +1,7 @@
 import re
 
+from app.source_missing_images import missing_image_urls
+
 
 def visible_source_media(original):
     return {
@@ -12,7 +14,7 @@ def visible_source_media(original):
 def source_media_scope(review, original):
     visible = visible_source_media(original)
     required = {item["url"] for item in original.get("media", []) if item.get("kind") in {"img", "source", "image", "poster", "background"}} & visible
-    result, covered = {}, set()
+    result, covered = {}, missing_image_urls(review) & visible
     for entry in review.get("media_library", []):
         if not visible & {entry["url"], *entry.get("source_urls", [])}:
             continue

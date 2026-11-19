@@ -11,6 +11,7 @@ from pathlib import Path
 from app.agent_files import media_extensions
 from app.download_filename import response_download_filename, valid_download_filename
 from app.media_formats import verified_media
+from app.media_missing_image import missing_image_response, valid_missing_image_response
 from app.source_http import SourceHttpError, fetch_public
 
 
@@ -22,6 +23,12 @@ class MediaHttpUnavailable(MediaUnavailable):
     def __init__(self, status):
         self.status = status
         super().__init__(f"Originalmedium antwortet mit HTTP {status}")
+
+
+class MediaImageUnavailable(MediaUnavailable):
+    def __init__(self, response):
+        self.response = response
+        super().__init__("Original-CMS meldet ein nicht verfügbares Bild")
 
 
 def collect_public_media(url, timeout=35, response_filename=False):
@@ -50,11 +57,13 @@ def collect_public_media(url, timeout=35, response_filename=False):
         if isinstance(error, subprocess.TimeoutExpired):
             raise MediaUnavailable("Medienübernahme überschreitet das Zeitlimit") from None
         raise
-    if process.returncode == 2 and len(output) <= 256:
+    if process.returncode == 2 and len(output) <= 16384:
         try:
             failure = json.loads(output)
         except (ValueError, UnicodeError):
             failure = None
+        if valid_missing_image_response(failure):
+            raise MediaImageUnavailable(failure)
         if (
             isinstance(failure, dict)
             and set(failure) == {"error", "status"}
@@ -99,6 +108,9 @@ if __name__ == "__main__":
         response_metadata = {} if request.get("response_filename") is True else None
         options = {"response_metadata": response_metadata} if response_metadata is not None else {}
         final, content_type, content = fetch_public(request["url"], maximum_bytes=20 * 1024 * 1024, timeout=30, allow_gzip=True, **options)
+        if failure := missing_image_response(final, content_type, content):
+            sys.stdout.buffer.write(json.dumps(failure, ensure_ascii=True).encode())
+            raise SystemExit(2)
         original = hashlib.sha256(content).hexdigest()
         extension, content_type, content = verified_media(content_type, content)
         metadata = {

@@ -1,4 +1,7 @@
 media_test_names = {
+    "empty_original_image_contract_rejects_labels_handlers_sources_interactive_ancestors_and_ambiguous_references": "Leere Bildplätze prüfen",
+    "only_exact_bounded_original_cms_missing_image_response_has_a_distinct_transport_failure": "Bestätigten CMS-Bildausfall exakt erkennen",
+    "missing_image_scope_keeps_original_information_failure_evidence_and_exact_source_binding": "Bildausfälle an Originalinformationen binden",
     "image_recovery_requires_exact_original_cms_asset_declaration_without_mutating_source": "Defekte Bildpfade nur aus Originalmetadaten zuordnen",
     "image_recovery_preserves_original_http_failure_and_binds_actual_verified_image": "Originalausfall und echtes CMS-Bild nachvollziehbar binden",
     "image_recovery_rejects_transient_failures_unverified_replacements_and_missing_assets": "Unbelegte Bildersetzungen und temporäre Fehler abweisen",

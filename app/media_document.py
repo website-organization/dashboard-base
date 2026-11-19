@@ -3,6 +3,7 @@ from urllib.parse import urljoin, urlsplit
 
 from app.media_css import css_resources
 from app.media_srcset import srcset_addresses
+from app.source_empty_image import EmptyImageContext
 from app.source_visibility import SourceVisibility
 
 
@@ -15,12 +16,15 @@ class MediaDocument(HTMLParser):
         self.style = None
         self.visibility = SourceVisibility(False)
         self.current_hidden = False
+        self.image_context = EmptyImageContext()
 
-    def add(self, value, kind, alt=""):
+    def add(self, value, kind, alt="", empty_fallback=False):
         if value:
             entry = {"url": value, "base": self.base, "kind": kind, "alt": alt}
             if self.current_hidden and kind in {"img", "source", "image", "poster"}:
                 entry["initially_hidden"] = True
+            if empty_fallback:
+                entry["empty_failed_fallback"] = True
             self.references.append(entry)
 
     def css(self, content):
@@ -29,6 +33,7 @@ class MediaDocument(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         values = {name: value or "" for name, value in attributes}
+        self.image_context.start(tag, values)
         self.current_hidden = not self.visibility.start(tag, values)
         if "xml:base" in values:
             self.has_base = True
@@ -40,7 +45,7 @@ class MediaDocument(HTMLParser):
             self.style = []
         if tag in {"img", "source", "video", "audio", "embed"} or tag == "input" and values.get("type", "").lower() == "image":
             for name in ["src", "data-src", "data-original", "data-lazy-src"]:
-                self.add(values.get(name), tag, values.get("alt") or "")
+                self.add(values.get(name), tag, values.get("alt") or "", tag == "img" and self.image_context.allows(values))
         if tag in {"img", "source", "link"}:
             for name in ["srcset", "data-srcset", "imagesrcset"]:
                 for address in srcset_addresses(values.get(name) or ""):
@@ -67,6 +72,7 @@ class MediaDocument(HTMLParser):
             self.style.append(content)
 
     def handle_endtag(self, tag):
+        self.image_context.end(tag)
         self.visibility.end(tag)
         if tag == "style" and self.style is not None:
             self.css("".join(self.style))
@@ -90,7 +96,11 @@ class MediaDocument(HTMLParser):
                 result.append({"url": address, "kind": entry["kind"], "alt": entry["alt"]})
                 if entry.get("initially_hidden"):
                     result[-1]["initially_hidden"] = True
+                if entry.get("empty_failed_fallback"):
+                    result[-1]["empty_failed_fallback"] = True
                 seen[key] = len(result) - 1
             elif not entry.get("initially_hidden"):
                 result[seen[key]].pop("initially_hidden", None)
+            if not entry.get("empty_failed_fallback"):
+                result[seen[key]].pop("empty_failed_fallback", None)
         return result

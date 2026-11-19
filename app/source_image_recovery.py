@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
+from app.media_process import MediaHttpUnavailable, MediaImageUnavailable, MediaUnavailable, collect_public_media
 from app.source_function_inventory import inventory_digest
 
 
@@ -36,9 +36,15 @@ def declared_image_recoveries(source):
 
 
 def collect_source_image(request):
-    url, optional, recovery = request
+    url, optional, recovery, *empty_fallback = request
     try:
         return url, collect_public_media(url)
+    except MediaImageUnavailable as error:
+        if empty_fallback == [True] and error.response["final_url"] == url:
+            return url, ({"source_unavailable": error.response}, b"")
+        if not optional:
+            raise
+        return url, None
     except MediaHttpUnavailable as error:
         if error.status not in {404, 410}:
             if optional:

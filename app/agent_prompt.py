@@ -17,8 +17,7 @@ def agent_instructions(brief):
             "Übrige HTML-Dateien sind in website_files nur mit Pfad, Prüfsumme und Größe aufgeführt; erhalte diese vorhandenen Dateien. "
             "page_routes ist die vollständige Linkzuordnung des gesamten Auftritts; alle übrigen Seiten folgen in späteren Abschnitten. "
             "Gemeinsame CSS-/TypeScript-Dateien und zusätzliche HTML-Abschnitte für lange Texte sind erlaubt, etwa pages/page-6-abschnitt-2.html. "
-            "Überschreibe keine späteren Pflichtseiten. "
-            "Eine leere Dateiliste ist für diesen Erstellungsabschnitt kein gültiges Ergebnis. "
+            "Überschreibe keine späteren Pflichtseiten. Leere Dateilisten sind für diesen Erstellungsabschnitt kein gültiges Ergebnis. "
         )
     instructions = (
         "Erstelle oder aktualisiere ausschließlich die zugeordnete responsive statische Website. "
@@ -87,6 +86,7 @@ def agent_instructions(brief):
         "Originalmedien und direkt verlinkte Original-Mediendateien aus original_website sind freigegeben; plane sie unter media mit url und path. "
         "Der Runner lädt diese Dateien; verwende lokale Pfade in HTML/CSS. SVG-Originale als .svgz planen, keine Binärdaten im JSON. "
         "media_library enthält bereits unabhängig vorbereitete und geprüfte Bilder mit lokalen Pfaden und Pixelmaßen. "
+        "unavailable_media belegt leere inaktive Original-Bildplätze mit bestätigter CMS-Fehlantwort: keine kaputten img-Anfragen erzeugen. "
         "source_downloads enthält geprüfte Downloads: Nutze lokale path-Ziele und filename als download-Attribut. "
         "HTML_PAGE verweist dabei auf die neu erzeugte eigene HTML-Seite; diese als Download verlinken statt fremden HTML-Code zu kopieren. "
         "download_names nennt abweichende Namen je Quellseite/Bedienelement. Fehlt filename bei HTML_PAGE, das Original-download-Attribut erhalten. "
