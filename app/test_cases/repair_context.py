@@ -9,9 +9,33 @@ from app.agent_cli import generate_changes
 from app.agent_files import AgentFileError
 from app.agent_prompt_snapshot import prompt_snapshot
 from app.test_cases.workspace_fixtures import WorkspaceCase
+from app.website_validation import validation_feedback
 
 
 class RepairContextCases(WorkspaceCase):
+    def test_lint_repair_keeps_the_concrete_validator_explanation_without_full_tool_output(self):
+        diagnostic = (
+            "private unrelated tool output\n/root/all_websites/own-site/pages/page-7.html\n"
+            "  11:25 error Prefer to use the native <section> element prefer-native-element\n"
+        )
+        feedback = validation_feedback(diagnostic, "/root", "own-site", "lint")
+        self.assertEqual(
+            feedback,
+            {
+                "step": "lint",
+                "issues": [
+                    {
+                        "path": "pages/page-7.html",
+                        "code": "prefer-native-element",
+                        "line": 11,
+                        "column": 25,
+                        "message": "Prefer to use the native <section> element",
+                    }
+                ],
+            },
+        )
+        self.assertNotIn("private", json.dumps(feedback))
+
     def entries(self):
         content = "\n".join("<p>Eigener Originalinhalt " + "ä" * 100 + "</p>" for _ in range(100))
         names = ["index.html", "pages/page-6-abschnitt-2.html", "assets/main.css", "assets/main.ts"]

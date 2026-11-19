@@ -1,4 +1,5 @@
 transport_test_names = {
+    "lint_repair_keeps_the_concrete_validator_explanation_without_full_tool_output": "Konkrete Validatorhinweise für Korrekturen erhalten",
     "crawl_keeps_cookie_selected_language_variants_when_final_urls_match": "Sprachvarianten mit gleichem Weiterleitungsziel getrennt erfassen",
     "redirect_cookies_keep_same_origin_locale_and_do_not_survive_another_fetch": "Sprachcookies nur innerhalb desselben Abrufs verwenden",
     "redirect_cookies_never_cross_origins_or_reappear_after_returning": "Weiterleitungs-Cookies nicht an andere Ursprünge weitergeben",

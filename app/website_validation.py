@@ -28,9 +28,9 @@ def validation_feedback(diagnostics, root, slug, step):
                 issues.append({"path": current, "code": "build-error", "line": 0, "column": 0})
             if step == "format":
                 issues.append({"path": current, "code": "formatter-error", "line": 0, "column": 0})
-        location = re.match(r"\s*(\d+):(\d+)\s+(?:error|warning)\s+.*\s([@a-z][a-z0-9_/@-]+)\s*$", line)
+        location = re.match(r"\s*(\d+):(\d+)\s+(?:error|warning)\s+(.+?)\s+([@a-z][a-z0-9_/@-]+)\s*$", line)
         if current and location:
-            issues.append({"path": current, "code": location[3], "line": int(location[1]), "column": int(location[2])})
+            issues.append({"path": current, "code": location[4], "line": int(location[1]), "column": int(location[2]), "message": location[3][:300]})
         if len(issues) >= 30:
             break
     return {"step": step, "issues": issues[:30]}
