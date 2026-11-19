@@ -1,6 +1,7 @@
 from app.build_steps import steps
 from app.job_descriptions import failure_description
 from app.media_process import MediaUnavailable
+from app.source_catalog_contract import catalog_controls
 from app.source_download_urls import source_download_urls
 from app.source_function_review import source_function_review_error
 
@@ -16,6 +17,7 @@ def step_counts(review):
     source = review.get("source", {})
     pages = source.get("pages", [])
     library = review.get("media_library", [])
+    catalog_total = sum(len(catalog_controls(page)) for page in pages)
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
         "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
@@ -25,6 +27,11 @@ def step_counts(review):
         "generation": (review.get("generation_next_page", 0), len(pages) if pages else None, "Quelldokumente umgesetzt"),
         "function_planning": (len(review.get("function_planning", {}).get("pages", {})), len(pages) if pages else None, "Seiten mit Prüfplan"),
         "browser_verification": (len(review.get("function_execution", {}).get("pages", {})), len(pages) if pages else None, "Seiten geprüft"),
+        **(
+            {"original_functions": (sum(len(page.get("catalog_states", [])) for page in pages), catalog_total, "Produktzuordnungen gesichert")}
+            if catalog_total
+            else {}
+        ),
     }
 
 
@@ -39,6 +46,8 @@ def job_build_progress(job, build):
     for key, label in steps:
         record = dict(saved.get(key, {}))
         status, reason = record.get("status", "PENDING"), None
+        if key == "original_functions" and build.status == "SOURCE_REVIEW":
+            status, reason = "BLOCKED", str(review.get("source_review") or "Originalfunktionen benötigen weitere Erfassung")[:2000]
         if status == "RUNNING" and job.last_error and job.status in {"FAILED", "PENDING"}:
             status, reason = "FAILED", failure_description(job.last_error)
         if key == "browser_verification" and verified:

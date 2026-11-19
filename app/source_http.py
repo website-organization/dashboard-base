@@ -9,11 +9,10 @@ from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
 from app.source_capture_archive import capture_source_response
+from app.source_connection import pinned_connection as pinned_connection
 from app.source_cookies import RedirectCookies
-
-
-class SourceUnavailable(RuntimeError):
-    pass
+from app.source_errors import SourceUnavailable as SourceUnavailable
+from app.source_http_request import send_source_request
 
 
 class SourceHttpError(SourceUnavailable):
@@ -63,24 +62,9 @@ def public_address(url):
     return parsed, host, port, addresses[:4]
 
 
-def pinned_connection(addresses):
-    def connect(destination, timeout, source_address=None):
-        for family, kind, protocol, _, address in addresses:
-            stream = socket.socket(family, kind, protocol)
-            stream.settimeout(timeout)
-            try:
-                if source_address:
-                    stream.bind(source_address)
-                stream.connect(address)
-                return stream
-            except OSError:
-                stream.close()
-        raise SourceUnavailable("Website-Verbindung nicht verfügbar")
-
-    return connect
-
-
-def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None, response_metadata=None):
+def fetch_public(
+    url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None, response_metadata=None, catalog_request=None
+):
     deadline = time.monotonic() + timeout
     current = url
     cookies = redirect_cookies or RedirectCookies()
@@ -99,9 +83,11 @@ def fetch_public(url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_
             path = quote(parsed.path or "/", safe="/%:@!$&'()*+,;=-._~")
             if parsed.query:
                 path += "?" + quote(parsed.query, safe="=&;%/?:@!$'()*+,-._~")
-            connection.request("GET", path, headers=cookies.headers(current))
+            send_source_request(connection, current, path, cookies.headers(current), catalog_request)
             response = connection.getresponse()
             if response.status in {301, 302, 303, 307, 308}:
+                if catalog_request is not None:
+                    raise SourceUnavailable("Nachgeladene Original-Produktabfrage darf nicht weitergeleitet werden")
                 location = response.getheader("Location")
                 if not location or any(ord(character) < 33 or ord(character) == 127 for character in location):
                     raise SourceUnavailable("Website-Weiterleitungsziel fehlt")

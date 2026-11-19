@@ -1,5 +1,6 @@
 from tempfile import TemporaryDirectory
 
+from app.source_function_inventory import source_function_inventory
 from app.source_snapshot import store_source_snapshot
 
 
@@ -9,6 +10,7 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
     with TemporaryDirectory(prefix="original-source-", dir=directory) as archive:
         source = collect(progress.brief["source_url"], archive_directory=archive)
         progress.verify(lock=True)
+        progress.save("SOURCE_INVENTORY", source=source)
         snapshot = store_source_snapshot(progress.build_id, source, archive)
     progress.save(
         "SOURCE_READY",
@@ -22,3 +24,5 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
         text_section_policy=2,
         generation_next_page=0,
     )
+    if source_function_inventory(source)["capture_complete"]:
+        progress.save("SOURCE_INDEX_READY")

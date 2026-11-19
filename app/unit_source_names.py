@@ -1,4 +1,11 @@
 source_test_names = {
+    "nested_original_catalog_functions_block_instead_of_disappearing_from_the_capture": "Weitere Funktionen in Produktantworten nicht verlieren",
+    "catalog_capture_preserves_product_assignments_original_hashes_and_conditional_media": "Nachgeladene Produktzuordnungen sichern",
+    "uncaptured_catalog_states_block_initial_generation_instead_of_claiming_complete_originals": "Unvollständige Originalzustände sperren",
+    "unknown_catalog_code_and_foreign_base_never_trigger_a_remote_content_request": "Ungeprüfte Produktabfragen nicht ausführen",
+    "changed_catalog_trigger_language_or_missing_response_invalidates_the_capture": "Veränderte Originalzustände erneut erfassen",
+    "catalog_transport_sends_only_the_bound_original_read_request": "Originale Produktabfrage begrenzt übertragen",
+    "catalog_transport_rejects_other_posts_redirects_and_private_targets": "Andere Schreibzugriffe und private Ziele sperren",
     "maps_derive_only_one_matching_original_center_and_marker_without_claiming_runtime_success": "Originalstandort ohne Laufzeitbehauptung zuordnen",
     "map_frames_reject_foreign_points_credentials_queries_and_missing_or_duplicate_execution": "Kartenprüfung exakt an Originalstandort binden",
     "map_route_survives_cleanup_only_for_original_point_and_unrelated_links_stay_blocked": "Nur den bestätigten Routenlink erhalten",

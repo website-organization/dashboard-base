@@ -10,6 +10,7 @@ from app.database import database
 from app.models import WebsiteSourceResource
 from app.probe_protocol import source_result
 from app.source_capture_archive import capture_count_limit, capture_limit, private_capture_directory
+from app.source_catalog_capture import parsed_catalog_response
 from app.source_function_inventory import inventory_digest
 
 
@@ -41,8 +42,11 @@ def store_source_snapshot(build_id, source, directory):
     }
     if None in documents or not documents <= archived:
         raise ValueError("Mindestens ein eingelesenes Originaldokument fehlt im unveränderten Quellarchiv")
+    states = [state for page in source["pages"] for state in page.get("catalog_states", [])]
+    if not {state["response_sha256"] for state in states} <= archived:
+        raise ValueError("Nachgeladene Originalzustände fehlen im unveränderten Quellarchiv")
     source_sha256 = inventory_digest(source)
-    known, total = set(), 0
+    known, verified_states, total = set(), set(), 0
     for entry in records:
         fields = {"url", "final_url", "sha256", "key", "bytes", "content_type"}
         if not isinstance(entry, dict) or set(entry) != fields:
@@ -64,6 +68,12 @@ def store_source_snapshot(build_id, source, directory):
         content = private_snapshot_file(root / (entry["sha256"] + ".body"), 20 * 1024 * 1024)
         if len(content) != entry["bytes"] or hashlib.sha256(content).hexdigest() != entry["sha256"]:
             raise ValueError("Gesicherte Originalantwort stimmt nicht mit ihrem Herkunftsnachweis überein")
+        matching = [state for state in states if state["response_sha256"] == entry["sha256"] and state["url"] == entry["url"] == entry["final_url"]]
+        if matching:
+            original = parsed_catalog_response(entry["final_url"], entry["content_type"], content)
+            if any(any(state.get(key) != value for key, value in original.items()) for state in matching):
+                raise ValueError("Nachgeladener Originalzustand stimmt nicht mit seinen gesicherten Antwortbytes überein")
+            verified_states.update(inventory_digest(state) for state in matching)
         total += len(content)
         if total > capture_limit:
             raise ValueError("Gesicherter Originalbestand überschreitet seine Gesamtgrenze")
@@ -93,6 +103,8 @@ def store_source_snapshot(build_id, source, directory):
             )
     if type(manifest["bytes"]) is not int or manifest["bytes"] != total:
         raise ValueError("Originalbestand besitzt eine widersprüchliche Gesamtgröße")
+    if verified_states != {inventory_digest(state) for state in states}:
+        raise ValueError("Nachgeladene Originalzustände benötigen ihre vollständige unveränderte Antwortherkunft")
     database.session.flush()
     stored = database.session.scalar(select(func.coalesce(func.sum(WebsiteSourceResource.size), 0)).where(WebsiteSourceResource.build_id == build_id))
     if stored > capture_limit:

@@ -3,6 +3,7 @@ import unicodedata
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
+from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_maps import map_route_urls
 from app.source_page_scope import source_page_documents
@@ -32,6 +33,9 @@ def form_signature(form):
 
 
 def check_source_functions(source):
+    missing = missing_catalog_states(source)
+    if missing:
+        raise SourceFunctionUnavailable(f"{len(missing)} nachgeladene Originalzustände fehlen, etwa {missing[0]['label']} auf {missing[0]['url']}")
     if unsupported_functions(source):
         raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
 

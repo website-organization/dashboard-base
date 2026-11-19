@@ -18,12 +18,16 @@ class JobRuleCases(unittest.TestCase):
         self.assertEqual(state["build_steps"]["original_pages"]["attempts"], 2)
         self.assertIsNone(state["build_steps"]["original_pages"]["finished_at"])
         job = SimpleNamespace(status="FAILED", last_error="SourceUnavailable")
-        build = SimpleNamespace(update_request_id=None, review=state)
+        build = SimpleNamespace(update_request_id=None, review=state, status="FAILED")
         result = {entry["id"]: entry for entry in job_build_progress(job, build)["steps"]}
         self.assertEqual(result["original_pages"]["status"], "FAILED")
         self.assertIsNotNone(result["original_pages"]["reason"])
         self.assertEqual(result["original_verification"]["status"], "PENDING")
         self.assertEqual(result["admin_review"]["status"], "PENDING")
+        build.status, state["source_review"] = "SOURCE_REVIEW", "56 Produktzuordnungen fehlen auf der Originalseite"
+        blocked = {entry["id"]: entry for entry in job_build_progress(job, build)["steps"]}["original_functions"]
+        self.assertEqual(blocked["status"], "BLOCKED")
+        self.assertEqual(blocked["reason"], state["source_review"])
 
     def test_failed_jobs_are_also_history(self):
         self.assertIn("FAILED", views["FAILED"])

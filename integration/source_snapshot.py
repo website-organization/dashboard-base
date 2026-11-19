@@ -51,6 +51,8 @@ class ActualSourceSnapshotCases(IntegrationCase):
         self.assertNotIn("response", progress.state)
         self.assertEqual(database.session.query(WebsiteSourceResource).one().content, self.html)
         self.assertEqual(progress.state["build_steps"]["original_pages"]["status"], "PASSED")
+        self.assertEqual(progress.state["build_steps"]["original_functions"]["status"], "PASSED")
+        self.assertEqual(progress.state["build_steps"].get("original_verification", {}).get("status", "PENDING"), "PENDING")
 
     def test_source_resource_migration_round_trip_retains_constraints_in_actual_postgresql(self):
         database.session.commit()

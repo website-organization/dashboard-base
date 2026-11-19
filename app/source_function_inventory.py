@@ -2,6 +2,7 @@ import hashlib
 import json
 from urllib.parse import urldefrag
 
+from app.source_catalog_contract import catalog_states_valid, missing_catalog_states
 from app.source_download_urls import source_download_control
 from app.source_embeds import missing_embedded_documents
 from app.source_maps import original_maps
@@ -57,9 +58,13 @@ def source_function_inventory(source):
         for index, form in enumerate(page.get("forms", [])):
             capabilities.append({"id": f"p{page_index}:form{index}", "kind": "FORM", "source": form})
         elements = page.get("interactive_elements", [])
+        states = (page.get("catalog_states") or []) if catalog_states_valid(page) else []
+        catalog_states = {state["control"]: state for state in states}
         for index, element in enumerate(elements):
             if control_requires_case(element, index, elements):
                 description = element
+                if index in catalog_states:
+                    description = {**element, "catalog_state": catalog_states[index]}
                 if element["tag"] in {"iframe", "object", "embed"}:
                     address = element.get("attributes", {}).get("src") or element.get("attributes", {}).get("data", "")
                     description = {**element, "embedded_path": routes.get(urldefrag(address)[0])}
@@ -77,10 +82,12 @@ def source_function_inventory(source):
         ]
         pages.append({"path": routes[page["url"]], "source_page": page_index, "capabilities": capabilities, **({"maps": maps} if maps else {})})
     missing = missing_embedded_documents(source, routes)
+    catalog_missing = missing_catalog_states(source)
     return {
         "policy": 1,
-        "capture_complete": all(page.get("behavior_version") == 3 for page in source["pages"]) and not missing,
+        "capture_complete": all(page.get("behavior_version") == 3 for page in source["pages"]) and not missing and not catalog_missing,
         "missing_embedded_documents": missing,
+        "missing_catalog_states": catalog_missing,
         "source_sha256": inventory_digest(source),
         "pages": pages,
     }

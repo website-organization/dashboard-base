@@ -47,6 +47,7 @@ transport_test_names = {
     "health_content_limit_and_mime_do_not_hash_oversized_or_non_successful_bodies": "Healthcheck-Inhalt und Größenlimit zuverlässig prüfen",
     "health_requires_same_origin_root_redirect_and_expected_anonymous_status": "Healthcheck-Weiterleitung und Zugangsschutz exakt prüfen",
     "health_anonymous_probe_is_reused_and_partial_tls_body_is_failed_not_passed": "Teilantworten beim tatsächlichen Healthcheck als Fehler erhalten",
+    "original_body_hash_does_not_create_conflicting_routes_for_semantically_identical_aliases": "Originalbytes ohne doppelte Seitenzuordnung sichern",
     "actual_crawl_preserves_owned_pages_aliases_and_external_links_without_fetching_them": "Eigene Seiten samt Weiterleitungen und Links lesen",
     "crawl_rejects_linked_page_redirect_outside_original_origin": "Verknüpfte Seiten außerhalb freigegebener Website abweisen",
     "source_document_decodes_declared_or_meta_charset_and_rejects_unreadable_content": "Website-Zeichensatz ohne beschädigte Texte übernehmen",

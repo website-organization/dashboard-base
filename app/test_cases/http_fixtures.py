@@ -98,9 +98,11 @@ class HttpCase(unittest.TestCase):
             def __init__(self):
                 self.sock, self.closed, self.requests = None, False, []
                 self.host, self.port, self.timeout, self.context = host, port, timeout, context
+                self.bodies = []
 
-            def request(self, method, path, headers):
+            def request(self, method, path, headers, body=None):
                 self.requests.append((method, path, headers))
+                self.bodies.append(body)
                 self.sock = self._create_connection((host, port), timeout)
 
             def getresponse(self):

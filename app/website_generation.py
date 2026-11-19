@@ -91,8 +91,8 @@ def generate_website(progress, repository, directory):
         inherit_form_backend(progress)
         try:
             check_source_functions(transferred_source(progress))
-        except SourceFunctionUnavailable:
-            progress.save("SOURCE_REVIEW", source_review="original-form-requires-server-or-session")
+        except SourceFunctionUnavailable as error:
+            progress.save("SOURCE_REVIEW", source_review=str(error))
             raise
         prepare_initial_media(progress, workspace)
         if "response" in progress.state:

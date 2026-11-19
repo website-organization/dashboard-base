@@ -6,6 +6,7 @@ from app.test_cases.html_downloads import HtmlDownloadCases
 from app.test_cases.panorama_function_protocol import PanoramaFunctionProtocolCases
 from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.source_behavior import SourceBehaviorCases
+from app.test_cases.source_catalog import SourceCatalogCases, SourceCatalogTransportCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_embeds import SourceEmbedCases
@@ -39,6 +40,8 @@ source_groups = [
             SourcePreservationCases,
             SourcePageScopeCases,
             SourceBehaviorCases,
+            SourceCatalogCases,
+            SourceCatalogTransportCases,
             SourceFunctionInventoryCases,
             SourceEmbedCases,
             SourcePanoramaCases,

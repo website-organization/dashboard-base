@@ -1,3 +1,5 @@
+import hashlib
+
 from app.probe_protocol import source_result
 from app.source_crawl import collect_source, source_document
 from app.source_http import SourceUnavailable
@@ -7,6 +9,17 @@ from app.test_cases.http_fixtures import HttpCase, HttpResponse, address
 
 
 class SourceCrawlCases(HttpCase):
+    def test_original_body_hash_does_not_create_conflicting_routes_for_semantically_identical_aliases(self):
+        first = b'<html lang="de"><p>Original</p><a href="/alias">Weiter</a></html>'
+        second = b'<html lang="de">\n <p>Original</p>\n <a href="/alias">Weiter</a>\n</html>'
+        self.responses = [HttpResponse(first), HttpResponse(second)]
+        source = collect_source("https://own.example.invalid/")
+        self.assertEqual(len(source["pages"]), 1)
+        routes = page_routes(source)
+        self.assertEqual(routes["https://own.example.invalid/alias"], "index.html")
+        self.assertEqual(routes["https://own.example.invalid/"], "index.html")
+        self.assertEqual(source["pages"][0]["document_sha256"], hashlib.sha256(first).hexdigest())
+
     def test_crawl_keeps_cookie_selected_language_variants_when_final_urls_match(self):
         self.responses = [
             HttpResponse(b'<html lang="de"><p>Willkommen</p><a href="/en">English</a></html>'),

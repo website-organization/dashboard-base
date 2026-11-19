@@ -5,6 +5,7 @@ import time
 from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
+from app.source_catalog_capture import collect_catalog
 from app.source_content import describe_source_content
 from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
@@ -50,7 +51,7 @@ def collect_source(url, parallel=False):
 def collect_pages(url, reader, deadline):
     pages, pending, requested, collected = [], [url], {url}, set()
     origin, stylesheets, scripts, documents = None, {}, {}, {}
-    panoramas = {}
+    panoramas, catalogs = {}, {}
     unavailable_pages = []
     reader.submit(url)
     while pending:
@@ -74,7 +75,8 @@ def collect_pages(url, reader, deadline):
         if (target.scheme, target.hostname, target.port) != (origin.scheme, origin.hostname, origin.port):
             raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
         canonical = urldefrag(page["url"])[0]
-        fingerprint = hashlib.sha256(json.dumps({key: value for key, value in page.items() if key != "url"}, sort_keys=True).encode()).hexdigest()
+        semantic = {key: value for key, value in page.items() if key not in {"url", "document_sha256"}}
+        fingerprint = hashlib.sha256(json.dumps(semantic, sort_keys=True).encode()).hexdigest()
         if fingerprint in documents:
             existing = documents[fingerprint]
             existing["aliases"] = sorted(set([*existing["aliases"], canonical, urldefrag(requested_url)[0]]))
@@ -89,10 +91,12 @@ def collect_pages(url, reader, deadline):
         collect_styles(page, deadline, stylesheets)
         collect_scripts(page, deadline, scripts)
         collect_panorama(page, deadline, scripts, panoramas)
+        collect_catalog(page, deadline, scripts, catalogs, parallel=reader.executor is not None)
         collected.add(canonical)
         pages.append(page)
         documents[fingerprint] = page
         links = [*page["links"], *({"url": address} for address in embedded_document_addresses(page))]
+        links.extend(link for state in page.get("catalog_states", []) for link in state["links"])
         for link in links:
             address = urldefrag(link["url"])[0]
             parsed = urlsplit(address)

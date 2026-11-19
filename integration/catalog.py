@@ -114,6 +114,8 @@ catalog = [
     "integration.reviewer_races",
     "integration.media_cache",
     "integration.source_downloads",
+    "integration.source_snapshot",
+    "integration.source_catalog_snapshot",
     "integration.source_function_downloads",
     "integration.html_download_release",
     "integration.source_function_release",
