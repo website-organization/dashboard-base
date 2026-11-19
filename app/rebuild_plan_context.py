@@ -64,6 +64,7 @@ class RebuildContexts:
             raise ValueError("Nachbauplan benötigt den unveränderten Originalpositionsbestand des aktuellen Browserabgleichs")
         self.limitations = catalogue["limitations"]
         self.materials = materials
+        self.verified_plans = {}
         self.positions = defaultdict(list)
         for item in catalogue["items"]:
             origins = defaultdict(list)
@@ -90,6 +91,7 @@ class RebuildContexts:
             missing["rendered_form_contracts"] = issues
         prepared = scope_rebuild_materials(self.materials, original, page_index) if self.materials else {"available_methods": ["STATIC_NATIVE"]}
         related = related_original_pages(self, original)
+        dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"]]
         embedded = embedded_original_evidence(self, related) if include_dependencies else []
         if embedded:
             prepared["available_methods"] = [*prepared["available_methods"], "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"]
@@ -108,6 +110,7 @@ class RebuildContexts:
             "visual_evidence": prepared.get("original_views", []),
             "prepared_visual_evidence": prepared.get("prepared_visuals", []),
             "related_original_pages": related,
+            "verified_dependency_plans": [self.verified_plans[index] for index in dependencies if index in self.verified_plans],
             "embedded_original_evidence": embedded,
             "missing_source_information": missing,
             "required_positions": len(items),

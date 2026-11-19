@@ -40,4 +40,14 @@ def related_original_pages(contexts, original):
 
 
 def embedded_original_evidence(contexts, related):
-    return [contexts.page(entry["page_index"], include_dependencies=False) for entry in related if entry["embedded"]]
+    result = []
+    for entry in related:
+        if not entry["embedded"]:
+            continue
+        verified = contexts.verified_plans.get(entry["page_index"])
+        if verified:
+            fields = ["page_index", "path", "source_sha256", "coverage_sha256", "required_positions", "required_occurrences", "input_sha256"]
+            result.append({**{key: verified[key] for key in fields}, "verified_plan_record_sha256": verified["record_sha256"]})
+        else:
+            result.append(contexts.page(entry["page_index"], include_dependencies=False))
+    return result

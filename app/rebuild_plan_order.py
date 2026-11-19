@@ -1,0 +1,50 @@
+from copy import deepcopy
+
+from app.rebuild_plan_dependencies import related_original_pages
+from app.rebuild_plan_storage import rebuild_record
+from app.source_function_inventory import inventory_digest
+
+
+def required_rebuild_pages(contexts, page_index):
+    if page_index is None:
+        return list(range(len(contexts.source["pages"])))
+    original = contexts.source["pages"][page_index]
+    path = contexts.routes[original["url"]]
+    capabilities = contexts.inventory["pages"][page_index]["capabilities"]
+    if any(entry["source"].get("embedded_path") == path for entry in capabilities):
+        raise ValueError(f"Originalseite {page_index} bettet sich selbst ein; einen endlichen gleichwertigen Nachbauplan festlegen")
+    return [entry["page_index"] for entry in related_original_pages(contexts, original) if entry["embedded"]]
+
+
+def rebuild_scope_order(contexts):
+    result, active, visited = [], [], set()
+
+    def visit(index):
+        if index in active:
+            cycle = " → ".join(map(str, [*active, index]))
+            raise ValueError("Zyklische Originaleinbettungen benötigen einen endlichen gleichwertigen Nachbauplan: " + cycle)
+        if index in visited:
+            return
+        active.append(index)
+        for child in required_rebuild_pages(contexts, index):
+            visit(child)
+        active.pop()
+        visited.add(index)
+        result.append(index)
+
+    for index in range(len(contexts.source["pages"])):
+        visit(index)
+    return [*result, None]
+
+
+def remember_verified_rebuild_plan(contexts, context, record, build_id):
+    if record["status"] != "READY" or rebuild_record(record["plan"], context, record["review"]) != record:
+        raise ValueError("Abhängiger Nachbauplan benötigt seinen vollständig geprüften unveränderten eigenen Datensatz")
+    contexts.verified_plans[context["page_index"]] = {
+        "build_id": build_id,
+        **{key: context[key] for key in ["page_index", "path", "source_sha256", "coverage_sha256", "required_positions", "required_occurrences"]},
+        **{key: record[key] for key in ["input_sha256", "plan_sha256", "status"]},
+        "record_sha256": inventory_digest(record),
+        "plan": deepcopy(record["plan"]),
+        "review": deepcopy(record["review"]),
+    }

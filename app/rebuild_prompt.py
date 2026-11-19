@@ -108,5 +108,7 @@ def compact_rebuild_context(context):
     if values := shared.retained_values(capabilities):
         result["source_values"] = values
     if "embedded_original_evidence" in context:
-        result["embedded_original_evidence"] = [compact_rebuild_context(child) for child in context["embedded_original_evidence"]]
+        result["embedded_original_evidence"] = [
+            compact_rebuild_context(child) if "groups" in child else child for child in context["embedded_original_evidence"]
+        ]
     return result

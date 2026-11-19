@@ -59,8 +59,9 @@ class RebuildPlanningCases(IntegrationCase):
         hints = generation_text_hints(self.progress.state, self.progress.state["source"]["pages"][0], 0)
         self.assertEqual(hints["rebuild_plan"]["plan"]["page_index"], 0)
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 2))
-        self.assertEqual(self.proposals.call_args.args[1], self.reviews.call_args.args[2])
-        self.assertEqual(len(self.proposals.call_args.args[1]), 2)
+        page_images = self.proposals.call_args_list[0].args[1]
+        self.assertEqual(page_images, self.reviews.call_args_list[0].args[2])
+        self.assertEqual(len(page_images), 2)
         restarted = BuildProgress({"build_id": self.build.id})
         self.assertEqual(prepare_rebuild_plans(restarted, self.workspace, []), result)
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 2))

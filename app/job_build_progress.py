@@ -44,7 +44,8 @@ def step_counts(review):
         "rebuild_plan": (
             sum(entry["status"] != "PROPOSED" for entry in planned),
             rebuild.get("total_scopes"),
-            f"Nachbaubereiche unabhängig geprüft; {sum(entry['status'] == 'BLOCKED' for entry in planned)} ungeklärt",
+            f"Nachbaubereiche unabhängig geprüft; {sum(entry['status'] == 'BLOCKED' for entry in planned)} ungeklärt; "
+            f"{len(rebuild.get('pending_dependencies', []))} warten auf Teilpläne",
         ),
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),

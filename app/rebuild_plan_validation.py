@@ -1,5 +1,6 @@
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_execution import current_rebuild_contexts
+from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan
 from app.rebuild_plan_storage import load_rebuild_record
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
@@ -25,9 +26,13 @@ def validate_completed_rebuild_plan(review, build_id, materials=None):
     expected = {"global", *(str(index) for index in range(len(contexts.source["pages"])))}
     if set(state.get("pages", {})) != expected or state.get("blocked_scopes") != 0 or state.get("total_scopes") != len(expected):
         raise ValueError("Nachbauplan enthält fehlende, fremde oder ungeklärte Originalbereiche")
-    for key in ["global", *(str(index) for index in range(len(contexts.source["pages"])))]:
-        context = contexts.page(None if key == "global" else int(key))
+    if state.get("pending_dependencies"):
+        raise ValueError("Nachbauplan wartet noch auf ungeprüfte abhängige Originalbereiche")
+    for page_index in rebuild_scope_order(contexts):
+        key = "global" if page_index is None else str(page_index)
+        context = contexts.page(page_index)
         record = load_rebuild_record(build_id, context, state["pages"][key])
-        if record["status"] != "READY":
+        if record is None or record["status"] != "READY":
             raise ValueError("Originalbereich besitzt keine abgeschlossene belegte Nachbauentscheidung")
+        remember_verified_rebuild_plan(contexts, context, record, build_id)
     return contexts

@@ -6,6 +6,7 @@ from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_materials import rebuild_materials
+from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan, required_rebuild_pages
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
@@ -46,13 +47,20 @@ def run_rebuild_plans(progress, workspace, components):
         "status": "PLANNING",
         "pages": dict(prior.get("pages", {})) if compatible else {},
         "materials": materials,
+        "pending_dependencies": [],
     }
     state.update(
         projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
     )
     progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1)
-    for page_index in [None, *range(len(contexts.source["pages"]))]:
+    for page_index in rebuild_scope_order(contexts):
         key = "global" if page_index is None else str(page_index)
+        missing = [index for index in required_rebuild_pages(contexts, page_index) if index not in contexts.verified_plans]
+        if missing:
+            state["pages"].pop(key, None)
+            state["pending_dependencies"].append({"page_index": page_index, "waiting_for_pages": missing})
+            progress.save("REBUILD_PLANNING", rebuild_plan=state)
+            continue
         context = contexts.page(page_index)
         expected = state["pages"].get(key)
         record = load_rebuild_record(progress.build_id, context, expected)
@@ -71,7 +79,9 @@ def run_rebuild_plans(progress, workspace, components):
         elif expected is None:
             state["pages"][key] = rebuild_record_summary(record, context)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
-    state["blocked_scopes"] = sum(entry["status"] != "READY" for entry in state["pages"].values())
+        if record["status"] == "READY":
+            remember_verified_rebuild_plan(contexts, context, record, progress.build_id)
+    state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "READY" for entry in state["pages"].values())
     state["status"] = "BLOCKED" if state["blocked_scopes"] else "APPROVED"
     if state["blocked_scopes"]:
         reason = "Der Nachbauplan enthält noch nicht belegte Originalzustände oder Umsetzungen."
