@@ -5,6 +5,7 @@ from app.function_result_protocol import validate_function_results
 from app.rebuild_plan_validation import validate_completed_rebuild_plan
 from app.rebuild_source_projection import planned_original_source
 from app.source_function_catalogs import source_function_catalogs
+from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest, source_function_inventory
@@ -17,9 +18,9 @@ source_function_policy = 1
 
 def completed_original_links(review, proof, build_id, publication):
     checks = dict(review.get("checks", {}))
-    if any(checks.get(key) == "PENDING" for key in ["original_runtime_links", "original_catalogs"]):
+    if any(checks.get(key) == "PENDING" for key in ["original_runtime_links", "original_catalogs", "original_location_maps"]):
         validate_source_function_review(review, proof, build_id, publication)
-        for key in ["original_runtime_links", "original_catalogs"]:
+        for key in ["original_runtime_links", "original_catalogs", "original_location_maps"]:
             if checks.get(key) == "PENDING":
                 checks[key] = "PASSED"
     return checks
@@ -73,6 +74,7 @@ def validate_source_function_review(review, proof, build_id, publication):
             downloads=source_function_downloads(review, plans[key], page),
             forms=source_function_forms(review, plans[key], page),
             catalogs=source_function_catalogs(review, plans[key], page, build_id),
+            collections=source_function_collections(review, plans[key], page),
         )
         if checked["status"] != "PASSED":
             raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])
@@ -94,6 +96,11 @@ def source_function_review_error(build, publication):
         validate_source_function_review(review, review.get("source_functions"), build.id, publication)
         if any(page.get("catalog_states") for page in review["source"]["pages"]) and review.get("checks", {}).get("original_catalogs") != "PASSED":
             raise ValueError("Nachgeladene Originalkataloge benötigen noch ihre vollständige aktuelle Zustandsprüfung.")
+        if (
+            any(page.get("embedded_maps") for page in review["source"]["pages"])
+            and review.get("checks", {}).get("original_location_maps") != "PASSED"
+        ):
+            raise ValueError("Original-Standortkarten benötigen noch ihre vollständige aktuelle Browserprüfung.")
         if review.get("checks", {}).get("original_runtime_links") not in {None, "NOT_REQUIRED", "PASSED"}:
             raise ValueError("Dynamische Originalverweise besitzen noch keinen abgeschlossenen Browsernachweis.")
     except (ValueError, TypeError, KeyError) as error:

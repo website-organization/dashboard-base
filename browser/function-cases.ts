@@ -1,6 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 import type { Locator, Page } from "playwright";
-import { interactionNumbers, performFunctionGesture } from "./function-gestures.js";
+import { interactionNumbers } from "./function-gestures.js";
+import { performFunctionAction } from "./function-actions.js";
 
 import type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 import { functionInteractions } from "./function-types.js";
@@ -56,37 +57,6 @@ async function matches(page: Page, step: FunctionStep, origin: string, maps: Fun
   throw new Error("FUNCTION_ASSERTION_UNKNOWN");
 }
 
-async function action(
-  page: Page,
-  step: FunctionStep,
-  tour?: FunctionTourRunner,
-  download?: FunctionTourRunner,
-  form?: FunctionTourRunner,
-  catalog?: FunctionTourRunner,
-): Promise<void> {
-  if (step.kind === "resize") {
-    const [width, height] = interactionNumbers(step.value, 2, 320, 1920);
-    await page.setViewportSize({ width, height });
-    return;
-  }
-  const element = page.locator("css=" + step.selector);
-  if ((await element.count()) !== 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
-  if (step.kind === "click") await element.click();
-  else if (step.kind === "contextclick") await element.click({ button: "right" });
-  else if (step.kind === "fill") await element.fill(step.value);
-  else if (step.kind === "select") await element.selectOption(step.value);
-  else if (step.kind === "check") await element.check();
-  else if (step.kind === "uncheck") await element.uncheck();
-  else if (step.kind === "press") await element.press(step.value);
-  else if (step.kind === "hover") await element.hover();
-  else if (step.kind === "drag" || step.kind === "wheel") await performFunctionGesture(page, element, step.kind, step.value);
-  else if (step.kind === "tour" && tour) await tour(element, step.value);
-  else if (step.kind === "download" && download) await download(element, step.value);
-  else if (step.kind === "form" && form) await form(element, step.value);
-  else if (step.kind === "catalog" && catalog) await catalog(element, step.value);
-  else throw new Error("FUNCTION_ACTION_UNKNOWN");
-}
-
 export async function executeFunctionCase(
   page: Page,
   scenario: FunctionCase,
@@ -96,6 +66,7 @@ export async function executeFunctionCase(
   form?: FunctionTourRunner,
   maps: FunctionMapContract[] = [],
   catalog?: FunctionTourRunner,
+  locations?: FunctionTourRunner,
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -113,7 +84,7 @@ export async function executeFunctionCase(
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await action(page, step, tour, download, form, catalog);
+      if (interactions.has(step.kind)) await performFunctionAction(page, step, tour, download, form, catalog, locations);
       else {
         const deadline = performance.now() + 5000;
         while (

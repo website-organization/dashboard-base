@@ -3,6 +3,7 @@ import type { FunctionDownloadProof } from "./download-types.js";
 import type { FunctionFormProof } from "./form-types.js";
 import type { PanoramaProof } from "./panorama-types.js";
 import type { FunctionCatalogProof } from "./catalog-types.js";
+import type { FunctionCollectionFailure, FunctionCollectionProof } from "./collection-types.js";
 
 export interface SourceFunctionView {
   width: number;
@@ -12,6 +13,8 @@ export interface SourceFunctionView {
   downloads?: FunctionDownloadProof[];
   forms?: FunctionFormProof[];
   catalogs?: FunctionCatalogProof[];
+  collections?: FunctionCollectionProof[];
+  collection_failures?: FunctionCollectionFailure[];
 }
 
 export interface SourceFunctionProof {

@@ -1,4 +1,7 @@
 source_test_names = {
+    "map_failure_names_only_its_bound_original_subject_and_rejects_foreign_or_unexecuted_diagnostics": "Konkreten eigenen Kartenfehler anzeigen",
+    "original_map_requires_its_own_complete_case_and_source_bound_contract_instead_of_generic_visibility": "Originalkarte mit eigenem Vertrag prüfen",
+    "missing_changed_partial_or_foreign_location_proofs_cannot_unlock_original_map_acceptance": "Unvollständige Standortnachweise sperren",
     "prepared_map_modules_resume_unchanged_and_restore_only_bound_files_without_claiming_runtime_approval": (
         "Originalkartenmodule unverändert fortsetzen"
     ),

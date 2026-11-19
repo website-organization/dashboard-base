@@ -2,6 +2,7 @@ import re
 from collections import Counter
 
 from app.function_catalog_protocol import requested_function_catalogs, validate_catalog_step
+from app.function_collection_protocol import requested_function_collections, validate_collection_step
 from app.function_download_protocol import requested_function_downloads, validate_download_step
 from app.function_form_protocol import requested_function_forms, validate_form_step
 from app.function_interaction_values import validate_numeric_interaction
@@ -59,6 +60,8 @@ def validate_function_case(value, paths):
             validate_form_step(step["value"])
         if kind == "catalog":
             validate_catalog_step(step["value"])
+        if kind == "locations":
+            validate_collection_step(step["value"])
         if kind == "frame" and not map_frame_url(step["value"]) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
             raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
         if (
@@ -134,4 +137,5 @@ def validate_function_plan(value, inventory):
         requested_function_forms(own, page)
         requested_function_maps(own, page)
         requested_function_catalogs(own, page)
+        requested_function_collections(own, page)
     return value

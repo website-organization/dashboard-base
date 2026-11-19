@@ -5,6 +5,7 @@ import type { FunctionDownloadContract } from "./download-types.js";
 import type { FunctionFormSession } from "./form-session.js";
 import { checkReadableLayout } from "./layout.js";
 import { routeMapRequest, type FunctionMapContract } from "./map-frames.js";
+import type { CollectionSession } from "./collection-session.js";
 
 export async function functionContext(
   browser: Browser,
@@ -15,6 +16,7 @@ export async function functionContext(
   downloads: FunctionDownloadContract[] = [],
   forms?: FunctionFormSession,
   maps: FunctionMapContract[] = [],
+  collections?: CollectionSession,
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
@@ -31,6 +33,7 @@ export async function functionContext(
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== task.origin || url.username || url.password) {
+      if (collections && (await collections.intercept(route, errors))) return;
       if (await routeMapRequest(route, task.origin, maps)) return;
       errors.push("FUNCTION_REQUEST_BLOCKED");
       await route.abort("blockedbyclient");

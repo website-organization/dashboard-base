@@ -14,6 +14,7 @@ interactions = {
     "download",
     "form",
     "catalog",
+    "locations",
 }
 assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"}
 step_kinds = interactions | assertions

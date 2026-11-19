@@ -2,6 +2,8 @@ import { chromium, type Browser } from "playwright";
 import { browserLaunchOptions } from "./launch.js";
 import { executeFunctionCase } from "./function-cases.js";
 import { executeFunctionCatalog } from "./catalog-execute.js";
+import { collectionRunner } from "./collection-execute.js";
+import { CollectionSession } from "./collection-session.js";
 import { FunctionDownloadArtifacts } from "./download-artifacts.js";
 import { executeFunctionDownload } from "./download-execute.js";
 import { executeFunctionForm } from "./form-execute.js";
@@ -30,7 +32,8 @@ export async function sourceFunctionScenario(
     const errors: string[] = [];
     const images = new Map<string, string>();
     const formSession = payload.forms?.length ? new FunctionFormSession(payload.forms) : undefined;
-    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession, payload.maps);
+    const collections = new CollectionSession(payload.collections ?? [], task.origin);
+    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession, payload.maps, collections);
     try {
       const page = await context.newPage();
       const view: SourceFunctionView = {
@@ -42,6 +45,8 @@ export async function sourceFunctionScenario(
       if (payload.downloads?.length) view.downloads = [];
       if (payload.forms?.length) view.forms = [];
       if (payload.catalogs?.length) view.catalogs = [];
+      if (payload.collections?.length) view.collections = [];
+      if (payload.collections?.length) view.collection_failures = [];
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
@@ -53,6 +58,7 @@ export async function sourceFunctionScenario(
         if (view.checks.navigation !== "PASSED") errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
       }
       for (const scenario of payload.cases) {
+        collections.reset();
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
         view.cases.push(
           await executeFunctionCase(
@@ -80,6 +86,7 @@ export async function sourceFunctionScenario(
               if (!contract || !view.catalogs) throw new Error("FUNCTION_CATALOG_SCOPE_MISSING");
               view.catalogs.push(await executeFunctionCatalog(page, target, contract, images));
             },
+            collectionRunner(page, scenario.id, payload.collections, view, images, collections),
           ),
         );
         const inspected = await inspectFunctionPage(page);
@@ -87,6 +94,7 @@ export async function sourceFunctionScenario(
         if (inspected.resources !== "PASSED") view.checks.resources = "FAILED";
       }
       if (errors.length) view.checks.resources = "FAILED";
+      if (view.collection_failures?.length === 0) delete view.collection_failures;
       views.push(view);
     } finally {
       await context.close();

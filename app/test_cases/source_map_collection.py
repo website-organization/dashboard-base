@@ -44,6 +44,19 @@ class SourceMapCollectionCases(TestCase):
         self.assertTrue(any(entry["kind"] == "BARE_HOST_LINK" for entry in evidence["changes"]))
         self.assertFalse(evidence["complete_function_approval"])
         self.assertEqual(data["backgrounds"][0]["template"], "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+        value["configuration"]["properties"]["tilelayers"].append(
+            {
+                "name": "German style",
+                "url_template": "https://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png",
+                "minZoom": 2,
+                "maxZoom": 17,
+                "attribution": "Original provider",
+            }
+        )
+        updated, changed = map_collection_data(value, [], "de")
+        self.assertEqual(updated["backgrounds"][1]["template"], "https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png")
+        self.assertEqual((updated["backgrounds"][1]["minimumZoom"], updated["backgrounds"][1]["maximumZoom"]), (2, 17))
+        self.assertTrue(any(entry["kind"] == "BACKGROUND_ADDRESS_UPDATE" for entry in changed["changes"]))
         value["layers"][0]["data"].update(_umap_options={"color": "OrangeRed"})
         value["layers"][0]["data"]["features"][0]["properties"].update(_umap_options={"color": None})
         self.assertEqual(map_collection_data(value, [], "de")[0]["locations"][0]["color"], "OrangeRed")
@@ -73,6 +86,17 @@ class SourceMapCollectionCases(TestCase):
                 map_markup(unsafe, url, media)
 
     def test_unknown_location_information_and_geometry_or_custom_popup_never_silently_become_a_complete_replacement(self):
+        for parameter in ["access-token", "access_token", "api%5Fkey", "subscription-key"]:
+            original = self.original()
+            background = {"name": "Own keyed background", "url_template": "https://tiles.example.invalid/{z}/{x}/{y}.png?" + parameter + "=dummy"}
+            original["configuration"]["properties"]["tilelayers"].append(background)
+            with self.subTest(parameter=parameter):
+                self.assertEqual(len(map_collection_data(original, [], "en")[0]["backgrounds"]), 1)
+        for key, value in [("name", ""), ("minZoom", -1), ("maxZoom", True), ("tms", True)]:
+            original = self.original()
+            original["configuration"]["properties"]["tilelayers"][0][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                map_collection_data(original, [], "en")
         for field, value in [
             ("geometry", {"type": "LineString", "coordinates": [[12, 50], [13, 51]]}),
             ("properties", {"name": "Own", "description": "Own", "additional_original_information": "Own fact"}),

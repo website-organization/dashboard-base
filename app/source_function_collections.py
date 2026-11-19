@@ -1,0 +1,63 @@
+from app.function_collection_protocol import requested_function_collections
+from app.source_function_inventory import inventory_digest
+from app.source_map_bindings import map_binding_files
+from app.source_map_collection import map_collection_data
+from app.source_map_markup import map_content_text
+
+
+def collection_nodes(nodes, kind):
+    return [entry for node in nodes for entry in [*([node] if node["kind"] == kind else []), *collection_nodes(node.get("children", []), kind)]]
+
+
+def source_function_collections(review, plan, page):
+    required = requested_function_collections(plan, page)
+    if not required:
+        return []
+    original = review["source"]["pages"][page["source_page"]]
+    library = review.get("media_library", [])
+    media = {entry["path"]: entry for entry in library}
+    _, current = map_binding_files({"pages": [original]}, library)
+    bindings = {entry["control"]: entry for entry in review.get("map_bindings", []) if entry["source_page"] == page["source_page"]}
+    expected = {entry["control"]: entry for entry in current}
+    result = []
+    for identifier, selection in required.items():
+        control = int(identifier.rsplit("control", 1)[1])
+        binding, actual = bindings.get(control), expected.get(control)
+        if (
+            not binding
+            or not actual
+            or binding["source_sha256"] != actual["source_sha256"]
+            or binding["original_sha256"] != actual["original_sha256"]
+            or binding["page"] != page["path"]
+            or selection["selector"] != binding["mount_selector"]
+        ):
+            raise ValueError("Standortkartenprüfung benötigt ihre aktuellen vollständigen Originaldaten und gebundenen eigenen Module")
+        source = next(entry for entry in original["embedded_maps"] if entry["control"] == control)
+        collection, _ = map_collection_data(source, library, original["language"])
+        entries = []
+        for point in collection["locations"]:
+            images = [
+                {"sha256": media[image["url"]]["sha256"], "width": image["width"], "height": image["height"], "alt": image["description"]}
+                for image in collection_nodes(point["content"], "image")
+            ]
+            entries.append(
+                {
+                    **{key: point[key] for key in ["id", "name", "latitude", "longitude", "color"]},
+                    "source_sha256": inventory_digest(point["original"]),
+                    "text": map_content_text(point["content"]),
+                    "images": images,
+                    "links": [node["href"] for node in collection_nodes(point["content"], "element") if node["tag"] == "a"],
+                    "tooltips": [node["title"] for node in collection_nodes(point["content"], "element") if "title" in node],
+                }
+            )
+        contract = {
+            "id": identifier,
+            **selection,
+            "source_sha256": inventory_digest(source),
+            "language": collection["language"],
+            "title": collection["title"],
+            "entries": entries,
+            "backgrounds": [{key: entry[key] for key in ["id", "name", "template"]} for entry in collection["backgrounds"]],
+        }
+        result.append({**contract, "contract_sha256": inventory_digest(contract)})
+    return result

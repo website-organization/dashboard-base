@@ -8,6 +8,7 @@ from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.rebuild_source_projection import RebuildSourceProjectionCases
 from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_catalog import SourceCatalogCases, SourceCatalogTransportCases
+from app.test_cases.source_collection_proof import SourceCollectionProofCases
 from app.test_cases.source_content import SourceContentCases
 from app.test_cases.source_documents import SourceDocumentCases
 from app.test_cases.source_embeds import SourceEmbedCases
@@ -42,6 +43,7 @@ source_groups = [
         [
             SourceDocumentCases,
             SourceContentCases,
+            SourceCollectionProofCases,
             SourcePreservationCases,
             SourcePageScopeCases,
             SourceBehaviorCases,

@@ -78,5 +78,9 @@ function_instructions = (
     "UNSUPPORTED blockiert die Freigabe; behaupte dafür keinen Erfolg. "
     "Es wird kein Test erfolgreich durch deine Antwort. Nur tatsächlich ausgeführte Browserfälle können einen Nachweis liefern."
     " Große installierte Bibliotheken können ausdrücklich partielle tatsächliche UI-Quellstellen mit vollständiger Datei-Prüfsumme enthalten. "
-    "Nur positive Funktionszuordnung ist zulässig; Ausschnitte beweisen keine Funktionsfreiheit. Ungeklärte Originalfähigkeiten bleiben UNSUPPORTED."
+    "Nur positive Funktionszuordnung ist zulässig; Ausschnitte beweisen keine Funktionsfreiheit. Ungeklärte Originalfähigkeiten bleiben UNSUPPORTED. "
+    "CONTROL mit source.original_map ist eine erfasste Mehrstandortkarte. Ein tatsächlicher Nachbau benötigt genau einen locations-Schritt "
+    "am eigenen data-source-map-root; value ist dessen capability id pN:controlM. Vorher- und Nachherprüfung bleiben erforderlich. "
+    "Der Runner bedient jeden Originalstandort und prüft Texte, Kontakte, Bildbytes, Kartenposition, Tastatur und die angebotenen Kartenwerkzeuge. "
+    "Eine allgemeine Karte, Standortanzahl oder bloße Sichtbarkeit ersetzt diesen vollständigen eigenen Kartennachweis nicht."
 )

@@ -1,10 +1,12 @@
 import re
 
 from app.catalog_proof_contract import validate_catalog_view
+from app.collection_proof_contract import validate_collection_view
 from app.download_proof_contract import validate_download_view
 from app.form_proof_contract import validate_form_view
 from app.function_case_protocol import validate_function_plan
 from app.function_catalog_protocol import requested_function_catalogs
+from app.function_collection_protocol import requested_function_collections
 from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_tour_protocol import requested_function_tours
@@ -47,6 +49,7 @@ def validate_function_results(
     forms=None,
     require_form_comparison=True,
     catalogs=None,
+    collections=None,
 ):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
@@ -74,12 +77,17 @@ def validate_function_results(
     catalog_contracts = {entry["id"]: entry for entry in catalogs or []}
     if set(catalog_contracts) != set(required_catalogs):
         raise ValueError("Katalogprüfung benötigt ihre vollständigen aktuellen Originalverträge")
+    required_collections = requested_function_collections(plan, page)
+    collection_contracts = {entry["id"]: entry for entry in collections or []}
+    if set(collection_contracts) != set(required_collections):
+        raise ValueError("Standortkartenprüfung benötigt ihre vollständigen aktuellen Originalverträge")
     widths, failures = set(), []
     for view in views:
         fields = {"width", "cases", "checks"} | ({"panoramas"} if required_tours else set())
         fields |= {"downloads"} if required_downloads else set()
         fields |= {"forms"} if required_forms else set()
         fields |= {"catalogs"} if required_catalogs else set()
+        fields |= {"collections"} if required_collections else set()
         if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
@@ -94,6 +102,8 @@ def validate_function_results(
             validate_form_view(view["forms"], form_contracts, attested=require_form_comparison)
         if required_catalogs:
             validate_catalog_view(view["catalogs"], catalog_contracts)
+        if required_collections:
+            validate_collection_view(view["collections"], collection_contracts)
         if required_tours:
             panoramas = view["panoramas"]
             if not isinstance(panoramas, list) or len(panoramas) != len(required_tours):

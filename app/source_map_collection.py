@@ -1,5 +1,5 @@
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from app.source_function_inventory import inventory_digest
 from app.source_map_markup import map_content_text, map_markup
@@ -12,11 +12,26 @@ def collection_backgrounds(value, media):
     if not isinstance(originals, list) or not originals or len(originals) > 64:
         raise ValueError("Originalkarte benötigt ihre vollständig erfasste Hintergrundauswahl")
     for original in originals:
+        if not isinstance(original, dict) or not isinstance(original.get("name"), str) or not 0 < len(original["name"].strip()) <= 500:
+            raise ValueError("Originalkartenhintergrund benötigt einen vollständigen begrenzten Namen")
         template = original.get("url_template", "")
+        if not isinstance(template, str) or not 0 < len(template) <= 4096:
+            raise ValueError("Originalkartenhintergrund benötigt seine vollständige begrenzte Adresse")
+        minimum, maximum = original.get("minZoom", 0), original.get("maxZoom", 19)
+        if type(minimum) is not int or type(maximum) is not int or not 0 <= minimum <= maximum <= 22 or maximum < 1:
+            raise ValueError("Originalkartenhintergrund benötigt seine tatsächlichen gültigen Zoomgrenzen")
+        if original.get("tms") not in {None, False}:
+            raise ValueError("Originalkartenhintergrund benötigt die gesonderte Übernahme seiner abweichenden Kachelprojektion")
         if template.startswith("//"):
             template = "https:" + template
+        legacy = r"https://(\{s\}|[abc])\.tile\.openstreetmap\.de/tiles/osmde/\{z\}/\{x\}/\{y\}\.png"
+        if re.fullmatch(legacy, template):
+            replacement = template.replace("/tiles/osmde/", "/")
+            changes.append({"kind": "BACKGROUND_ADDRESS_UPDATE", "original": template, "replacement": replacement})
+            template = replacement
         parsed = urlsplit(re.sub(r"\{[a-z]+\}", "0", template))
-        unsafe = re.search(r"(?:[?&])(?:api[-_]?key|token|access_token|key)=", template, re.I)
+        protected = {"apikey", "token", "accesstoken", "key", "appid", "subscriptionkey", "secret", "clientsecret", "signature"}
+        unsafe = any(re.sub(r"[-_]", "", key).casefold() in protected for key, _ in parse_qsl(parsed.query, keep_blank_values=True))
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or unsafe or "cartodb-basemaps-" in parsed.hostname:
             changes.append({"kind": "BACKGROUND_REPLACEMENT_REQUIRED", "name": original.get("name", ""), "original": template})
             continue
@@ -28,7 +43,8 @@ def collection_backgrounds(value, media):
                 "id": inventory_digest(original)[:20],
                 "name": original["name"],
                 "template": template,
-                "maximumZoom": original.get("maxZoom", 19),
+                "maximumZoom": maximum,
+                "minimumZoom": minimum,
                 "attribution": attribution,
             }
         )

@@ -4,6 +4,8 @@ import type { FunctionInformation } from "./function-information.js";
 import { functionInformation } from "./information-protocol.js";
 import { functionCatalogs } from "./catalog-protocol.js";
 import type { FunctionCatalogContract } from "./catalog-types.js";
+import { functionCollections } from "./collection-protocol.js";
+import type { FunctionCollectionContract } from "./collection-types.js";
 import { functionDownloads } from "./download-protocol.js";
 import type { FunctionDownloadContract } from "./download-types.js";
 import type { FunctionFormContract } from "./form-types.js";
@@ -25,6 +27,7 @@ export interface FunctionPlanPayload {
   forms?: FunctionFormContract[];
   maps?: FunctionMapContract[];
   catalogs?: FunctionCatalogContract[];
+  collections?: FunctionCollectionContract[];
 }
 
 export function functionStep(value: unknown): FunctionStep {
@@ -52,6 +55,7 @@ export function functionStep(value: unknown): FunctionStep {
   if (step.kind === "download" && !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(step.value)) throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
   if (step.kind === "form" && !/^p[0-9]{1,3}:form[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_FORM_STEP_ID");
   if (step.kind === "catalog" && !/^p[0-9]{1,3}:catalog0$/.test(step.value)) throw new Error("FUNCTION_CATALOG_STEP_ID");
+  if (step.kind === "locations" && !/^p[0-9]{1,3}:control[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_COLLECTION_STEP_ID");
   return step as unknown as FunctionStep;
 }
 
@@ -83,6 +87,7 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   if ("forms" in payload) fields.push("forms");
   if ("maps" in payload) fields.push("maps");
   if ("catalogs" in payload) fields.push("catalogs");
+  if ("collections" in payload) fields.push("collections");
   if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
@@ -93,6 +98,8 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const forms = hasForms || "forms" in payload ? functionForms(payload.forms, cases) : undefined;
   const hasCatalogs = cases.some((scenario) => scenario.steps.some((step) => step.kind === "catalog"));
   const catalogs = hasCatalogs || "catalogs" in payload ? functionCatalogs(payload.catalogs, cases) : undefined;
+  const hasCollections = cases.some((scenario) => scenario.steps.some((step) => step.kind === "locations"));
+  const collections = hasCollections || "collections" in payload ? functionCollections(payload.collections, cases) : undefined;
   const mapSteps = cases.flatMap((scenario) =>
     scenario.steps.filter((step) => step.kind === "frame" && mapFrameUrl(step.value)).map((step) => ({ url: step.value, caseId: scenario.id })),
   );
@@ -123,5 +130,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     ...(forms ? { forms } : {}),
     ...(maps ? { maps } : {}),
     ...(catalogs ? { catalogs } : {}),
+    ...(collections ? { collections } : {}),
   };
 }

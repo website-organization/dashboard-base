@@ -18,28 +18,32 @@ from app.website_validation import SiteValidationError
 from integration.umap_fixture import collect_umap_fixture, layer_url, map_url, umap_documents
 
 
+def prepared_map_fixture():
+    documents = umap_documents()
+    configuration = umap_configuration(map_url, documents[map_url])["configuration"]
+    configuration["properties"]["tilelayers"] = [
+        {"name": "OpenStreetMap", "url_template": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "attribution": "OpenStreetMap"}
+    ]
+    documents[map_url] = ('<script id="map-settings" data-settings="' + escape(json.dumps(configuration), quote=True) + '"></script>').encode()
+    layer = json.loads(documents[layer_url])
+    layer["features"][0]["properties"]["description"] += '\n<img src="https://own.example.invalid/photo.png" alt="Original image">'
+    documents[layer_url] = json.dumps(layer).encode()
+    with patch("app.source_capture_archive.capture", None):
+        source = collect_umap_fixture(documents)[0]
+    content = b"own prepared original image"
+    media = {
+        "url": "https://own.example.invalid/photo.png",
+        "path": "assets/original.png",
+        "width": 320,
+        "height": 240,
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
+    return source, media, content
+
+
 class SourceMapBindingCases(TestCase):
     def original(self):
-        documents = umap_documents()
-        configuration = umap_configuration(map_url, documents[map_url])["configuration"]
-        configuration["properties"]["tilelayers"] = [
-            {"name": "OpenStreetMap", "url_template": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "attribution": "OpenStreetMap"}
-        ]
-        documents[map_url] = ('<script id="map-settings" data-settings="' + escape(json.dumps(configuration), quote=True) + '"></script>').encode()
-        layer = json.loads(documents[layer_url])
-        layer["features"][0]["properties"]["description"] += '\n<img src="https://own.example.invalid/photo.png" alt="Original image">'
-        documents[layer_url] = json.dumps(layer).encode()
-        with patch("app.source_capture_archive.capture", None):
-            source = collect_umap_fixture(documents)[0]
-        content = b"own prepared original image"
-        media = {
-            "url": "https://own.example.invalid/photo.png",
-            "path": "assets/original.png",
-            "width": 320,
-            "height": 240,
-            "sha256": hashlib.sha256(content).hexdigest(),
-        }
-        return source, media, content
+        return prepared_map_fixture()
 
     def test_prepared_map_modules_resume_unchanged_and_restore_only_bound_files_without_claiming_runtime_approval(self):
         source, media, content = self.original()

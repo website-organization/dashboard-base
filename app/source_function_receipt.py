@@ -10,13 +10,16 @@ from app.database import database
 from app.download_received import attest_download_results
 from app.form_received import attest_form_results
 from app.function_catalog_protocol import requested_function_catalogs
+from app.function_collection_protocol import requested_function_collections
 from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_result_protocol import validate_function_results
 from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
 from app.panorama_received import attest_panorama_results
+from app.source_collection_failures import collection_failure_details
 from app.source_function_catalogs import source_function_catalogs
+from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
 from app.source_function_tours import source_function_tours
@@ -74,6 +77,9 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         if not isinstance(proof["error"], str) or not re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", proof["error"]):
             raise ValueError("Fehlgeschlagene Browserprüfung besitzt keinen eindeutigen begrenzten Fehler")
         details = function_failure_details(proof, plan)
+        if any(view.get("collection_failures") for view in proof.get("views", []) if isinstance(view, dict)):
+            review = database.session.get(WebsiteBuild, build_id).review
+            details = "; ".join([*collection_failure_details(proof, plan, page, review), details][:3]).strip("; ")
         raise ValueError("Automatische Browser-Funktionsprüfung ist fehlgeschlagen: " + proof["error"] + ("; " + details if details else ""))
     if proof["status"] != "PASSED" or proof["error"] is not None:
         raise ValueError("Browser-Funktionsprüfung hat keinen eindeutigen erfolgreichen Abschluss")
@@ -81,13 +87,17 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     requested_tours, requested_downloads = requested_function_tours(plan, page), requested_function_downloads(plan, page)
     requested_forms = requested_function_forms(plan, page)
     requested_catalogs = requested_function_catalogs(plan, page)
+    requested_collections = requested_function_collections(plan, page)
     review = (
-        database.session.get(WebsiteBuild, build_id).review if requested_tours or requested_downloads or requested_forms or requested_catalogs else {}
+        database.session.get(WebsiteBuild, build_id).review
+        if requested_tours or requested_downloads or requested_forms or requested_catalogs or requested_collections
+        else {}
     )
     tours = source_function_tours(review, plan, page) if requested_tours else []
     downloads = source_function_downloads(review, plan, page) if requested_downloads else []
     forms = source_function_forms(review, plan, page) if requested_forms else []
     catalogs = source_function_catalogs(review, plan, page, build_id) if requested_catalogs else []
+    collections = source_function_collections(review, plan, page) if requested_collections else []
     checked = validate_function_results(
         result,
         plan,
@@ -100,6 +110,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         forms=forms,
         require_form_comparison=False,
         catalogs=catalogs,
+        collections=collections,
     )
     if checked["status"] != "PASSED":
         raise ValueError("Automatische Browser-Funktionsprüfung enthält ungeklärte oder fehlgeschlagene Fähigkeiten")
@@ -110,5 +121,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     if forms:
         attest_form_results(proof, current, forms, review, checked_at)
     if tours or downloads or forms:
-        validate_function_results(result, plan, inventory, page, tours=tours, downloads=downloads, forms=forms, catalogs=catalogs)
+        validate_function_results(
+            result, plan, inventory, page, tours=tours, downloads=downloads, forms=forms, catalogs=catalogs, collections=collections
+        )
     return result

@@ -102,7 +102,8 @@ def map_markup(value, base, media, properties=None):
 
 
 def map_content_text(nodes):
+    blocks = {"p", "h3", "h4", "ul", "ol", "li", "br", "hr"}
     return "".join(
-        node["text"] if node["kind"] == "text" else " " if node.get("tag") in {"br", "hr"} else map_content_text(node.get("children", []))
+        node["text"] if node["kind"] == "text" else map_content_text(node.get("children", [])) + (" " if node.get("tag") in blocks else "")
         for node in nodes
     )
