@@ -11,6 +11,7 @@ from app.models import WebsiteAsset, WebsiteBuild
 from app.panorama_projection import panorama_original_faces, panorama_projection_policy, project_original_face
 from app.panorama_reference_cache import original_panorama_record, preserve_original_panorama
 from app.source_function_inventory import inventory_digest
+from app.website_limits import maximum_website_bytes
 
 
 def collect_panorama_face(entry):
@@ -31,7 +32,9 @@ def prepare_panorama_media(progress, workspace):
         return
     progress.verify()
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
-    cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
+    cached = database.session.scalars(
+        select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/panorama-%"))
+    ).all()
     by_path = {asset.path: asset for asset in cached if asset.path.startswith("assets/panorama-")}
     selected = {}
     for url, geometry in faces.items():
@@ -57,7 +60,8 @@ def prepare_panorama_media(progress, workspace):
             total = database.session.scalar(
                 select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
             )
-            if total + len(content) > 50 * 1024 * 1024:
+            previous_bytes = len(asset.content or b"") if asset else 0
+            if total - previous_bytes + len(content) > maximum_website_bytes:
                 raise MediaUnavailable("Panorama- und Website-Medien überschreiten gemeinsam die Website-Grenze")
             if asset is None:
                 path = panorama_asset_prefix(url, faces[url]) + metadata["extension"]

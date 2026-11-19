@@ -1,4 +1,5 @@
 transport_test_names = {
+    "generation_batch_receives_exact_original_downloads_only_for_its_pages_without_losing_the_global_plan": "Originaldownloads je Abschnitt erhalten",
     "optional_download_metadata_comes_only_from_the_complete_final_response": "Downloadheader der vollständigen Zielantwort lesen",
     "lint_repair_keeps_the_concrete_validator_explanation_without_full_tool_output": "Konkrete Validatorhinweise für Korrekturen erhalten",
     "crawl_keeps_cookie_selected_language_variants_when_final_urls_match": "Sprachvarianten mit gleichem Weiterleitungsziel getrennt erfassen",

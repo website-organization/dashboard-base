@@ -2,10 +2,10 @@ from app.agent_files import change_set
 
 
 def saved_response(workspace, original_names):
-    files = workspace.files()
+    snapshot = workspace.snapshot()
     response = {
-        "files": [{"path": entry["path"], "content": entry["content"]} for entry in workspace.snapshot() if "content" in entry],
-        "delete": sorted(set(original_names) - set(files)),
+        "files": [{"path": entry["path"], "content": entry["content"]} for entry in snapshot if "content" in entry],
+        "delete": sorted(set(original_names) - {entry["path"] for entry in snapshot}),
     }
     change_set(response)
     return response

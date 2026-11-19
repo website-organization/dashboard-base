@@ -4,7 +4,7 @@ from app.website_validation import SiteValidationError
 
 
 def apply_agent_response(workspace, source, response):
-    workspace.files()
+    workspace.inventory()
     try:
         plan = source_media_plan(response.pop("media", []), source, response)
         workspace.apply(response)

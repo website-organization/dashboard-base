@@ -1,4 +1,5 @@
 workspace_test_names = {
+    "workspace_streams_binary_snapshots_and_never_loads_media_for_text_reads_or_replacements": "Medien ohne vollständige Speicherladung erfassen",
     "workspace_snapshot_is_sorted_utf8_and_binds_binary_bytes_without_mutation": "Arbeitskopie geordnet mit Text und Medienhash erfassen",
     "workspace_rejects_linked_files_directories_and_fifo_without_following_foreign_content": "Links und besondere Dateien vor Einlesen abweisen",
     "workspace_file_count_and_individual_binary_size_have_exact_limits": "Dateianzahl und einzelne Mediendatei exakt begrenzen",

@@ -1,4 +1,5 @@
 import stat
+from unittest.mock import patch
 
 from app.agent_files import AgentFileError
 from app.test_cases.workspace_fixtures import WorkspaceCase, mebibyte
@@ -41,6 +42,7 @@ class WorkspaceMediaCases(WorkspaceCase):
                 self.workspace.receive_media(incoming)
             self.assertEqual(self.workspace.files(), before)
 
+    @patch("app.agent_workspace.maximum_website_bytes", 50 * mebibyte)
     def test_workspace_media_count_and_total_bytes_include_existing_text(self):
         for index in range(maximum_website_files - 2):
             self.write(f"own-{index:03}.png", b"Own")

@@ -44,9 +44,9 @@ def collect_source_image(request):
 
 
 def cached_source_images(progress):
-    urls = source_image_urls(progress.state["source"])
-    required = set(source_image_urls(progress.state["source"], variants=False))
-    cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
+    urls, required = source_image_urls(progress.state["source"]), set(source_image_urls(progress.state["source"], variants=False))
+    query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/original-%"))
+    cached = database.session.scalars(query).all()
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
     total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()

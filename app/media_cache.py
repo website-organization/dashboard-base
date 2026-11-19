@@ -10,6 +10,7 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.panorama_projection import panorama_original_faces, project_original_face
+from app.website_limits import maximum_website_bytes
 from app.website_validation import SiteValidationError
 
 
@@ -65,7 +66,7 @@ def receive_media(progress, workspace, plan, incoming, downloads):
             total = database.session.scalar(
                 select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
             )
-            if total + len(content) > 50 * 1024 * 1024:
+            if total + len(content) > maximum_website_bytes:
                 raise MediaUnavailable("Medien-Zwischenspeicher überschreitet die Website-Grenze")
             asset = WebsiteAsset(
                 build_id=progress.build_id,

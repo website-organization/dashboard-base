@@ -64,7 +64,7 @@ def request_generation(progress, workspace, feedback=None):
 def apply_repair_response(progress, workspace, response):
     previous = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}
     deleted = set(response["delete"])
-    existing = set(workspace.files())
+    existing = set(workspace.inventory())
     pending = deleted & set(previous) - existing
     incoming = {**response, "delete": [path for path in response["delete"] if path not in pending]}
     plan = apply_agent_response(workspace, progress.state["source"], incoming)
@@ -90,13 +90,13 @@ def generate_website(progress, repository, directory):
                 source=original,
                 base_fingerprint=fingerprint,
                 base_sha=repository.git("rev-parse", "HEAD"),
-                base_names=list(workspace.files()),
+                base_names=list(workspace.inventory()),
                 generation_strategy="SOURCE_REFERENCES",
                 text_section_policy=2,
                 generation_next_page=0,
             )
         elif "base_names" not in progress.state:
-            progress.save(progress.state["stage"], base_names=list(workspace.files()))
+            progress.save(progress.state["stage"], base_names=list(workspace.inventory()))
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)

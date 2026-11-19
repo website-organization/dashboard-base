@@ -4,6 +4,13 @@ from app.agent_files import AgentFileError
 from app.portal_documents import document_images
 
 
+def workspace_content_matches(workspace, names, name, digest):
+    if not isinstance(name, str) or name not in names:
+        return False
+    with (workspace.site / name).open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest() == digest
+
+
 def original_content_images(workspace, brief):
     original = brief.get("original_website")
     if not isinstance(original, dict):
@@ -11,13 +18,12 @@ def original_content_images(workspace, brief):
     shared = original.get("shared_values", {})
     media = [shared.get(entry.get("source_ref"), entry) for page in original.get("pages", []) for entry in page.get("media", [])]
     urls = {entry.get("url") for entry in media}
-    files, result = workspace.files(), []
+    names, result = workspace.inventory(), []
     for entry in brief.get("media_library", []):
         if entry.get("source_content") is not True or entry.get("url") not in urls:
             continue
         name = entry.get("path")
-        content = files.get(name) if isinstance(name, str) else None
-        if content is None or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
+        if not workspace_content_matches(workspace, names, name, entry.get("sha256")):
             raise AgentFileError("Original-Informationsbild gehört nicht unverändert zum vorbereiteten Medienbestand")
         result.append(workspace.site / name)
         if len(result) > 8:
@@ -30,15 +36,14 @@ def original_content_images(workspace, brief):
 def image_inputs(workspace, brief):
     if not brief.get("portal_request"):
         return original_content_images(workspace, brief)
-    files = workspace.files()
+    names = workspace.inventory()
     result, pages = [], 0
     for entry in brief.get("mail_attachments", []):
         mime = entry.get("content_type")
         if mime not in {"image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"}:
             continue
         name = entry.get("path")
-        content = files.get(name)
-        if content is None or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
+        if not workspace_content_matches(workspace, names, name, entry.get("sha256")):
             raise AgentFileError("Der freigegebene Anhang ist nicht unverändert im Website-Workspace verfügbar")
         if mime == "application/pdf":
             rendered = document_images(workspace.site / name, workspace.root, 20 - pages)

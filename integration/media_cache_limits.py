@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from sqlalchemy import func, select
 
 from app.database import database
@@ -10,6 +12,7 @@ from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ActualMediaCacheLimitCases(MediaCacheCase):
+    @patch("app.media_cache.maximum_website_bytes", 50 * 1024 * 1024)
     def test_actual_fifty_mebibyte_cache_budget_counts_current_build_only_and_never_inserts_overflow(self):
         entries = [{"path": f"media/own-{index}.png", "url": f"https://own.example.invalid/{index}.png"} for index in range(4)]
         rows = []

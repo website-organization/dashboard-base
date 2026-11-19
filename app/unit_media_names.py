@@ -1,4 +1,6 @@
 media_test_names = {
+    "source_download_inventory_includes_ordinary_pdf_links_and_preserves_distinct_queries": "Alle direkten Original-PDF-Links übernehmen",
+    "source_download_inventory_requires_explicit_download_targets_and_never_guesses_file_endpoints": "Nur erfasste Downloadziele bestimmen",
     "original_download_names_preserve_spaces_unicode_and_rfc2231_without_invented_fallbacks": "Originale Download-Dateinamen lesen",
     "original_download_names_reject_paths_controls_empty_and_unbounded_headers": "Unsichere Download-Dateinamen abweisen",
     "download_filename_is_opt_in_and_validated_with_the_unchanged_binary_transport": "Dateiname und Downloadbytes zusammen prüfen",

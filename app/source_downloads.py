@@ -1,6 +1,7 @@
 import hashlib
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import defer
 
 from app.database import database
 from app.media_downloads import parallel_media
@@ -9,6 +10,7 @@ from app.models import WebsiteAsset
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
 from app.source_routes import page_routes
+from app.website_limits import maximum_website_bytes
 
 
 def collect_source_download(url):
@@ -57,17 +59,23 @@ def prepare_source_downloads(progress, workspace):
     query = select(WebsiteAsset).where(
         WebsiteAsset.build_id == progress.build_id, WebsiteAsset.source_url.in_(urls), WebsiteAsset.path.like("assets/download-%")
     )
-    cached = database.session.scalars(query).all()
+    cached = database.session.scalars(query.options(defer(WebsiteAsset.content))).all()
     if len({asset.source_url for asset in cached}) != len(cached):
         raise MediaUnavailable("Originaldownloads besitzen widersprüchliche eigene Cachedateien")
     assets = {asset.source_url: asset for asset in cached}
-    pending = [url for url in urls if not download_asset_ready(assets.get(url), records.get(url), url)]
+    pending = []
+    for url in urls:
+        asset = assets.get(url)
+        if not download_asset_ready(asset, records.get(url), url):
+            pending.append(url)
+        if asset is not None:
+            database.session.expire(asset, ["content"])
     previous_stage = progress.state.get("stage", "PENDING")
     initial = previous_stage in {"PENDING", "SOURCE_READY", "SOURCE_MEDIA", "SOURCE_MEDIA_READY", "SOURCE_DOWNLOADS", "DOWNLOADS_READY"}
     if pending and initial:
         progress.save("SOURCE_DOWNLOADS")
     plan = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}
-    incoming, selected = {}, []
+    selected = []
     with parallel_media(pending, collect_source_download) as downloads:
         for url in urls:
             progress.verify()
@@ -85,7 +93,7 @@ def prepare_source_downloads(progress, workspace):
                     select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
                 )
                 retained_bytes = len(asset.content or b"") if asset else 0
-                if total - retained_bytes + len(content) > 50 * 1024 * 1024:
+                if total - retained_bytes + len(content) > maximum_website_bytes:
                     raise MediaUnavailable("Originaldownloads und Website-Medien überschreiten gemeinsam die Website-Grenze")
                 if asset is None:
                     asset = WebsiteAsset(build_id=progress.build_id, path=path, source_url=url)
@@ -94,14 +102,14 @@ def prepare_source_downloads(progress, workspace):
                 asset.sha256, asset.source_sha256 = metadata["sha256"], metadata["source_sha256"]
                 database.session.commit()
                 record = value
-            incoming[asset.path] = asset.content
+            workspace.receive_media({asset.path: asset.content})
+            database.session.expire(asset, ["content"])
             plan[asset.path] = {"path": asset.path, "url": url}
             selected.append(record)
             records[url] = record
             if url in pending:
                 checkpoint = [records[address] for address in urls if address in records]
                 save_download_preparation(progress, "SOURCE_DOWNLOADS" if initial else previous_stage, source_sha256, checkpoint + documents, plan)
-    workspace.receive_media(incoming)
     selected.extend(documents)
     final_stage = "DOWNLOADS_READY" if initial else previous_stage
     changed = selected != progress.state.get("source_downloads") or list(plan.values()) != progress.state.get("media_plan")

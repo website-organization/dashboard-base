@@ -5,6 +5,7 @@ from app.agent_errors import CodexOutputLimit
 from app.agent_generation import requested_changes
 from app.generation_scope import batch_context, generation_paths, pending_generation
 from app.source_brief import compact_source
+from app.source_download_urls import source_download_urls
 from app.source_routes import page_routes
 from app.source_text_references import source_text_hints
 from app.website_form_transfer import transferred_source
@@ -18,13 +19,14 @@ def source_batch(progress, start, end):
         source_text_hints(page, index, paragraph_markup=progress.state.get("text_section_policy") == 2)
         for index, page in enumerate(source["pages"][start:end], start)
     ]
+    downloads = set(source_download_urls({"pages": selected}))
     return {
         **progress.brief,
         "original_website": compact_source({**source, "pages": selected}),
         "page_routes": routes,
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
-        "source_downloads": progress.state.get("source_downloads", []),
+        "source_downloads": [entry for entry in progress.state.get("source_downloads", []) if entry["url"] in downloads],
         "text_section_policy": progress.state.get("text_section_policy"),
         "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(progress.state, start, end)},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "

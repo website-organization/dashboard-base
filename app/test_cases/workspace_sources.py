@@ -2,6 +2,7 @@ import os
 import stat
 from contextlib import nullcontext
 from itertools import product
+from unittest.mock import patch
 
 from app.agent_files import AgentFileError
 from app.agent_workspace import agent_workspace
@@ -86,6 +87,7 @@ class WorkspaceSourceCases(WorkspaceCase):
                         self.assertEqual(len(workspace.files()["large.mp4"]), 20 * mebibyte + difference)
         self.assertEqual(list(self.parent.iterdir()), [])
 
+    @patch("app.agent_workspace.maximum_website_bytes", 50 * mebibyte)
     def test_workspace_source_aggregate_limit_is_checked_before_yield_and_always_cleans_partial_copy(self):
         initial = len((self.source / "index.html").read_bytes())
         (self.source / "first.mp4").write_bytes(b"x" * (20 * mebibyte))

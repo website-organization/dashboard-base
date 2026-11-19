@@ -68,7 +68,7 @@ class WebsiteRepository:
     def receive(self, workspace):
         if workspace.slug != self.slug or self.site.is_symlink() or (self.root / "all_websites").is_symlink():
             raise AgentFileError("Nur die zugeordnete Website darf übernommen werden")
-        workspace.files()
+        workspace.inventory()
         if self.site.exists():
             shutil.rmtree(self.site)
         shutil.copytree(workspace.site, self.site)

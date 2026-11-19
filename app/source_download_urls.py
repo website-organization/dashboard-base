@@ -1,4 +1,4 @@
-from urllib.parse import urldefrag
+from urllib.parse import urldefrag, urlsplit
 
 from app.media_process import MediaUnavailable
 
@@ -14,4 +14,8 @@ def source_download_urls(source):
             if not isinstance(address, str) or not address:
                 raise MediaUnavailable("Originaldownload besitzt kein eindeutig erfasstes Linkziel")
             result[urldefrag(address)[0]] = None
+        for link in page.get("links", []):
+            address = link["url"]
+            if urlsplit(address).path.casefold().endswith(".pdf"):
+                result[urldefrag(address)[0]] = None
     return list(result)

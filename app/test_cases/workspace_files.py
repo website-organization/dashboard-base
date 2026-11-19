@@ -2,6 +2,8 @@ import hashlib
 import os
 import stat
 from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
 
 from app.agent_files import AgentFileError
 from app.test_cases.workspace_fixtures import WorkspaceCase, mebibyte
@@ -62,6 +64,7 @@ class WorkspaceFileCases(WorkspaceCase):
                 else:
                     self.assertEqual(self.workspace.files()["own.mp4"], content)
 
+    @patch("app.agent_workspace.maximum_website_bytes", 50 * mebibyte)
     def test_workspace_aggregate_bytes_are_bounded_including_text_and_media(self):
         initial = len(self.workspace.files()["index.html"])
         self.write("first.mp4", b"x" * (20 * mebibyte))
@@ -74,6 +77,27 @@ class WorkspaceFileCases(WorkspaceCase):
                         self.workspace.files()
                 else:
                     self.assertEqual(sum(map(len, self.workspace.files().values())), 50 * mebibyte + difference)
+
+    def test_workspace_streams_binary_snapshots_and_never_loads_media_for_text_reads_or_replacements(self):
+        content = b"Own original PDF bytes"
+        self.write("assets/original.pdf", content)
+        original_read = Path.read_bytes
+
+        def text_read(path):
+            self.assertNotEqual(path.suffix, ".pdf")
+            return original_read(path)
+
+        with patch.object(Path, "read_bytes", text_read):
+            snapshot = self.workspace.snapshot()
+            self.assertEqual(self.workspace.files(text_only=True), {"index.html": b"Own index"})
+            self.workspace.apply(self.change({"index.html": "Own changed index"}))
+            self.workspace.receive_media({"assets/next.pdf": b"Own next PDF"})
+        record = next(entry for entry in snapshot if entry["path"].endswith(".pdf"))
+        self.assertEqual(record, {"path": "assets/original.pdf", "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)})
+        self.assertEqual((self.workspace.site / "assets/original.pdf").read_bytes(), content)
+        previous = self.workspace.fingerprint()
+        self.write("assets/original.pdf", b"Changed original PDF bytes")
+        self.assertNotEqual(self.workspace.fingerprint(), previous)
 
     def test_workspace_invalid_text_snapshot_is_rejected_without_rewriting_source(self):
         for content in [b"\xff", b"own\x00text", b"x" * 151]:

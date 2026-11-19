@@ -26,7 +26,9 @@ def planning_fixture():
         "source_downloads": [{"url": "https://original.example/original.pdf", "filename": "original.pdf", "sha256": "a" * 64}],
     }
     pages[0]["interactive_elements"].append({"tag": "a", "attributes": {"href": state["source_downloads"][0]["url"], "download": "true"}})
-    workspace = SimpleNamespace(files=lambda: files.copy(), fingerprint=lambda: inventory_digest({key: value.hex() for key, value in files.items()}))
+    workspace = SimpleNamespace(
+        files=lambda text_only=False: files.copy(), fingerprint=lambda: inventory_digest({key: value.hex() for key, value in files.items()})
+    )
     progress = SimpleNamespace(state=state, verify=Mock(), save=lambda stage, **values: state.update(values))
     return files, workspace, progress
 

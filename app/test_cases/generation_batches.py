@@ -17,6 +17,23 @@ from app.website_generation import saved_response
 
 
 class GenerationBatchCases(WorkspaceCase):
+    def test_generation_batch_receives_exact_original_downloads_only_for_its_pages_without_losing_the_global_plan(self):
+        source = self.source(2)
+        urls = ["https://own.example.invalid/original.pdf", "https://own.example.invalid/file.asp"]
+        source["pages"][0]["links"] = [{"url": urls[0], "text": "Original PDF", "absolute": True}]
+        source["pages"][1]["interactive_elements"] = [{"tag": "a", "attributes": {"href": urls[1], "download": "true"}}]
+        records = [{"url": url, "path": f"assets/download-{index}.pdf", "filename": f"Original {index}.pdf"} for index, url in enumerate(urls)]
+        plan = [{"path": entry["path"], "url": entry["url"]} for entry in records]
+        state = {"source": source, "source_downloads": records, "media_plan": plan}
+        original = deepcopy(state)
+        progress = SimpleNamespace(brief={"slug": "own-site"}, state=state)
+        for index in range(2):
+            brief = source_batch(progress, index, index + 1)
+            self.assertEqual(brief["source_downloads"], [records[index]])
+            self.assertEqual(brief["media_plan"], plan)
+            self.assertEqual(brief["page_routes"], page_routes(source))
+        self.assertEqual(state, original)
+
     def source(self, count):
         pages = []
         for index in range(count):
