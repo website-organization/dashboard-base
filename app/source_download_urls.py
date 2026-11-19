@@ -3,6 +3,13 @@ from urllib.parse import urldefrag, urlsplit
 from app.media_process import MediaUnavailable
 
 
+def source_download_control(element):
+    attributes = element.get("attributes", {})
+    address = attributes.get("href")
+    pdf = isinstance(address, str) and urlsplit(address).path.casefold().endswith(".pdf")
+    return element.get("tag") == "a" and ("download" in attributes or pdf)
+
+
 def source_download_urls(source):
     result = {}
     for page in source["pages"]:

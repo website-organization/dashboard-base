@@ -2,6 +2,7 @@ import hashlib
 import json
 from urllib.parse import urldefrag
 
+from app.source_download_urls import source_download_control
 from app.source_embeds import missing_embedded_documents
 from app.source_routes import page_routes
 
@@ -30,7 +31,8 @@ def form_owned(index, elements):
 def control_requires_case(element, index, elements):
     tag, attributes = element["tag"], element.get("attributes", {})
     events = any(name.startswith("on") for name in attributes)
-    if tag == "a" and ("download" in attributes or any(value.startswith("lightbox") for value in attributes.get("rel", "").lower().split())):
+    lightbox = tag == "a" and any(value.startswith("lightbox") for value in attributes.get("rel", "").lower().split())
+    if source_download_control(element) or lightbox:
         return True
     if tag in {"form", "summary", "option", "label", "output"}:
         return events and tag != "form"

@@ -1,4 +1,8 @@
 source_test_names = {
+    "original_download_requires_native_file_action_in_its_own_case_instead_of_an_attribute_or_plain_click": "Originaldownload tatsächlich bedienen",
+    "download_contract_binds_current_source_original_bytes_safe_filename_and_own_media_path": "Originaldatei und Dateiname eindeutig binden",
+    "successful_case_alone_cannot_replace_complete_attested_desktop_and_mobile_download_files": "Downloaddateien in beiden Ansichten nachweisen",
+    "download_receipt_checks_real_worker_files_hashes_permissions_time_job_and_view_before_attestation": "Echte Browserdateien vor Freigabe prüfen",
     "exact_vendor_template_identifies_only_the_browser_trigger_and_keeps_server_tasks_unknown": "Herstellerbeleg auf den Browseraufruf begrenzen",
     "changed_templates_custom_requests_missing_code_and_non_script_controls_get_no_vendor_attestation": "Fremden Code nicht als Hersteller belegen",
     "independent_planner_receives_the_exact_manufacturer_evidence_instead_of_a_forced_success": "Herstellerbelege unabhängig beurteilen lassen",

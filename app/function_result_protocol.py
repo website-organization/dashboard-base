@@ -1,6 +1,8 @@
 import re
 
+from app.download_proof_contract import validate_download_view
 from app.function_case_protocol import validate_function_plan
+from app.function_download_protocol import requested_function_downloads
 from app.function_tour_protocol import requested_function_tours
 from app.panorama_proof_contract import validate_panorama_structure
 from app.source_function_inventory import inventory_digest
@@ -29,7 +31,9 @@ def function_result(value, scenario):
     return value
 
 
-def validate_function_results(value, plan, inventory, page, tours=None, require_image_comparison=True):
+def validate_function_results(
+    value, plan, inventory, page, tours=None, require_image_comparison=True, downloads=None, require_download_comparison=True
+):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
     if not isinstance(value, dict) or set(value) != fields:
@@ -44,9 +48,14 @@ def validate_function_results(value, plan, inventory, page, tours=None, require_
     contracts = {entry["id"]: entry for entry in tours or []}
     if set(contracts) != set(required_tours):
         raise ValueError("Rundgangsprüfung benötigt ihre vollständigen aktuellen Originalverträge")
+    required_downloads = requested_function_downloads(plan, page)
+    download_contracts = {entry["id"]: entry for entry in downloads or []}
+    if set(download_contracts) != set(required_downloads):
+        raise ValueError("Downloadprüfung benötigt ihre vollständigen aktuellen Originalverträge")
     widths, failures = set(), []
     for view in views:
         fields = {"width", "cases", "checks"} | ({"panoramas"} if required_tours else set())
+        fields |= {"downloads"} if required_downloads else set()
         if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
@@ -55,6 +64,8 @@ def validate_function_results(value, plan, inventory, page, tours=None, require_
         widths.add(width)
         if view["checks"] != function_view_checks:
             raise ValueError("Seitenaufruf, sichtbare Originalinformationen, Layout und Ressourcen sind nicht vollständig bestätigt")
+        if required_downloads:
+            validate_download_view(view["downloads"], download_contracts, attested=require_download_comparison)
         if required_tours:
             panoramas = view["panoramas"]
             if not isinstance(panoramas, list) or len(panoramas) != len(required_tours):

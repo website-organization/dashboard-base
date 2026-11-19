@@ -1,10 +1,11 @@
 import re
 from collections import Counter
 
+from app.function_download_protocol import requested_function_downloads, validate_download_step
 from app.function_interaction_values import validate_numeric_interaction
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
 
-interactions = {"click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"}
+interactions = {"click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour", "download"}
 assertions = {"text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"}
 step_kinds = interactions | assertions
 case_identifier_pattern = r"[a-z0-9][a-z0-9_-]{0,63}"
@@ -50,6 +51,8 @@ def validate_function_case(value, paths):
         validate_numeric_interaction(kind, step["value"])
         if kind == "tour":
             validate_tour_step(step["value"])
+        if kind == "download":
+            validate_download_step(step["value"])
         if kind == "frame" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
             raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
         if kind == "frame" and (len(step["value"]) > 150 or any(part in {"", ".."} for part in step["value"].split("/"))):
@@ -117,4 +120,5 @@ def validate_function_plan(value, inventory):
             "capabilities": [entry for entry in value["capabilities"] if entry["id"] in {item["id"] for item in page["capabilities"]}],
         }
         requested_function_tours(own, page)
+        requested_function_downloads(own, page)
     return value

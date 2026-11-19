@@ -1,0 +1,51 @@
+import hashlib
+import os
+import re
+import stat
+from datetime import UTC, datetime, timedelta
+
+from flask import current_app
+
+from app.download_proof_contract import validate_download_structure
+from app.mock_browser_files import browser_directories
+
+
+def read_download_proof(current, width, proof, checked_at):
+    pattern = re.escape(current["id"]) + "-" + str(width) + r"-download-([0-9]{3})\.bin"
+    match = re.fullmatch(pattern, proof["file"])
+    if not match or int(match[1]) >= 256:
+        raise ValueError("Download-Datei gehört nicht zum eigenen Browserauftrag und zur angeforderten Ansicht")
+    path = browser_directories()[1] / proof["file"]
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as source:
+        attributes = os.fstat(source.fileno())
+        if (
+            not stat.S_ISREG(attributes.st_mode)
+            or attributes.st_uid != current_app.config["MOCK_BROWSER_UID"]
+            or stat.S_IMODE(attributes.st_mode) != 0o640
+        ):
+            raise ValueError("Downloadnachweis benötigt eine geschützte eigene Browserdatei")
+        if attributes.st_size != proof["bytes"] or not 0 < attributes.st_size <= 20 * 1024 * 1024:
+            raise ValueError("Downloadnachweis besitzt keine passende begrenzte Dateigröße")
+        issued = datetime.fromisoformat(current["expires_at"]) - timedelta(minutes=15)
+        modified = datetime.fromtimestamp(attributes.st_mtime, UTC)
+        if not issued - timedelta(seconds=1) <= modified <= checked_at + timedelta(seconds=1):
+            raise ValueError("Downloadnachweis gehört nicht zur Laufzeit des Browserauftrags")
+        if hashlib.file_digest(source, "sha256").hexdigest() != proof["sha256"]:
+            raise ValueError("Tatsächlich heruntergeladene Datei wurde nachträglich verändert")
+
+
+def attest_download_results(proof, current, contracts, checked_at):
+    expected = {contract["id"]: contract for contract in contracts}
+    used, total = set(), 0
+    for view in proof["views"]:
+        for download in view["downloads"]:
+            validate_download_structure(download, expected[download["id"]])
+            if download["file"] in used:
+                raise ValueError("Eine Download-Datei darf nicht für mehrere Browseraktionen wiederverwendet werden")
+            used.add(download["file"])
+            total += download["bytes"]
+            if len(used) > 256 or total > 256 * 1024 * 1024:
+                raise ValueError("Downloadnachweise überschreiten die begrenzte Auftragsgröße")
+            read_download_proof(current, view["width"], download, checked_at)
+            download["comparison"] = {"policy": 1, "status": "PASSED"}

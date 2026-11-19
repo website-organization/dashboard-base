@@ -1,4 +1,6 @@
+from app.test_cases.download_received import DownloadReceivedCases
 from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
+from app.test_cases.function_downloads import FunctionDownloadCases
 from app.test_cases.function_result_protocol import FunctionResultProtocolCases
 from app.test_cases.panorama_function_protocol import PanoramaFunctionProtocolCases
 from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
@@ -37,6 +39,8 @@ source_groups = [
             SourceEmbedCases,
             SourcePanoramaCases,
             FunctionCaseProtocolCases,
+            FunctionDownloadCases,
+            DownloadReceivedCases,
             FunctionResultProtocolCases,
             PanoramaFunctionProtocolCases,
             PanoramaSnapshotCases,

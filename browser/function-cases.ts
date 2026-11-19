@@ -3,9 +3,10 @@ import type { Locator, Page } from "playwright";
 import { interactionNumbers, performFunctionGesture } from "./function-gestures.js";
 
 import type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
+import { functionInteractions } from "./function-types.js";
 export type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 
-const interactions = new Set(["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
+const interactions = new Set<string>(functionInteractions);
 export type FunctionTourRunner = (target: Locator, identifier: string) => Promise<void>;
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
@@ -66,7 +67,7 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   throw new Error("FUNCTION_ASSERTION_UNKNOWN");
 }
 
-async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner): Promise<void> {
+async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner, download?: FunctionTourRunner): Promise<void> {
   if (step.kind === "resize") {
     const [width, height] = interactionNumbers(step.value, 2, 320, 1920);
     await page.setViewportSize({ width, height });
@@ -84,10 +85,17 @@ async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner)
   else if (step.kind === "hover") await element.hover();
   else if (step.kind === "drag" || step.kind === "wheel") await performFunctionGesture(page, element, step.kind, step.value);
   else if (step.kind === "tour" && tour) await tour(element, step.value);
+  else if (step.kind === "download" && download) await download(element, step.value);
   else throw new Error("FUNCTION_ACTION_UNKNOWN");
 }
 
-export async function executeFunctionCase(page: Page, scenario: FunctionCase, origin: string, tour?: FunctionTourRunner): Promise<FunctionResult> {
+export async function executeFunctionCase(
+  page: Page,
+  scenario: FunctionCase,
+  origin: string,
+  tour?: FunctionTourRunner,
+  download?: FunctionTourRunner,
+): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
   const result: FunctionResult = {
@@ -104,7 +112,7 @@ export async function executeFunctionCase(page: Page, scenario: FunctionCase, or
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await action(page, step, tour);
+      if (interactions.has(step.kind)) await action(page, step, tour, download);
       else {
         const deadline = performance.now() + 5000;
         while (!(await matches(page, step, origin))) {

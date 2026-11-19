@@ -1,6 +1,9 @@
 import { chromium, type Browser } from "playwright";
 import type { FunctionResult } from "./function-cases.js";
 import { executeFunctionCase } from "./function-cases.js";
+import { FunctionDownloadArtifacts } from "./download-artifacts.js";
+import { executeFunctionDownload } from "./download-execute.js";
+import type { FunctionDownloadProof } from "./download-types.js";
 import { functionContext, inspectFunctionPage } from "./function-context.js";
 import { checkOriginalInformation } from "./function-information.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
@@ -15,6 +18,7 @@ export interface SourceFunctionView {
   cases: FunctionResult[];
   checks: Record<"navigation" | "layout" | "resources" | "information", "PASSED" | "FAILED">;
   panoramas?: PanoramaProof[];
+  downloads?: FunctionDownloadProof[];
 }
 
 export interface SourceFunctionProof {
@@ -37,11 +41,12 @@ export async function sourceFunctionScenario(
 ): Promise<SourceFunctionView[]> {
   const views: SourceFunctionView[] = [];
   const artifacts = directory ? new PanoramaArtifacts(directory, task.id) : undefined;
+  const downloadArtifacts = directory ? new FunctionDownloadArtifacts(directory, task.id) : undefined;
   for (const width of [1440, 390]) {
     if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
     const errors: string[] = [];
     const images = new Map<string, string>();
-    const context = await functionContext(browser, task, width, errors, images);
+    const context = await functionContext(browser, task, width, errors, images, payload.downloads);
     try {
       const page = await context.newPage();
       const view: SourceFunctionView = {
@@ -50,6 +55,7 @@ export async function sourceFunctionScenario(
         checks: { navigation: "FAILED", layout: "FAILED", resources: "FAILED", information: "FAILED" },
       };
       if (payload.tours?.length) view.panoramas = [];
+      if (payload.downloads?.length) view.downloads = [];
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
@@ -63,11 +69,21 @@ export async function sourceFunctionScenario(
       for (const scenario of payload.cases) {
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
         view.cases.push(
-          await executeFunctionCase(page, scenario, task.origin, async (target, identifier) => {
-            const tour = payload.tours?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
-            if (!tour || !artifacts || !view.panoramas) throw new Error("FUNCTION_PANORAMA_SCOPE_MISSING");
-            view.panoramas.push(await executePanorama(page, target, tour, width, artifacts, images));
-          }),
+          await executeFunctionCase(
+            page,
+            scenario,
+            task.origin,
+            async (target, identifier) => {
+              const tour = payload.tours?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
+              if (!tour || !artifacts || !view.panoramas) throw new Error("FUNCTION_PANORAMA_SCOPE_MISSING");
+              view.panoramas.push(await executePanorama(page, target, tour, width, artifacts, images));
+            },
+            async (target, identifier) => {
+              const contract = payload.downloads?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
+              if (!contract || !downloadArtifacts || !view.downloads) throw new Error("FUNCTION_DOWNLOAD_SCOPE_MISSING");
+              view.downloads.push(await executeFunctionDownload(page, target, contract, width, downloadArtifacts));
+            },
+          ),
         );
         const inspected = await inspectFunctionPage(page);
         if (inspected.layout !== "PASSED") view.checks.layout = "FAILED";

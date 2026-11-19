@@ -8,6 +8,7 @@ from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
 from app.preview_address import preview_url
 from app.source_function_access import source_function_authorization
+from app.source_function_downloads import source_function_downloads
 from app.source_function_execution_state import function_execution_context, save_function_execution
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_inventory import inventory_digest
@@ -46,7 +47,14 @@ def run_source_function_checks(build, customer, publication):
         key = str(page["source_page"])
         plan = plans[key]
         if key in execution["pages"]:
-            checked = validate_function_results(execution["pages"][key], plan, inventory, page, tours=source_function_tours(build.review, plan, page))
+            checked = validate_function_results(
+                execution["pages"][key],
+                plan,
+                inventory,
+                page,
+                tours=source_function_tours(build.review, plan, page),
+                downloads=source_function_downloads(build.review, plan, page),
+            )
             if checked["status"] != "PASSED":
                 raise ValueError("Gespeicherter Originalfunktionsnachweis ist nicht vollständig bestanden")
             continue
@@ -79,6 +87,9 @@ def run_source_function_checks(build, customer, publication):
         tours = source_function_tours(build.review, plan, page)
         if tours:
             payload["tours"] = tours
+        downloads = source_function_downloads(build.review, plan, page)
+        if downloads:
+            payload["downloads"] = downloads
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

@@ -1,6 +1,9 @@
 import type { FunctionCase, FunctionStep } from "./function-cases.js";
+import { functionInteractions } from "./function-types.js";
 import type { FunctionInformation } from "./function-information.js";
 import type { FunctionMedia } from "./function-media.js";
+import { functionDownloads } from "./download-protocol.js";
+import type { FunctionDownloadContract } from "./download-types.js";
 import { validateNumericInteraction } from "./function-gestures.js";
 import { digest, functionPath, record, string } from "./function-values.js";
 import { panoramaContract } from "./panorama-protocol.js";
@@ -13,6 +16,7 @@ export interface FunctionPlanPayload {
   cases: FunctionCase[];
   information: FunctionInformation;
   tours?: PanoramaContract[];
+  downloads?: FunctionDownloadContract[];
 }
 
 export function functionInformation(value: unknown, path: string): FunctionInformation {
@@ -43,7 +47,7 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
 export function functionStep(value: unknown): FunctionStep {
   const step = record(value);
   if (Object.keys(step).sort().join() !== "attribute,kind,selector,value") throw new Error("FUNCTION_PLAN_STEP_FIELDS");
-  const actions = ["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"];
+  const actions = [...functionInteractions];
   const assertions = ["text", "value", "count", "visible", "hidden", "attribute", "url", "range", "size", "frame"];
   if (typeof step.kind !== "string" || ![...actions, ...assertions].includes(step.kind)) throw new Error("FUNCTION_PLAN_STEP_KIND");
   if (
@@ -62,6 +66,7 @@ export function functionStep(value: unknown): FunctionStep {
   validateNumericInteraction(step.kind, step.value);
   if (step.kind === "tour" && !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_PANORAMA_STEP_ID");
   if (step.kind === "frame" && !functionPath(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
+  if (step.kind === "download" && !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(step.value)) throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
   return step as unknown as FunctionStep;
 }
 
@@ -72,7 +77,7 @@ export function functionCase(value: unknown, path: string): FunctionCase {
   if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
   if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
   const steps = scenario.steps.map(functionStep);
-  const actions = new Set(["click", "contextclick", "resize", "fill", "select", "check", "uncheck", "press", "hover", "drag", "wheel", "tour"]);
+  const actions = new Set<string>(functionInteractions);
   let before = false;
   let changed = false;
   let after = false;
@@ -87,11 +92,15 @@ export function functionCase(value: unknown, path: string): FunctionCase {
 
 export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const payload = record(value);
-  const fields = "cases,information,path,plan_sha256,source_sha256" + ("tours" in payload ? ",tours" : "");
-  if (Object.keys(payload).sort().join() !== fields) throw new Error("FUNCTION_PLAN_FIELDS");
+  const fields = ["cases", "information", "path", "plan_sha256", "source_sha256"];
+  if ("tours" in payload) fields.push("tours");
+  if ("downloads" in payload) fields.push("downloads");
+  if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
   const cases = payload.cases.map((scenario) => functionCase(scenario, String(payload.path)));
+  const hasDownloads = cases.some((scenario) => scenario.steps.some((step) => step.kind === "download"));
+  const downloads = hasDownloads || "downloads" in payload ? functionDownloads(payload.downloads, cases) : undefined;
   if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("FUNCTION_PLAN_CASE_DUPLICATE");
   const required = cases.flatMap((scenario) =>
     scenario.steps.filter((step) => step.kind === "tour").map((step) => ({ id: step.value, caseId: scenario.id })),
@@ -114,5 +123,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     cases,
     information: functionInformation(payload.information, payload.path),
     ...(tours ? { tours } : {}),
+    ...(downloads ? { downloads } : {}),
   };
 }

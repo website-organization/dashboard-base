@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import { createHash } from "node:crypto";
 import type { SourceFunctionTask } from "./function-task.js";
+import type { FunctionDownloadContract } from "./download-types.js";
 import { checkReadableLayout } from "./layout.js";
 
 export async function functionContext(
@@ -9,6 +10,7 @@ export async function functionContext(
   width: number,
   errors: string[],
   images: Map<string, string>,
+  downloads: FunctionDownloadContract[] = [],
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
@@ -16,7 +18,7 @@ export async function functionContext(
     hasTouch: width === 390,
     deviceScaleFactor: 1,
     serviceWorkers: "block",
-    acceptDownloads: false,
+    acceptDownloads: downloads.length > 0,
   });
   context.setDefaultTimeout(10_000);
   context.setDefaultNavigationTimeout(30_000);
@@ -52,7 +54,11 @@ export async function functionContext(
     page.on("response", (response) => {
       if (response.status() >= 400) errors.push("FUNCTION_RESOURCE_FAILED");
     });
-    page.on("requestfailed", () => errors.push("FUNCTION_RESOURCE_FAILED"));
+    page.on("requestfailed", (request) => {
+      const download = downloads.some((entry) => new URL(entry.path, task.origin + "/").href === request.url());
+      if (download && request.isNavigationRequest() && request.failure()?.errorText === "net::ERR_ABORTED") return;
+      errors.push("FUNCTION_RESOURCE_FAILED");
+    });
   });
   return context;
 }

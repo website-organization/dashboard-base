@@ -34,11 +34,14 @@ def planning_fixture():
 
 
 def planned_page(page, *arguments):
+    case = function_case(page["path"])
+    downloads = [entry for entry in page["capabilities"] if entry.get("source", {}).get("tag") == "a"]
+    case["steps"][1:1] = [{"kind": "download", "selector": "#download", "value": entry["id"], "attribute": ""} for entry in downloads]
     return {
         "capabilities": [
             {"id": entry["id"], "status": "CASES_REQUIRED", "reason": "Originalaktion", "case_ids": ["calculate"]} for entry in page["capabilities"]
         ],
-        "cases": [function_case(page["path"])],
+        "cases": [case],
     }
 
 

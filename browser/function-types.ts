@@ -1,3 +1,19 @@
+export const functionInteractions = [
+  "click",
+  "contextclick",
+  "resize",
+  "fill",
+  "select",
+  "check",
+  "uncheck",
+  "press",
+  "hover",
+  "drag",
+  "wheel",
+  "tour",
+  "download",
+] as const;
+
 export interface FunctionStep {
   kind:
     | "click"
@@ -12,6 +28,7 @@ export interface FunctionStep {
     | "drag"
     | "wheel"
     | "tour"
+    | "download"
     | "text"
     | "value"
     | "count"

@@ -12,21 +12,23 @@ class SourceFunctionInventoryCases(TestCase):
             '<base href="https://own-source.example.invalid/assets/">'
             '<a href="network.jpg" rel="lightbox[network]" aria-label="Vergrößern">Bild</a>'
             '<a href="instructions.pdf" download="Anleitung.pdf" target="_blank" rel="noopener">Anleitung</a>'
+            '<a href="ordinary.PDF?language=de">Weitere Anleitung</a>'
             '<a href="../contact">Kontakt</a>'
         )
         source = {"pages": [page]}
         inventory = source_function_inventory(source)
         capabilities = inventory["pages"][0]["capabilities"]
         self.assertTrue(inventory["capture_complete"])
-        self.assertEqual(len(capabilities), 2)
-        self.assertEqual([entry["kind"] for entry in capabilities], ["CONTROL", "CONTROL"])
-        first, second = [entry["source"]["attributes"] for entry in capabilities]
+        self.assertEqual(len(capabilities), 3)
+        self.assertEqual([entry["kind"] for entry in capabilities], ["CONTROL", "CONTROL", "CONTROL"])
+        first, second, third = [entry["source"]["attributes"] for entry in capabilities]
         self.assertEqual(first["href"], "https://own-source.example.invalid/assets/network.jpg")
         self.assertEqual(first["aria-label"], "Vergrößern")
         self.assertEqual(first["rel"], "lightbox[network]")
         self.assertEqual(second["href"], "https://own-source.example.invalid/assets/instructions.pdf")
         self.assertEqual(second["download"], "Anleitung.pdf")
         self.assertEqual(second["target"], "_blank")
+        self.assertEqual(third["href"], "https://own-source.example.invalid/assets/ordinary.PDF?language=de")
         page["behavior_version"] = 2
         self.assertFalse(source_function_inventory(source)["capture_complete"])
 

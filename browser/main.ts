@@ -93,7 +93,8 @@ while (true) {
         process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
       }
     }
-    const generated = /^[a-f0-9]{32}(?:\.(?:json|partial|progress|progress\.partial)|-(?:1440|390)-[0-9]{3}\.jpg(?:\.partial)?)$/;
+    const artifacts = "(?:[0-9]{3}\\.jpg|download-[0-9]{3}\\.bin)(?:\\.partial)?";
+    const generated = new RegExp(`^[a-f0-9]{32}(?:\\.(?:json|partial|progress|progress\\.partial)|-(?:1440|390)-${artifacts})$`);
     for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {
       try {
         await lstat(join(requests, name.slice(0, 32) + ".json"));

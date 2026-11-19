@@ -1,0 +1,53 @@
+import re
+from pathlib import PurePosixPath
+from urllib.parse import urldefrag
+
+from app.agent_files import media_extensions, website_path
+from app.download_filename import valid_download_filename
+from app.function_download_protocol import requested_function_downloads
+from app.source_function_inventory import inventory_digest
+from app.website_limits import maximum_website_file_bytes
+
+
+def source_function_downloads(review, plan, page):
+    required = requested_function_downloads(plan, page)
+    if not required:
+        return []
+    source_sha256 = inventory_digest(review["source"])
+    if review.get("source_downloads_policy") != 2 or review.get("source_downloads_source_sha256") != source_sha256:
+        raise ValueError("Originaldownloads benötigen ihre vollständige aktuelle Dateivorbereitung")
+    records = review.get("source_downloads", [])
+    if not isinstance(records, list) or any(not isinstance(entry, dict) or not isinstance(entry.get("url"), str) for entry in records):
+        raise ValueError("Originaldownloads besitzen keinen eindeutigen vorbereiteten Bestand")
+    by_url = {entry["url"]: entry for entry in records}
+    if len(by_url) != len(records):
+        raise ValueError("Originaldownloads besitzen widersprüchliche Dateizuordnungen")
+    contracts = []
+    for identifier, selection in required.items():
+        address = urldefrag(selection["source"].get("attributes", {}).get("href", ""))[0]
+        entry = by_url.get(address)
+        if not entry or entry.get("kind") != "FILE":
+            raise ValueError("Originaldownload benötigt eine tatsächlich vorbereitete unveränderte Datei")
+        path = website_path(entry.get("path"), media=True)
+        if PurePosixPath(path).suffix.lower() not in media_extensions:
+            raise ValueError("Originaldownload benötigt eine erlaubte binäre Mediendatei")
+        digest = entry.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest) or entry.get("source_sha256") != digest:
+            raise ValueError("Originaldownload besitzt keine unveränderte eindeutige Originalprüfsumme")
+        size = entry.get("bytes")
+        if type(size) is not int or not 0 < size <= maximum_website_file_bytes:
+            raise ValueError("Originaldownload besitzt keine begrenzte eigene Dateigröße")
+        filename = entry.get("filename")
+        if not isinstance(filename, str) or not valid_download_filename(filename):
+            raise ValueError("Originaldownload benötigt einen belegten ursprünglichen Dateinamen")
+        contract = {
+            "id": identifier,
+            "case_id": selection["case_id"],
+            "source_url": address,
+            "path": path,
+            "sha256": digest,
+            "bytes": size,
+            "filename": filename,
+        }
+        contracts.append({**contract, "contract_sha256": inventory_digest(contract)})
+    return contracts
