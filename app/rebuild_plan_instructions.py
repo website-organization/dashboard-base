@@ -37,6 +37,8 @@ rebuild_instructions = (
     "Unbekannter Skriptinhalt beweist keine Funktionslosigkeit. Dokumentiere Voraussetzungen und ungeklärte Fälle ausdrücklich. "
     "Auftrag sind die öffentlichen Besucherinformationen und -funktionen; interne CMS-Verwaltung wird nicht nachgebaut. "
     "Verlange Backend-Zugänge nur für eine tatsächlich belegte öffentliche Funktion, nicht pauschal für unbekannte interne Jobs. "
+    "groups, capabilities und findings enthalten genau die vorgegebenen Arten beziehungsweise Kennungen, keine erfundenen Ergänzungen. "
+    "Ist capabilities oder die Originalart FINDING leer, bleibt die entsprechende Antwortliste leer; weitere Beobachtungen gehören in blockers. "
     "Beurteile jeden Originalbefund genau einmal und beziehe dich dabei auf echte Originalpositionskennungen als evidence. "
     "Ein Ressourcenfehler im Archiv-Replay ist kein Beweis für einen Fehler der Originalwebsite. "
     "Belegte sitzungsabhängige Besucherfunktionen, externe Einbettungen und zusätzliche Interaktionszustände benötigen eigene Nachweise. "

@@ -1,0 +1,59 @@
+from copy import deepcopy
+from unittest import TestCase
+from unittest.mock import patch
+
+from app.rebuild_plan_assessment import assess_rebuild_proposal
+from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
+from app.rebuild_plan_errors import InvalidRebuildAssessment
+from integration.rebuild_plan_fixture import rebuild_proposal
+
+
+class RebuildBoundSchemaCases(TestCase):
+    def context(self):
+        return {
+            "page_index": None,
+            "source_sha256": "a" * 64,
+            "groups": [{"kind": "TEXT", "items": [{"id": "original-text", "kind": "TEXT", "source": "Original"}]}],
+            "capabilities": [],
+        }
+
+    def test_actual_proposal_receives_empty_inventory_bounds_without_polluting_unrelated_identifier_fields(self):
+        context = self.context()
+        before = deepcopy(context)
+        with patch(
+            "app.rebuild_plan_assessment.assess_source_functions", side_effect=lambda prompt, schema, images: rebuild_proposal(context)
+        ) as model:
+            plan = assess_rebuild_proposal(context)
+        schema = model.call_args.args[1]["properties"]
+        self.assertEqual(plan["capabilities"], [])
+        self.assertEqual(schema["page_index"]["enum"], [None])
+        self.assertEqual(schema["groups"]["items"]["properties"]["kind"]["enum"], ["TEXT"])
+        for field in ["capabilities", "findings"]:
+            self.assertEqual((schema[field]["minItems"], schema[field]["maxItems"]), (0, 0))
+        self.assertNotIn("enum", schema["overrides"]["items"]["properties"]["id"])
+        self.assertNotIn("enum", schema["findings"]["items"]["properties"]["evidence"]["items"])
+        self.assertEqual(context, before)
+        self.assertEqual(model.call_count, 1)
+
+    def test_original_identifiers_are_bound_and_foreign_model_decisions_still_fail_semantic_validation(self):
+        context = self.context()
+        context["capabilities"] = [{"id": "p0:control0", "kind": "CONTROL", "source": {}, "original_positions": ["original-text"]}]
+        context["groups"].append({"kind": "FINDING", "items": [{"id": "actual-finding", "kind": "FINDING", "source": "Befund"}]})
+        schema = bound_rebuild_plan_schema(context)["properties"]
+        self.assertEqual(schema["capabilities"]["items"]["properties"]["id"]["enum"], ["p0:control0"])
+        self.assertEqual(schema["findings"]["items"]["properties"]["id"]["enum"], ["actual-finding"])
+        self.assertEqual((schema["findings"]["minItems"], schema["findings"]["maxItems"]), (1, 1))
+        plan = rebuild_proposal(context)
+        plan["capabilities"][0]["id"] = "invented-function"
+        with patch("app.rebuild_plan_assessment.assess_source_functions", return_value=plan), self.assertRaises(InvalidRebuildAssessment):
+            assess_rebuild_proposal(context)
+
+    def test_large_inventories_keep_exact_cardinality_without_unbounded_enum_expansion_or_relaxed_limits(self):
+        context = self.context()
+        context["groups"] = [{"kind": "FINDING", "items": [{"id": f"finding-{index}"} for index in range(850)]}]
+        schema = bound_rebuild_plan_schema(context)["properties"]
+        self.assertEqual((schema["findings"]["minItems"], schema["findings"]["maxItems"]), (850, 850))
+        self.assertNotIn("enum", schema["findings"]["items"]["properties"]["id"])
+        context["capabilities"] = [{"id": f"p0:control{index}"} for index in range(601)]
+        with self.assertRaisesRegex(ValueError, "überschreitet"):
+            bound_rebuild_plan_schema(context)

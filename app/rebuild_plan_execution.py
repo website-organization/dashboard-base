@@ -1,6 +1,7 @@
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
+from app.rebuild_plan_bound_schema import bound_schema_policy
 from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
@@ -16,6 +17,7 @@ def rebuild_planner_identity():
     return inventory_digest(
         {
             "policy": 1,
+            "bound_schema_policy": bound_schema_policy,
             "instructions": rebuild_instructions,
             "schema": rebuild_plan_schema(),
             "review": rebuild_review_instructions,

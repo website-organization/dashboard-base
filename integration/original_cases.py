@@ -7,6 +7,7 @@ catalog = [
     "integration.rebuild_material_scope",
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",
+    "integration.rebuild_bound_schema",
     "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_resume",
