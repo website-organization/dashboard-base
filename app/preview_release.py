@@ -9,6 +9,7 @@ from app.models import WebsiteBuild
 from app.preview_requirements import required_build_checks
 from app.release_downloads import release_download_files
 from app.runner_commands import run_command
+from app.source_function_release import ensure_function_release_plan
 from app.website_publication import PublicationUnavailable
 
 
@@ -45,6 +46,7 @@ def prepare_checked_release(progress, repository, commit):
         raise PublicationUnavailable("Vorschau-Build benötigt alle vorbereitenden Prüfungen")
     if repository.git("rev-parse", "HEAD") != commit or repository.git("status", "--porcelain", "--", f"all_websites/{repository.slug}"):
         raise PublicationUnavailable("Vorschau-Artefakt benötigt den unveränderten Commit-Stand")
+    ensure_function_release_plan(progress, repository)
     root = repository.root / "dist" / repository.slug
     cached = repository.validated_release
     if cached and cached["identity"]["commit"] == commit:

@@ -81,6 +81,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
         for entry in progress.state.get("source_downloads", [])
     ]
     website_sha256 = function_website_identity(site_sha256, components or [], information, downloads)
+    components_sha256 = inventory_digest(components or [])
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
     identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
@@ -130,12 +131,17 @@ def prepare_source_function_plans(progress, workspace, components=None):
             **identity,
             "pages": plans,
             "page_inputs": inputs,
+            "components_sha256": components_sha256,
             "support_scripts": support,
             "download_files": download_files,
             "complete": len(plans) == len(inventory["pages"]),
         }
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
-    if inputs != saved.get("page_inputs", {}) or download_files != saved.get("download_files", {}):
-        saved = {**saved, "page_inputs": inputs, "download_files": download_files}
+    if (
+        inputs != saved.get("page_inputs", {})
+        or download_files != saved.get("download_files", {})
+        or components_sha256 != saved.get("components_sha256")
+    ):
+        saved = {**saved, "page_inputs": inputs, "download_files": download_files, "components_sha256": components_sha256}
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
     return saved

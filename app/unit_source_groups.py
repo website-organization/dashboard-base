@@ -14,6 +14,7 @@ from app.test_cases.source_function_evidence import SourceFunctionEvidenceCases
 from app.test_cases.source_function_files import SourceFunctionFileCases
 from app.test_cases.source_function_inventory import SourceFunctionInventoryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
+from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_media_scope import SourceMediaScopeCases
@@ -51,6 +52,7 @@ source_groups = [
             SourceFunctionEvidenceCases,
             SourceFunctionFileCases,
             SourceFunctionReviewCases,
+            SourceFunctionReleaseCases,
             SourceResourceCases,
             SourceRuntimeLinkCases,
             TextareaValueCases,
