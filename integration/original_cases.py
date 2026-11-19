@@ -1,5 +1,6 @@
 catalog = [
     "integration.image_restoration_review",
+    "integration.technical_image_reconstruction",
     "integration.rebuild_evidence_inputs",
     "integration.rebuild_material_scope",
     "integration.rebuild_prepared_sources",

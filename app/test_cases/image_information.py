@@ -11,6 +11,15 @@ from app.test_cases.source_function_review import own_function_review
 
 
 class ImageInformationCases(TestCase):
+    def test_temperature_unit_spacing_never_changes_numbers_units_or_other_factual_text(self):
+        item = {"kind": "VISUAL_CONTENT", "texts": ["45.5 °C", "-12.0 °F", "MKA 500"], "uncertain": False}
+        first = {"own": item}
+        for texts in [["45.5°C", "-12.0°F", "MKA 500"], ["45.5 ° C", "-12.0 ° F", "MKA 500"]]:
+            self.assertTrue(matching_information(first, {"own": {**item, "texts": texts}}))
+        for changed in ["45.6°C", "45.5°F", "455°C", "45.5C", "45.5 K", "45.5°", "+45.5°C"]:
+            with self.subTest(changed=changed):
+                self.assertFalse(matching_information(first, {"own": {**item, "texts": [changed, "-12.0°F", "MKA 500"]}}))
+
     def test_saved_media_cannot_skip_new_original_information_requirements_when_generation_resumes(self):
         url = "https://example.org/contact.png"
         state = {"source": {"pages": [{"media": [{"url": url, "kind": "panorama-content"}]}]}}

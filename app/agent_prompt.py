@@ -97,7 +97,7 @@ def agent_instructions(brief):
         "source_urls nennt kleinere Originalvarianten desselben Bildes: Verwende auch an deren Stellen den größeren vorbereiteten path. "
         "Verwende deren path unverändert, ohne dieselbe URL erneut unter einem anderen Pfad zu planen oder Bilder selbst zu generieren. "
         "NATIVE_SIZE darf niemals größer als width/height dargestellt werden; auch kleine Icons nicht auf Inhaltsbreite strecken. "
-        "RESTORE kennzeichnet eine geprüfte scharfe Ableitung; deren bereitgestellte Datei statt des unscharfen Originals verwenden. "
+        "RESTORE oder REBUILD: geprüfte scharfe Ableitung; bereitgestellte Datei statt des unscharfen Originals unverändert verwenden. "
         "Alle statischen Medien- und Stylesheet-Verweise müssen auf existierende lokale Dateien zeigen; keine externen oder Daten-URLs. "
         "Für Medien in TypeScript verwende new URL('./bild.png', import.meta.url).href; zusammengesetzte assets-Pfade werden nicht gebündelt. "
         "media enthält nur neue/geänderte Dateien; übrige Medien erhalten, überflüssige Pfade auch vor Download unter delete entfernen. "

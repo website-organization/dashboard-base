@@ -13,8 +13,10 @@ from app.image_restoration import restoration_geometry_valid, restore_source_ima
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
+from app.technical_image_receipt import validate_technical_image
+from app.technical_image_reconstruction import reconstruct_technical_image
 
-image_quality_policy = 6
+image_quality_policy = 7
 
 
 def image_dimensions(content):
@@ -43,7 +45,10 @@ def assess_images(progress, entries):
             continue
         record = database.session.get(WebsiteImageQuality, (customer_id, digest, image_quality_policy))
         if record:
-            quality_result({"images": {digest: record.assessment}}, [digest])
+            if isinstance(record.assessment, dict) and record.assessment.get("decision") == "REBUILD":
+                validate_technical_image(record, entry["content"])
+            else:
+                quality_result({"images": {digest: record.assessment}}, [digest])
             require_authentic_image(progress, entry, record.assessment)
             records[digest] = record
         elif min(entry["size"]) >= 48 and max(entry["size"]) >= 128:
@@ -65,6 +70,12 @@ def assess_images(progress, entries):
             content = None
             if assessment["decision"] == "RESTORE":
                 content = assessed_restoration(progress, entry, assessment)
+            elif assessment["decision"] == "REBUILD":
+                try:
+                    content, assessment = reconstruct_technical_image(progress, entry)
+                except MediaUnavailable as error:
+                    database.session.rollback()
+                    unavailable_source_image(progress, entry, str(error))
             progress.verify(lock=True)
             total = database.session.scalar(
                 select(func.coalesce(func.sum(func.octet_length(WebsiteImageQuality.content)), 0)).where(
@@ -90,7 +101,7 @@ def assess_images(progress, entries):
 def selected_image(record, original):
     if record is not None and record.assessment["decision"] == "AUTHENTIC_REQUIRED":
         raise MediaUnavailable("Unscharfe technische Originalabbildung benötigt eine geprüfte scharfe authentische Variante")
-    if record is None or record.assessment["decision"] != "RESTORE":
+    if record is None or record.assessment["decision"] not in {"RESTORE", "REBUILD"}:
         return None, original, image_dimensions(original)
     content = record.content
     if content is None or hashlib.sha256(content).hexdigest() != record.sha256:
@@ -101,4 +112,6 @@ def selected_image(record, original):
     size = image_dimensions(content)
     if record.policy != image_quality_policy or not restoration_geometry_valid(size, image_dimensions(original)):
         raise MediaUnavailable("Gespeicherte Bildrestaurierung benötigt die aktuelle Prüfung des vollständigen Originalformats")
+    if record.assessment["decision"] == "REBUILD":
+        validate_technical_image(record, original)
     return ".png", content, size

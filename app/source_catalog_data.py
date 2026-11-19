@@ -13,7 +13,7 @@ from app.source_scripts import script_text
 def catalog_media_library(media_library):
     result = {}
     for entry in media_library:
-        if entry.get("quality") not in {"KEEP", "NATIVE_SIZE", "RESTORE", "ORIGINAL"}:
+        if entry.get("quality") not in {"KEEP", "NATIVE_SIZE", "RESTORE", "REBUILD", "ORIGINAL"}:
             continue
         for url in [entry["url"], *entry.get("source_urls", [])]:
             current = result.get(url)

@@ -24,6 +24,7 @@ def information_line(value):
     text = " ".join(unicodedata.normalize("NFKC", value).split())
     text = text.translate(str.maketrans({"–": "-", "−": "-", "‐": "-", "‑": "-"}))
     text = re.sub(r"\s*-\s*", "-", text)
+    text = re.sub(r"(?<=\d)\s*°\s*([CF])\b", r"°\1", text)
     return re.sub(r"^(Tel(?:efon)?|Fax)\.?\s*(?:[-:]\s*)?(?=[(+0-9])", r"\1. ", text)
 
 
@@ -37,11 +38,12 @@ def matching_information(first, second):
     return set(first) == set(second)
 
 
-def independently_read_information(progress, assets, read):
+def independently_read_information(progress, assets, read, candidate=False):
     digests = [asset.source_sha256 for asset in assets]
     metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in assets]
-    prompt = original_image_information_prompt(metadata) + (
-        " Inputs contain only nearest-neighbor enlarged original pixels, never generated restorations. "
+    pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
+    prompt = original_image_information_prompt(metadata, candidate=candidate) + (
+        f" Inputs contain only nearest-neighbor enlarged {pixels}. "
         "Read every letter independently; do not replace unusual names or street names with more common words."
     )
     for _ in range(2):

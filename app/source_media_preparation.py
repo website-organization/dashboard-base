@@ -15,6 +15,7 @@ from app.source_image_recovery import collect_source_image, declared_image_recov
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
+from app.technical_image_cache import validate_cached_technical_images
 
 
 def cached_source_images(progress):
@@ -65,6 +66,7 @@ def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
     media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 4)
     if media_ready and source_information_ready(progress.state):
+        validate_cached_technical_images(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
@@ -119,6 +121,9 @@ def prepare_source_media(progress, workspace):
         )
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
         if facts := information.get(asset.source_url):
+            library[-1].update(source_content=True, source_information=facts)
+        if record and record.assessment["decision"] == "REBUILD":
+            facts = {"source_sha256": asset.source_sha256, **record.assessment["reconstruction"]["original_information"]}
             library[-1].update(source_content=True, source_information=facts)
         if related and all(visibility[url] for url in related):
             library[-1]["initially_hidden"] = True

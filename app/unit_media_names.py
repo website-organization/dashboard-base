@@ -1,4 +1,5 @@
 media_test_names = {
+    "temperature_unit_spacing_never_changes_numbers_units_or_other_factual_text": "Temperatureinheiten ohne Faktenänderung abgleichen",
     "portrait_comparison_requires_the_complete_original_frame_even_when_remaining_details_are_sharper": "Vollständigen Porträtinhalt verlangen",
     "cached_portrait_rejects_observed_changed_aspect_and_legacy_policy_without_silently_reusing_it": "Verkürzte und alte Bildvarianten abweisen",
     "declared_cms_medium_images_resolve_larger_originals_without_changing_asset_mode_or_other_query_values": "Echte CMS-Originalauflösung ermitteln",
