@@ -13,6 +13,7 @@ function_instructions = (
     "Eine fehlende neue Funktion muss durch einen konkreten fehlschlagenden Browserfall erkannt werden. "
     "Erfinde keine Funktionen oder Soll-Ergebnisse und passe Erwartungen nicht an Fehler der neuen Website an. "
     "Ordne jeder capability id genau einen Eintrag zu. CASES_REQUIRED benötigt ausführbare cases und case_ids. "
+    "Fall-ids sind eindeutig; mehrere Fähigkeiten dürfen denselben Fall per case_ids referenzieren, ohne ihn mehrfach unter cases auszugeben. "
     "SUPPORT_ONLY und UNSUPPORTED haben stets leere case_ids; unter cases stehen ausschließlich tatsächlich zugeordnete Fälle. "
     "Ein Browserfall prüft erst den Ausgangszustand, bedient die Funktion und prüft danach ihr konkretes fachliches Ergebnis. "
     "Prüfe relevante Auswahlwerte, Rücksetzen, Eingabegrenzen und Fehlerfälle sowie Navigation, Öffnen und Schließen. "
@@ -102,8 +103,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
 
 
 def page_function_files(workspace, path):
-    base = PurePosixPath(path)
-    root = str(base.with_suffix(""))
+    root = str(PurePosixPath(path).with_suffix(""))
     return [
         {"path": name, "content": content.decode("utf-8")}
         for name, content in workspace.files().items()

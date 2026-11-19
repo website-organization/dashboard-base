@@ -49,6 +49,9 @@ class FunctionCaseProtocolCases(TestCase):
     def test_function_plan_requires_exact_original_capability_coverage_and_owned_executable_cases(self):
         original = deepcopy(self.plan)
         self.assertEqual(validate_function_plan(self.plan, self.inventory), original)
+        duplicated = {**deepcopy(original), "cases": [function_case(), function_case()]}
+        with self.assertRaisesRegex(ValueError, "doppelte Kennungen: calculate"):
+            validate_function_plan(duplicated, self.inventory)
         for change in ["missing", "duplicate", "foreign", "missing_case", "unreferenced", "wrong_page"]:
             plan = deepcopy(original)
             with self.subTest(change=change):

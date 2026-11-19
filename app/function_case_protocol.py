@@ -1,4 +1,5 @@
 import re
+from collections import Counter
 
 from app.function_interaction_values import validate_numeric_interaction
 from app.function_tour_protocol import requested_function_tours, validate_tour_step
@@ -69,7 +70,8 @@ def validate_function_plan(value, inventory):
     cases = [validate_function_case(case, paths) for case in value["cases"]]
     identifiers = {case["id"] for case in cases}
     if len(cases) != len(identifiers):
-        raise ValueError("Browser-Funktionsfälle dürfen keine doppelten Kennungen haben")
+        repeated = [identifier for identifier, count in Counter(case["id"] for case in cases).items() if count > 1]
+        raise ValueError("Browser-Funktionsfälle besitzen doppelte Kennungen: " + ", ".join(repeated[:8]))
     required = {entry["id"]: entry for page in inventory["pages"] for entry in page["capabilities"]}
     case_paths = {case["id"]: case["path"] for case in cases}
     required_paths = {entry["id"]: page["path"] for page in inventory["pages"] for entry in page["capabilities"]}
