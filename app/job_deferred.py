@@ -10,6 +10,7 @@ class JobDeferred(RuntimeError):
             "MOCK_BROWSER_PENDING",
             "SOURCE_FUNCTIONS_PENDING",
             "SOURCE_AUDIT_PENDING",
+            "SOURCE_AUDIT_DEPENDENCIES",
             "MOCK_SCENARIO_PENDING",
             "PUBLICATION_PENDING",
             "HEALTH_BUSY",

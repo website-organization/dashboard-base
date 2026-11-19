@@ -37,7 +37,13 @@ export interface OriginalDom {
 export interface OriginalAuditView {
   width: number;
   document: OriginalDom;
-  requests: { url: string; method: string; status: "ARCHIVED" | "MISSING" | "AMBIGUOUS" | "BLOCKED"; sha256: string | null }[];
+  requests: {
+    url: string;
+    method: string;
+    resource_type: string;
+    status: "ARCHIVED" | "MISSING" | "AMBIGUOUS" | "BLOCKED";
+    sha256: string | null;
+  }[];
   errors: string[];
   screenshot: { file: string; sha256: string; bytes: number };
 }

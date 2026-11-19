@@ -123,7 +123,9 @@ class OriginalAuditExecutionCases(IntegrationCase):
         view["document"]["texts"] = ["Dynamische neue Produktinformation"]
         view["document"]["links"].append({"url": "https://original.example.invalid/generated.html", "text": "Weitere Anwendung"})
         view["document"]["controls"] = [{"tag": "button", "attributes": {"onclick": "openPanorama()"}, "text": "Panorama"}]
-        view["requests"].append({"url": "https://original.example.invalid/extra.js", "method": "GET", "status": "MISSING", "sha256": None})
+        view["requests"].append(
+            {"url": "https://original.example.invalid/extra.js", "method": "GET", "resource_type": "script", "status": "MISSING", "sha256": None}
+        )
         findings = reconcile_original_view(self.progress.state["source"]["pages"][0], view)
         self.assertEqual(
             {entry["kind"] for entry in findings},

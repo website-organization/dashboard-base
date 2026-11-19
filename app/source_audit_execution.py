@@ -8,8 +8,10 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
 from app.source_audit_archive import owned_audit_directory, publish_original_archive, release_original_archive
+from app.source_audit_dependencies import prepare_original_dependencies
 from app.source_audit_receipt import original_audit_receipt
 from app.source_audit_storage import store_original_audit, stored_original_audit
+from app.source_errors import SourceUnavailable
 from app.source_function_execution import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_inventory import inventory_digest
@@ -36,7 +38,7 @@ def run_original_audit(progress):
     if resources.get("source_sha256") != digest or resources.get("coverage_complete") is not True:
         raise ValueError("Originalbrowser benötigt den aktuellen vollständig abgearbeiteten Dateibestand")
     identity = {
-        "policy": 1,
+        "policy": 2,
         "source_sha256": digest,
         "resources_sha256": inventory_digest(resources),
         "capture_mode": "ARCHIVED_RESPONSE_BODIES",
@@ -77,6 +79,7 @@ def run_original_audit(progress):
             if response.exists() or response.is_symlink():
                 proof = read_function_receipt(response)
                 views = original_audit_receipt(proof, current, progress.build_id, digest, state["archive"], page, responses)
+                prepare_original_dependencies(progress, state, current, views, requests)
                 progress.verify(lock=True)
                 state["pages"][key] = store_original_audit(progress.build_id, digest, index, current, page, views)
                 state["current"] = None
@@ -120,7 +123,7 @@ def run_original_audit(progress):
 def prepare_original_audit(progress):
     try:
         return run_original_audit(progress)
-    except (ValueError, TypeError, KeyError, OSError) as error:
+    except (ValueError, TypeError, KeyError, OSError, SourceUnavailable) as error:
         database.session.rollback()
         state = dict(progress.state.get("original_audit", {}))
         current = state.get("current")

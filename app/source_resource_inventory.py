@@ -3,10 +3,12 @@ from urllib.parse import urldefrag
 from app.source_capture_archive import capture_count_limit
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
+from app.source_runtime_resources import original_runtime_positions
 
 
-def original_resource_index(source):
+def original_resource_index(source, observations=None):
     resources = {}
+    runtime = list(original_runtime_positions(source, observations or []))
     for index, page in enumerate(source["pages"]):
         positions = [("document", position, url) for position, url in enumerate(dict.fromkeys([page["url"], *page.get("aliases", [])]))]
         positions.extend(("media", position, entry["url"]) for position, entry in enumerate(page.get("media", [])))
@@ -17,6 +19,7 @@ def original_resource_index(source):
             for position, entry in enumerate(state["media"])
         )
         positions.extend(("download", position, url) for position, url in enumerate(source_download_urls({"pages": [page]})))
+        positions.extend((kind, position, address) for page_index, kind, position, address in runtime if page_index == index)
         for map_index, value in enumerate(page.get("embedded_maps", [])):
             positions.append(("embedded_map", {"map": map_index, "control": value["control"]}, value["url"]))
             positions.extend(("map_layer", {"map": map_index, "layer": index}, layer["url"]) for index, layer in enumerate(value["layers"]))

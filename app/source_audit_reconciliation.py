@@ -1,6 +1,7 @@
 from collections import Counter
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
+from app.source_audit_requests import original_audit_requests
 from app.source_function_inventory import inventory_digest
 from app.source_text_normalization import normalized_text
 
@@ -74,13 +75,9 @@ def reconcile_original_view(page, view):
             expected_controls[signature] -= 1
         else:
             finding("RENDERED_CONTROL_NOT_CAPTURED", entry)
-    if not isinstance(view["requests"], list) or len(view["requests"]) > 4096 or not isinstance(view["errors"], list):
+    if not isinstance(view["errors"], list):
         raise ValueError("Originalbrowser benötigt begrenzte tatsächliche Ressourcenbefunde")
-    for request in view["requests"]:
-        if not isinstance(request, dict) or set(request) != {"url", "method", "status", "sha256"}:
-            raise ValueError("Originalbrowser benötigt vollständige tatsächliche Ressourcenanforderungen")
-        if request["status"] not in {"ARCHIVED", "MISSING", "AMBIGUOUS", "BLOCKED"}:
-            raise ValueError("Originalbrowser meldet einen unbekannten Ressourcenstatus")
+    for request in original_audit_requests(view["requests"]):
         if request["status"] != "ARCHIVED":
             finding("RESOURCE_" + request["status"], request)
     for error in view["errors"]:

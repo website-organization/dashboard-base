@@ -22,7 +22,7 @@ def original_catalogue_context(review):
         raise ValueError("Originalpositionsbestand benötigt die vollständigen aktuellen Originalbrowser-Aufnahmen")
     if resources.get("coverage_complete") is not True or resources.get("source_sha256") != digest:
         raise ValueError("Originalpositionsbestand benötigt die vollständig abgearbeiteten aktuellen Originaldateien")
-    index = original_resource_index(source)
+    index = original_resource_index(source, review.get("original_dependencies", []))
     if resources.get("index") != index or set(resources.get("responses", {})) != {entry["url"] for entry in index}:
         raise ValueError("Originalpositionsbestand benötigt jede referenzierte Originaldatei mit vollständiger Herkunft")
     expected = {str(index) for index in range(len(source["pages"]))}

@@ -31,6 +31,7 @@ wait_labels = {
     "PUBLICATION_PENDING": "Wartet auf die Veröffentlichung durch den Workflow",
     "SOURCE_FUNCTIONS_PENDING": "Originalfunktionen und Darstellung werden automatisch geprüft",
     "SOURCE_AUDIT_PENDING": "Originalseiten werden automatisch auf Desktop und Mobil gerendert und abgeglichen",
+    "SOURCE_AUDIT_DEPENDENCIES": "Beobachtete Originaldateien gesichert; Originalseite wird erneut abgeglichen",
     "HEALTH_BUSY": "Eine Website-Prüfung läuft bereits",
     "PAYMENT_BUSY": "Eine Zahlungsprüfung läuft bereits",
     "DOMAIN_BUSY": "Ein Domain-Auftrag läuft bereits",

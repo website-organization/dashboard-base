@@ -16,7 +16,13 @@ export async function originalNetwork(
     const request = route.request();
     const url = new URL(request.url());
     url.hash = "";
-    const observed: OriginalAuditView["requests"][number] = { url: url.href, method: request.method(), status: "BLOCKED", sha256: null };
+    const observed: OriginalAuditView["requests"][number] = {
+      url: url.href,
+      method: request.method(),
+      resource_type: request.resourceType(),
+      status: "BLOCKED",
+      sha256: null,
+    };
     if (requests.length >= 4096) {
       await route.abort("blockedbyclient");
       return;

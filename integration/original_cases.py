@@ -9,5 +9,6 @@ catalog = [
     "integration.original_archive_resume",
     "integration.original_evidence",
     "integration.source_audit_execution",
+    "integration.source_audit_dependencies",
     "integration.source_resource_preparation",
 ]
