@@ -1,4 +1,5 @@
 import { chromium, type Browser } from "playwright";
+import { browserLaunchOptions } from "./launch.js";
 import { executeFunctionCase } from "./function-cases.js";
 import { FunctionDownloadArtifacts } from "./download-artifacts.js";
 import { executeFunctionDownload } from "./download-execute.js";
@@ -106,7 +107,7 @@ export async function executeSourceFunctions(
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const milliseconds = functionExecutionMilliseconds(task, payload);
-    browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    browser = await chromium.launch(browserLaunchOptions());
     proof.views = await Promise.race([
       sourceFunctionScenario(browser, task, payload, directory),
       new Promise<never>((_, reject) => {

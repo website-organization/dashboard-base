@@ -55,6 +55,7 @@ def run_source_function_checks(build, customer, publication):
                 page,
                 tours=source_function_tours(build.review, plan, page),
                 downloads=source_function_downloads(build.review, plan, page),
+                forms=source_function_forms(build.review, plan, page),
             )
             if checked["status"] != "PASSED":
                 raise ValueError("Gespeicherter Originalfunktionsnachweis ist nicht vollständig bestanden")

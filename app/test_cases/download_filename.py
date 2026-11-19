@@ -33,6 +33,10 @@ class DownloadFilenameCases(TestCase):
         self.assertEqual(response_download_filename("attachment; filename*=UTF-8''Pr%C3%BCfung.pdf"), "Prüfung.pdf")
         self.assertIsNone(response_download_filename("attachment"))
         self.assertIsNone(response_download_filename(""))
+        for name in ["Consignes de sécurité_fr_02.pdf", "Einstichfühler-Silikon_Datenblatt_dt_01.pdf", "Prüfung.pdf"]:
+            wire_name = name.encode("utf-8").decode("latin-1")
+            self.assertEqual(response_download_filename('attachment; filename="' + wire_name + '"'), name)
+        self.assertEqual(response_download_filename('attachment; filename="Prüfung.pdf"'), "Prüfung.pdf")
 
     def test_original_download_names_reject_paths_controls_empty_and_unbounded_headers(self):
         for name in ["", ".", "..", "../original.pdf", "folder/original.pdf", "folder\\original.pdf", "a\x00b.pdf", "x" * 241]:

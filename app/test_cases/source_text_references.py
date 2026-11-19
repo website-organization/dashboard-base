@@ -107,6 +107,9 @@ class SourceTextReferenceCases(TestCase):
             wrapped = self.response(opening + "{{text:0:0}}" + closing)
             content = parse_response(wrapped, "own-site", pages=["index.html"], source=source, routes=routes)["files"][0]["content"]
             self.assertIn(opening + "\n" + html.escape(source["pages"][0]["text"][0]) + "\n" + closing, content)
+        nested = self.response("<p><strong>{{text:0:0}}</strong></p>")
+        content = parse_response(nested, "own-site", pages=["index.html"], source=source, routes=routes)["files"][0]["content"]
+        self.assertIn("<p><strong>\n" + html.escape(source["pages"][0]["text"][0]) + "\n</strong></p>", content)
         section = self.response(path="index-part-2.html")
         self.assertIn(
             "&lt;script&gt;", parse_response(section, "own-site", pages=["index-part-2.html"], source=source, routes=routes)["files"][0]["content"]
@@ -121,6 +124,7 @@ class SourceTextReferenceCases(TestCase):
         markers = ["{{text:1:0}}", "{{text:0:99999}}", "prefix {{text:0:0}}", "{{text:999:0}}", "<script>{{text:0:0}}</script>"]
         markers.append('<p title="{{text:0:0}}">Eigener Inhalt</p>')
         markers.extend(['<span aria-hidden="true">{{text:0:0}}</span>', '<span aria-current="unknown">{{text:0:0}}</span>'])
+        markers.extend(['<p><span aria-hidden="true">{{text:0:0}}</span></p>', "<p><strong>{{text:0:0}}</em></p>"])
         for marker in markers:
             with self.subTest(marker=marker), self.assertRaises(AgentFileError):
                 parse_response(self.response(marker), "own-site", pages=["index.html"], source=source, routes=routes)

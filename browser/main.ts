@@ -4,6 +4,7 @@ import { setTimeout } from "node:timers/promises";
 import { browserTask } from "./protocol.js";
 import { execute } from "./execute.js";
 import { chromium } from "playwright";
+import { browserLaunchOptions } from "./launch.js";
 import { leadTask } from "./lead-protocol.js";
 import { executeLead } from "./lead-execute.js";
 import { writeLeadProgress } from "./lead-progress.js";
@@ -22,7 +23,7 @@ if (!directory.isDirectory() || directory.isSymbolicLink() || directory.uid !== 
 await unlink(join(responses, ".ready")).catch((error: unknown) => {
   if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
 });
-const preflight = await chromium.launch({ headless: true, chromiumSandbox: true });
+const preflight = await chromium.launch(browserLaunchOptions());
 await preflight.close();
 async function heartbeat(): Promise<void> {
   const temporary = join(responses, ".ready.partial");

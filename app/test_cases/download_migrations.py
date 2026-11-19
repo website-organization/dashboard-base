@@ -5,9 +5,11 @@ from unittest.mock import patch
 
 from app.download_filename import response_download_filename
 from app.function_download_filename import binary_download_filename
+from app.generation_downloads import generation_downloads
 from app.media_process import MediaHttpUnavailable, MediaUnavailable
 from app.source_download_migrations import document_migrations, recover_source_download, recovered_download_valid
 from app.source_downloads import collect_source_download
+from app.test_cases.source_fixtures import source_page
 
 
 class DownloadMigrationCases(TestCase):
@@ -111,3 +113,18 @@ class DownloadMigrationCases(TestCase):
         for path in ["folder%2Ffile.pdf", "file%5Cname.pdf", "file%00.pdf", "", "%2E%2E"]:
             with self.subTest(path=path), self.assertRaises(ValueError):
                 response_download_filename("", "https://own.example.invalid/" + path)
+        url = "https://own.example.invalid/original.pdf"
+        pages = [
+            source_page('<a href="' + url + '" download="' + name + '">PDF</a>', "https://own.example.invalid/")
+            for name in ["Erste Anleitung", "Zweite Anleitung"]
+        ]
+        pages[1]["url"] += "second"
+        record = {**self.metadata, "kind": "FILE", "url": url, "final_url": url, "filename": None}
+        state = {"source": {"pages": pages}, "source_downloads": [record]}
+        before = deepcopy(state)
+        combined = generation_downloads(state)[0]
+        self.assertIsNone(combined["filename"])
+        self.assertEqual([entry["filename"] for entry in combined["download_names"]], ["Erste Anleitung.pdf", "Zweite Anleitung.pdf"])
+        own = generation_downloads(state, [pages[0]])[0]
+        self.assertEqual((own["filename"], own["response_filename"]), ("Erste Anleitung.pdf", None))
+        self.assertEqual(state, before)

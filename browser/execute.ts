@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { browserLaunchOptions } from "./launch.js";
 import type { BrowserTask, BrowserProof } from "./protocol.js";
 import { inspectPreview } from "./preview.js";
 import { inspectLive } from "./live.js";
@@ -26,7 +27,7 @@ export async function execute(task: BrowserTask): Promise<BrowserProof> {
   };
   let browser;
   try {
-    browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    browser = await chromium.launch(browserLaunchOptions());
     if (["preview", "review", "updated-preview"].includes(task.operation)) await inspectPreview(browser, task, proof);
     else if (task.operation === "live" || task.operation === "updated-live") await inspectLive(browser, task, proof);
     else {

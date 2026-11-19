@@ -1,11 +1,11 @@
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
-from app.download_filename import response_download_filename, valid_download_filename
+from app.download_filename import native_response_filename, response_download_filename, valid_download_filename
 
 
 def binary_download_filename(record, element, page_url):
-    filename = record.get("filename")
+    filename = native_response_filename(record.get("filename"))
     if filename is not None:
         return filename
     final = record.get("final_url")

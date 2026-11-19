@@ -7,6 +7,11 @@ source_text_wrapper = re.compile(
     r"\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:" + source_text_attribute + r")){0,3}>)"
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
 )
+source_text_nested_wrapper = re.compile(
+    r"\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:" + source_text_attribute + r")){0,3}>"
+    r"\s*<(?P<inner>span|strong|em)(?:\s+(?:" + source_text_attribute + r")){0,3}>)"
+    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*(?P<closing></(?P=inner)>\s*</(?P=tag)>)\s*"
+)
 source_text_link_wrapper = re.compile(
     r'\s*(?P<opening><(?P<tag>a)(?:\s+(?:href="[^"<>\x00-\x1f\x7f]{1,4096}"|' + source_text_attribute + r")){1,4}>)"
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</a>\s*"
@@ -14,12 +19,12 @@ source_text_link_wrapper = re.compile(
 
 
 def match_source_wrapper(line, compact):
-    match = source_text_wrapper.fullmatch(line)
+    match = source_text_wrapper.fullmatch(line) or source_text_nested_wrapper.fullmatch(line)
     return match or (source_text_link_wrapper.fullmatch(line) if compact else None)
 
 
 def expand_source_wrapper(wrapper, lines, compact, path):
-    opening, closing = wrapper["opening"], "</" + wrapper["tag"] + ">"
+    opening, closing = wrapper["opening"], wrapper.groupdict().get("closing") or "</" + wrapper["tag"] + ">"
     if compact:
         if len(opening + closing) > 60:
             raise AgentFileError("Kompakte Originaltext-Hülle überschreitet 60 Zeichen", path)

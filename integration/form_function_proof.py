@@ -7,6 +7,7 @@ from app.agent_workspace import AgentWorkspace
 from app.database import database
 from app.function_case_protocol import validate_function_plan
 from app.function_result_protocol import function_view_checks
+from app.source_function_execution import run_source_function_checks
 from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import prepare_source_function_plans
@@ -68,6 +69,16 @@ class FormFunctionProofCases(FormVerificationCase):
         }
         checked = source_function_receipt(deepcopy(proof), self.current, self.build.id, plan, inventory, page)
         self.assertTrue(all(view["forms"][0]["comparison"]["status"] == "PASSED" for view in checked["views"]))
+        execution = {"pages": {"0": checked}, "current": None, "identity": {}, "attempts": {}}
+        with (
+            patch("app.source_function_execution.source_function_review_error", return_value="pending"),
+            patch("app.source_function_execution.function_execution_context", return_value=(inventory, {"0": plan}, execution)),
+            patch("app.source_function_execution.browser_directories", return_value=(self.directory, self.directory)),
+            patch("app.source_function_execution.validate_source_function_review"),
+            patch("app.source_function_execution.save_function_execution") as saver,
+        ):
+            run_source_function_checks(self.build, self.customer, self.publication)
+        saver.assert_called_once()
         for change in ["signature", "fields", "missing", "task", "time", "replay", "backend"]:
             candidate = deepcopy(proof)
             form = candidate["views"][0]["forms"][0]

@@ -5,6 +5,7 @@ from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
 from app.function_download_files import function_download_files
 from app.generation_batches import generate_batches
+from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
 from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_references import check_media_references
@@ -37,7 +38,7 @@ def request_generation(progress, workspace, feedback=None):
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
-        "source_downloads": progress.state.get("source_downloads", []),
+        "source_downloads": generation_downloads(progress.state),
         "text_section_policy": progress.state.get("text_section_policy"),
     }
     if feedback:

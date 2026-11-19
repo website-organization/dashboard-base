@@ -11,12 +11,21 @@ def valid_download_filename(value):
     )
 
 
+def native_response_filename(value):
+    if isinstance(value, str):
+        try:
+            return value.encode("latin-1").decode("utf-8")
+        except UnicodeError:
+            return value
+    return value
+
+
 def response_download_filename(disposition, url=None):
     if not isinstance(disposition, str) or len(disposition) > 8192:
         raise ValueError("Originaldownload besitzt keine begrenzte Dateinamen-Angabe")
     message = Message()
     message["Content-Disposition"] = disposition
-    filename = message.get_filename()
+    filename = native_response_filename(message.get_filename())
     if filename is None and url is not None:
         filename = unquote(urlsplit(url).path.rsplit("/", 1)[-1])
     if not valid_download_filename(filename):

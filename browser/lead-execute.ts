@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { browserLaunchOptions } from "./launch.js";
 import type { Browser } from "playwright";
 import type { LeadTask, LeadProof } from "./lead-protocol.js";
 import { leadContext, leadLogin } from "./lead-session.js";
@@ -49,7 +50,7 @@ export async function executeLead(task: LeadTask, publish?: (progress: LeadProgr
     });
   };
   try {
-    browser = await chromium.launch({ headless: true, chromiumSandbox: true });
+    browser = await chromium.launch(browserLaunchOptions());
     await Promise.race([
       leadScenario(browser, task, proof, report),
       new Promise<never>((_, reject) => {
