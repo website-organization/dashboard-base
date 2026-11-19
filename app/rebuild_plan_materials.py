@@ -71,16 +71,18 @@ def scope_rebuild_materials(materials, original, page_index):
     ]
     for field in ["panoramas", "catalogs", "location_collections"]:
         selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
+    selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
     urls = {entry["url"] for entry in original.get("media", [])} if original else set()
     selected["media"] = [entry for entry in materials["media"] if urls & {entry["url"], *entry.get("source_urls", [])}]
-    if page_index is not None and not (selected["panoramas"] or selected["catalogs"] or materials["form_backend"] or original_maps(original)):
+    dynamic = selected["panoramas"] or selected["catalogs"] or selected["location_collections"] or selected["form_backend"]
+    if page_index is not None and not (dynamic or original.get("embedded_maps") or original_maps(original)):
         selected["components"] = [{"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")
     if selected["catalogs"]:
         methods.append("SHARED_CATALOG")
-    if materials["form_backend"]:
+    if selected["form_backend"]:
         methods.append("OWN_FORM_BACKEND")
     if original and original_maps(original):
         methods.append("APPROVED_OSM_LOCATION")
