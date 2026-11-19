@@ -1,4 +1,5 @@
 catalog = [
+    "integration.image_restoration_review",
     "integration.rebuild_evidence_inputs",
     "integration.rebuild_planning",
     "integration.source_umap",

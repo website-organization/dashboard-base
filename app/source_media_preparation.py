@@ -79,7 +79,7 @@ def prepare_source_media(progress, workspace):
             continue
         with Image.open(BytesIO(content)) as image:
             if getattr(image, "n_frames", 1) == 1:
-                images.append({"source_sha256": asset.source_sha256, "content": content, "size": image.size})
+                images.append({"source_url": asset.source_url, "source_sha256": asset.source_sha256, "content": content, "size": image.size})
     progress.save("SOURCE_IMAGE_INFO")
     information = source_image_information(progress, assets, informative, aliases)
     progress.save("IMAGE_INFO_READY")
@@ -135,4 +135,6 @@ def prepare_source_media(progress, workspace):
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,
+        source_image_failure=None,
+        **({"source_review": None, "source_review_step": None} if progress.state.get("source_review_step") == "media_quality" else {}),
     )

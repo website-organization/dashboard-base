@@ -12,6 +12,7 @@ from app.image_restoration import restoration_geometry_valid, restore_source_ima
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
+from app.source_preservation import SourceFunctionUnavailable
 
 image_quality_policy = 5
 
@@ -19,6 +20,27 @@ image_quality_policy = 5
 def image_dimensions(content):
     with Image.open(BytesIO(content)) as image:
         return image.size
+
+
+def assessed_restoration(progress, entry, assessment):
+    try:
+        options = {"portrait": True} if assessment["kind"] == "PORTRAIT" else {}
+        content = restore_source_image(entry["content"], entry["size"], **options)
+        if content is None:
+            raise MediaUnavailable("Die erforderliche scharfe Bildvariante fehlt")
+        return content
+    except MediaUnavailable as error:
+        database.session.rollback()
+        failure = {
+            "source_sha256": entry["source_sha256"],
+            "source_url": entry.get("source_url"),
+            "original_size": list(entry["size"]),
+            "reason": str(error)[:2000],
+            "next_action": "Originalgetreue scharfe Variante oder eine größere authentische Originaldatei bereitstellen und erneut prüfen.",
+        }
+        reason = f"Originalbild {failure['source_url'] or failure['source_sha256']}: {error}"
+        progress.save("SOURCE_REVIEW", source_review=reason[:2000], source_review_step="media_quality", source_image_failure=failure)
+        raise SourceFunctionUnavailable(reason[:2000]) from error
 
 
 def assess_images(progress, entries):
@@ -64,12 +86,7 @@ def assess_images(progress, entries):
             progress.verify()
             content = None
             if assessment["decision"] == "RESTORE":
-                if assessment["kind"] == "PORTRAIT":
-                    content = restore_source_image(entry["content"], entry["size"], portrait=True)
-                else:
-                    content = restore_source_image(entry["content"], entry["size"])
-                if content is None:
-                    raise MediaUnavailable("Die erforderliche scharfe Bildvariante fehlt")
+                content = assessed_restoration(progress, entry, assessment)
             progress.verify(lock=True)
             total = database.session.scalar(
                 select(func.coalesce(func.sum(func.octet_length(WebsiteImageQuality.content)), 0)).where(
