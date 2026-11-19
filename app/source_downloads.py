@@ -5,9 +5,10 @@ from sqlalchemy.orm import defer
 
 from app.database import database
 from app.media_downloads import parallel_media
-from app.media_process import MediaUnavailable, collect_public_media
+from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.source_document_downloads import prepare_document_downloads
+from app.source_download_migrations import recover_source_download, recovered_download_valid
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
 from app.source_routes import page_routes
@@ -15,7 +16,10 @@ from app.website_limits import maximum_website_bytes
 
 
 def collect_source_download(url):
-    metadata, content = collect_public_media(url, timeout=50, response_filename=True)
+    try:
+        metadata, content = collect_public_media(url, timeout=50, response_filename=True)
+    except MediaHttpUnavailable as error:
+        metadata, content = recover_source_download(url, error)
     if metadata["source_sha256"] != metadata["sha256"]:
         raise MediaUnavailable("Originaldownload kann nicht unverändert als geprüfte Datei übernommen werden")
     return metadata, content
@@ -27,6 +31,7 @@ def download_asset_ready(asset, record, url):
         and isinstance(record, dict)
         and record.get("kind") == "FILE"
         and asset.source_url == record.get("url") == url
+        and recovered_download_valid(record, url)
         and asset.path == record.get("path")
         and asset.content_type == record.get("content_type")
         and asset.source_sha256 == record.get("source_sha256") == asset.sha256 == record.get("sha256")

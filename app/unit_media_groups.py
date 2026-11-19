@@ -1,5 +1,6 @@
 from app.test_cases.agent_content_images import AgentContentImageCases
 from app.test_cases.download_filename import DownloadFilenameCases
+from app.test_cases.download_migrations import DownloadMigrationCases
 from app.test_cases.image_information import ImageInformationCases
 from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
@@ -31,6 +32,7 @@ media_groups = [
             MediaReportProtocolCases,
             MediaTransportCases,
             DownloadFilenameCases,
+            DownloadMigrationCases,
             MediaReferenceCases,
             MediaSelectionCases,
             MediaSvgCases,

@@ -4,8 +4,10 @@ from urllib.parse import urldefrag
 
 from app.agent_files import media_extensions, website_path
 from app.download_filename import valid_download_filename
+from app.function_download_filename import binary_download_filename
 from app.function_download_files import html_download_details
 from app.function_download_protocol import requested_function_downloads
+from app.source_download_migrations import recovered_download_valid
 from app.source_function_inventory import inventory_digest
 from app.website_limits import maximum_website_file_bytes
 
@@ -29,6 +31,8 @@ def source_function_downloads(review, plan, page):
         entry = by_url.get(address)
         if not entry or entry.get("kind") not in {"FILE", "HTML_PAGE"}:
             raise ValueError("Originaldownload benötigt eine tatsächlich vorbereitete unveränderte Datei")
+        if not recovered_download_valid(entry, address):
+            raise ValueError("Ersatzdownload besitzt keinen gültigen belegten Korrekturvertrag")
         path = website_path(entry.get("path"), media=True)
         document = entry["kind"] == "HTML_PAGE"
         if not document and PurePosixPath(path).suffix.lower() not in media_extensions:
@@ -40,7 +44,11 @@ def source_function_downloads(review, plan, page):
         size = details.get("bytes")
         if type(size) is not int or not 0 < size <= maximum_website_file_bytes:
             raise ValueError("Originaldownload besitzt keine begrenzte eigene Dateigröße")
-        filename = details.get("filename")
+        filename = (
+            details.get("filename")
+            if document
+            else binary_download_filename(entry, selection["source"], review["source"]["pages"][page["source_page"]]["url"])
+        )
         if not isinstance(filename, str) or not valid_download_filename(filename):
             raise ValueError("Originaldownload benötigt einen belegten ursprünglichen Dateinamen")
         contract = {

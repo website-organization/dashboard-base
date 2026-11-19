@@ -1,4 +1,5 @@
 from email.message import Message
+from urllib.parse import unquote, urlsplit
 
 
 def valid_download_filename(value):
@@ -10,12 +11,14 @@ def valid_download_filename(value):
     )
 
 
-def response_download_filename(disposition):
+def response_download_filename(disposition, url=None):
     if not isinstance(disposition, str) or len(disposition) > 8192:
         raise ValueError("Originaldownload besitzt keine begrenzte Dateinamen-Angabe")
     message = Message()
     message["Content-Disposition"] = disposition
     filename = message.get_filename()
+    if filename is None and url is not None:
+        filename = unquote(urlsplit(url).path.rsplit("/", 1)[-1])
     if not valid_download_filename(filename):
         raise ValueError("Originaldownload benötigt einen begrenzten Dateinamen ohne Verzeichnispfad")
     return filename

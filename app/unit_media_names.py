@@ -1,4 +1,9 @@
 media_test_names = {
+    "document_recovery_preserves_original_failure_and_pins_publisher_evidence_target_bytes_and_metadata": "Belegte Ersatzdokumente sicher binden",
+    "unregistered_urls_authentication_failures_rate_limits_and_temporary_failures_never_use_replacements": "Unbelegte Download-Ersetzungen abweisen",
+    "missing_publisher_reference_changed_title_target_and_bytes_reject_recovery": "Geänderte Herausgeberbelege und Ersatzdateien abweisen",
+    "cached_recovery_cannot_lose_its_original_status_evidence_identity_or_exact_document": "Originalausfall und Ersatzbeleg im Cache erhalten",
+    "download_name_uses_native_final_url_when_response_has_no_filename_and_rejects_encoded_paths": "Nativen URL-Dateinamen sicher übernehmen",
     "source_download_inventory_includes_ordinary_pdf_links_and_preserves_distinct_queries": "Alle direkten Original-PDF-Links übernehmen",
     "source_download_inventory_requires_explicit_download_targets_and_never_guesses_file_endpoints": "Nur erfasste Downloadziele bestimmen",
     "original_download_names_preserve_spaces_unicode_and_rfc2231_without_invented_fallbacks": "Originale Download-Dateinamen lesen",

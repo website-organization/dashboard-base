@@ -42,6 +42,7 @@ class FunctionDownloadCases(TestCase):
             ("path", "index.html"),
             ("filename", None),
             ("filename", "folder/original.pdf"),
+            ("recovery", {}),
         ]:
             candidate = deepcopy(review)
             candidate["source_downloads"][0][key] = value
