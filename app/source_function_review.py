@@ -3,6 +3,7 @@ import re
 from app.function_plan_schema import function_plan_schema
 from app.function_result_protocol import validate_function_results
 from app.source_function_downloads import source_function_downloads
+from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_tours import source_function_tours
@@ -61,6 +62,7 @@ def validate_source_function_review(review, proof, build_id, publication):
             page,
             tours=source_function_tours(review, plans[key], page),
             downloads=source_function_downloads(review, plans[key], page),
+            forms=source_function_forms(review, plans[key], page),
         )
         if checked["status"] != "PASSED":
             raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])

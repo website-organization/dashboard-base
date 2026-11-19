@@ -1,9 +1,11 @@
 import { chromium, type Browser } from "playwright";
-import type { FunctionResult } from "./function-cases.js";
 import { executeFunctionCase } from "./function-cases.js";
 import { FunctionDownloadArtifacts } from "./download-artifacts.js";
 import { executeFunctionDownload } from "./download-execute.js";
-import type { FunctionDownloadProof } from "./download-types.js";
+import { executeFunctionForm } from "./form-execute.js";
+import { FunctionFormSession } from "./form-session.js";
+import type { SourceFunctionProof, SourceFunctionView } from "./function-proof.js";
+export type { SourceFunctionProof, SourceFunctionView } from "./function-proof.js";
 import { functionContext, inspectFunctionPage } from "./function-context.js";
 import { checkOriginalInformation } from "./function-information.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
@@ -11,27 +13,6 @@ import type { SourceFunctionTask } from "./function-task.js";
 import { functionExecutionMilliseconds } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import { executePanorama } from "./panorama-execute.js";
-import type { PanoramaProof } from "./panorama-types.js";
-
-export interface SourceFunctionView {
-  width: number;
-  cases: FunctionResult[];
-  checks: Record<"navigation" | "layout" | "resources" | "information", "PASSED" | "FAILED">;
-  panoramas?: PanoramaProof[];
-  downloads?: FunctionDownloadProof[];
-}
-
-export interface SourceFunctionProof {
-  id: string;
-  build_id: number;
-  page_index: number;
-  source_sha256: string;
-  plan_sha256: string;
-  checked_at: string;
-  views: SourceFunctionView[];
-  status: "PASSED" | "FAILED";
-  error: string | null;
-}
 
 export async function sourceFunctionScenario(
   browser: Browser,
@@ -46,7 +27,8 @@ export async function sourceFunctionScenario(
     if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
     const errors: string[] = [];
     const images = new Map<string, string>();
-    const context = await functionContext(browser, task, width, errors, images, payload.downloads);
+    const formSession = payload.forms?.length ? new FunctionFormSession(payload.forms) : undefined;
+    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession);
     try {
       const page = await context.newPage();
       const view: SourceFunctionView = {
@@ -56,6 +38,7 @@ export async function sourceFunctionScenario(
       };
       if (payload.tours?.length) view.panoramas = [];
       if (payload.downloads?.length) view.downloads = [];
+      if (payload.forms?.length) view.forms = [];
       try {
         const destination = new URL(payload.path, task.origin + "/").href;
         const response = await page.goto(destination);
@@ -82,6 +65,11 @@ export async function sourceFunctionScenario(
               const contract = payload.downloads?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
               if (!contract || !downloadArtifacts || !view.downloads) throw new Error("FUNCTION_DOWNLOAD_SCOPE_MISSING");
               view.downloads.push(await executeFunctionDownload(page, target, contract, width, downloadArtifacts));
+            },
+            async (target, identifier) => {
+              const contract = payload.forms?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
+              if (!contract || !formSession || !view.forms) throw new Error("FUNCTION_FORM_SCOPE_MISSING");
+              view.forms.push(await executeFunctionForm(page, target, contract, formSession, task.origin));
             },
           ),
         );

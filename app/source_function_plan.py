@@ -1,5 +1,3 @@
-from pathlib import PurePosixPath
-
 from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
 from app.function_download_files import function_download_files
@@ -8,7 +6,9 @@ from app.function_planning_instructions import function_instructions
 from app.source_download_urls import source_download_urls
 from app.source_function_components import function_component_brief, function_website_identity
 from app.source_function_evidence import source_function_evidence
+from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_function_scope import page_function_files
 
 
 def assessed_function_plan(prompt, inventory):
@@ -58,15 +58,6 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
     return result
 
 
-def page_function_files(workspace, path):
-    root = str(PurePosixPath(path).with_suffix(""))
-    return [
-        {"path": name, "content": content.decode("utf-8")}
-        for name, content in workspace.files(text_only=True).items()
-        if name == path or name.endswith((".ts", ".css")) or name.startswith((root + "-part-", root + "-abschnitt-"))
-    ]
-
-
 def prepare_source_function_plans(progress, workspace, components=None):
     inventory = source_function_inventory(progress.state["source"])
     site_sha256 = workspace.fingerprint()
@@ -80,7 +71,8 @@ def prepare_source_function_plans(progress, workspace, components=None):
         {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
         for entry in progress.state.get("source_downloads", [])
     ]
-    website_sha256 = function_website_identity(site_sha256, components or [], information, downloads)
+    form_backend = function_form_identity(progress.state)
+    website_sha256 = function_website_identity(site_sha256, components or [], information, downloads, form_backend)
     components_sha256 = inventory_digest(components or [])
     planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
     saved = progress.state.get("function_planning", {})
@@ -132,6 +124,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
             "pages": plans,
             "page_inputs": inputs,
             "components_sha256": components_sha256,
+            "form_backend": form_backend,
             "support_scripts": support,
             "download_files": download_files,
             "complete": len(plans) == len(inventory["pages"]),
@@ -141,7 +134,14 @@ def prepare_source_function_plans(progress, workspace, components=None):
         inputs != saved.get("page_inputs", {})
         or download_files != saved.get("download_files", {})
         or components_sha256 != saved.get("components_sha256")
+        or form_backend != saved.get("form_backend")
     ):
-        saved = {**saved, "page_inputs": inputs, "download_files": download_files, "components_sha256": components_sha256}
+        saved = {
+            **saved,
+            "page_inputs": inputs,
+            "download_files": download_files,
+            "components_sha256": components_sha256,
+            "form_backend": form_backend,
+        }
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
     return saved

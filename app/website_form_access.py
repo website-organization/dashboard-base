@@ -15,7 +15,7 @@ from app.website_form_language import backend_form_language
 from app.website_publication import PublicationUnavailable, published_website
 
 
-def form_access(identifier, key):
+def form_access(identifier, key, verification=False):
     backend = database.session.get(WebsiteFormBackend, identifier)
     build = database.session.get(WebsiteBuild, identifier) if backend else None
     customer = database.session.get(Customer, build.customer_id) if build else None
@@ -31,7 +31,8 @@ def form_access(identifier, key):
     authorization = request.headers.get("Authorization", "")
     if authorization.startswith("Functions "):
         token = authorization.removeprefix("Functions ")
-        if request.method not in {"GET", "HEAD"} or not valid_source_function_authorization(customer, publication, token, form_backend=backend):
+        allowed = request.method in {"GET", "HEAD"} or verification and request.method == "POST"
+        if not allowed or not valid_source_function_authorization(customer, publication, token, form_backend=backend):
             abort(401)
         identity = hashlib.sha256(authorization.encode()).hexdigest()
     else:

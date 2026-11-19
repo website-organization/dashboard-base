@@ -67,7 +67,13 @@ async function matches(page: Page, step: FunctionStep, origin: string): Promise<
   throw new Error("FUNCTION_ASSERTION_UNKNOWN");
 }
 
-async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner, download?: FunctionTourRunner): Promise<void> {
+async function action(
+  page: Page,
+  step: FunctionStep,
+  tour?: FunctionTourRunner,
+  download?: FunctionTourRunner,
+  form?: FunctionTourRunner,
+): Promise<void> {
   if (step.kind === "resize") {
     const [width, height] = interactionNumbers(step.value, 2, 320, 1920);
     await page.setViewportSize({ width, height });
@@ -86,6 +92,7 @@ async function action(page: Page, step: FunctionStep, tour?: FunctionTourRunner,
   else if (step.kind === "drag" || step.kind === "wheel") await performFunctionGesture(page, element, step.kind, step.value);
   else if (step.kind === "tour" && tour) await tour(element, step.value);
   else if (step.kind === "download" && download) await download(element, step.value);
+  else if (step.kind === "form" && form) await form(element, step.value);
   else throw new Error("FUNCTION_ACTION_UNKNOWN");
 }
 
@@ -95,6 +102,7 @@ export async function executeFunctionCase(
   origin: string,
   tour?: FunctionTourRunner,
   download?: FunctionTourRunner,
+  form?: FunctionTourRunner,
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -112,7 +120,7 @@ export async function executeFunctionCase(
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await action(page, step, tour, download);
+      if (interactions.has(step.kind)) await action(page, step, tour, download, form);
       else {
         const deadline = performance.now() + 5000;
         while (!(await matches(page, step, origin))) {

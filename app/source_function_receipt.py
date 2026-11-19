@@ -8,12 +8,15 @@ from flask import current_app
 
 from app.database import database
 from app.download_received import attest_download_results
+from app.form_received import attest_form_results
 from app.function_download_protocol import requested_function_downloads
+from app.function_form_protocol import requested_function_forms
 from app.function_result_protocol import validate_function_results
 from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
 from app.panorama_received import attest_panorama_results
 from app.source_function_downloads import source_function_downloads
+from app.source_function_forms import source_function_forms
 from app.source_function_tours import source_function_tours
 
 
@@ -74,11 +77,22 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         raise ValueError("Browser-Funktionsprüfung hat keinen eindeutigen erfolgreichen Abschluss")
     result = {name: proof[name] for name in ["source_sha256", "plan_sha256", "views"]}
     requested_tours, requested_downloads = requested_function_tours(plan, page), requested_function_downloads(plan, page)
-    review = database.session.get(WebsiteBuild, build_id).review if requested_tours or requested_downloads else {}
+    requested_forms = requested_function_forms(plan, page)
+    review = database.session.get(WebsiteBuild, build_id).review if requested_tours or requested_downloads or requested_forms else {}
     tours = source_function_tours(review, plan, page) if requested_tours else []
     downloads = source_function_downloads(review, plan, page) if requested_downloads else []
+    forms = source_function_forms(review, plan, page) if requested_forms else []
     checked = validate_function_results(
-        result, plan, inventory, page, tours=tours, require_image_comparison=False, downloads=downloads, require_download_comparison=False
+        result,
+        plan,
+        inventory,
+        page,
+        tours=tours,
+        require_image_comparison=False,
+        downloads=downloads,
+        require_download_comparison=False,
+        forms=forms,
+        require_form_comparison=False,
     )
     if checked["status"] != "PASSED":
         raise ValueError("Automatische Browser-Funktionsprüfung enthält ungeklärte oder fehlgeschlagene Fähigkeiten")
@@ -86,6 +100,8 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         attest_panorama_results(proof, current, build_id, plan, page, checked_at)
     if downloads:
         attest_download_results(proof, current, downloads, checked_at)
-    if tours or downloads:
-        validate_function_results(result, plan, inventory, page, tours=tours, downloads=downloads)
+    if forms:
+        attest_form_results(proof, current, forms, review, checked_at)
+    if tours or downloads or forms:
+        validate_function_results(result, plan, inventory, page, tours=tours, downloads=downloads, forms=forms)
     return result

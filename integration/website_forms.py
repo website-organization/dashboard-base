@@ -90,6 +90,7 @@ class WebsiteFormCases(WebsiteFormCase):
         self.assertIn("HttpOnly", challenge.headers["Set-Cookie"])
         self.assertIn("Secure", challenge.headers["Set-Cookie"])
         self.assertIn("SameSite=Strict", challenge.headers["Set-Cookie"])
+        self.assertNotIn("X-Website-Form-Verification-Code", challenge.headers)
         self.assertEqual(challenge.headers["Cache-Control"], "no-store")
         response = self.submit()
         self.assertEqual(response.status_code, 303)

@@ -11,6 +11,7 @@ from app.source_function_access import source_function_authorization
 from app.source_function_downloads import source_function_downloads
 from app.source_function_execution_state import function_execution_context, save_function_execution
 from app.source_function_files import function_payload_bytes, publish_function_payload
+from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt, source_function_receipt
 from app.source_function_review import source_function_review_error, validate_source_function_review
@@ -90,6 +91,9 @@ def run_source_function_checks(build, customer, publication):
         downloads = source_function_downloads(build.review, plan, page)
         if downloads:
             payload["downloads"] = downloads
+        forms = source_function_forms(build.review, plan, page)
+        if forms:
+            payload["forms"] = forms
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:

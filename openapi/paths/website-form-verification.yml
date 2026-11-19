@@ -1,0 +1,35 @@
+post:
+  tags: [WebsiteFormVerification]
+  operationId: verifyWebsiteForm
+  security: [{sourceFunctionAccess: []}]
+  parameters:
+    - {name: identifier, in: path, required: true, schema: {type: integer}}
+    - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: {type: string, maxLength: 8000}
+      application/x-www-form-urlencoded:
+        schema:
+          type: object
+          additionalProperties: {type: string, maxLength: 8000}
+  responses:
+    "200":
+      description: Originalvertrag und CAPTCHA geprüft; keine Nachricht gespeichert und kein Versandauftrag erzeugt
+      headers:
+        X-Website-Form-Verification:
+          description: Signierter Nachweis mit Auftrag, Quelle, Formularversion, Veröffentlichung und Prüfsumme der tatsächlichen Eingaben
+          schema: {type: string}
+      content:
+        text/html:
+          schema: {type: string}
+    "400": {description: Ungültige Eingaben oder CAPTCHA}
+    "401": {description: "Fehlender, abgelaufener oder veralteter automatischer Prüfzugang"}
+    "403": {description: Herkunft oder CAPTCHA gehört nicht zur aktuellen Prüfung}
+    "404": {description: Kein freigegebenes Formular}
+    "413": {description: Formular größer als 32 KiB}
+    "415": {description: Nicht unterstützter Inhaltstyp}
+    "429": {description: Zu viele Prüfversuche}

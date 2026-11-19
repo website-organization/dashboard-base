@@ -2,6 +2,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { createHash } from "node:crypto";
 import type { SourceFunctionTask } from "./function-task.js";
 import type { FunctionDownloadContract } from "./download-types.js";
+import type { FunctionFormSession } from "./form-session.js";
 import { checkReadableLayout } from "./layout.js";
 
 export async function functionContext(
@@ -11,6 +12,7 @@ export async function functionContext(
   errors: string[],
   images: Map<string, string>,
   downloads: FunctionDownloadContract[] = [],
+  forms?: FunctionFormSession,
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
@@ -26,13 +28,20 @@ export async function functionContext(
   await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.origin !== task.origin || !["GET", "HEAD"].includes(request.method()) || url.username || url.password) {
+    if (url.origin !== task.origin || url.username || url.password) {
       errors.push("FUNCTION_REQUEST_BLOCKED");
       await route.abort("blockedbyclient");
       return;
     }
     try {
+      if (forms && (await forms.intercept(route, task))) return;
+      if (!["GET", "HEAD"].includes(request.method())) {
+        errors.push("FUNCTION_REQUEST_BLOCKED");
+        await route.abort("blockedbyclient");
+        return;
+      }
       const response = await route.fetch({ headers: { ...request.headers(), authorization: task.authorization }, maxRedirects: 0, timeout: 30_000 });
+      forms?.observe(url, response);
       if (response.status() >= 300 && response.status() < 400) {
         errors.push("FUNCTION_REDIRECT_BLOCKED");
         await route.abort("blockedbyclient");

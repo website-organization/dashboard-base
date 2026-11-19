@@ -8,6 +8,10 @@ get:
   responses:
     "200":
       description: Frischer Sicherheitscode mit host-, sitzungs- und veröffentlichungsgebundenem HttpOnly-Cookie; nicht zwischenspeichern
+      headers:
+        X-Website-Form-Verification-Code:
+          description: Nur für einen aktuellen signierten automatischen Prüfzugang; normale Vorschauantworten enthalten diesen Header nicht
+          schema: {type: string, pattern: "^[A-Z0-9]{6}$"}
       content:
         image/png:
           schema: {type: string, format: binary}

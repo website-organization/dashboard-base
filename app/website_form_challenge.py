@@ -48,7 +48,7 @@ def create_challenge(backend, key, publication, identity):
         drawing.text((12 + index * 32, 12 + secrets.randbelow(8)), character, font=font, fill="#152d48")
     output = BytesIO()
     image.save(output, format="PNG")
-    return output.getvalue(), challenge_serializer().dumps(payload)
+    return output.getvalue(), challenge_serializer().dumps(payload), answer
 
 
 def read_challenge(backend, key, publication, identity, supplied):
