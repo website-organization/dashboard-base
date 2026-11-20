@@ -8,6 +8,7 @@ from app.database import database
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset, WebsiteBuild
+from app.panorama_media_cache import archived_panorama_inputs, discard_obsolete_panorama_media
 from app.panorama_projection import panorama_original_faces, panorama_projection_policy, project_original_face
 from app.panorama_reference_cache import original_panorama_record, preserve_original_panorama
 from app.source_function_inventory import inventory_digest
@@ -15,8 +16,8 @@ from app.website_limits import maximum_website_bytes
 
 
 def collect_panorama_face(entry):
-    url, geometry = entry
-    metadata, content = collect_public_media(url)
+    url, geometry, archived = entry
+    metadata, content = archived if archived is not None else collect_public_media(url)
     projected, output = project_original_face(metadata, content, geometry)
     return url, (projected, output, content)
 
@@ -35,6 +36,10 @@ def prepare_panorama_media(progress, workspace):
     cached = database.session.scalars(
         select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/panorama-%"))
     ).all()
+    archived = archived_panorama_inputs(progress, faces)
+    prefixes = {panorama_asset_prefix(url, geometry) for url, geometry in faces.items()}
+    assigned = {entry["path"] for entry in progress.state.get("media_library", []) if entry.get("quality") == "ORIGINAL_PROJECTION"}
+    obsolete = discard_obsolete_panorama_media(workspace, cached, prefixes, assigned, faces)
     by_path = {asset.path: asset for asset in cached if asset.path.startswith("assets/panorama-")}
     selected = {}
     for url, geometry in faces.items():
@@ -44,7 +49,7 @@ def prepare_panorama_media(progress, workspace):
             raise MediaUnavailable("Panorama-Zwischenspeicher besitzt mehrere widersprüchliche Projektionsdateien")
         selected[url] = matching[0] if matching else None
     pending = [
-        (url, geometry)
+        (url, geometry, archived.get(url))
         for url, geometry in faces.items()
         if selected[url] is None
         or selected[url].content is None
@@ -71,10 +76,12 @@ def prepare_panorama_media(progress, workspace):
             asset.sha256, asset.source_sha256 = metadata["sha256"], metadata["source_sha256"]
             database.session.commit()
             selected[url] = asset
-    plan = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}
-    library = {entry["path"]: entry for entry in progress.state.get("media_library", [])}
+    plan = {entry["path"]: entry for entry in progress.state.get("media_plan", []) if entry["path"] not in assigned | obsolete}
+    library = {entry["path"]: entry for entry in progress.state.get("media_library", []) if entry["path"] not in assigned | obsolete}
     incoming = {}
     for url, asset in selected.items():
+        if asset.source_url != url or url in archived and asset.source_sha256 != archived[url][0]["source_sha256"]:
+            raise MediaUnavailable("Vorbereitete Panoramafläche widerspricht ihrer eigenen ursprünglichen Quelladresse oder Antwort")
         if asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256:
             raise MediaUnavailable("Geprüfte Panorama-Mediendatei fehlt oder wurde verändert")
         with Image.open(BytesIO(asset.content)) as image:

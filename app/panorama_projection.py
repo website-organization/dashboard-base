@@ -6,7 +6,7 @@ from PIL import Image
 
 from app.media_process import MediaUnavailable
 
-panorama_projection_policy = 1
+panorama_projection_policy = 2
 
 
 def panorama_original_faces(source):
@@ -42,7 +42,7 @@ def project_original_face(metadata, content, geometry):
             (round(extent), round(extent)), Image.Resampling.LANCZOS, box=(offset, offset, offset + extent, offset + extent)
         )
         output = BytesIO()
-        corrected.save(output, format="WEBP", quality=100, method=0, exact=True)
+        corrected.save(output, format="WEBP", lossless=True, method=0, exact=True)
     content = output.getvalue()
     if not 0 < len(content) <= 20 * 1024 * 1024:
         raise MediaUnavailable("Geometrisch übernommene Panoramafläche überschreitet die Dateigrenze")

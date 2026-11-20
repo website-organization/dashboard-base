@@ -13,6 +13,7 @@ catalog = [
     "integration.small_visual_quality",
     "integration.panorama_information",
     "integration.panorama_attribution",
+    "integration.panorama_archive_media",
     "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_evidence",

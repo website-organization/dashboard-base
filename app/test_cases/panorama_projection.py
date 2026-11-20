@@ -75,6 +75,21 @@ class PanoramaProjectionCases(TestCase):
             for point in [(20, 20), (40, 40), (60, 60)]:
                 self.assertTrue(all(abs(actual - expected) <= 3 for actual, expected in zip(image.getpixel(point), (20, 90, 160), strict=True)))
         self.assertEqual(project_original_face(metadata, content, {"scale": 1, "size": 100}), (metadata, content))
+        for mode in ["RGB", "RGBA"]:
+            original = Image.new(mode, (100, 100))
+            for x in range(100):
+                for y in range(100):
+                    pixel = ((x * 29) % 256, (y * 37) % 256, ((x + y) * 43) % 256)
+                    original.putpixel((x, y), (*pixel, (x * y * 7) % 256) if mode == "RGBA" else pixel)
+            stream = BytesIO()
+            original.save(stream, format="PNG")
+            content = stream.getvalue()
+            digest = hashlib.sha256(content).hexdigest()
+            _, output = project_original_face({**metadata, "sha256": digest, "source_sha256": digest}, content, {"scale": 1.25, "size": 100})
+            expected = original.resize((80, 80), Image.Resampling.LANCZOS, box=(10, 10, 90, 90))
+            with Image.open(BytesIO(output)) as decoded, self.subTest(mode=mode):
+                self.assertEqual(decoded.mode, mode)
+                self.assertEqual(decoded.tobytes(), expected.tobytes())
 
     def test_conflicting_original_geometry_and_uncovered_or_non_square_faces_fail_without_fabricated_pixels(self):
         source = {
