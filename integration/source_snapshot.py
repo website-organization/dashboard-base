@@ -48,6 +48,7 @@ class ActualSourceSnapshotCases(IntegrationCase):
         prepare_source_capture(progress, workspace, repository, self.directory, collect)
         self.assertEqual(progress.state["original_snapshot"]["status"], "CAPTURED_NOT_AUDITED")
         self.assertEqual(progress.state["generation_next_page"], 0)
+        self.assertEqual(progress.state["text_section_policy"], 3)
         self.assertNotIn("response", progress.state)
         self.assertEqual(database.session.query(WebsiteSourceResource).one().content, self.html)
         self.assertEqual(progress.state["build_steps"]["original_pages"]["status"], "PASSED")
