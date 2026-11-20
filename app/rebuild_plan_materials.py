@@ -20,6 +20,7 @@ from app.source_function_components import function_component_brief
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
 from app.source_image_information import source_information_policy, source_information_ready
+from app.source_image_variant_evidence import prepared_variant_evidence
 from app.source_maps import original_maps
 
 
@@ -62,6 +63,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
             **entry,
             "original_quality_assessment": assessments.get(source_hashes.get(entry["path"])),
             "original_information_assessment": readings.get(source_hashes.get(entry["path"])),
+            **({"original_variant_assessments": variants} if (variants := prepared_variant_evidence(review, entry)) else {}),
             **({"panorama_quality_assessment": panorama_quality[entry["url"]]} if entry["url"] in panorama_quality else {}),
         }
         for entry in review.get("media_library", [])

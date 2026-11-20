@@ -15,6 +15,7 @@ from app.test_cases.media_selection import MediaSelectionCases
 from app.test_cases.media_svg import MediaSvgCases
 from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.missing_source_images import MissingSourceImageCases
+from app.test_cases.named_image_variants import NamedImageVariantCases
 from app.test_cases.panorama_projection import PanoramaProjectionCases
 from app.test_cases.panorama_reference import PanoramaReferenceCases
 from app.test_cases.panorama_variant_candidates import PanoramaVariantCandidateCases
@@ -32,6 +33,7 @@ media_groups = [
             CmsImageVariantCases,
             SourceImageRecoveryCases,
             MissingSourceImageCases,
+            NamedImageVariantCases,
             RestorationCanvasCases,
             ImageInformationCases,
             AgentContentImageCases,

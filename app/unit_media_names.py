@@ -1,4 +1,8 @@
 media_test_names = {
+    "named_candidates_preserve_origin_language_aspect_and_animated_frames": "Originalvarianten an Herkunft, Sprache und Bildgeometrie binden",
+    "verified_named_variant_reuses_only_exact_evidence_and_preserves_every_alias": "Nur exakt geprüfte Bildvarianten samt Herkunft wiederverwenden",
+    "named_variants_reject_factual_changes_and_unreadable_information_despite_larger_dimensions": "Unklare Bildinformationen sperren",
+    "negative_comparison_and_changed_original_bytes_never_unlock_alias_selection": "Abweichende Originalbilder nicht zusammenführen",
     "authentic_larger_cube_can_be_proposed_for_unresolved_technical_sources_without_approving_them": (
         "Größere echte Originale auch bei ungeklärten technischen Quellen prüfen"
     ),

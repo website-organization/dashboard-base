@@ -12,6 +12,7 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
+from app.source_image_named_variants import named_variants_ready, prepare_named_image_variants
 from app.source_image_recovery import collect_source_image, declared_image_recoveries
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
@@ -66,13 +67,14 @@ def cached_source_images(progress):
 def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
     media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 5)
-    if media_ready and source_information_ready(progress.state):
+    if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
+    assets, aliases = prepare_named_image_variants(progress, assets, aliases)
     visibility = source_image_visibility(progress.state["source"])
     informative = informative_original_urls(progress.state["source"])
     images = []
@@ -139,6 +141,7 @@ def prepare_source_media(progress, workspace):
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
         source_media_library_policy=5,
+        source_image_variant_policy=1,
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,

@@ -40,6 +40,7 @@ def step_counts(review):
             f"Dateireferenzen abgeglichen; {missing} nicht erreichbar",
         ),
         "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
+        "original_variants": (len(review.get("source_image_variants", {}).get("records", {})), None, "Originalvarianten verglichen"),
         "original_verification": (
             len(original_audit.get("pages", {})),
             len(pages) if pages else None,
