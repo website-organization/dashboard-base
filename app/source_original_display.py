@@ -34,7 +34,14 @@ def source_display_receipts(review, catalogue, assets):
             if type(page) is not int or not 0 <= page < len(source["pages"]) or viewport not in {390, 1440}:
                 raise ValueError("Original-Bildgröße besitzt keine eigene gesicherte Seitenansicht")
             observations.setdefault(media["url"], []).append(
-                {"page": page, "viewport": viewport, "width": media["width"], "height": media["height"], "position": item["id"]}
+                {
+                    "page": page,
+                    "viewport": viewport,
+                    "width": media["width"],
+                    "height": media["height"],
+                    "position": item["id"],
+                    **({"state": origin["state"]} if "state" in origin else {}),
+                }
             )
     result = {}
     for asset in assets:
@@ -87,6 +94,7 @@ def original_placement_bounds(receipt, page):
     placements = [value for value in receipt.get("placements", []) if value.get("page") == page]
     if not placements or any(type(value.get(key)) is not int or value[key] <= 0 for value in placements for key in ["width", "height"]):
         raise ValueError("Originalbild besitzt keine gemessene sichtbare Größe auf seiner Quellseite")
+    placements = [value for value in placements if "state" not in value] or placements
     return max(value["width"] for value in placements), max(value["height"] for value in placements)
 
 

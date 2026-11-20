@@ -6,10 +6,12 @@ from unittest.mock import Mock
 
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_lightboxes import catalogue_lightbox_states
+from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_function_inventory import inventory_digest
 from app.source_lightbox_observations import lightbox_script_sha256, validate_original_lightbox_observation
 from app.source_observation_pages import refresh_original_observation_pages
 from app.source_original_display import original_display_bounds, source_display_receipts
+from app.source_state_projection import projected_original_media
 from integration.image_quality import own_quality_image
 
 
@@ -84,6 +86,16 @@ class SourceLightboxObservationCases(unittest.TestCase):
         self.assertEqual(sum(item["kind"] == "LIGHTBOX_STATE" for item in captured["items"]), 1)
         rendered = next(item for item in captured["items"] if item["kind"] == "RENDERED_MEDIA")
         self.assertTrue(rendered["origins"][0]["state"].startswith("lightbox-state-"))
+        self.assertTrue(any("state" in placement for placement in receipt["placements"]))
+        catalogue.add(
+            "RENDERED_MEDIA",
+            {**self.media, "width": 40, "height": 20},
+            {"page": 0, "collection": "rendered", "width": 1440, "field": "media", "position": 0},
+        )
+        captured = {**catalogue.result(), "source_sha256": inventory_digest(source)}
+        review["original_catalogue"]["sha256"] = inventory_digest(captured)
+        receipt = source_display_receipts(review, captured, [asset])[self.url]
+        self.assertEqual(original_display_bounds(review, self.page, {"sha256": self.digest, "original_display": receipt}), (40, 20))
 
     def test_observation_refresh_retains_unaffected_dated_views_and_invalidates_derived_media(self):
         state = {"pages": {"0": {}, "1": {"lightbox_policy": 1}, "2": {}}, "attempts": {"0": 2, "1": 1}, "complete": True}
@@ -94,3 +106,26 @@ class SourceLightboxObservationCases(unittest.TestCase):
         self.assertNotIn("0", state["attempts"])
         self.assertNotIn("complete", state)
         progress.save.assert_called_once_with("SOURCE_AUDIT", original_audit=state, original_catalogue=None, source_media_version=None)
+
+    def test_opened_gallery_image_stays_conditional_without_hiding_the_same_initial_image_on_another_page(self):
+        source = {
+            "pages": [
+                {**self.page, "text": [], "links": [], "media": []},
+                {"url": "https://own.example.invalid/other", "text": [], "links": [], "media": [], "interactive_elements": []},
+            ]
+        }
+        catalogue = OriginalCatalogue()
+        catalogue_lightbox_states(catalogue, 0, 1440, {"lightbox": self.value})
+        catalogue.add("RENDERED_MEDIA", self.media, {"page": 1, "collection": "rendered", "width": 1440, "field": "media", "position": 0})
+        captured = catalogue.result()
+        projection = native_original_projection(source, captured)
+        identifiers = [projection["pages"][str(index)]["media"][0] for index in range(2)]
+        self.assertEqual(identifiers[0], identifiers[1])
+        value = projection["values"][identifiers[0]]
+        self.assertTrue(projected_original_media(value, 0)["initially_hidden"])
+        self.assertNotIn("initially_hidden", projected_original_media(value, 1))
+        original = apply_original_projection(source, projection)
+        self.assertTrue(original["pages"][0]["media"][0]["initially_hidden"])
+        self.assertNotIn("initially_hidden", original["pages"][1]["media"][0])
+        with self.assertRaises(ValueError):
+            projected_original_media({**value, "initially_hidden_pages": [True]}, 0)

@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from urllib.parse import quote, urljoin, urlsplit
 
 from app.source_function_inventory import control_requires_case, inventory_digest
+from app.source_state_projection import mark_conditional_original_media, projected_original_media
 from app.source_text_normalization import normalized_text
 
 
@@ -60,13 +61,16 @@ def native_original_projection(source, catalogue):
                 values[item["id"]] = {"kind": kind, "source": value}
                 selected[field].append(item["id"])
         pages[str(index)] = selected
-    return {
-        "source_sha256": inventory_digest(source),
-        "catalogue_sha256": inventory_digest(catalogue),
-        "values": values,
-        "pages": pages,
-        "issues": issues,
-    }
+    return mark_conditional_original_media(
+        catalogue,
+        {
+            "source_sha256": inventory_digest(source),
+            "catalogue_sha256": inventory_digest(catalogue),
+            "values": values,
+            "pages": pages,
+            "issues": issues,
+        },
+    )
 
 
 def apply_original_projection(source, projection):
@@ -91,7 +95,7 @@ def apply_original_projection(source, projection):
                     raise ValueError("Gerenderte Originalergänzung besitzt eine andere Inhaltsart")
                 entry = value["source"]
                 if field == "media":
-                    entry = {"url": entry["url"], "alt": entry["alt"], "kind": "img"}
+                    entry = projected_original_media(value, index)
                 elif field == "interactive_elements":
                     entry = {**entry, "parent": None}
                     references[str(len(page[field]))] = identifier
