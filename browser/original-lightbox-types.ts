@@ -15,4 +15,13 @@ export interface OriginalLightboxObservation {
   provider: "PRETTYPHOTO";
   script_sha256: string;
   states: OriginalLightboxState[];
+  unavailable?: {
+    control: number;
+    url: string;
+    group: string;
+    reason: "EMPTY_CONTROL";
+    at: number;
+    width: number;
+    height: number;
+  }[];
 }

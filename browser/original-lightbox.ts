@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import type { OriginalAuditView } from "./original-types.js";
 import type { OriginalLightboxObservation, OriginalLightboxState } from "./original-lightbox-types.js";
+import { emptyOriginalLightboxControl } from "./original-lightbox-empty.js";
 
 const scriptSha256 = "b017357128f9bb2b0cfd58302a9effb4ad8d9b87d49e65a3c8198517afc3b3bb";
 
@@ -46,7 +47,13 @@ export async function originalLightbox(page: Page, requests: OriginalAuditView["
   if (!requests.some((entry) => entry.resource_type === "script" && entry.status === "ARCHIVED" && entry.sha256 === scriptSha256))
     throw new Error("ORIGINAL_LIGHTBOX_UNVERIFIED_SCRIPT");
   const states: OriginalLightboxState[] = [];
+  const unavailable: NonNullable<OriginalLightboxObservation["unavailable"]> = [];
   for (const [control, target] of controls.entries()) {
+    const empty = await emptyOriginalLightboxControl(links.nth(control));
+    if (empty) {
+      unavailable.push({ control, ...target, reason: "EMPTY_CONTROL", at: Date.now(), ...empty });
+      continue;
+    }
     await links.nth(control).click({ timeout: 10_000 });
     const opened: OriginalLightboxState[] = [
       { control, ...target, action: "OPEN_LINK", at: Date.now(), closed_at: 0, media: await lightboxMedia(page, target.url) },
@@ -69,5 +76,5 @@ export async function originalLightbox(page: Page, requests: OriginalAuditView["
     states.push(...opened.map((state) => ({ ...state, closed_at: closed })));
   }
   await page.evaluate(() => scrollTo(0, 0));
-  return { policy: 1, provider: "PRETTYPHOTO", script_sha256: scriptSha256, states };
+  return { policy: 1, provider: "PRETTYPHOTO", script_sha256: scriptSha256, states, ...(unavailable.length ? { unavailable } : {}) };
 }

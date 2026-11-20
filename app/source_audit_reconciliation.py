@@ -84,4 +84,6 @@ def reconcile_original_view(page, view):
         if not isinstance(error, str) or not error.startswith("ORIGINAL_") or len(error) > 500:
             raise ValueError("Originalbrowser meldet keinen begrenzten Ausführungsbefund")
         finding("RENDER_ERROR", error)
+    for unavailable in view.get("lightbox", {}).get("unavailable", []):
+        finding("ORIGINAL_CONTROL_EMPTY", unavailable)
     return findings
