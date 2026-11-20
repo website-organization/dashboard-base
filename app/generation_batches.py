@@ -79,7 +79,7 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             deleted = set(response["delete"])
             plan = apply_agent_response(workspace, source, response)
             check_generation_css(response)
-            check_generation_forms(response, source)
+            check_generation_forms(response, transferred_source(progress))
             missing = [path for path in context["paths"] if not (workspace.site / path).is_file() or not (workspace.site / path).stat().st_size]
             if missing:
                 raise SiteValidationError({"step": "agent-output", "issues": [{"path": path, "code": "batch-page-missing"} for path in missing]})
