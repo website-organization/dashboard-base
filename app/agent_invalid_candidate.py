@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 
 from app.agent_templates import template_marker
 
@@ -16,10 +17,13 @@ def unapplied_agent_candidate(workspace, path):
         return None
     if not isinstance(response, dict):
         return None
+    canonical = re.sub(r"-(?:part|abschnitt)-[1-9][0-9]*\.html$", ".html", path)
+    family = re.compile(re.escape(canonical.removesuffix(".html")) + r"(?:-(?:part|abschnitt)-[1-9][0-9]*)?\.html")
     pages = response.get("pages", {})
-    pages = {path: pages[path]} if isinstance(pages, dict) and isinstance(pages.get(path), list) else {}
+    pages = {name: lines for name, lines in pages.items() if family.fullmatch(name) and isinstance(lines, list)} if isinstance(pages, dict) else {}
     files = response.get("files", [])
-    files = [entry for entry in files if isinstance(entry, dict) and entry.get("path") == path] if isinstance(files, list) else []
+    related = {path, *([canonical[:-5] + suffix for suffix in [".css", ".ts"]] if canonical.endswith(".html") else [])}
+    files = [entry for entry in files if isinstance(entry, dict) and entry.get("path") in related] if isinstance(files, list) else []
     if not pages and not files:
         return None
     references = set()
@@ -33,6 +37,10 @@ def unapplied_agent_candidate(workspace, path):
     templates = response.get("templates", [])
     templates = [entry for entry in templates if isinstance(entry, dict) and entry.get("name") in references] if isinstance(templates, list) else []
     candidate = {"response_sha256": hashlib.sha256(content).hexdigest(), "pages": pages, "files": files, "templates": templates}
+    if len(json.dumps(candidate, ensure_ascii=False).encode()) <= 65536:
+        return candidate
+    candidate["pages"] = {path: pages[path]} if path in pages else {}
+    candidate["files"] = [entry for entry in files if entry.get("path") == path]
     return candidate if len(json.dumps(candidate, ensure_ascii=False).encode()) <= 65536 else None
 
 

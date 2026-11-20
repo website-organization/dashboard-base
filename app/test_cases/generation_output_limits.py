@@ -53,13 +53,20 @@ class GenerationOutputLimitCases(WorkspaceCase):
     def test_invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files(self):
         result = self.workspace.root / "agent-result.json"
         own = {
-            "pages": {"index.html": ["{{include:header}}", "<main>Own candidate</main>"], "other.html": ["Unrelated"]},
+            "pages": {
+                "index.html": ["{{include:header}}", "<main>Own candidate</main>"],
+                "index-part-2.html": ["{{include:header}}", "<main>Own continuation</main>"],
+                "other.html": ["Unrelated"],
+            },
+            "files": [{"path": "index.css", "lines": ["body {color:blue}"]}, {"path": "other.css", "lines": ["Unrelated"]}],
             "templates": [{"name": "header", "lines": ["<header>Own</header>"]}, {"name": "other", "lines": ["Unrelated"]}],
         }
         result.write_text(json.dumps(own))
         candidate = unapplied_agent_candidate(self.workspace, "index.html")
-        self.assertEqual(candidate["pages"], {"index.html": own["pages"]["index.html"]})
+        self.assertEqual(candidate["pages"], {key: value for key, value in own["pages"].items() if key != "other.html"})
+        self.assertEqual(candidate["files"], [own["files"][0]])
         self.assertEqual(candidate["templates"], [own["templates"][0]])
+        self.assertEqual(unapplied_agent_candidate(self.workspace, "index-part-2.html"), candidate)
         result.write_text(json.dumps({"pages": {"index.html": ["x" * 65537]}}))
         self.assertIsNone(unapplied_agent_candidate(self.workspace, "index.html"))
         result.unlink()
