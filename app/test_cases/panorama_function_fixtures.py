@@ -1,5 +1,12 @@
+import math
+
 from app.panorama_proof_contract import expected_panorama_images
 from app.source_function_tours import source_function_tours
+
+
+def fixture_horizontal_fov(phase):
+    fov = 30 if phase == "zoom-min" else 120 if phase == "zoom-max" else 60
+    return math.degrees(2 * math.atan(1.6 * math.tan(math.radians(fov) / 2)))
 
 
 def panorama_function_fixture():
@@ -56,7 +63,7 @@ def panorama_function_fixture():
             {
                 "scene": scene,
                 "phase": phase,
-                "pose": {"yaw": 0, "pitch": 0, "hfov": 60},
+                "pose": {"yaw": 0, "pitch": 0, "hfov": fixture_horizontal_fov(phase)},
                 "file": "a" * 32 + "-1440-" + str(index).zfill(3) + ".jpg",
                 "sha256": "b" * 64,
                 "bytes": 123,

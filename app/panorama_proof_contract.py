@@ -1,6 +1,8 @@
 import math
 import re
 
+from app.panorama_bounds import original_field_of_view, panorama_image_bounds
+
 
 def expected_panorama_images(tour):
     phases = ["overview", "pointer", *("direction-" + str(index) for index in range(5)), "zoom-min", "zoom-max", "keyboard", "wheel"]
@@ -65,7 +67,11 @@ def validate_panorama_structure(value, tour, attested=False):
             if controls[str(index) + ":" + name] != ("LOCKED" if scene["control"].get(lock) == "1" else "PASSED"):
                 raise ValueError("Rundgangsbedienung widerspricht dem Originalvertrag")
         for name, limit in [("minimum", "min"), ("maximum", "max")]:
-            if abs(finite_panorama_value(controls[str(index) + ":" + name]) - scene["camera"][limit]["fov"]) > 0.3:
+            measured = finite_panorama_value(controls[str(index) + ":" + name])
+            lower, upper = scene["camera"]["min"], scene["camera"]["max"]
+            constrained = upper["pan"] - lower["pan"] < 180 or upper["tilt"] - lower["tilt"] < 180
+            valid = 0 < measured <= upper["fov"] + 0.3 if constrained else abs(measured - scene["camera"][limit]["fov"]) <= 0.3
+            if not valid:
                 raise ValueError("Rundgangszoom bewahrt die Originalgrenzen nicht")
     navigation = [link["url"] for link in tour["navigation"] if link["scene"] is None]
     if value["navigation"] != navigation:
@@ -97,4 +103,12 @@ def validate_panorama_structure(value, tour, attested=False):
                 raise ValueError("Rundgangsbild stimmt nicht ausreichend mit dem Original überein")
             if any(type(comparison[key]) is not int or not 64 <= comparison[key] <= 4096 for key in ["actual_width", "actual_height"]):
                 raise ValueError("Rundgangsbildvergleich besitzt keine gültige tatsächliche Messfläche")
+            scene_index, scene = next((index, scene) for index, scene in enumerate(tour["scenes"]) if scene["url"] == image["scene"])
+            width, height = comparison["actual_width"], comparison["actual_height"]
+            panorama_image_bounds(image, scene, width, height)
+            if image["phase"] in {"zoom-min", "zoom-max"}:
+                name = "minimum" if image["phase"] == "zoom-min" else "maximum"
+                actual_fov = original_field_of_view(image["pose"]["hfov"], scene["fov_mode"], width, height)
+                if abs(finite_panorama_value(controls[str(scene_index) + ":" + name]) - actual_fov) > 0.3:
+                    raise ValueError("Gemeldeter Rundgangszoom widerspricht der tatsächlich unabhängig geprüften Bildgeometrie")
     return value

@@ -57,6 +57,7 @@ source_test_names = {
     "panorama_cannot_be_approved_by_labels_or_reused_foreign_actions_instead_of_its_complete_original_adapter": "Rundgang vollständig prüfen",
     "raw_snapshots_never_unlock_review_until_every_source_bound_image_has_an_independent_passing_comparison": "Ungeprüfte Rundgangsbilder sperren",
     "original_image_and_information_changes_invalidate_the_tour_contract_instead_of_reusing_old_picture_claims": "Geänderte Rundgänge erneut prüfen",
+    "bounded_zoom_uses_attested_image_geometry_and_rejects_raw_declared_limits_and_excessive_tilt_or_yaw": "Rundgang an echten Bildgrenzen prüfen",
     "gestures_and_numeric_assertions_are_bounded_and_require_real_movement_and_ordered_finite_limits": "Gesten und Zahlenbereiche begrenzen",
     "original_media_requires_prepared_visible_content_with_exact_image_identity_and_native_pixel_bounds": "Originalbilder vollständig binden",
     "visible_text_graphics_require_all_independent_facts_and_panorama_content_keeps_its_separate_interaction_contract": "Bildinformationen erhalten",

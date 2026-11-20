@@ -1,38 +1,14 @@
-import math
 from collections import OrderedDict
 
 from app.database import database
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild
 from app.panorama_authentic_reference import original_panorama_reference
+from app.panorama_bounds import original_field_of_view, panorama_image_bounds
 from app.panorama_comparison import compare_panorama_image
 from app.panorama_proof_contract import validate_panorama_structure
 from app.panorama_snapshot import read_panorama_snapshot
 from app.source_function_tours import source_function_tours
-
-
-def original_field_of_view(hfov, mode, width, height):
-    scale = 1 if mode == 1 else width / math.hypot(width, height) if mode == 2 else min(width / height, 4 / 3) if mode == 3 else width / height
-    return math.degrees(2 * math.atan(math.tan(math.radians(hfov) / 2) / scale))
-
-
-def panorama_image_bounds(image, scene, width, height):
-    pose = image["pose"]
-    fov = original_field_of_view(pose["hfov"], scene["fov_mode"], width, height)
-    lower, upper = scene["camera"]["min"], scene["camera"]["max"]
-    if not lower["fov"] - 0.4 <= fov <= upper["fov"] + 0.4 or not lower["tilt"] - 0.4 <= pose["pitch"] <= upper["tilt"] + 0.4:
-        raise ValueError("Rundgangsbild bewahrt die Originalgrenzen für Bildwinkel und Neigung nicht")
-    if upper["pan"] - lower["pan"] < 360 and not any(lower["pan"] - 0.4 <= -pose["yaw"] + offset <= upper["pan"] + 0.4 for offset in [-360, 0, 360]):
-        raise ValueError("Rundgangsbild überschreitet die ursprüngliche Blickrichtung")
-    if image["phase"] == "overview":
-        start = scene["camera"]["start"]
-        yaw_difference = ((pose["yaw"] + start["pan"] + 180) % 360) - 180
-        if abs(yaw_difference) > 0.4 or abs(pose["pitch"] - start["tilt"]) > 0.4 or abs(fov - start["fov"]) > 0.4:
-            raise ValueError("Rundgangsbild beginnt nicht mit der ursprünglichen Kameraeinstellung")
-    if image["phase"] in {"zoom-min", "zoom-max"}:
-        limit = lower if image["phase"] == "zoom-min" else upper
-        if abs(fov - limit["fov"]) > 0.4:
-            raise ValueError("Tatsächliches Rundgangsbild bewahrt die ursprünglichen Zoomgrenzen nicht")
 
 
 def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
@@ -59,6 +35,12 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
                 actual = read_panorama_snapshot(current, view["width"], image, checked_at)
                 scene = scenes[image["scene"]]
                 panorama_image_bounds(image, scene, actual.width, actual.height)
+                if image["phase"] in {"zoom-min", "zoom-max"}:
+                    index = next(index for index, entry in enumerate(tour["scenes"]) if entry["url"] == image["scene"])
+                    name = "minimum" if image["phase"] == "zoom-min" else "maximum"
+                    measured = original_field_of_view(image["pose"]["hfov"], scene["fov_mode"], actual.width, actual.height)
+                    if abs(float(value["controls"][str(index) + ":" + name]) - measured) > 0.3:
+                        raise ValueError("Gemeldeter Rundgangszoom widerspricht seiner tatsächlich geprüften Bildgeometrie")
                 key = image["scene"]
                 if key not in faces:
                     try:

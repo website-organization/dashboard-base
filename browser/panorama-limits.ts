@@ -30,5 +30,8 @@ export function assertOriginalPanoramaBounds(
   const horizontal = scene.camera.max.pan - scene.camera.min.pan;
   const offset = pose.yaw + (scene.camera.max.pan + scene.camera.min.pan) / 2;
   const delta = ((((offset + 180) % 360) + 360) % 360) - 180;
-  if (horizontal < 360 && Math.abs(delta) > (horizontal - pose.hfov) / 2 + 0.3) throw new Error("FUNCTION_PANORAMA_YAW_BOUNDS");
+  const tangent = Math.tan((vertical * Math.PI) / 360);
+  const remainder = pose.pitch === 0 ? Infinity : 1 / Math.tan((Math.abs(pose.pitch) * Math.PI) / 180) - tangent;
+  const extra = remainder > 0 ? ((180 / Math.PI) * Math.atan(tangent / remainder) * horizontal) / 360 : 0;
+  if (horizontal < 360 && Math.abs(delta) > Math.max(0, (horizontal - pose.hfov) / 2 - extra) + 0.3) throw new Error("FUNCTION_PANORAMA_YAW_BOUNDS");
 }

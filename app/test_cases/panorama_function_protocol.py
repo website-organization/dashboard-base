@@ -1,3 +1,4 @@
+import math
 from copy import deepcopy
 from unittest import TestCase
 
@@ -74,3 +75,33 @@ class PanoramaFunctionProtocolCases(TestCase):
         page["capabilities"][0]["source"]["skin_images"] = [{"url": "https://own-source.example.invalid/contact.png", "informative": True}]
         with self.assertRaises(ValueError):
             source_function_tours(review, plan, page)
+
+    def test_bounded_zoom_uses_attested_image_geometry_and_rejects_raw_declared_limits_and_excessive_tilt_or_yaw(self):
+        _, _, _, contract, value = panorama_function_fixture()
+        scene = contract["scenes"][0]
+        scene["camera"] = {
+            "start": {"pan": 0, "tilt": 0, "fov": 50.87},
+            "min": {"pan": -80, "tilt": -42.4737, "fov": 40},
+            "max": {"pan": 80, "tilt": 42.4737, "fov": 120},
+        }
+        value["controls"].update({"0:minimum": "40", "0:maximum": "84.9474"})
+        for image in value["images"]:
+            fov = 40 if image["phase"] == "zoom-min" else 84.9474 if image["phase"] == "zoom-max" else 50.87
+            image["pose"]["hfov"] = math.degrees(2 * math.atan(1.6 * math.tan(math.radians(fov) / 2)))
+            image["comparison"] = {"policy": 1, "status": "PASSED", "psnr": 35, "width": 160, "actual_width": 160, "actual_height": 100}
+        self.assertEqual(validate_panorama_structure(value, contract, attested=True), value)
+        for change in ["reported", "fov", "tilt", "yaw", "geometry"]:
+            modified = deepcopy(value)
+            image = next(image for image in modified["images"] if image["phase"] == "zoom-max")
+            if change == "reported":
+                modified["controls"]["0:maximum"] = "120"
+            elif change == "fov":
+                image["pose"]["hfov"] = math.degrees(2 * math.atan(1.6 * math.tan(math.radians(120) / 2)))
+            elif change == "tilt":
+                image["pose"]["pitch"] = 22
+            elif change == "yaw":
+                image["pose"]["yaw"] = 79
+            else:
+                image["comparison"]["actual_width"] = 320
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_panorama_structure(modified, contract, attested=True)
