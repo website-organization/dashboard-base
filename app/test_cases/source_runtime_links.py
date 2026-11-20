@@ -1,8 +1,11 @@
+import base64
 from copy import deepcopy
 from types import SimpleNamespace
 
 from app.source_function_review import completed_original_links, source_function_review_error
 from app.source_information_scope import source_information_scope
+from app.source_link_cleanup import normalize_source_links
+from app.source_original_links import original_link_targets
 from app.source_panorama_config import panorama_configuration
 from app.source_preservation import check_source_preservation
 from app.source_runtime_texts import panorama_navigation_texts
@@ -12,6 +15,28 @@ from app.test_cases.source_panorama import origin, panorama_xml
 
 
 class SourceRuntimeLinkCases(SourceCase):
+    def test_original_encoded_panorama_provenance_links_survive_cleanup_while_unrelated_external_links_are_removed(self):
+        initial = origin + "start.xml"
+        page = source_page("<p>Eigene Praxis</p>")
+        page["panoramas"] = [{"initial": initial, "scenes": [panorama_configuration(initial, panorama_xml())], "navigation": []}]
+        markup = '<div><p>Created with <a href="https://own-player.example.invalid/">Pano2VR</a></p></div>'
+        encoded = base64.b64encode(markup.encode()).decode()
+        page["scripts"] = [{"url": origin + "player.js", "text": 'this.panel.innerHTML=decode("' + encoded + '");'}]
+        source = {"pages": [page]}
+        original = deepcopy(source)
+        link = '<a href="https://own-player.example.invalid/">Pano2VR</a>'
+        self.files({"index.html": viewport + "<p>Eigene Praxis</p>" + link + '<a href="https://new.example.invalid/">Neu</a>'})
+        self.assertEqual(original_link_targets(source), {"https://own-player.example.invalid/"})
+        result = normalize_source_links(self.workspace, source)
+        self.assertEqual(result["removed_unapproved_links"], 1)
+        self.assertIn(link, self.workspace.files()["index.html"].decode())
+        self.assertEqual(check_source_preservation(self.workspace, source)["original_links"], "PASSED")
+        self.assertEqual(source, original)
+        changed = deepcopy(source)
+        changed["pages"][0]["panoramas"] = []
+        self.assertEqual(original_link_targets(changed), set())
+        self.assertIn("unexpected-external-link", self.issue_codes(changed))
+
     def test_exact_captured_scene_labels_are_runtime_obligations_while_other_text_and_loading_remain_required(self):
         initial = origin + "start.xml"
         page = source_page("<p>Eigene Praxis</p><p>Anmeldung</p><p>Loading... 100%</p>")

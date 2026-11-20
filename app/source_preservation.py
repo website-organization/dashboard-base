@@ -6,8 +6,8 @@ from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_map_mounts import check_map_mounts
-from app.source_maps import map_route_urls
 from app.source_navigation_forms import original_navigation_forms
+from app.source_original_links import original_link_targets
 from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
@@ -52,7 +52,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
     resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)
     languages = {routes[page["url"]]: page.get("language", "").casefold() for page in source["pages"]}
-    allowed_navigation = {link["url"] for page in source["pages"] for link in page["links"]} | map_route_urls(source)
+    allowed_navigation = original_link_targets(source)
     for name, content in files.items():
         if not name.endswith(".html"):
             continue
@@ -62,7 +62,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         documents[name] = parser.document()
         navigations[name] = original_navigation_forms(content.decode("utf-8"), name, allowed_navigation)
     original_links, original_forms, runtime_links = set(), set(), False
-    original_links.update(map_route_urls(source))
+    original_links.update(allowed_navigation)
     for page_index, page in enumerate(source["pages"]):
         runtime_texts = {normalized_text(value) for value in source_runtime_texts(page)}
         runtime_links |= bool(panorama_runtime_texts(page))

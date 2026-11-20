@@ -1,4 +1,7 @@
 source_navigation_test_names = {
+    "original_encoded_panorama_provenance_links_survive_cleanup_while_unrelated_external_links_are_removed": (
+        "Originalen Panorama-Herkunftslink bei Bereinigung erhalten"
+    ),
     "native_original_progress_expression_binds_exact_label_and_script_bytes_without_mutating_source": (
         "Original-Ladefortschritt an Skriptbytes binden"
     ),
