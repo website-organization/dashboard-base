@@ -11,6 +11,7 @@ catalog = [
     "integration.presentation_reviews",
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",
+    "integration.rebuild_refinement",
     "integration.rebuild_dependencies",
     "integration.rebuild_bound_schema",
     "integration.rebuild_prepared_visuals",

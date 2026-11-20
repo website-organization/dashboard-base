@@ -7,6 +7,7 @@ from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_materials import rebuild_materials
 from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan, required_rebuild_pages
+from app.rebuild_plan_refinement import refine_rebuild_record
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
@@ -73,12 +74,14 @@ def run_rebuild_plans(progress, workspace, components):
         if record["review"] is None:
             progress.verify()
             independent = assess_rebuild_review(context, record["plan"], rebuild_visual_inputs(progress.build_id, context))
-            record = rebuild_record(record["plan"], context, independent)
+            record = rebuild_record(record["plan"], context, independent, record.get("previous_attempts", ()))
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
         elif expected is None:
             state["pages"][key] = rebuild_record_summary(record, context)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
+        if record["status"] == "BLOCKED" or record.get("previous_attempts") and record["review"] is None:
+            record = refine_rebuild_record(progress, context, record, state, key, rebuild_visual_inputs(progress.build_id, context))
         if record["status"] == "READY":
             remember_verified_rebuild_plan(contexts, context, record, progress.build_id)
     state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "READY" for entry in state["pages"].values())

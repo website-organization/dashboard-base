@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from app.rebuild_plan_dependencies import related_original_pages
-from app.rebuild_plan_storage import rebuild_record
+from app.rebuild_plan_storage import validated_rebuild_record
 from app.source_function_inventory import inventory_digest
 
 
@@ -38,7 +38,7 @@ def rebuild_scope_order(contexts):
 
 
 def remember_verified_rebuild_plan(contexts, context, record, build_id):
-    if record["status"] != "READY" or rebuild_record(record["plan"], context, record["review"]) != record:
+    if record["status"] != "READY" or validated_rebuild_record(record, context) != record:
         raise ValueError("Abhängiger Nachbauplan benötigt seinen vollständig geprüften unveränderten eigenen Datensatz")
     contexts.verified_plans[context["page_index"]] = {
         "build_id": build_id,

@@ -60,7 +60,7 @@ def dependency_fixture(case, children):
                     source_sha256=inventory_digest(source),
                     page_index=index,
                     width=width,
-                    proof={"view": {"screenshot": {"sha256": digest, "bytes": len(content)}}},
+                    proof={"view": {"screenshot": {"sha256": digest, "bytes": len(content)}, "errors": []}},
                     screenshot=content,
                     screenshot_sha256=digest,
                 )

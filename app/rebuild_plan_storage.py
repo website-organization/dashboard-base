@@ -7,7 +7,14 @@ from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.source_function_inventory import inventory_digest
 
 
-def rebuild_record(plan, context, review=None):
+def rebuild_record(plan, context, review=None, previous_attempts=()):
+    if not isinstance(previous_attempts, (list, tuple)) or len(previous_attempts) > 1:
+        raise ValueError("Nachbauplanung erlaubt genau einen nachvollziehbaren Überarbeitungsversuch")
+    for previous in previous_attempts:
+        if not isinstance(previous, dict) or previous.get("previous_attempts") or previous.get("status") != "BLOCKED":
+            raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
+        if validated_rebuild_record(previous, context) != previous:
+            raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
     proposal = validate_rebuild_plan(plan, context)
     items = {item["id"]: item for group in context["groups"] for item in group["items"]}
     proposal["overridden_positions"] = {entry["id"]: items[entry["id"]] for entry in plan["overrides"]}
@@ -22,7 +29,12 @@ def rebuild_record(plan, context, review=None):
         "review": review,
         "blockers": blockers,
         "status": "PROPOSED" if review is None else "BLOCKED" if blockers else "READY",
+        **({"previous_attempts": list(previous_attempts)} if previous_attempts else {}),
     }
+
+
+def validated_rebuild_record(record, context):
+    return rebuild_record(record["plan"], context, record["review"], record.get("previous_attempts", ()))
 
 
 def rebuild_record_summary(record, context):
@@ -47,7 +59,7 @@ def load_rebuild_record(build_id, context, expected=None):
         return None
     if row.page_index != (-1 if context["page_index"] is None else context["page_index"]) or inventory_digest(row.record) != row.record_sha256:
         raise ValueError("Gesicherter Nachbauplan wurde nach seiner Erstellung verändert")
-    record = rebuild_record(row.record["plan"], context, row.record["review"])
+    record = validated_rebuild_record(row.record, context)
     if row.record != record or expected is not None and rebuild_record_summary(record, context) != expected:
         raise ValueError("Gesicherter Nachbauplan stimmt nicht mit seinen vollständigen geprüften Eingaben überein")
     return record
@@ -55,7 +67,7 @@ def load_rebuild_record(build_id, context, expected=None):
 
 def store_rebuild_record(progress, context, record):
     progress.verify(lock=True)
-    if rebuild_record(record["plan"], context, record["review"]) != record:
+    if validated_rebuild_record(record, context) != record:
         raise ValueError("Nachbauplan darf nur mit vollständig validierter Entscheidung und unabhängiger Prüfung gesichert werden")
     row = database.session.scalar(
         select(WebsiteRebuildPlan).where(WebsiteRebuildPlan.build_id == progress.build_id, WebsiteRebuildPlan.input_sha256 == record["input_sha256"])
@@ -66,9 +78,19 @@ def store_rebuild_record(progress, context, record):
         )
         database.session.add(row)
     else:
-        if inventory_digest(row.record) != row.record_sha256 or row.record["plan_sha256"] != record["plan_sha256"]:
+        if inventory_digest(row.record) != row.record_sha256 or validated_rebuild_record(row.record, context) != row.record:
+            raise ValueError("Bereits gesicherter Nachbauplan wurde verändert")
+        refinement = (
+            row.record["status"] == "BLOCKED"
+            and not row.record.get("previous_attempts")
+            and record.get("previous_attempts") == [row.record]
+            and record["review"] is None
+        )
+        if not refinement and (
+            row.record["plan_sha256"] != record["plan_sha256"] or row.record.get("previous_attempts", []) != record.get("previous_attempts", [])
+        ):
             raise ValueError("Ein bereits gesicherter Nachbauvorschlag darf nicht unbemerkt ersetzt werden")
-        if row.record["review"] is not None and row.record != record:
+        if not refinement and row.record["review"] is not None and row.record != record:
             raise ValueError("Eine abgeschlossene unabhängige Nachbauplanprüfung darf nicht unbemerkt ersetzt werden")
     row.record, row.record_sha256 = record, inventory_digest(record)
     database.session.flush()

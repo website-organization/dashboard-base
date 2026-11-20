@@ -10,9 +10,16 @@ from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_scope_policy import bound_scope_instructions
 
 
-def assess_rebuild_proposal(context, images=()):
+def assess_rebuild_proposal(context, images=(), previous_attempt=None):
     validate_rebuild_visual_arguments(context, images)
     prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
+    if previous_attempt is not None:
+        prompt["previous_attempt"] = previous_attempt
+        prompt["revision_instructions"] = (
+            "Überarbeite den vollständigen Vorschlag anhand seiner unabhängigen Prüfung. Prüfe jeden Widerspruch gegen Original und Code. "
+            "Entferne nur nachweislich unbegründete Sperren; echte fehlende Funktionen und Unsicherheiten bleiben blockierend. "
+            "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft."
+        )
     for attempt in range(2):
         candidate = assess_source_functions(prompt, bound_rebuild_plan_schema(context), images)
         try:
