@@ -39,11 +39,42 @@ class GenerationMediaPreflightCases(WorkspaceCase):
         with patch("app.generation_batches.requested_changes", side_effect=generate):
             generate_batches(progress, self.workspace, saved_response)
         self.assertEqual(len(briefs), 4)
-        self.assertIn("media-css-unreadable", [issue["code"] for issue in briefs[1]["validation_feedback"]["issues"]])
+        self.assertIn("css-syntax", [issue["code"] for issue in briefs[1]["validation_feedback"]["issues"]])
         self.assertIn({"path": "index.html", "code": "local-media-missing", "target": "responsive.css"}, briefs[2]["validation_feedback"]["issues"])
         self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, 0, 0, generation_batch_size])
         self.assertEqual(progress.state["generation_next_page"], generation_batch_size + 1)
         self.assertEqual(progress.state["repair_round"], 0)
+
+    def test_unclosed_css_is_repaired_in_its_own_batch_before_other_pages_copy_the_broken_design(self):
+        progress, briefs = self.progress(), []
+
+        def generate(current, workspace, brief, feedback):
+            briefs.append(brief)
+            response = self.response(brief)
+            if len(briefs) < 3:
+                self.assertEqual(progress.state.get("generation_next_page", 0), 0)
+                response["files"].append({"path": "home.css", "content": "a { color: red;" + ("}" if len(briefs) == 2 else "")})
+            return response
+
+        with patch("app.generation_batches.requested_changes", side_effect=generate):
+            generate_batches(progress, self.workspace, saved_response)
+        self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, 0, generation_batch_size])
+        self.assertEqual(briefs[1]["validation_feedback"]["issues"][0]["path"], "home.css")
+        self.assertEqual(progress.state["generation_next_page"], generation_batch_size + 1)
+
+    def test_persistently_unclosed_css_exhausts_existing_budget_without_advancing_or_gaining_more_attempts(self):
+        progress = self.progress()
+
+        def generate(current, workspace, brief, feedback):
+            response = self.response(brief)
+            response["files"].append({"path": "home.css", "content": "a { color: red;"})
+            return response
+
+        with patch("app.generation_batches.requested_changes", side_effect=generate) as generator, self.assertRaises(SiteValidationError):
+            generate_batches(progress, self.workspace, saved_response)
+        self.assertEqual(generator.call_count, 3)
+        self.assertEqual(progress.state.get("generation_next_page", 0), 0)
+        self.assertEqual((progress.state["generation_repair_round"], progress.state["repair_round"]), (2, 2))
 
     def test_only_approved_pending_image_downloads_can_wait_and_the_final_media_check_still_requires_actual_files(self):
         progress = self.progress()

@@ -1,4 +1,9 @@
 phase_test_names = {
+    "closed_responsive_rules_strings_comments_and_escaped_selectors_are_not_mistaken_for_cut_off_css": "Gültige CSS-Blöcke unverändert zulassen",
+    "cut_off_blocks_comments_strings_and_mismatched_delimiters_report_actual_source_location": "Unvollständiges CSS genau lokalisieren",
+    "only_returned_css_is_checked_and_feedback_keeps_its_exact_file_and_line": "CSS-Rückmeldung an tatsächlich geänderte Datei binden",
+    "unclosed_css_is_repaired_in_its_own_batch_before_other_pages_copy_the_broken_design": "Unvollständiges CSS vor weiteren Seiten reparieren",
+    "persistently_unclosed_css_exhausts_existing_budget_without_advancing_or_gaining_more_attempts": "CSS-Fehler ohne zusätzliche Versuche sperren",
     "invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files": "Fehlgeschlagenen Entwurf begrenzt zurückgeben",
     "file_limit_repair_narrows_only_its_pending_scope_and_restores_batch_size_after_real_progress": "Dateilimitfehler gezielt eingrenzen",
     "narrowing_keeps_the_same_bounded_repair_budget_and_never_advances_a_failed_cursor": "Reparaturbudget beim Eingrenzen erhalten",
