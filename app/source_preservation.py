@@ -9,6 +9,7 @@ from app.source_map_mounts import check_map_mounts
 from app.source_navigation_forms import original_navigation_forms
 from app.source_original_links import original_link_targets
 from app.source_page_scope import source_page_documents
+from app.source_recovery_links import recovery_reference_links
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
@@ -62,7 +63,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         documents[name] = parser.document()
         navigations[name] = original_navigation_forms(content.decode("utf-8"), name, allowed_navigation)
     original_links, original_forms, runtime_links = set(), set(), False
-    original_links.update(allowed_navigation)
+    original_links.update(allowed_navigation | recovery_reference_links(workspace, source, resource_bindings))
     for page_index, page in enumerate(source["pages"]):
         runtime_texts = {normalized_text(value) for value in source_runtime_texts(page)}
         runtime_links |= bool(panorama_runtime_texts(page))

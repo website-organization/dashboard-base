@@ -3,6 +3,7 @@ from itertools import accumulate
 from urllib.parse import urljoin, urlsplit
 
 from app.source_original_links import original_link_targets
+from app.source_recovery_links import recovery_reference_links
 from app.source_routes import page_routes, routed_address
 from app.website_form_transfer import transferred_source
 
@@ -51,9 +52,10 @@ class OriginalLinkCleanup(HTMLParser):
         return content
 
 
-def normalize_source_links(workspace, source):
+def normalize_source_links(workspace, source, downloads=()):
     routes = page_routes(source)
     allowed = {routed_address(address, routes) for address in original_link_targets(source)}
+    allowed.update(recovery_reference_links(workspace, source, downloads))
     files, removed = [], 0
     for path, content in workspace.files().items():
         if not path.endswith(".html"):
@@ -70,7 +72,7 @@ def normalize_source_links(workspace, source):
 
 
 def prepare_source_links(progress, workspace, snapshot):
-    cleanup = normalize_source_links(workspace, transferred_source(progress))
+    cleanup = normalize_source_links(workspace, transferred_source(progress), progress.state.get("source_downloads", []))
     if cleanup["removed_unapproved_links"]:
         progress.save(
             "SOURCE_LINKS_READY",

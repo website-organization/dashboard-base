@@ -1,4 +1,6 @@
 media_test_names = {
+    "verified_replacement_reference_survives_cleanup_without_authorizing_other_links_or_remote_download": "Belegte Ersatzdokument-Herkunft erhalten",
+    "foreign_or_changed_recovery_metadata_and_missing_or_altered_pdf_never_authorize_reference": "Unbelegte Herkunftsfreigaben abweisen",
     "small_original_keeps_its_directly_proven_medium_when_larger_does_not_cover_every_alias": "Bestehenden direkten Bildnachweis erhalten",
     "largest_variant_is_selected_only_with_complete_direct_proof_for_every_original": "Jede Bildzuordnung einzeln belegen",
     "negative_identical_byte_evidence_blocks_cached_shortcut_without_repeating_supported_comparisons": "Widersprechende Bildbelege sperren",

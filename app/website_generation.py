@@ -123,7 +123,7 @@ def generate_website(progress, repository, directory):
                 content_checks = check_source_preservation(
                     workspace,
                     transferred_source(progress),
-                    cached_resource_bindings(progress),
+                    [*cached_resource_bindings(progress), *progress.state.get("source_downloads", [])],
                     progress.state.get("catalog_bindings", []),
                     progress.state.get("map_bindings", []),
                 )

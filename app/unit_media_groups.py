@@ -2,6 +2,7 @@ from app.test_cases.agent_content_images import AgentContentImageCases
 from app.test_cases.cms_image_variants import CmsImageVariantCases
 from app.test_cases.download_filename import DownloadFilenameCases
 from app.test_cases.download_migrations import DownloadMigrationCases
+from app.test_cases.download_recovery_links import DownloadRecoveryLinkCases
 from app.test_cases.image_information import ImageInformationCases
 from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
@@ -47,6 +48,7 @@ media_groups = [
             MediaTransportCases,
             DownloadFilenameCases,
             DownloadMigrationCases,
+            DownloadRecoveryLinkCases,
             MediaReferenceCases,
             MediaSelectionCases,
             MediaSvgCases,
