@@ -21,7 +21,13 @@ def panorama_reference(faces, pose, size, scale):
     yaw, pitch, hfov = (pose[key] for key in ["yaw", "pitch", "hfov"])
     if not (-180 <= yaw <= 180 and -90 <= pitch <= 90 and 1 <= hfov < 180 and 1 <= scale <= 2):
         raise ValueError("Panorama-Referenz überschreitet ihre Kameragrenzen")
-    if len(size) != 2 or any(type(value) is not int or not 1 <= value <= 320 for value in size):
+    if (
+        len(size) != 2
+        or any(type(value) is not int or value < 1 for value in size)
+        or size[0] > 320
+        or size[1] > 1024
+        or size[0] * size[1] > 320 * 320
+    ):
         raise ValueError("Panorama-Referenz benötigt eine begrenzte Messfläche")
     if len(faces) != 6 or any(face.mode != "RGB" or face.width != face.height or not 16 <= face.width <= 4096 for face in faces):
         raise ValueError("Panorama-Referenz benötigt sechs begrenzte originale RGB-Würfelflächen")

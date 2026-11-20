@@ -29,10 +29,15 @@ class PanoramaReferenceCases(TestCase):
         self.assertEqual(compare_panorama_image(actual, self.faces, pose, 1)["status"], "PASSED")
         self.assertEqual(compare_panorama_image(Image.new("RGB", (160, 100), "white"), self.faces, pose, 1)["status"], "FAILED")
         self.assertEqual(compare_panorama_image(actual, self.faces, {**pose, "yaw": 90}, 1)["status"], "FAILED")
+        portrait = Image.new("RGB", (390, 900), self.colors[0])
+        self.assertEqual(compare_panorama_image(portrait, self.faces, {**pose, "hfov": 20}, 1)["status"], "PASSED")
+        self.assertEqual(compare_panorama_image(portrait, self.faces, {**pose, "hfov": 20, "yaw": 90}, 1)["status"], "FAILED")
         for changed, size, scale in [
             ({**pose, "yaw": float("nan")}, (160, 100), 1),
             ({**pose, "pitch": 91}, (160, 100), 1),
             (pose, (321, 100), 1),
+            (pose, (160, 641), 1),
+            (pose, (1, 1025), 1),
             (pose, (160, 100), 0.9),
             ({**pose, "hfov": 180}, (160, 100), 1),
         ]:
