@@ -7,6 +7,7 @@ from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_map_mounts import check_map_mounts
 from app.source_maps import map_route_urls
+from app.source_navigation_forms import original_navigation_forms
 from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
@@ -45,11 +46,12 @@ def check_source_functions(source):
 def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=()):
     check_catalog_mounts(workspace, source, catalog_bindings)
     check_map_mounts(workspace, source, map_bindings)
-    documents, issues = {}, []
+    documents, navigations, issues = {}, {}, []
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)
     languages = {routes[page["url"]]: page.get("language", "").casefold() for page in source["pages"]}
+    allowed_navigation = {link["url"] for page in source["pages"] for link in page["links"]} | map_route_urls(source)
     for name, content in files.items():
         if not name.endswith(".html"):
             continue
@@ -57,6 +59,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         parser.feed(content.decode("utf-8"))
         parser.close()
         documents[name] = parser.document()
+        navigations[name] = original_navigation_forms(content.decode("utf-8"), name, allowed_navigation)
     original_links, original_forms, runtime_links = set(), set(), False
     original_links.update(map_route_urls(source))
     for page_index, page in enumerate(source["pages"]):
@@ -65,6 +68,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         own = source_page_documents(path, documents).values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))
         links = {target for document in own for link in document["links"] for target in preserved_link_targets(link["url"], resources)}
+        links.update(address for name in source_page_documents(path, documents) for address in navigations[name].values())
         forms = {form_signature(form) for document in own for form in document["forms"]}
         if path not in documents:
             issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})
@@ -123,7 +127,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
                     issues.append({"path": path, "code": "local-link-broken", "link_index": link_index, "target_path": target, "fragment": fragment})
             elif link["url"] not in original_links:
                 issues.append({"path": path, "code": "unexpected-external-link"})
-        if any(form_signature(form) not in original_forms for form in page["forms"]):
+        if any(index not in navigations[path] and form_signature(form) not in original_forms for index, form in enumerate(page["forms"])):
             issues.append({"path": path, "code": "unexpected-form"})
     if issues:
         feedback = {"step": "content", "issues": issues[:30]}
