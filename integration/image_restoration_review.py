@@ -51,7 +51,16 @@ class ImageRestorationReviewCases(MediaCacheCase):
         self.assertEqual(fresh.state["source_image_failure"]["source_sha256"], digest)
         self.assertIn("authentische", fresh.state["source_image_failure"]["reason"])
         self.assertNotEqual(fresh.state["source_media_version"], image_quality_policy)
-        self.assertEqual(database.session.query(WebsiteImageQuality).count(), 1)
+        self.assertEqual(database.session.query(WebsiteImageQuality).count(), 2)
+        with (
+            patch("app.image_quality_cache.image_quality_call") as repeated_audit,
+            self.assertRaisesRegex(SourceFunctionUnavailable, "nicht ausreichend scharf"),
+        ):
+            prepare_source_media(fresh, self.fresh_workspace())
+        repeated_audit.assert_not_called()
+        current = database.session.get(WebsiteImageQuality, (self.customer.id, digest, image_quality_policy))
+        self.assertEqual(current.assessment, assessment["images"][digest])
+        self.assertIsNone(current.content)
 
     def test_failed_fidelity_stays_bound_to_original_image_and_visible_job_step_until_verified_recovery(self):
         boundary = patch("app.source_image_recovery.collect_public_media", new=self.transport)

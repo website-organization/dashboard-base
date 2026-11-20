@@ -51,7 +51,6 @@ def assessed_restoration(progress, entry, assessment):
 
 def store_image_assessment(progress, customer_id, entry, assessment):
     assessment = dict(assessment)
-    require_authentic_image(progress, entry, assessment)
     content = None
     if assessment["decision"] == "RESTORE":
         content = assessed_restoration(progress, entry, assessment)
@@ -77,6 +76,7 @@ def store_image_assessment(progress, customer_id, entry, assessment):
     )
     database.session.add(record)
     database.session.commit()
+    require_authentic_image(progress, entry, assessment)
     return record
 
 
