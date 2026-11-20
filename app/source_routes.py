@@ -1,6 +1,7 @@
 from urllib.parse import parse_qs, urldefrag, urlsplit, urlunsplit
 
 from app.source_http import SourceUnavailable
+from app.source_link_corrections import original_link_corrections
 
 
 def page_routes(source):
@@ -12,6 +13,8 @@ def page_routes(source):
             if canonical in routes and routes[canonical] != path:
                 raise SourceUnavailable("Website-Seiten haben widersprüchliche Weiterleitungen")
             routes[canonical] = path
+    for entry in original_link_corrections(source):
+        routes[entry["url"]] = routes[entry["target"]]
     return routes
 
 

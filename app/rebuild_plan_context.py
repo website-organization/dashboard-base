@@ -7,6 +7,7 @@ from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_link_corrections import original_link_corrections
 from app.source_routes import page_routes
 
 capability_fields = {"form": "forms", "control": "interactive_elements", "script": "scripts", "panorama": "panoramas"}
@@ -117,6 +118,8 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        if corrections := original_link_corrections(self.source, page_index):
+            context["original_link_corrections"] = corrections
         if instructions := rebuild_scope_instructions(context):
             context["scope_policy_sha256"] = inventory_digest(instructions)
         return context

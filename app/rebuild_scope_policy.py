@@ -11,6 +11,13 @@ def rebuild_scope_instructions(context):
         )
     if context.get("prepared_materials", {}).get("map_replacements"):
         instructions += map_planning_instructions
+    if context.get("original_link_corrections"):
+        instructions += (
+            " original_link_corrections enthält eng begrenzte belegte Korrekturen: Ein als eigener Domainname beschrifteter Link "
+            "führt auf /undefined oder /null und wurde dort tatsächlich mit HTTP404/410 erfasst. Die unveränderte Rohquelle bleibt erhalten. "
+            "Plane für diese konkreten Originalpositionen REVISE zum gesicherten Homepageziel unter target, bei unveränderter Beschriftung. "
+            "Prüfe Adresse, ursprünglichen Fehlerstatus, Herkunft und erreichbares lokales Ziel; andere defekte Links sind nicht freigegeben. "
+        )
     return instructions
 
 
