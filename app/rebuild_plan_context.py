@@ -1,6 +1,7 @@
 import re
 from collections import defaultdict
 
+from app.rebuild_panorama_facts import original_panorama_facts
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_scope_policy import rebuild_scope_instructions
@@ -120,6 +121,8 @@ class RebuildContexts:
         }
         if corrections := original_link_corrections(self.source, page_index):
             context["original_link_corrections"] = corrections
+        if facts := original_panorama_facts(self.source, self.routes, page_index, related):
+            context["panorama_facts"] = facts
         if instructions := rebuild_scope_instructions(context):
             context["scope_policy_sha256"] = inventory_digest(instructions)
         return context

@@ -8,6 +8,7 @@ catalog = [
     "integration.rebuild_evidence_inputs",
     "integration.rebuild_material_scope",
     "integration.rebuild_scope_policy",
+    "integration.rebuild_panorama_facts",
     "integration.presentation_reviews",
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",

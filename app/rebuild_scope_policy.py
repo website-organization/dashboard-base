@@ -18,6 +18,13 @@ def rebuild_scope_instructions(context):
             "Plane für diese konkreten Originalpositionen REVISE zum gesicherten Homepageziel unter target, bei unveränderter Beschriftung. "
             "Prüfe Adresse, ursprünglichen Fehlerstatus, Herkunft und erreichbares lokales Ziel; andere defekte Links sind nicht freigegeben. "
         )
+    if context.get("panorama_facts"):
+        instructions += (
+            " panorama_facts enthält direkt aus den gesicherten Originaltouren berechnete Szenen-, Flächen- und gerichtete Übergangszahlen. "
+            "Ein gerichteter Übergang ist genau ein Hotspot mit Szenenziel, keine automatisch ergänzte Rückverbindung. "
+            "Verwende ausschließlich diese Zahlen für die zugeordnete Tour oder ausdrücklich die Summe mehrerer Touren. "
+            "Widersprechende Mengenangaben in alten Teilplänen sind kein Originalnachweis; korrigiere sie anhand von panorama_facts. "
+        )
     return instructions
 
 
