@@ -2,6 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import type { Locator, Page } from "playwright";
 import { performFunctionGesture } from "./function-gestures.js";
 import type { PanoramaArtifacts } from "./panorama-artifacts.js";
+import { assertPanoramaFrame } from "./panorama-frame.js";
 import type { PanoramaCameraProof, PanoramaImageProof, PanoramaSceneContract } from "./panorama-types.js";
 
 export const normalizedYaw = (value: number): number => ((((value + 180) % 360) + 360) % 360) - 180;
@@ -75,6 +76,7 @@ export async function snapshotPanorama(
   images: Map<string, string>,
 ): Promise<PanoramaImageProof> {
   await waitPanorama(root, scene.url);
+  await assertPanoramaFrame(root);
   const loaded = new Set(images.values());
   if (scene.faces.some((digest) => !loaded.has(digest))) throw new Error("FUNCTION_PANORAMA_ORIGINAL_FACES_MISSING");
   for (let attempt = 0; attempt < 8; attempt++) {
