@@ -82,7 +82,7 @@ class RebuildTextDeliveryCases(TestCase):
     def test_colon_introduction_and_short_unpunctuated_list_stay_together_inside_the_existing_budget(self):
         values = ["Vorheriger Absatz.", "1. Auskunft", "Die Auskunft umfasst:", "Verarbeitungszwecke", "Datenkategorien", "Nächster Absatz."]
         page = {"text": values}
-        options = {"compact_wrappers": True, "maximum_text_lines": 4, "keep_numbered_labels": True}
+        options = {"compact_wrappers": True, "maximum_text_lines": 4, "keep_numbered_labels": True, "text_groups": [[1, 5]]}
         sections = source_text_sections(page, 0, **options)
         self.assertEqual([(entry["start"], entry["end"]) for entry in sections], [(0, 1), (1, 5), (5, 6)])
         self.assertTrue(all(entry["expanded_lines"] <= 4 for entry in sections))

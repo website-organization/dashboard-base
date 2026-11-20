@@ -24,6 +24,7 @@ def rebuild_text_delivery(review, source, page_index):
                     "content_lines": options["maximum_text_lines"],
                     "layout_lines": maximum_file_lines - options["maximum_text_lines"],
                     "sections": sections,
+                    **({"original_structure": record} if (record := review.get("source_text_structure", {}).get(page["url"])) else {}),
                 }
             )
     return result

@@ -22,11 +22,11 @@ def source_text_weight(value, paragraph_markup=False, compact_wrappers=False):
     return len(lines) + (2 if paragraph_markup else 0)
 
 
-def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False):
+def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False, text_groups=()):
     return {
         **page,
         "source_page_index": index,
-        "text_sections": source_text_sections(page, index, paragraph_markup, compact_wrappers, maximum_text_lines, keep_numbered_labels),
+        "text_sections": source_text_sections(page, index, paragraph_markup, compact_wrappers, maximum_text_lines, keep_numbered_labels, text_groups),
         **({"compact_text_wrappers": True} if compact_wrappers else {}),
         "text_refs": [
             {"ref": f"{{{{text:{index}:{position}}}}}", "lines": len(source_text_lines(value))} for position, value in enumerate(page["text"])
@@ -34,12 +34,18 @@ def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=Fals
     }
 
 
-def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False):
+def source_text_sections(
+    page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False, text_groups=()
+):
     sections, start, total, position = [], 0, 0, 0
     values = page["text"]
     weights = [source_text_weight(value, paragraph_markup, compact_wrappers) for value in values]
     while position < len(values):
         end, weight = position + 1, weights[position]
+        candidates = [last for first, last in text_groups if first == position and sum(weights[first:last]) <= maximum_text_lines]
+        if candidates:
+            end = max([end, *candidates])
+            weight = sum(weights[position:end])
         while (
             keep_numbered_labels
             and end < len(values)
@@ -49,13 +55,6 @@ def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=F
         ):
             weight += weights[end]
             end += 1
-        if keep_numbered_labels and values[end - 1].endswith((":", "：")):
-            last = end
-            boundary = re.compile(r"[.!?。！？]$|^(?:[0-9]+|[^\W\d_])[.)]\s")
-            while last < len(values) and not boundary.search(values[last]):
-                last += 1
-            if last > end and sum(weights[position:last]) <= maximum_text_lines:
-                end, weight = last, sum(weights[position:last])
         if total and total + weight > maximum_text_lines:
             sections.append({"start": start, "end": position, "expanded_lines": total})
             start, total = position, 0

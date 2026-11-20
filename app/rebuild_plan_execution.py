@@ -14,6 +14,7 @@ from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuil
 from app.rebuild_plan_visuals import rebuild_visual_inputs
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
+from app.source_text_structure_storage import prepare_original_text_structure
 
 
 def rebuild_planner_identity():
@@ -37,6 +38,7 @@ def current_rebuild_contexts(review, catalogue, materials):
 
 
 def run_rebuild_plans(progress, workspace, components):
+    prepare_original_text_structure(progress)
     catalogue = load_original_catalogue(progress.state, progress.build_id)
     materials = rebuild_materials(progress, workspace, components, catalogue)
     contexts = current_rebuild_contexts(progress.state, catalogue, materials)
