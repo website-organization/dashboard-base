@@ -11,6 +11,7 @@ from app.panorama_planning_evidence import panorama_planning_evidence
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
+from app.rebuild_panorama_bindings import validate_prepared_panorama_bindings
 from app.rebuild_panorama_quality_index import panorama_quality_index
 from app.rebuild_panorama_visuals import panorama_visual_metadata
 from app.rebuild_plan_resources import rebuild_resource_texts
@@ -26,6 +27,7 @@ from app.source_maps import original_maps
 
 def rebuild_materials(progress, workspace, components, catalogue):
     review = progress.state
+    validate_prepared_panorama_bindings(review, workspace, catalogue)
     paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []) if "path" in entry}
     paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []))
     paths.update(path for entry in [*review.get("catalog_bindings", []), *review.get("map_bindings", [])] for path in entry["files"])
