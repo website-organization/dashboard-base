@@ -1,7 +1,7 @@
 import hashlib
 from io import BytesIO
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from app.image_comparison import compare_restoration, comparison_fields
 from app.image_quality_cli import image_quality_call
@@ -14,6 +14,11 @@ def detail_mask(size, outline):
     mask = Image.new("L", (size[0] * 3, size[1] * 3))
     ImageDraw.Draw(mask).polygon([(x * 3, y * 3) for x, y in outline], fill=255)
     return mask.resize(size, Image.Resampling.LANCZOS)
+
+
+def original_detail_tones(source, candidate):
+    detail = ImageChops.subtract(candidate, candidate.filter(ImageFilter.GaussianBlur(3)), offset=128)
+    return ImageChops.add(source.filter(ImageFilter.GaussianBlur(3)), detail, offset=-128)
 
 
 def restore_panorama_details(original, restore):
@@ -35,6 +40,11 @@ def restore_panorama_details(original, restore):
         if restored.width != restored.height or restored.width < max(1024, patch.width):
             raise MediaUnavailable("Das generierte Panoramadetail benötigt ausreichend hohe unverzerrte quadratische Auflösung")
         restored = restored.resize(patch.size, Image.Resampling.LANCZOS)
+        restored = original_detail_tones(patch, restored)
+        verified_patch = BytesIO()
+        restored.save(verified_patch, format="PNG")
+        if not compare_restoration(stream.getvalue(), verified_patch.getvalue()):
+            raise MediaUnavailable("Das scharfe Panoramadetail erhält ursprüngliche Farben und Bildinformationen nicht")
         outline = [(x - box[0], y - box[1]) for x, y in panorama_detail_outline(region, source.size)]
         output.paste(restored, box, detail_mask(patch.size, outline))
         patches.append(hashlib.sha256(candidate).hexdigest())
@@ -44,7 +54,8 @@ def restore_panorama_details(original, restore):
     if not compare_restoration(original, content):
         raise MediaUnavailable("Panorama-Detailrestaurierung besteht den vollständigen unabhängigen Originalvergleich nicht")
     receipt = {
-        "version": 2,
+        "version": 3,
+        "tone_policy": 1,
         "source_sha256": hashlib.sha256(original).hexdigest(),
         "output_pixels_sha256": hashlib.sha256(output.tobytes()).hexdigest(),
         "size": list(source.size),

@@ -16,9 +16,11 @@ def validate_panorama_details(record, original):
         if set(assessment) != {"decision", "kind", "detail_restoration"} or assessment["decision"] != "RESTORE" or assessment["kind"] != "PHOTO":
             raise ValueError("Detailrestaurierung ist ausschließlich für tatsächliche fotografische Panoramaflächen zulässig")
         value = assessment["detail_restoration"]
-        fields = {"version", "source_sha256", "output_pixels_sha256", "size", "regions", "patches", "fidelity"}
-        if not isinstance(value, dict) or set(value) != fields or type(value["version"]) is not int or value["version"] != 2:
+        fields = {"version", "tone_policy", "source_sha256", "output_pixels_sha256", "size", "regions", "patches", "fidelity"}
+        if not isinstance(value, dict) or set(value) != fields or type(value["version"]) is not int or value["version"] != 3:
             raise ValueError("Vollständiger aktueller Detailrestaurierungsnachweis fehlt")
+        if type(value["tone_policy"]) is not int or value["tone_policy"] != 1:
+            raise ValueError("Detailrestaurierung benötigt die aktuelle Erhaltung ursprünglicher Farbtöne")
         if value["source_sha256"] != hashlib.sha256(original).hexdigest():
             raise ValueError("Detailrestaurierung gehört zu einem anderen Original")
         if not isinstance(record.content, bytes) or hashlib.sha256(record.content).hexdigest() != record.sha256:

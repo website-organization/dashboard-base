@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.image_quality_cache import image_quality_policy, selected_image
 from app.media_process import MediaUnavailable
@@ -25,7 +25,11 @@ class PanoramaDetailRestorationCases(TestCase):
         return stream.getvalue()
 
     def prepared(self):
-        restore = Mock(return_value=self.image((1254, 1254), (70, 120, 150)))
+        image = Image.new("RGB", (1254, 1254), (70, 120, 150))
+        ImageDraw.Draw(image).line((627, 0, 627, 1253), fill=(240, 240, 240), width=10)
+        stream = BytesIO()
+        image.save(stream, format="PNG")
+        restore = Mock(return_value=stream.getvalue())
         with (
             patch("app.panorama_detail_restoration.image_quality_call", return_value={"regions": [self.proposal]}),
             patch("app.panorama_detail_restoration.compare_restoration", return_value=True),
@@ -48,7 +52,8 @@ class PanoramaDetailRestorationCases(TestCase):
             self.assertEqual(image.getpixel((599, 750)), (60, 100, 140))
             self.assertEqual(image.getpixel((600, 750)), (60, 100, 140))
             self.assertEqual(image.getpixel((615, 750)), (60, 100, 140))
-            self.assertEqual(image.getpixel((750, 750)), (70, 120, 150))
+            self.assertNotEqual(image.getpixel((750, 750)), (60, 100, 140))
+            self.assertEqual(image.getpixel((670, 750)), (60, 100, 140))
             self.assertEqual(image.getpixel((1499, 1499)), (60, 100, 140))
         with patch("app.panorama_detail_restoration.image_quality_call") as model:
             validate_panorama_details(record, self.original)
@@ -91,6 +96,12 @@ class PanoramaDetailRestorationCases(TestCase):
         with (
             patch("app.panorama_detail_restoration.image_quality_call", return_value={"regions": [self.proposal]}),
             patch("app.panorama_detail_restoration.compare_restoration", return_value=False),
+            self.assertRaisesRegex(MediaUnavailable, "ursprüngliche Farben und Bildinformationen"),
+        ):
+            restore_panorama_details(self.original, Mock(return_value=self.image((1254, 1254), (70, 120, 150))))
+        with (
+            patch("app.panorama_detail_restoration.image_quality_call", return_value={"regions": [self.proposal]}),
+            patch("app.panorama_detail_restoration.compare_restoration", side_effect=[True, False]),
             self.assertRaisesRegex(MediaUnavailable, "vollständigen unabhängigen Originalvergleich"),
         ):
             restore_panorama_details(self.original, Mock(return_value=self.image((1254, 1254), (70, 120, 150))))
