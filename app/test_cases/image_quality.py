@@ -17,7 +17,8 @@ from app.image_quality_protocol import quality_result, quality_schema
 from app.image_restoration import restore_source_image, restored_image
 from app.media_process import MediaUnavailable
 from app.source_image_locations import larger_original_url
-from app.source_image_variants import image_variant_key, linked_source_images, preferred_source_images
+from app.source_image_variants import image_variant_key, preferred_source_images
+from app.source_linked_images import linked_source_images
 
 
 class ImageQualityCases(unittest.TestCase):

@@ -64,6 +64,12 @@ class OriginalAuditExecutionCases(IntegrationCase):
         index = {entry["url"]: entry for entry in original_resource_index({"pages": [page]})}
         self.assertEqual(set(index) - {url}, {url + "skin.png", url + "scene.xml", *selected, *smaller})
         self.assertEqual(index[smaller[5]]["references"], {"0": {"panorama_input": [{"tour": 0, "scene": 0, "input": 1, "face": 5}]}})
+        page["media"] = [{"kind": "img", "url": url + "image.asp?id=1&size=1"}]
+        page["links"] = [{"url": url + name} for name in ["image.asp?id=1&size=3", "diagram.jpg", "contact"]]
+        index = {entry["url"]: entry for entry in original_resource_index({"pages": [page]})}
+        self.assertEqual(index[url + "image.asp?id=1&size=3"]["references"], {"0": {"linked_image": [0]}})
+        self.assertEqual(index[url + "diagram.jpg"]["references"], {"0": {"linked_image": [1]}})
+        self.assertNotIn(url + "contact", index)
 
     def test_automatic_original_browser_submission_and_durable_resume_do_not_approve_generation(self):
         self.submit()

@@ -1,7 +1,3 @@
-from pathlib import PurePosixPath
-from urllib.parse import urlsplit
-
-from app.agent_media import media_endpoint
 from app.image_quality_cache import image_dimensions
 from app.source_image_locations import image_variant_key
 
@@ -12,17 +8,6 @@ def source_image_visibility(source):
         for item in page.get("media", []):
             hidden[item["url"]] = hidden.get(item["url"], True) and item.get("initially_hidden") is True
     return hidden
-
-
-def linked_source_images(source, originals):
-    endpoints = {media_endpoint(address) for address in originals}
-    return [
-        link["url"]
-        for page in source["pages"]
-        for link in page.get("links", [])
-        if PurePosixPath(urlsplit(link["url"]).path).suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".svgz"}
-        or media_endpoint(link["url"]) in endpoints
-    ]
 
 
 def preferred_source_images(assets, measured_originals=()):

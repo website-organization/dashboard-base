@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit
 
 from app.source_image_locations import larger_original_url
-from app.source_image_variants import linked_source_images
+from app.source_linked_images import linked_source_images
 
 
 def source_image_urls(source, variants=True):

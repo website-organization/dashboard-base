@@ -3,6 +3,7 @@ from urllib.parse import urldefrag
 from app.source_capture_archive import capture_count_limit
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
+from app.source_linked_images import linked_source_images
 from app.source_runtime_resources import original_runtime_positions
 
 
@@ -12,6 +13,10 @@ def original_resource_index(source, observations=None):
     for index, page in enumerate(source["pages"]):
         positions = [("document", position, url) for position, url in enumerate(dict.fromkeys([page["url"], *page.get("aliases", [])]))]
         positions.extend(("media", position, entry["url"]) for position, entry in enumerate(page.get("media", [])))
+        positions.extend(
+            ("linked_image", position, url)
+            for position, url in enumerate(linked_source_images({"pages": [page]}, [entry["url"] for entry in page.get("media", [])]))
+        )
         positions.extend(("script", position, entry["url"]) for position, entry in enumerate(page.get("scripts", [])) if entry.get("url"))
         positions.extend(
             ("catalog", {"state": state["id"], "position": position}, entry["url"])
