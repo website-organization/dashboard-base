@@ -60,6 +60,8 @@ paths: { '/api/website/forms/{identifier}/{key}/challenge.png': {$ref: ./paths/w
     '/api/jobs/{job_id}/originals': {$ref: ./paths/job-originals.yml},
     '/api/jobs/{job_id}/originals/{page_index}': {$ref: ./paths/job-original-page.yml},
     '/api/jobs/{job_id}/originals/{page_index}/{width}.jpg': {$ref: ./paths/job-original-image.yml},
+    '/api/jobs/{job_id}/originals/{page_index}/presentations': {$ref: ./paths/job-presentations.yml},
+    '/api/jobs/{job_id}/originals/{page_index}/presentations/{capture_sha256}.jpg': {$ref: ./paths/job-presentation-image.yml},
 }
 components:
   securitySchemes: {
@@ -121,6 +123,8 @@ components:
     JobBuildProgress: {$ref: ./schemas/JobBuildProgress.yml}, JobBuildStep: {$ref: ./schemas/JobBuildStep.yml},
     OriginalEvidencePage: {$ref: ./schemas/OriginalEvidencePage.yml}, OriginalEvidenceItem: {$ref: ./schemas/OriginalEvidenceItem.yml},
     OriginalEvidenceDetail: {$ref: ./schemas/OriginalEvidenceDetail.yml}, OriginalEvidenceView: {$ref: ./schemas/OriginalEvidenceView.yml},
+    PresentationEvidencePage: {$ref: ./schemas/PresentationEvidencePage.yml},
+    PresentationEvidenceItem: {$ref: ./schemas/PresentationEvidenceItem.yml},
     RebuildPlanEvidence: {$ref: ./schemas/RebuildPlanEvidence.yml}, RebuildPlanBlocker: {$ref: ./schemas/RebuildPlanBlocker.yml},
     LeadWorkflow: {$ref: ./schemas/LeadWorkflow.yml}, LeadUndoRequest: {$ref: ./schemas/LeadUndoRequest.yml},
     LeadDecisionChange: {$ref: ./schemas/LeadDecisionChange.yml}, LeadDecisionBatchRequest: {$ref: ./schemas/LeadDecisionBatchRequest.yml},

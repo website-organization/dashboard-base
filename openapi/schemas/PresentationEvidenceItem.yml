@@ -1,0 +1,12 @@
+type: object
+required: [capture_sha256, screenshot_sha256, path, width, top, commit, sequence, created_at, current_version]
+properties:
+  capture_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+  screenshot_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+  path: {type: string, minLength: 1, maxLength: 150}
+  width: {type: integer, enum: [1440, 390]}
+  top: {type: integer, minimum: 0, maximum: 24000}
+  commit: {type: string, pattern: '^[a-f0-9]{40}$'}
+  sequence: {type: integer, minimum: 1}
+  created_at: {type: string, format: date-time}
+  current_version: {type: boolean}

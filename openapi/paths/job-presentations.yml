@@ -1,0 +1,15 @@
+get:
+  tags: [Jobs]
+  operationId: listJobPresentations
+  parameters:
+    - {name: job_id, in: path, required: true, schema: {type: integer, minimum: 1, maximum: 2147483647}}
+    - {name: page_index, in: path, required: true, schema: {type: integer, minimum: 0, maximum: 511}}
+    - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}}
+    - {name: page_size, in: query, schema: {type: integer, enum: [10, 20, 50], default: 10}}
+  responses:
+    "200":
+      description: Gesicherte tatsächliche Zielaufnahmen einschließlich früherer Versionen, ohne Freigabe aus ihrer bloßen Existenz
+      content:
+        application/json:
+          schema: {$ref: ../schemas/PresentationEvidencePage.yml}
+    default: {$ref: ../responses/error.yml}

@@ -3,6 +3,7 @@ import { liveView, unchanged } from "../shared/live-view";
 import { objectDialog } from "./object-dialog";
 import { originalFindings } from "./original-findings";
 import { rebuildPlanEvidence } from "./rebuild-plan-evidence";
+import { presentationGallery } from "./presentation-gallery";
 
 export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex: number, title: string): Promise<void> {
   const record = await api.getJobOriginal({ jobId, pageIndex });
@@ -46,6 +47,7 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   inventory.append(summary, source);
   body.append(inventory);
   const dialog = objectDialog(title || `Originalseite ${pageIndex + 1}`, body);
+  body.append(presentationGallery(api, dialog, jobId, pageIndex));
   liveView({
     element: dialog,
     tables: ["website_builds"],
