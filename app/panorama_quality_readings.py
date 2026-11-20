@@ -1,12 +1,12 @@
 from app.database import database
 from app.image_quality_cli import image_quality_call
-from app.image_quality_prompt import original_image_quality_prompt
 from app.image_quality_protocol import quality_result, quality_schema
 from app.media_process import MediaUnavailable
 from app.models import WebsiteImageQuality
+from app.panorama_quality_prompt import panorama_quality_prompt
 from app.source_function_inventory import inventory_digest
 
-panorama_quality_policy = 1008
+panorama_quality_policy = 1011
 
 
 def panorama_readings(customer_id, entry):
@@ -61,11 +61,7 @@ def read_panorama_sources(progress, customer_id, entries, publish):
                 raise MediaUnavailable("Panorama-Bildprüfung überschreitet die begrenzte Referenzgröße")
             digests = [entry["source_sha256"] for entry in batch]
             metadata = [{"source_sha256": entry["source_sha256"], "width": entry["size"][0], "height": entry["size"][1]} for entry in batch]
-            prompt = original_image_quality_prompt(metadata) + (
-                " These are authentic cube faces of a virtual room tour. Cube perspective is intentional, not image distortion. "
-                "Room photographs are PHOTO; relevant device labels and technical detail still require TECHNICAL classification. "
-                "The viewer permits zoom, so native-size restrictions alone cannot approve a blurry cube face."
-            )
+            prompt = panorama_quality_prompt(metadata)
             progress.verify()
             values = quality_result(image_quality_call([entry["content"] for entry in batch], prompt, quality_schema(digests)), digests)
             for entry, value in zip(batch, values, strict=True):

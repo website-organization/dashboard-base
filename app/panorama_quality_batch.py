@@ -1,10 +1,10 @@
 from app.database import database
 from app.image_quality_cli import image_quality_call
-from app.image_quality_prompt import original_image_quality_prompt
 from app.image_quality_protocol import quality_result, quality_schema
 from app.media_process import MediaUnavailable
 from app.models import WebsiteImageQuality
 from app.panorama_quality_output import panorama_output_policy
+from app.panorama_quality_prompt import panorama_quality_prompt
 from app.source_function_inventory import inventory_digest
 
 
@@ -36,7 +36,7 @@ def audit_panorama_outputs(progress, customer_id, outputs):
         progress.verify()
         values = quality_result(
             image_quality_call(
-                [item["entry"]["content"] for item in batch.values()], original_image_quality_prompt(metadata, True), quality_schema(digests)
+                [item["entry"]["content"] for item in batch.values()], panorama_quality_prompt(metadata, True), quality_schema(digests)
             ),
             digests,
         )

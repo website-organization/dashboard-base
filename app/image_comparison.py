@@ -30,6 +30,7 @@ def compare_restoration(original, restored, portrait=False):
         "Approve identity_preserved only if it is recognizably the same person or subject, with the same facial structure, glasses, "
         "hair, clothing and relevant objects. Sharpening and natural fine detail are permitted; do not require pixel identity. "
         "Approve factual_content_preserved only if readable names, logos, numbers, labels and technical facts remain correct. "
+        "Preserve every graphic's actual shapes, symbol or tile counts, arrangement, colors and orientation without redesigning the pattern. "
         "Originally illegible marks must not become fabricated new legible claims. "
         "Approve composition_preserved only if framing, pose, arrangement and background remain materially the same. "
         "Approve sharpness_improved only if image 2 visibly provides clearer useful detail for responsive display rather than just blur. "

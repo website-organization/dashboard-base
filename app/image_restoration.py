@@ -14,6 +14,7 @@ from app.image_quality_cli import image_quality_call
 from app.image_quality_protocol import restoration_schema
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
+from app.panorama_detail_restoration import restore_panorama_details
 from app.restoration_canvas import restored_canvas
 from app.restoration_markings import preserve_original_markings
 
@@ -64,7 +65,13 @@ def restored_image(value, generated_root, started, original_size, portrait=False
     return content
 
 
-def restore_source_image(content, size, portrait=False, facts=None, preservation=None, preserve_markings=False):
+def restore_source_image(content, size, portrait=False, facts=None, preservation=None, preserve_markings=False, details=None):
+    if preserve_markings and max(size) > 1280:
+        localized = restore_panorama_details(content, lambda fragment, dimensions: restore_source_image(fragment, dimensions))
+        if localized:
+            if details is not None:
+                details.update(localized[1])
+            return localized[0]
     prompt = (
         "The first attached image is the authentic public original and determines all facts and composition. "
         "All references are already visible: do not use view_image, filesystem references, shell, apps, web search or any other tool. "

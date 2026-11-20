@@ -9,7 +9,7 @@ from app.models import WebsiteImageQuality
 from app.panorama_projection import panorama_projection_policy, project_original_face
 from app.source_function_inventory import inventory_digest
 
-panorama_output_policy = 1009
+panorama_output_policy = 1012
 
 
 def panorama_output(progress, customer_id, entry, geometry, assessment, readings):

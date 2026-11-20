@@ -18,6 +18,27 @@ from integration.panorama_quality import PanoramaQualityCase
 
 
 class PanoramaQualityFailureCases(PanoramaQualityCase):
+    def test_old_generic_quality_cache_requires_new_room_context_readings_and_output_audit(self):
+        self.prepare()
+        with (
+            patch("app.panorama_quality_readings.image_quality_call", side_effect=self.reading) as original,
+            patch("app.panorama_quality_batch.image_quality_call", side_effect=self.reading) as output,
+        ):
+            prepare_panorama_quality(self.progress, self.workspace)
+            for row in database.session.query(WebsiteImageQuality).all():
+                if row.policy == panorama_quality_policy:
+                    row.policy = 1008
+                elif row.policy == panorama_output_policy:
+                    row.policy = 1009
+            database.session.commit()
+            fresh = BuildProgress(self.payload)
+            prepare_panorama_media(fresh, self.workspace)
+            prepare_panorama_quality(fresh, self.workspace)
+            self.assertEqual((original.call_count, output.call_count), (4, 2))
+            self.assertEqual(fresh.state["panorama_quality"]["ready"], 6)
+            self.assertEqual(database.session.query(WebsiteImageQuality).filter_by(policy=1008).count(), 1)
+            self.assertEqual(database.session.query(WebsiteImageQuality).filter_by(policy=1009).count(), 1)
+
     def test_changed_persistent_source_readings_cannot_be_reused_or_silently_reclassified(self):
         self.prepare()
         digest = hashlib.sha256(self.remote_content).hexdigest()
