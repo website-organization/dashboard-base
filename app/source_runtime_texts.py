@@ -1,4 +1,5 @@
 from app.source_catalog_content import catalog_runtime_texts
+from app.source_panorama_loading import panorama_loading_texts
 
 
 def panorama_navigation_texts(page):
@@ -12,4 +13,8 @@ def panorama_navigation_texts(page):
 
 
 def source_runtime_texts(page):
-    return catalog_runtime_texts(page) | panorama_navigation_texts(page)
+    return catalog_runtime_texts(page) | panorama_runtime_texts(page)
+
+
+def panorama_runtime_texts(page):
+    return panorama_navigation_texts(page) | panorama_loading_texts(page)

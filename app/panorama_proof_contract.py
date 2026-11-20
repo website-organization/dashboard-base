@@ -2,6 +2,7 @@ import math
 import re
 
 from app.panorama_bounds import original_field_of_view, panorama_image_bounds
+from app.panorama_loading_contract import validate_panorama_loading_proof
 
 
 def expected_panorama_images(tour):
@@ -49,8 +50,11 @@ def validate_panorama_structure(value, tour, attested=False):
         "provenance",
         "images",
     }
+    if "loading" in tour:
+        fields.add("loading")
     if not isinstance(value, dict) or set(value) != fields:
         raise ValueError("Vollständiger eigener Rundgangsnachweis fehlt")
+    validate_panorama_loading_proof(value.get("loading"), tour)
     if any(value[key] != tour[key] for key in ["id", "case_id", "source_sha256", "contract_sha256"]):
         raise ValueError("Rundgangsnachweis gehört nicht zur aktuellen Originalfunktion")
     if value["scenes"] != [scene["url"] for scene in tour["scenes"]]:

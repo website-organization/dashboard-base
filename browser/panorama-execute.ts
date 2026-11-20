@@ -6,6 +6,7 @@ import { choosePanorama, panoramaHotspot, panoramaKeyboard, panoramaPointer, pan
 import type { PanoramaContract, PanoramaProof } from "./panorama-types.js";
 import { stopPanoramaMotion } from "./panorama-motion.js";
 import { panoramaProvenance } from "./panorama-provenance.js";
+import { panoramaLoading } from "./panorama-loading.js";
 
 export async function panoramaTransitions(
   page: Page,
@@ -40,6 +41,7 @@ export async function executePanorama(
   images: Map<string, string>,
 ): Promise<PanoramaProof> {
   await waitPanorama(root, tour.initial);
+  const loading = await panoramaLoading(page, root, tour, images);
   if ((await root.locator("canvas").count()) !== 1) throw new Error("FUNCTION_PANORAMA_CANVAS_MISSING");
   const proof: PanoramaProof = {
     id: tour.id,
@@ -53,6 +55,7 @@ export async function executePanorama(
     information: "NOT_REQUIRED",
     provenance: "NOT_REQUIRED",
     images: [],
+    ...(loading ? { loading } : {}),
   };
   for (const [index, scene] of tour.scenes.entries()) {
     await choosePanorama(page, root, tour, scene);

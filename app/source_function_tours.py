@@ -2,6 +2,7 @@ from app.function_tour_protocol import requested_function_tours
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
 from app.source_panorama_hotspot_images import panorama_hotspot_images
+from app.source_panorama_loading import panorama_loading_requirement
 from app.source_panorama_static import prepared_panorama_copyrights
 
 
@@ -66,5 +67,7 @@ def source_function_tours(review, plan, page):
                 "links": panorama_information_links(provenance),
             },
         }
+        if loading := panorama_loading_requirement(original_page):
+            contract["loading"] = loading
         result.append({**contract, "contract_sha256": inventory_digest(contract)})
     return result

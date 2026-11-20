@@ -1,4 +1,9 @@
 source_navigation_test_names = {
+    "native_original_progress_expression_binds_exact_label_and_script_bytes_without_mutating_source": (
+        "Original-Ladefortschritt an Skriptbytes binden"
+    ),
+    "unbound_static_or_ambiguous_loading_text_never_gets_a_runtime_waiver": "Ungeklärte Ladeanzeige nicht pauschal ausnehmen",
+    "original_loading_obligation_changes_the_native_contract_and_requires_a_complete_own_proof": "Eigenen vollständigen Ladenachweis verlangen",
     "exact_captured_scene_labels_are_runtime_obligations_while_other_text_and_loading_remain_required": "Dynamische Raumnamen separat prüfen",
     "original_get_navigation_preserves_the_exact_ordered_query_and_remains_non_business_form": "Original-GET-Navigation ohne Versandformular prüfen",
     "changed_destination_or_query_cannot_be_accepted_as_original_navigation": "Veränderte Navigationsziele und Parameter abweisen",

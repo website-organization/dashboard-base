@@ -4,6 +4,7 @@ from app.test_cases.function_downloads import FunctionDownloadCases
 from app.test_cases.function_result_protocol import FunctionResultProtocolCases
 from app.test_cases.html_downloads import HtmlDownloadCases
 from app.test_cases.panorama_function_protocol import PanoramaFunctionProtocolCases
+from app.test_cases.panorama_loading import PanoramaLoadingCases
 from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.rebuild_source_projection import RebuildSourceProjectionCases
 from app.test_cases.source_behavior import SourceBehaviorCases
@@ -63,6 +64,7 @@ source_groups = [
             DownloadReceivedCases,
             FunctionResultProtocolCases,
             PanoramaFunctionProtocolCases,
+            PanoramaLoadingCases,
             PanoramaSnapshotCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,

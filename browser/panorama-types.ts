@@ -24,6 +24,15 @@ export interface PanoramaContract {
   navigation: { label: string; scene: string | null; url: string | null }[];
   information: { texts: string[]; images: string[]; links: { text: string; url: string }[] };
   provenance: { texts: string[]; links: { text: string; url: string }[] };
+  loading?: { policy: 1; label: string; script_url: string; script_sha256: string };
+}
+
+export interface PanoramaLoadingProof {
+  label: string;
+  scene: string;
+  percentages: number[];
+  closed: true;
+  completion_after_resources: true;
 }
 
 export interface PanoramaCameraProof {
@@ -53,4 +62,5 @@ export interface PanoramaProof {
   information: "PASSED" | "NOT_REQUIRED";
   provenance: "PASSED" | "NOT_REQUIRED";
   images: PanoramaImageProof[];
+  loading?: PanoramaLoadingProof;
 }

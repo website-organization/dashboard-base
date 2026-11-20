@@ -12,7 +12,7 @@ from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
-from app.source_runtime_texts import panorama_navigation_texts, source_runtime_texts
+from app.source_runtime_texts import panorama_runtime_texts, source_runtime_texts
 from app.source_text_normalization import normalized_text as normalized_text
 from app.source_umap_contract import missing_umap_maps
 from app.website_validation import SiteValidationError
@@ -65,7 +65,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
     original_links.update(map_route_urls(source))
     for page_index, page in enumerate(source["pages"]):
         runtime_texts = {normalized_text(value) for value in source_runtime_texts(page)}
-        runtime_links |= bool(panorama_navigation_texts(page))
+        runtime_links |= bool(panorama_runtime_texts(page))
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))

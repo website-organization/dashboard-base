@@ -1,6 +1,7 @@
 import { digest, record, string } from "./function-values.js";
 import type { PanoramaContract, PanoramaPosition, PanoramaSceneContract } from "./panorama-types.js";
 import { panoramaAppearance } from "./panorama-appearance.js";
+import { panoramaLoadingRequirement } from "./panorama-loading-protocol.js";
 
 function position(value: unknown): PanoramaPosition {
   const entry = record(value);
@@ -64,8 +65,9 @@ function scene(value: unknown): PanoramaSceneContract {
 
 export function panoramaContract(value: unknown): PanoramaContract {
   const entry = record(value);
-  if (Object.keys(entry).sort().join() !== "case_id,contract_sha256,id,information,initial,navigation,provenance,scenes,source_sha256")
-    throw new Error("FUNCTION_PANORAMA_FIELDS");
+  const fields = ["case_id", "contract_sha256", "id", "information", "initial", "navigation", "provenance", "scenes", "source_sha256"];
+  if ("loading" in entry) fields.push("loading");
+  if (Object.keys(entry).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PANORAMA_FIELDS");
   if (!string(entry.id, 64) || !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(entry.id) || !string(entry.case_id, 64))
     throw new Error("FUNCTION_PANORAMA_ID");
   if (!digest(entry.source_sha256) || !digest(entry.contract_sha256) || !sourceAddress(entry.initial)) throw new Error("FUNCTION_PANORAMA_IDENTITY");
@@ -131,5 +133,6 @@ export function panoramaContract(value: unknown): PanoramaContract {
     navigation,
     information: { texts: information.texts, images: information.images, links: informationLinks },
     provenance: { texts: provenance.texts, links: provenanceLinks },
+    ...("loading" in entry ? { loading: panoramaLoadingRequirement(entry.loading) } : {}),
   };
 }
