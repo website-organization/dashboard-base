@@ -35,9 +35,9 @@ def panorama_variant_candidates(source, entries, library, assessments):
     result = []
     for original in groups:
         qualities = [assessments.get(library[url]["source_sha256"]) for url in original["faces"]]
-        if not all(item and item["kind"] in {"PHOTO", "PORTRAIT", "BANNER", "OTHER"} for item in qualities):
+        if not all(qualities):
             continue
-        if not any(item["decision"] == "RESTORE" for item in qualities):
+        if all(item["decision"] == "KEEP" for item in qualities):
             continue
         ranked = []
         for candidate in groups:

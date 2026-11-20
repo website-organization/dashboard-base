@@ -25,8 +25,9 @@ def panorama_variant_identity(customer_id, source, proposal, library):
                 raise MediaUnavailable("Originalwürfel-Vergleich benötigt jede eigene unveränderte authentische Referenz")
             original = {"source_sha256": record.sha256, "size": [group["size"]] * 2}
             readings = panorama_readings(customer_id, original)
-            assessment = source_panorama_assessment(readings)
-            if name == "candidate" and assessment["decision"] != "KEEP":
+            if len(readings) != 2:
+                raise MediaUnavailable("Originalwürfel-Vergleich benötigt zwei vollständige ursprüngliche Qualitätslesungen")
+            if name == "candidate" and source_panorama_assessment(readings)["decision"] != "KEEP":
                 raise MediaUnavailable("Größerer authentischer Würfel besitzt noch nicht sechs scharf bestätigte Originalflächen")
             faces.append({"url": url, "sha256": record.sha256})
             qualities.append(inventory_digest(readings))

@@ -69,3 +69,12 @@ class PanoramaVariantCandidateCases(TestCase):
             candidate["faces"][index] = alias
         source["pages"][0]["panoramas"][0]["scenes"].append(candidate)
         self.assertEqual(panorama_variant_candidates(source, entries, library, assessments), [])
+
+    def test_authentic_larger_cube_can_be_proposed_for_unresolved_technical_sources_without_approving_them(self):
+        source, entries, library, assessments = candidate_fixture()
+        for url in source["pages"][0]["panoramas"][0]["scenes"][0]["faces"]:
+            assessments[library[url]["source_sha256"]] = {"decision": "UNRESOLVED"}
+        result = panorama_variant_candidates(source, entries, library, assessments)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["status"], "PROPOSED")
+        self.assertTrue(all(item["decision"] in {"KEEP", "UNRESOLVED"} for item in assessments.values()))

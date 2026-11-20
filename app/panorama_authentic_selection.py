@@ -12,7 +12,7 @@ def authentic_panorama_variants(progress, customer_id, entries, library, reading
         try:
             assessments[digest] = source_panorama_assessment(values)
         except MediaUnavailable:
-            continue
+            assessments[digest] = {"decision": "UNRESOLVED"}
     proposals = panorama_variant_candidates(progress.state["source"], entries, library, assessments)
     progress.save("PANORAMA_QUALITY", panorama_authentic_variants=proposals)
     selected, results = {}, []

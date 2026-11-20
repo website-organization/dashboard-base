@@ -1,20 +1,43 @@
 import copy
 from unittest.mock import patch
 
+from app.database import database
 from app.media_process import MediaUnavailable
+from app.models import WebsiteImageQuality
 from app.original_evidence import original_panorama_quality
 from app.panorama_authentic_reference import original_panorama_reference
 from app.panorama_authentic_selection import authentic_panorama_variants
 from app.panorama_quality_assets import apply_panorama_quality
 from app.panorama_quality_batch import audit_panorama_outputs
 from app.panorama_quality_output import panorama_output, panorama_output_receipt
-from app.panorama_quality_readings import panorama_readings, source_panorama_assessment
+from app.panorama_quality_readings import panorama_quality_policy, panorama_readings, source_panorama_assessment
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_quality import prepare_panorama_quality
 from integration.panorama_variant_fixture import AuthenticPanoramaCase
 
 
 class AuthenticPanoramaSelectionCases(AuthenticPanoramaCase):
+    def test_only_verified_genuine_larger_capture_can_resolve_unclear_technical_originals_without_synthetic_generation(self):
+        self.prepare_variant()
+        self.prepare_variant_media()
+        for url in self.proposal["source"]["faces"]:
+            row = database.session.get(WebsiteImageQuality, (self.customer.id, self.library[url]["source_sha256"], panorama_quality_policy))
+            readings = [{"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"} for _ in range(2)]
+            row.assessment = {**row.assessment, "readings": readings}
+            row.sha256 = inventory_digest(row.assessment)
+        database.session.commit()
+        with (
+            patch("app.panorama_authentic_selection.panorama_variant_candidates", return_value=[self.proposal]),
+            patch("app.panorama_variant_assessment.image_quality_call", side_effect=self.read_variant),
+            patch("app.panorama_quality_batch.image_quality_call", side_effect=self.keep_output),
+            patch("app.image_quality_cache.restore_source_image") as restore,
+        ):
+            prepare_panorama_quality(self.progress, self.workspace)
+        restore.assert_not_called()
+        self.assertEqual(self.progress.state["panorama_quality"]["ready"], 12)
+        first = next(value for value in self.progress.state["media_library"] if value["url"] == self.proposal["source"]["faces"][0])
+        self.assertIn("authentic_variant", first["panorama_quality"])
+
     def test_initial_quality_preparation_automatically_uses_the_approved_complete_authentic_cube_before_generation(self):
         self.prepare_variant()
         self.prepare_variant_media()

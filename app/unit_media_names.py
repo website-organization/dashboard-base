@@ -1,4 +1,7 @@
 media_test_names = {
+    "authentic_larger_cube_can_be_proposed_for_unresolved_technical_sources_without_approving_them": (
+        "Größere echte Originale auch bei ungeklärten technischen Quellen prüfen"
+    ),
     "larger_full_cube_is_only_proposed_and_duplicate_source_occurrences_do_not_repeat_the_proposal": (
         "Größere Originalwürfel nur als Kandidat vorschlagen"
     ),
