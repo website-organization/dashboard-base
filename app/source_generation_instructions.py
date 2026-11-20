@@ -6,6 +6,8 @@ def source_generation_instructions(brief):
     instructions += (
         " HTML-title bleibt höchstens70 Zeichen lang; vollständige fachliche Überschriften bleiben im sichtbaren Seiteninhalt erhalten. "
         "Jede Seite hat einen eindeutigen Hauptbereich; mehrere main-Landmarks benötigen unterschiedliche zugängliche Namen. "
+        "Textreferenzen stehen einzeln auf einer vollständigen Zeile in p, h1-h6, li, span, strong oder em, kompakt auch a. "
+        "In Tabellen td/th getrennt öffnen und schließen; die eigene Zeile darin lautet zum Beispiel <span>{{text:0:0}}</span>. "
         "Bei compact_text_wrappers dürfen Anker href, target, rel und download tragen; längere Attribute erweitern Text auf eigene Zeilen. "
         "Plane deren zusätzliche Zeilen innerhalb150 Zeilen. Andere Text-Taghüllen bleiben höchstens60 Zeichen lang; onclick bleibt verboten. "
     )

@@ -76,7 +76,7 @@ def expand_source_text(response, source=None, routes=None):
         own_index, own_page = own_source_page(path, source, routes)
         pages = {page.get("source_page_index", index): page for index, page in enumerate(source.get("pages", []))}
         lines, actual = [], {"lines": 0, "bytes": 0, "longest_line": 0}
-        for line in entry["content"].splitlines():
+        for line_number, line in enumerate(entry["content"].splitlines(), 1):
             compact = own_page.get("compact_text_wrappers") is True
             wrapper = match_source_wrapper(line, compact)
             marker = source_text_marker.fullmatch(wrapper["marker"] if wrapper else line)
@@ -95,7 +95,12 @@ def expand_source_text(response, source=None, routes=None):
                 elif compact:
                     raise AgentFileError("Kompakte Originaltexte benötigen eine vollständige semantische Elementhülle", path)
             elif "{{text:" in line:
-                raise AgentFileError("Quelltextreferenz muss eine vollständige eigene Zeile belegen", path)
+                raise AgentFileError(
+                    f"Ungültige Quelltextreferenz in Zeile {line_number}: {line.strip()[:180]!r}. "
+                    "Erlaubte Text-Hüllen: p, h1-h6, li, span, strong, em; kompakt zusätzlich a. "
+                    "In Tabellen td/th auf eigene Zeilen setzen und darin beispielsweise <span>{{text:0:0}}</span> verwenden.",
+                    path,
+                )
             else:
                 expanded = [line]
             actual["lines"] += len(expanded)
