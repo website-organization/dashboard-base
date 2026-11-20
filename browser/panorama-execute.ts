@@ -4,6 +4,31 @@ import { aimPanorama, normalizedYaw, panoramaPosition, snapshotPanorama, waitPan
 import { panoramaFullscreen, panoramaInformation, panoramaNavigation } from "./panorama-information.js";
 import { choosePanorama, panoramaHotspot, panoramaKeyboard, panoramaPointer, panoramaWheel, panoramaZoom } from "./panorama-scenes.js";
 import type { PanoramaContract, PanoramaProof } from "./panorama-types.js";
+import { stopPanoramaMotion } from "./panorama-motion.js";
+
+export async function panoramaTransitions(
+  page: Page,
+  root: Locator,
+  tour: PanoramaContract,
+  width: number,
+  artifacts: PanoramaArtifacts,
+  images: Map<string, string>,
+): Promise<Pick<PanoramaProof, "images" | "transitions">> {
+  const result: Pick<PanoramaProof, "images" | "transitions"> = { images: [], transitions: [] };
+  for (const scene of tour.scenes) {
+    for (const [index, hotspot] of scene.hotspots.entries()) {
+      await choosePanorama(page, root, tour, scene);
+      const interaction = await panoramaHotspot(page, root, scene, index);
+      await waitPanorama(root, hotspot.scene);
+      const target = tour.scenes.find((candidate) => candidate.url === hotspot.scene);
+      if (!target) throw new Error("FUNCTION_PANORAMA_HOTSPOT_TARGET");
+      if (target.control.lockedmouse !== "1") await stopPanoramaMotion(page, root);
+      result.transitions.push({ scene: scene.url, index, target: hotspot.scene, interaction });
+      result.images.push(await snapshotPanorama(root, target, `transition-${result.transitions.length - 1}`, width, artifacts, images));
+    }
+  }
+  return result;
+}
 
 export async function executePanorama(
   page: Page,
@@ -59,17 +84,9 @@ export async function executePanorama(
     proof.controls[`${index}:wheel`] = await panoramaWheel(page, root, scene);
     proof.images.push(await snapshotPanorama(root, scene, "wheel", width, artifacts, images));
   }
-  for (const scene of tour.scenes) {
-    for (const [index, hotspot] of scene.hotspots.entries()) {
-      await choosePanorama(page, root, tour, scene);
-      const interaction = await panoramaHotspot(page, root, scene, index);
-      await waitPanorama(root, hotspot.scene);
-      const target = tour.scenes.find((candidate) => candidate.url === hotspot.scene);
-      if (!target) throw new Error("FUNCTION_PANORAMA_HOTSPOT_TARGET");
-      proof.transitions.push({ scene: scene.url, index, target: hotspot.scene, interaction });
-      proof.images.push(await snapshotPanorama(root, target, `transition-${proof.transitions.length - 1}`, width, artifacts, images));
-    }
-  }
+  const transitions = await panoramaTransitions(page, root, tour, width, artifacts, images);
+  proof.transitions = transitions.transitions;
+  proof.images.push(...transitions.images);
   proof.information = await panoramaInformation(root, tour, images);
   proof.navigation = await panoramaNavigation(page, root, tour);
   await panoramaFullscreen(page, root);
