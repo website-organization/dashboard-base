@@ -23,6 +23,12 @@ def source_generation_instructions(brief):
             "Wenn ein geplanter Startlink sinnvoll direkt zu einem Seitenabschnitt führt, bleibt dessen Verbesserung erhalten; "
             "das ursprüngliche Seitenziel kann zusätzlich über den passenden aktiven Navigationslink erreichbar bleiben. "
         )
+        if brief.get("validation_feedback") and not brief.get("generation_batch"):
+            instructions += (
+                " Bei dieser Korrektur haben freigegebene Inhaltszuordnung und Abnahmekriterien Vorrang vor früheren text_sections-Budgets. "
+                "Führe unnötig getrennte kurze Inhaltsgruppen vollständig auf ihrer geplanten Hauptseite zusammen. "
+                "Überflüssige Fortsetzungsseiten dürfen nach vollständiger Übernahme entfallen; korrigiere ihre Links und erhalte alle Inhalte. "
+            )
     if brief.get("panorama_bindings"):
         instructions += (
             " Ordne Herkunfts- und Zusatzangaben nach der Panorama-Bedienung an, sofern der Plan nichts anderes vorgibt. "
