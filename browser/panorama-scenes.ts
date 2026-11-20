@@ -13,13 +13,14 @@ export async function choosePanorama(page: Page, root: Locator, tour: PanoramaCo
   else if (tour.scenes.length === 1 && scene.url === tour.initial && tour.navigation.length === 0) await page.reload();
   else throw new Error("FUNCTION_PANORAMA_SCENE_CONTROL_MISSING");
   await waitPanorama(root, scene.url);
-  const actual = await panoramaPosition(root, scene);
+  const actual = await panoramaPosition(root, scene, true);
   if (
     Math.abs(normalizedYaw(actual.pose.yaw + scene.camera.start.pan)) > 0.3 ||
     Math.abs(actual.pose.pitch - scene.camera.start.tilt) > 0.3 ||
     Math.abs(actual.fov - scene.camera.start.fov) > 0.3
   )
     throw new Error("FUNCTION_PANORAMA_ORIGINAL_START_CHANGED");
+  if (scene.control.lockedmouse !== "1") await stopPanoramaMotion(page, root);
 }
 
 export async function panoramaZoom(root: Locator, scene: PanoramaSceneContract, minimum: boolean): Promise<void> {

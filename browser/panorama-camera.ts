@@ -11,13 +11,21 @@ export function horizontalPanoramaFov(fov: number, mode: number, width: number, 
   return (360 / Math.PI) * Math.atan(scale * Math.tan((fov * Math.PI) / 360));
 }
 
-export async function panoramaPosition(root: Locator, scene: PanoramaSceneContract): Promise<{ pose: PanoramaCameraProof; fov: number }> {
+export async function panoramaPosition(
+  root: Locator,
+  scene: PanoramaSceneContract,
+  initial = false,
+): Promise<{ pose: PanoramaCameraProof; fov: number }> {
   const bounds = await root.locator("canvas").boundingBox();
-  const value = await root.evaluate((node) => ({
-    yaw: node.getAttribute("data-panorama-yaw"),
-    pitch: node.getAttribute("data-panorama-pitch"),
-    fov: node.getAttribute("data-panorama-fov"),
-  }));
+  const value = await root.evaluate(
+    (node, prefix) => ({
+      yaw: node.getAttribute(`${prefix}yaw`),
+      pitch: node.getAttribute(`${prefix}pitch`),
+      fov: node.getAttribute(`${prefix}fov`),
+    }),
+    initial ? "data-panorama-start-" : "data-panorama-",
+  );
+  if (initial && (await root.getAttribute("data-panorama-start-scene")) !== scene.url) throw new Error("FUNCTION_PANORAMA_START_SCENE_CHANGED");
   if (!bounds || bounds.width < 64 || bounds.height < 64 || Object.values(value).some((entry) => !entry || !/^-?[0-9]+(?:\.[0-9]+)?$/.test(entry)))
     throw new Error("FUNCTION_PANORAMA_POSITION");
   const fov = Number(value.fov);
