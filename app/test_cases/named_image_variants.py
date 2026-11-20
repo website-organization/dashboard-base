@@ -58,7 +58,7 @@ class NamedImageVariantCases(TestCase):
 
     def test_verified_named_variant_reuses_only_exact_evidence_and_preserves_every_alias(self):
         with (
-            patch("app.source_image_variant_evidence.assess_restoration", return_value=self.assessment) as compare,
+            patch("app.source_image_variant_evidence.assess_variant_comparison", return_value=self.assessment) as compare,
             patch("app.source_image_variant_evidence.image_quality_call", return_value=self.information()) as read,
         ):
             selected, aliases = prepare_named_image_variants(
@@ -67,6 +67,7 @@ class NamedImageVariantCases(TestCase):
             self.assertEqual(selected, [self.large])
             self.assertEqual(aliases[self.large.source_url], [self.small.source_url, "https://own.example.invalid/tiny"])
             self.assertEqual(read.call_count, 2)
+            self.assertEqual([Image.open(BytesIO(call.args[0][0])).size for call in read.call_args_list], [(1620, 600), (1890, 700)])
             repeated = prepare_named_image_variants(self.progress, self.assets, {})
             self.assertEqual(repeated, ([self.large], {self.large.source_url: [self.small.source_url]}))
             compare.assert_called_once()
@@ -84,7 +85,7 @@ class NamedImageVariantCases(TestCase):
                 information["images"][self.small.sha256]["uncertain"] = True
             self.progress.state = {}
             with (
-                patch("app.source_image_variant_evidence.assess_restoration", return_value=self.assessment),
+                patch("app.source_image_variant_evidence.assess_variant_comparison", return_value=self.assessment),
                 patch("app.source_image_variant_evidence.image_quality_call", return_value=information),
             ):
                 self.assertEqual(prepare_named_image_variants(self.progress, self.assets, {}), (self.assets, {}))
@@ -95,7 +96,7 @@ class NamedImageVariantCases(TestCase):
     def test_negative_comparison_and_changed_original_bytes_never_unlock_alias_selection(self):
         negative = {**self.assessment, "factual_content_preserved": False, "findings": ["Actual dimension differs"]}
         with (
-            patch("app.source_image_variant_evidence.assess_restoration", return_value=negative),
+            patch("app.source_image_variant_evidence.assess_variant_comparison", return_value=negative),
             patch("app.source_image_variant_evidence.image_quality_call") as read,
         ):
             self.assertEqual(prepare_named_image_variants(self.progress, self.assets, {}), (self.assets, {}))

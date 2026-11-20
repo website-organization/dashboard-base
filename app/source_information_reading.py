@@ -51,7 +51,13 @@ def matching_information(first, second):
     return set(first) == set(second)
 
 
-def independently_read_information(progress, assets, read, candidate=False, text_only=False):
+def independently_read_information(progress, assets, read, candidate=False, text_only=False, enlargement_factors=(4, 6)):
+    if (
+        len(enlargement_factors) != 2
+        or len(set(enlargement_factors)) != 2
+        or any(type(value) is not int or not 1 <= value <= 8 for value in enlargement_factors)
+    ):
+        raise ValueError("Bildlesungen benötigen zwei verschiedene begrenzte Vergrößerungsfaktoren")
     digests = [asset.source_sha256 for asset in assets]
     metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in assets]
     pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
@@ -63,7 +69,7 @@ def independently_read_information(progress, assets, read, candidate=False, text
     )
     for _ in range(2):
         readings = []
-        for factor in [4, 6]:
+        for factor in enlargement_factors:
             progress.verify()
             images = [enlarged_information_image(asset.content, factor) for asset in assets]
             reading = image_information_result(read(images, prompt, image_information_schema(digests)), digests)

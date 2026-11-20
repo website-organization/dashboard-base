@@ -1,22 +1,25 @@
 import hashlib
 from types import SimpleNamespace
 
-from app.image_comparison import assess_restoration, comparison_program_sha256, validated_comparison_assessment
+from app.image_comparison import validated_comparison_assessment
 from app.image_information_protocol import image_information_result, image_information_schema, original_image_information_prompt
 from app.image_quality_cli import image_quality_call
 from app.media_process import MediaUnavailable
 from app.source_function_inventory import inventory_digest
 from app.source_information_reading import independently_read_information, matching_information
+from app.source_variant_comparison import assess_variant_comparison, variant_comparison_program_sha256, variant_comparison_views
+
+variant_enlargement_factors = (6, 8)
 
 
 def variant_program_sha256():
     return inventory_digest(
         {
             "policy": 1,
-            "comparison": comparison_program_sha256(),
+            "comparison": variant_comparison_program_sha256(),
             "information": original_image_information_prompt([]),
             "schema": image_information_schema(["0" * 64]),
-            "enlargement_factors": [4, 6],
+            "enlargement_factors": list(variant_enlargement_factors),
         }
     )
 
@@ -28,6 +31,7 @@ def variant_identity(original, candidate):
         if digest != asset.sha256:
             raise MediaUnavailable("Gesicherte Originalbildvariante wurde nach ihrer Erfassung verändert")
         values[name + "_url"], values[name + "_sha256"] = asset.source_url, digest
+    values["comparison_image_sha256"] = [hashlib.sha256(content).hexdigest() for content in variant_comparison_views(original, candidate)]
     return values
 
 
@@ -62,12 +66,12 @@ def validate_variant_record(record, identity):
 
 def assess_variant_record(progress, original, candidate, identity):
     progress.verify()
-    assessment = assess_restoration(original.content, candidate.content)
+    assessment = assess_variant_comparison(original, candidate)
     information, reason = None, None
     if validated_comparison_assessment(assessment):
         assets = [SimpleNamespace(source_url=asset.source_url, source_sha256=asset.sha256, content=asset.content) for asset in [original, candidate]]
         try:
-            information = independently_read_information(progress, assets, image_quality_call)
+            information = independently_read_information(progress, assets, image_quality_call, enlargement_factors=variant_enlargement_factors)
             if not variant_information_matches(information, identity):
                 reason = "Unabhängige Original- und Variantenlesungen enthalten unterschiedliche Informationen"
         except MediaUnavailable as error:
