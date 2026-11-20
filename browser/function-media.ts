@@ -38,8 +38,13 @@ export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], 
       if (node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0) {
         let width = bounds.width;
         let height = bounds.height;
-        if (["contain", "scale-down"].includes(style.objectFit)) {
-          const scale = Math.min(width / node.naturalWidth, height / node.naturalHeight, style.objectFit === "scale-down" ? 1 : Infinity);
+        if (["contain", "scale-down", "cover", "none"].includes(style.objectFit)) {
+          const scale =
+            style.objectFit === "none"
+              ? 1
+              : style.objectFit === "cover"
+                ? Math.max(width / node.naturalWidth, height / node.naturalHeight)
+                : Math.min(width / node.naturalWidth, height / node.naturalHeight, style.objectFit === "scale-down" ? 1 : Infinity);
           width = node.naturalWidth * scale;
           height = node.naturalHeight * scale;
         }
@@ -64,16 +69,31 @@ export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], 
   });
   const required = new Map(expected.map((image) => [image.sha256, image]));
   const visible = new Set<string>();
+  const dimensions = new Map<string, { width: number; height: number }>();
   for (const media of rendered) {
     const digest = images.get(media.url);
     if (!digest) continue;
     const original = required.get(digest);
     if (!original) continue;
     if (original.native_width !== null && original.native_height !== null) {
-      const scale =
-        media.background === null
-          ? Math.max(media.width / original.native_width, media.height / original.native_height)
-          : backgroundScale(media.background, media.width, media.height, original.native_width, original.native_height);
+      let width = media.width;
+      let height = media.height;
+      if (media.background !== null) {
+        let natural = dimensions.get(media.url);
+        if (!natural) {
+          natural = await page.evaluate(async (url) => {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return { width: image.naturalWidth, height: image.naturalHeight };
+          }, media.url);
+          dimensions.set(media.url, natural);
+        }
+        const factor = backgroundScale(media.background, width, height, natural.width, natural.height);
+        width = natural.width * factor;
+        height = natural.height * factor;
+      }
+      const scale = Math.max(width / original.native_width, height / original.native_height);
       if (scale > 1.01) throw new Error("FUNCTION_NATIVE_IMAGE_ENLARGED");
     }
     visible.add(digest);

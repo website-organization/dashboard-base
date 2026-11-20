@@ -1,4 +1,6 @@
 catalog = [
+    "integration.original_display",
+    "integration.source_catalog_bounds",
     "integration.image_restoration_review",
     "integration.technical_image_reconstruction",
     "integration.portrait_marking_preservation",

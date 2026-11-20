@@ -41,6 +41,17 @@ def quality_result(value, digests):
     return [value["images"][digest] for digest in digests]
 
 
+def original_size_record(record, digest, allowed):
+    if digest not in allowed:
+        return False
+    if record is None:
+        return True
+    if not isinstance(record.assessment, dict) or record.assessment.get("decision") != "AUTHENTIC_REQUIRED":
+        return False
+    quality_result({"images": {digest: record.assessment}}, [digest])
+    return True
+
+
 restoration_schema = {
     "type": "object",
     "properties": {"image_path": {"type": ["string", "null"]}, "image_generated": {"type": "boolean"}},

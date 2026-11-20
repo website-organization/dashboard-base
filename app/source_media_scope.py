@@ -1,6 +1,7 @@
 import re
 
 from app.source_missing_images import missing_image_urls
+from app.source_original_display import original_display_bounds
 
 
 def visible_source_media(original):
@@ -27,6 +28,9 @@ def source_media_scope(review, original):
             raise ValueError("Sichtbares Originalbild besitzt keinen gebundenen vorbereiteten Bildinhalt")
         native = entry.get("quality") == "NATIVE_SIZE"
         width, height = entry.get("width"), entry.get("height")
+        if entry.get("quality") == "ORIGINAL_SIZE":
+            native = True
+            width, height = original_display_bounds(review, original, entry)
         if native and (type(width) is not int or width < 1 or type(height) is not int or height < 1):
             raise ValueError("Originalbild benötigt gültige natürliche Pixelgrenzen")
         result[digest] = {"sha256": digest, "native_width": width if native else None, "native_height": height if native else None}

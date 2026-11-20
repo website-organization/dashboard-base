@@ -21,7 +21,9 @@ def product_module(product):
             "export const product: CatalogProduct = {",
             "  title: original.title, description: original.description, action: original.action,",
             "  href: " + quoted(product["href"]) + ",",
-            "  image: { alt: original.alt, src: new URL(" + quoted("../" + product["image"]["src"]) + ", import.meta.url).href },",
+            "  image: { alt: original.alt, src: new URL(" + quoted("../" + product["image"]["src"]) + ", import.meta.url).href,",
+            *("    " + key + ": " + quoted(product["image"][key]) + "," for key in ["maxWidth", "maxHeight"] if key in product["image"]),
+            "  },",
             "};",
         ]
     )

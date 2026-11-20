@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.image_evidence_cache import validate_cached_image_evidence
-from app.image_quality_cache import assess_images, image_quality_policy, selected_image
+from app.image_quality_cache import assess_images, image_quality_policy
 from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
@@ -17,7 +17,8 @@ from app.source_image_recovery import collect_source_image, declared_image_recov
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
-from app.source_prepared_image import save_prepared_image
+from app.source_original_display import bounded_original_digests, original_display_receipts
+from app.source_prepared_image import prepared_image_entry, prepared_image_selection, save_prepared_image
 
 
 def cached_source_images(progress):
@@ -66,7 +67,7 @@ def cached_source_images(progress):
 
 def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
-    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 6)
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 7)
     if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
@@ -92,7 +93,8 @@ def prepare_source_media(progress, workspace):
     for entry in images:
         entry["mandatory_quality"] = information.get(entry["source_url"], {}).get("kind") == "VISUAL_CONTENT"
     progress.save("SOURCE_MEDIA_QUALITY")
-    assessments = assess_images(progress, images)
+    receipts = original_display_receipts(progress, assets)
+    assessments = assess_images(progress, images, bounded_original_digests(images, receipts))
     readings = {entry["source_sha256"]: entry["source_information"] for entry in images if "source_information" in entry}
     information.update({asset.source_url: readings[asset.source_sha256] for asset in assets if asset.source_sha256 in readings})
     plan, library, incoming = [], [], {}
@@ -102,25 +104,15 @@ def prepare_source_media(progress, workspace):
         record = assessments.get(asset.source_sha256)
         width = height = None
         decision = "ORIGINAL"
+        retained = None
         if asset.content_type != "image/svg+xml":
-            extension, content, (width, height) = selected_image(record, content)
-            decision = record.assessment["decision"] if record else "NATIVE_SIZE"
+            extension, content, (width, height), decision, retained = prepared_image_selection(asset, record, receipts)
             if extension:
                 path = asset.path.rsplit(".", 1)[0] + "-sharp.png"
                 save_prepared_image(progress, asset, path, content)
         incoming[path] = content
         plan.append({"path": path, "url": asset.source_url})
-        library.append(
-            {
-                "path": path,
-                "url": asset.source_url,
-                "source_urls": aliases.get(asset.source_url, []),
-                "width": width,
-                "height": height,
-                "quality": decision,
-                "sha256": hashlib.sha256(content).hexdigest(),
-            }
-        )
+        library.append(prepared_image_entry(asset, path, content, (width, height), decision, aliases, retained))
         related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
         if facts := information.get(asset.source_url):
             library[-1].update(source_content=True, source_information=facts)
@@ -140,7 +132,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
-        source_media_library_policy=6,
+        source_media_library_policy=7,
         source_image_variant_policy=1,
         source_information_policy=source_information_policy,
         media_plan=plan,

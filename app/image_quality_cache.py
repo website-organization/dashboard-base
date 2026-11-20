@@ -9,7 +9,7 @@ from app.database import database
 from app.image_quality_cli import image_quality_call
 from app.image_quality_failure import require_authentic_image, unavailable_source_image
 from app.image_quality_prompt import original_image_quality_prompt
-from app.image_quality_protocol import quality_result, quality_schema
+from app.image_quality_protocol import original_size_record, quality_result, quality_schema
 from app.image_restoration import restoration_geometry_valid, restore_source_image
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
@@ -80,7 +80,7 @@ def store_image_assessment(progress, customer_id, entry, assessment):
     return record
 
 
-def assess_images(progress, entries):
+def assess_images(progress, entries, bounded_originals=()):
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
     pending, records = [], {}
     for entry in entries:
@@ -88,6 +88,9 @@ def assess_images(progress, entries):
         if digest in records or any(item["source_sha256"] == digest for item in pending):
             continue
         record = database.session.get(WebsiteImageQuality, (customer_id, digest, image_quality_policy))
+        if original_size_record(record, digest, bounded_originals):
+            records[digest] = record
+            continue
         if record:
             if banner_text_replacement(progress, entry, record.assessment):
                 records[digest] = None

@@ -3,7 +3,28 @@ import hashlib
 from sqlalchemy import select
 
 from app.database import database
+from app.image_quality_cache import selected_image
 from app.models import WebsiteAsset
+
+
+def prepared_image_selection(asset, record, receipts):
+    retained = receipts.get(asset.source_url) if record is None or record.assessment["decision"] == "AUTHENTIC_REQUIRED" else None
+    extension, content, size = selected_image(None if retained else record, asset.content)
+    decision = "ORIGINAL_SIZE" if retained else record.assessment["decision"] if record else "NATIVE_SIZE"
+    return extension, content, size, decision, retained
+
+
+def prepared_image_entry(asset, path, content, size, decision, aliases, original_display):
+    return {
+        "path": path,
+        "url": asset.source_url,
+        "source_urls": aliases.get(asset.source_url, []),
+        "width": size[0],
+        "height": size[1],
+        "quality": decision,
+        "sha256": hashlib.sha256(content).hexdigest(),
+        **({"original_display": original_display} if original_display else {}),
+    }
 
 
 def save_prepared_image(progress, original, path, content):
