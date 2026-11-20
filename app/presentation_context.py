@@ -6,6 +6,7 @@ from app.database import database
 from app.models import WebsiteOriginalView
 from app.presentation_assessment import presentation_program_sha256
 from app.presentation_panorama_paths import panorama_presentation_paths
+from app.presentation_panorama_reference import panorama_presentation_reference
 from app.rebuild_plan_evidence import recorded_scope_plan
 from app.source_function_inventory import inventory_digest
 from app.source_information_scope import source_information_scope
@@ -45,7 +46,7 @@ def original_presentation_context(build, page, width, target):
     if plan is None or plan["status"] != "READY":
         raise ValueError("Visuelle Endprüfung benötigt den unabhängig freigegebenen eigenen Nachbauplan")
     publication = review["function_execution"]["identity"]
-    return {
+    context = {
         "policy": 1,
         "assessment_program_sha256": presentation_program_sha256(),
         "source_sha256": source_sha256,
@@ -57,4 +58,7 @@ def original_presentation_context(build, page, width, target):
         "rebuild_plan": plan["plan"],
         "target": target,
         "sibling_paths": presentation_paths(review, page),
-    }, original.screenshot
+    }
+    if supplementary := panorama_presentation_reference(review, page, target["path"]):
+        context["supplementary_information"] = supplementary
+    return context, original.screenshot
