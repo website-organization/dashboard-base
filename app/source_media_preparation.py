@@ -16,6 +16,7 @@ from app.source_image_recovery import collect_source_image, declared_image_recov
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
+from app.source_prepared_image import save_prepared_image
 
 
 def cached_source_images(progress):
@@ -64,7 +65,7 @@ def cached_source_images(progress):
 
 def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
-    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 4)
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 5)
     if media_ready and source_information_ready(progress.state):
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
@@ -90,6 +91,8 @@ def prepare_source_media(progress, workspace):
         entry["mandatory_quality"] = information.get(entry["source_url"], {}).get("kind") == "VISUAL_CONTENT"
     progress.save("SOURCE_MEDIA_QUALITY")
     assessments = assess_images(progress, images)
+    readings = {entry["source_sha256"]: entry["source_information"] for entry in images if "source_information" in entry}
+    information.update({asset.source_url: readings[asset.source_sha256] for asset in assets if asset.source_sha256 in readings})
     plan, library, incoming = [], [], {}
     for asset in assets:
         progress.verify()
@@ -102,13 +105,7 @@ def prepare_source_media(progress, workspace):
             decision = record.assessment["decision"] if record else "NATIVE_SIZE"
             if extension:
                 path = asset.path.rsplit(".", 1)[0] + "-sharp.png"
-                restored = database.session.scalar(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == path))
-                if restored is None:
-                    restored = WebsiteAsset(build_id=progress.build_id, path=path, source_url=asset.source_url)
-                    database.session.add(restored)
-                restored.content_type, restored.content = "image/png", content
-                restored.source_sha256, restored.sha256 = asset.source_sha256, hashlib.sha256(content).hexdigest()
-                database.session.flush()
+                save_prepared_image(progress, asset, path, content)
         incoming[path] = content
         plan.append({"path": path, "url": asset.source_url})
         library.append(
@@ -141,7 +138,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
-        source_media_library_policy=4,
+        source_media_library_policy=5,
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,

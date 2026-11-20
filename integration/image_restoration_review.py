@@ -26,7 +26,7 @@ class ImageRestorationReviewCases(MediaCacheCase):
             source={"pages": [{"media": [{"url": self.url, "kind": "img"}]}]},
             media_plan=[],
             source_media_version=image_quality_policy - 1,
-            source_media_library_policy=4,
+            source_media_library_policy=5,
         )
         database.session.add(
             WebsiteImageQuality(

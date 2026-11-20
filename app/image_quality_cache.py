@@ -4,6 +4,7 @@ from io import BytesIO
 from PIL import Image
 from sqlalchemy import func, select
 
+from app.banner_information import banner_text_replacement
 from app.database import database
 from app.image_quality_cli import image_quality_call
 from app.image_quality_failure import require_authentic_image, unavailable_source_image
@@ -31,6 +32,8 @@ def assessed_restoration(progress, entry, assessment):
     try:
         preservation, details = {}, {}
         options = {"portrait": True, "preservation": preservation} if assessment["kind"] == "PORTRAIT" else {}
+        if assessment["kind"] == "BANNER" and entry.get("source_information", {}).get("kind") == "VISUAL_CONTENT":
+            options["facts"] = entry["source_information"]
         if assessment["kind"] == "PHOTO" and entry.get("panorama_restore") is True:
             options = {"preserve_markings": True, "preservation": preservation, "details": details}
         content = restore_source_image(entry["content"], entry["size"], **options)
@@ -86,6 +89,9 @@ def assess_images(progress, entries):
             continue
         record = database.session.get(WebsiteImageQuality, (customer_id, digest, image_quality_policy))
         if record:
+            if banner_text_replacement(progress, entry, record.assessment):
+                records[digest] = None
+                continue
             if isinstance(record.assessment, dict) and record.assessment.get("decision") == "REBUILD":
                 validate_technical_image(record, entry["content"])
             elif isinstance(record.assessment, dict) and "detail_restoration" in record.assessment:
@@ -112,7 +118,9 @@ def assess_images(progress, entries):
         assessments = quality_result(image_quality_call(references, prompt, quality_schema(digests)), digests)
         for entry, assessment in zip(batch, assessments, strict=True):
             progress.verify()
-            records[entry["source_sha256"]] = store_image_assessment(progress, customer_id, entry, assessment)
+            records[entry["source_sha256"]] = (
+                None if banner_text_replacement(progress, entry, assessment) else store_image_assessment(progress, customer_id, entry, assessment)
+            )
     return records
 
 

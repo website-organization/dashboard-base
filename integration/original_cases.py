@@ -4,6 +4,7 @@ catalog = [
     "integration.portrait_marking_preservation",
     "integration.photographic_marking_preservation",
     "integration.source_text_graphics",
+    "integration.source_banner_information",
     "integration.rebuild_evidence_inputs",
     "integration.rebuild_material_scope",
     "integration.rebuild_prepared_sources",

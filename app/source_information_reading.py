@@ -51,7 +51,7 @@ def matching_information(first, second):
     return set(first) == set(second)
 
 
-def independently_read_information(progress, assets, read, candidate=False):
+def independently_read_information(progress, assets, read, candidate=False, text_only=False):
     digests = [asset.source_sha256 for asset in assets]
     metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in assets]
     pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
@@ -66,7 +66,10 @@ def independently_read_information(progress, assets, read, candidate=False):
         for factor in [4, 6]:
             progress.verify()
             images = [enlarged_information_image(asset.content, factor) for asset in assets]
-            readings.append(image_information_result(read(images, prompt, image_information_schema(digests)), digests))
+            reading = image_information_result(read(images, prompt, image_information_schema(digests)), digests)
+            if text_only and any(value["kind"] != "TEXT_GRAPHIC" for value in reading.values()):
+                return None
+            readings.append(reading)
         progress.verify()
         if matching_information(*readings):
             return readings[1]

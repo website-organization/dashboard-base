@@ -1,5 +1,7 @@
 import hashlib
 
+from sqlalchemy import select
+
 from app.agent_errors import CodexExecutionError
 from app.database import database
 from app.image_information_protocol import image_information_result
@@ -39,12 +41,18 @@ def source_information_ready(state):
     return required <= covered
 
 
-def source_image_information(progress, assets, requested, aliases):
-    selected = [asset for asset in assets if requested & {asset.source_url, *aliases.get(asset.source_url, [])}]
+def source_image_information(progress, assets, requested, aliases, text_only=False):
+    if not assets:
+        return {}
+    customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
+    cached = database.session.scalars(
+        select(WebsiteImageQuality).where(WebsiteImageQuality.customer_id == customer_id, WebsiteImageQuality.policy == source_information_policy)
+    ).all()
+    cached = {record.source_sha256: record for record in cached}
+    selected = [asset for asset in assets if asset.source_sha256 in cached or requested & {asset.source_url, *aliases.get(asset.source_url, [])}]
     if not selected:
         return {}
     progress.verify()
-    customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
     records, pending = {}, []
     for asset in selected:
         if asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256:
@@ -52,7 +60,7 @@ def source_image_information(progress, assets, requested, aliases):
         digest = asset.source_sha256
         if digest in records or any(entry.source_sha256 == digest for entry in pending):
             continue
-        record = database.session.get(WebsiteImageQuality, (customer_id, digest, source_information_policy))
+        record = cached.get(digest)
         if record:
             records[digest] = image_information_result({"images": {digest: record.assessment}}, [digest])[digest]
         else:
@@ -60,7 +68,9 @@ def source_image_information(progress, assets, requested, aliases):
     while pending:
         batch, pending = pending[:2], pending[2:]
         progress.verify()
-        information = independently_read_information(progress, batch, image_quality_call)
+        information = independently_read_information(progress, batch, image_quality_call, text_only=text_only)
+        if information is None:
+            return {}
         for digest, assessment in information.items():
             progress.verify(lock=True)
             database.session.add(
