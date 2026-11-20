@@ -12,8 +12,18 @@ def requested_function_maps(plan, page):
             if step["kind"] != "frame" or not step["value"].startswith("https:"):
                 continue
             entry = urls.get(step["value"])
-            if not entry or not map_frame_url(step["value"]) or entry["id"] in selected:
-                raise ValueError("Externe Kartenprüfung benötigt genau ihren bestätigten Originalstandort und eigenen Browserfall")
+            if not entry or not map_frame_url(step["value"]):
+                expected = "; ".join(sorted(urls))[:800]
+                raise ValueError(
+                    f"Externe Kartenprüfung im Fall {case['id']} benötigt die exakte bestätigte Original-URL: {expected}. "
+                    f"Erhaltener frame-Wert: {step['value'][:500]}"
+                )
+            if entry["id"] in selected:
+                previous = selected[entry["id"]]["case_id"]
+                raise ValueError(
+                    f"Karte {entry['id']} besitzt mehr als einen frame-Schritt in {previous} und {case['id']}. "
+                    "Genau einen frame-Schritt verwenden; Originalkartenskript und dependency_id referenzieren denselben Fall."
+                )
             selected[entry["id"]] = {key: entry[key] for key in ["id", "frame_url", "route_url"]} | {"case_id": case["id"]}
     for capability in plan["capabilities"]:
         identifier = capability["id"]

@@ -1,6 +1,7 @@
 from app.agent_assessment import assess_source_functions
 from app.function_case_protocol import validate_function_plan
 from app.function_download_files import function_download_files
+from app.function_map_contract import function_map_contract
 from app.function_plan_schema import function_plan_schema
 from app.function_planning_instructions import function_instructions
 from app.function_planning_state import initial_function_planning
@@ -52,6 +53,7 @@ def page_function_plan(
             "manufacturer_evidence": source_function_evidence(partial),
             "original_downloads": downloads or [],
             "map_replacements": inventory_page.get("maps", []),
+            **function_map_contract(inventory_page),
             "approved_rebuild_plan": approved_rebuild_plan,
         }
         generated = assessed_function_plan(prompt, inventory)
@@ -106,6 +108,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
                 "manufacturer_evidence": source_function_evidence(page),
                 "original_downloads": own_downloads,
                 "approved_rebuild_plan": approved,
+                **function_map_contract(page),
             }
         )
         if key in plans:

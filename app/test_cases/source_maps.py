@@ -4,6 +4,7 @@ from unittest import TestCase
 
 from app.agent_workspace import AgentWorkspace
 from app.function_case_protocol import validate_function_plan
+from app.function_map_contract import function_map_contract
 from app.function_map_protocol import requested_function_maps
 from app.source_function_inventory import source_function_inventory
 from app.source_generation_hints import generation_text_hints
@@ -52,6 +53,11 @@ class SourceMapCases(TestCase):
         source, page, plan = original_map_fixture()
         original = deepcopy(source)
         record = original_maps(source["pages"][0])[0]
+        contract = function_map_contract(page)["map_test_contract"]
+        self.assertTrue(contract["exactly_one_frame_step_per_map_across_all_cases"])
+        self.assertEqual(contract["maps"][0]["capability_ids"], [page["maps"][0]["id"], page["maps"][0]["dependency_id"]])
+        self.assertEqual(contract["maps"][0]["frame_step"]["value"], page["maps"][0]["frame_url"])
+        self.assertEqual(function_map_contract({}), {})
         self.assertEqual((record["latitude"], record["longitude"]), (51.19237, 6.44233))
         self.assertEqual(record["original_runtime"], "UNVERIFIED_CONFIGURATION_ONLY")
         self.assertEqual(validate_function_plan(plan, {"pages": [page]}), plan)
@@ -86,8 +92,13 @@ class SourceMapCases(TestCase):
                 changed["cases"][0]["steps"].append(deepcopy(changed["cases"][0]["steps"][-1]))
             else:
                 changed["capabilities"][-1].update(status="SUPPORT_ONLY", case_ids=[])
-            with self.subTest(change=change), self.assertRaises(ValueError):
+            with self.subTest(change=change), self.assertRaises(ValueError) as failure:
                 validate_function_plan(changed, {"pages": [page]})
+            if change == "point":
+                self.assertIn(frame, str(failure.exception))
+                self.assertIn(plan["cases"][0]["id"], str(failure.exception))
+            elif change == "duplicate":
+                self.assertIn("mehr als einen frame-Schritt", str(failure.exception))
         self.assertEqual(requested_function_maps(plan, page)[0]["route_url"], page["maps"][0]["route_url"])
         self.assertEqual(source["pages"][0]["text"], ["Original address"])
 
