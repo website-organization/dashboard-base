@@ -7,6 +7,7 @@ from app.agent_files import website_path
 from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
+from app.panorama_planning_evidence import panorama_planning_evidence
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
 from app.rebuild_plan_resources import rebuild_resource_texts
@@ -52,11 +53,13 @@ def rebuild_materials(progress, workspace, components, catalogue):
         select(WebsiteImageQuality).where(WebsiteImageQuality.customer_id == customer_id, WebsiteImageQuality.policy == source_information_policy)
     ).all()
     readings = {entry.source_sha256: {"policy": entry.policy, "assessment": entry.assessment} for entry in information}
+    panorama_quality = panorama_planning_evidence(customer_id, review)
     media = [
         {
             **entry,
             "original_quality_assessment": assessments.get(source_hashes.get(entry["path"])),
             "original_information_assessment": readings.get(source_hashes.get(entry["path"])),
+            **({"panorama_quality_assessment": panorama_quality[entry["url"]]} if entry["url"] in panorama_quality else {}),
         }
         for entry in review.get("media_library", [])
     ]
