@@ -3,6 +3,10 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    instructions += (
+        " HTML-title bleibt höchstens70 Zeichen lang; vollständige fachliche Überschriften bleiben im sichtbaren Seiteninhalt erhalten. "
+        "Jede Seite hat einen eindeutigen Hauptbereich; mehrere main-Landmarks benötigen unterschiedliche zugängliche Namen. "
+    )
     if brief.get("text_section_policy") == 3:
         instructions += (
             " text_section_policy=3 budgetiert kurze vollständige Elementzeilen; lange Texte bleiben unverändert und umbrechen weiter. "
@@ -33,6 +37,7 @@ def source_generation_instructions(brief):
             )
     if brief.get("panorama_bindings"):
         instructions += (
+            "Kopiere aus vorbereiteten Informationsseiten die Inhalte des main-Elements in den vorhandenen Hauptbereich, kein weiteres main. "
             " Ordne Herkunfts- und Zusatzangaben nach der Panorama-Bedienung an, sofern der Plan nichts anderes vorgibt. "
             "Erhalte diese Originalinformationen vollständig, ohne sie als technischen Vorspann vor die Bildfläche zu setzen. "
         )
