@@ -11,6 +11,7 @@ from app.image_quality_cache import image_quality_policy, selected_image
 from app.media_process import MediaUnavailable
 from app.panorama_detail_evidence import validate_panorama_details
 from app.panorama_detail_restoration import restore_panorama_details
+from app.panorama_restoration_coordinates import panorama_restoration_coordinates
 
 
 class PanoramaDetailRestorationCases(TestCase):
@@ -42,6 +43,29 @@ class PanoramaDetailRestorationCases(TestCase):
             content=content,
             sha256=hashlib.sha256(content).hexdigest(),
         )
+
+    def test_planning_coordinates_map_normalized_bounds_to_actual_pixels_without_reinterpreting_or_modifying_the_receipt(self):
+        record = self.prepared()
+        original = copy.deepcopy(record.assessment)
+        value = panorama_restoration_coordinates(record, self.original)
+        self.assertEqual(value["coordinate_system"], "NORMALIZED_IMAGE_0_10000")
+        self.assertEqual(value["space"], "SELECTED_ORIGINAL_FACE_BEFORE_PROJECTION")
+        self.assertEqual(value["size"], [1500, 1500])
+        self.assertEqual(value["regions"][0]["pixel_bounds"], [600, 600, 900, 900])
+        self.assertEqual(value["regions"][0]["actual_patch_box"], [600, 600, 900, 900])
+        self.assertEqual(value["regions"][0]["pixel_outline"], [[630, 630], [870, 630], [870, 870], [630, 870]])
+        self.assertEqual(value["selected_sha256"], record.sha256)
+        self.assertEqual(record.assessment, original)
+        for mutation in ["source", "size", "coordinates"]:
+            changed = copy.deepcopy(record)
+            if mutation == "source":
+                changed.assessment["detail_restoration"]["source_sha256"] = "0" * 64
+            elif mutation == "size":
+                changed.assessment["detail_restoration"]["size"] = [10000, 10000]
+            else:
+                changed.assessment["detail_restoration"]["regions"][0]["right"] = 10001
+            with self.subTest(mutation=mutation), self.assertRaises(MediaUnavailable):
+                panorama_restoration_coordinates(changed, self.original)
 
     def test_localized_generated_detail_keeps_original_resolution_and_every_unmodified_pixel_including_cube_edges(self):
         record = self.prepared()

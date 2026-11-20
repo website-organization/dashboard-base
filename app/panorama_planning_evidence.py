@@ -9,6 +9,7 @@ from app.panorama_projection import panorama_original_faces, panorama_projection
 from app.panorama_quality_output import panorama_output_assessment, panorama_output_policy, panorama_output_receipt
 from app.panorama_quality_readings import panorama_quality_policy, panorama_readings, source_panorama_assessment
 from app.panorama_reference_cache import original_panorama_record
+from app.panorama_restoration_coordinates import panorama_restoration_coordinates
 from app.source_function_inventory import inventory_digest
 
 
@@ -60,7 +61,7 @@ def panorama_planning_evidence(customer_id, review):
             raise ValueError("Nachbauplanung darf keine anderen ursprünglichen Bildlesungen zuordnen")
         if "authentic_variant" not in receipt and (effective.sha256 != original.sha256 or identity["geometry"] != geometry):
             raise ValueError("Nachbauplanung darf keine andere Originalszene oder Würfelgeometrie unterschieben")
-        restoration = None
+        restoration = coordinates = None
         if identity["selected_sha256"] != effective.sha256:
             restored = database.session.get(WebsiteImageQuality, (customer_id, effective.sha256, image_quality_policy))
             if restored is None:
@@ -69,6 +70,7 @@ def panorama_planning_evidence(customer_id, review):
             if hashlib.sha256(content).hexdigest() != identity["selected_sha256"]:
                 raise ValueError("Nachbauplanung besitzt eine andere restaurierte Bilddatei")
             restoration = restored.assessment
+            coordinates = panorama_restoration_coordinates(restored, effective.content)
         elif grade["decision"] == "RESTORE":
             raise ValueError("Erforderliche Panorama-Restaurierung ist im Nachbauplan noch nicht umgesetzt")
         _, output_quality = panorama_output_assessment(customer_id, identity)
@@ -91,5 +93,6 @@ def panorama_planning_evidence(customer_id, review):
             },
             "receipt": receipt,
             "restoration": restoration,
+            **({"restoration_coordinates": coordinates} if coordinates else {}),
         }
     return result
