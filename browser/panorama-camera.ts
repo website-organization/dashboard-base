@@ -82,9 +82,13 @@ export async function snapshotPanorama(
   if (scene.faces.some((digest) => !loaded.has(digest))) throw new Error("FUNCTION_PANORAMA_ORIGINAL_FACES_MISSING");
   for (let attempt = 0; attempt < 8; attempt++) {
     const { pose } = await panoramaPosition(root, scene);
-    const content = await root
-      .locator("canvas")
-      .screenshot({ type: "jpeg", quality: 65, style: ".pnlm-hotspot-base,.pnlm-panorama-info,.pnlm-load-box{visibility:hidden!important}" });
+    const cssRenderer = root.locator('.pnlm-render-container[data-panorama-renderer="css3"]');
+    const frame = (await cssRenderer.count()) === 1 ? cssRenderer : root.locator("canvas");
+    const content = await frame.screenshot({
+      type: "jpeg",
+      quality: 65,
+      style: ".pnlm-hotspot-base,.pnlm-panorama-info,.pnlm-load-box{visibility:hidden!important}",
+    });
     const next = (await panoramaPosition(root, scene)).pose;
     if (Math.abs(normalizedYaw(pose.yaw - next.yaw)) < 0.05 && Math.abs(pose.pitch - next.pitch) < 0.05 && Math.abs(pose.hfov - next.hfov) < 0.05)
       return { scene: scene.url, phase, pose: next, ...(await artifacts.write(width, content)) };

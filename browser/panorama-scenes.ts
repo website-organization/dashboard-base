@@ -7,12 +7,17 @@ import { stopPanoramaMotion } from "./panorama-motion.js";
 import { originalPanoramaFovBounds } from "./panorama-limits.js";
 
 export async function choosePanorama(page: Page, root: Locator, tour: PanoramaContract, scene: PanoramaSceneContract): Promise<void> {
+  const motion = root.locator('[data-panorama-action="motion"]');
+  if ((await motion.count()) === 1 && (await motion.getAttribute("aria-pressed")) === "true") await motion.click();
   const buttons = await root.locator("button[data-panorama-scene]").all();
   const matches: Locator[] = [];
   for (const button of buttons) if ((await button.getAttribute("data-panorama-scene")) === scene.url) matches.push(button);
   if (matches.length === 1) await matches[0].click();
-  else if (tour.scenes.length === 1 && scene.url === tour.initial && tour.navigation.length === 0) await page.reload();
-  else throw new Error("FUNCTION_PANORAMA_SCENE_CONTROL_MISSING");
+  else if (tour.scenes.length === 1 && scene.url === tour.initial && tour.navigation.length === 0) {
+    const reset = root.locator('[data-panorama-action="reset"]');
+    if ((await reset.count()) === 1) await reset.click();
+    else await page.reload();
+  } else throw new Error("FUNCTION_PANORAMA_SCENE_CONTROL_MISSING");
   await waitPanorama(root, scene.url);
   const actual = await panoramaPosition(root, scene, true);
   if (
