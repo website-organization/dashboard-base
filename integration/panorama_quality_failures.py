@@ -46,6 +46,7 @@ class PanoramaQualityFailureCases(PanoramaQualityCase):
         with (
             patch("app.panorama_quality_readings.image_quality_call", side_effect=self.reading) as original,
             patch("app.panorama_quality_batch.image_quality_call", side_effect=blurry) as output,
+            patch("app.image_quality_cache.restore_source_image", side_effect=MediaUnavailable("Own still unverified restoration")),
         ):
             with self.assertRaises(SourceFunctionUnavailable):
                 prepare_panorama_quality(self.progress, self.workspace)

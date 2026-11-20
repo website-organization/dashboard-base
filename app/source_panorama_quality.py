@@ -7,6 +7,7 @@ from app.panorama_quality_assets import apply_panorama_quality
 from app.panorama_quality_batch import audit_panorama_outputs
 from app.panorama_quality_output import panorama_output, panorama_output_receipt
 from app.panorama_quality_readings import panorama_quality_policy, read_panorama_sources, source_panorama_assessment
+from app.panorama_quality_repair import repair_panorama_outputs
 from app.panorama_reference_cache import original_panorama_record
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
@@ -28,7 +29,13 @@ def prepare_panorama_quality(progress, workspace):
         record = original_panorama_record(customer_id, media.get("source_sha256"), geometry["size"]) if media else None
         if record is None:
             raise MediaUnavailable("Panorama-Bildprüfung benötigt die eigene unveränderte originale Referenz")
-        entries[record.sha256] = {"source_sha256": record.sha256, "source_url": url, "content": record.content, "size": [geometry["size"]] * 2}
+        entries[record.sha256] = {
+            "source_sha256": record.sha256,
+            "source_url": url,
+            "content": record.content,
+            "size": [geometry["size"]] * 2,
+            "panorama_restore": True,
+        }
 
     def publish(readings):
         items = []
@@ -67,6 +74,9 @@ def prepare_panorama_quality(progress, workspace):
             results[url] = {"status": "BLOCKED", "reason": str(error)[:2000]}
         publish(readings)
     audit_panorama_outputs(progress, customer_id, outputs)
+    repairs = repair_panorama_outputs(progress, customer_id, entries, faces, library, readings, outputs, results)
+    publish(readings)
+    audit_panorama_outputs(progress, customer_id, repairs)
     for url, output in outputs.items():
         try:
             receipt = panorama_output_receipt(customer_id, output["identity"])

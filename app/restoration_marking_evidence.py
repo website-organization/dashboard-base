@@ -14,8 +14,12 @@ from app.restoration_marking_protocol import marking_regions
 def validate_marking_preservation(record, original):
     try:
         assessment = record.assessment
-        if set(assessment) != {"decision", "kind", "preservation"} or (assessment["decision"], assessment["kind"]) != ("RESTORE", "PORTRAIT"):
-            raise ValueError("Erhaltene Originalmarkierungen benötigen ihren vollständigen Porträtnachweis")
+        if (
+            set(assessment) != {"decision", "kind", "preservation"}
+            or assessment["decision"] != "RESTORE"
+            or assessment["kind"] not in {"PORTRAIT", "PHOTO"}
+        ):
+            raise ValueError("Erhaltene Originalmarkierungen benötigen ihren vollständigen fotografischen Nachweis")
         receipt = assessment["preservation"]
         fields = {
             "policy",
@@ -63,7 +67,7 @@ def validate_marking_preservation(record, original):
         ):
             raise ValueError("Originalmarkierung benötigt alle bestandenen unabhängigen Bildvergleiche")
         quality = quality_result({"images": {record.sha256: receipt["quality"]}}, [record.sha256])[0]
-        if quality["kind"] != "PORTRAIT" or quality["decision"] not in {"KEEP", "NATIVE_SIZE"}:
-            raise ValueError("Porträt besitzt keinen bestandenen eigenständigen Schärfenachweis")
+        if quality["kind"] != assessment["kind"] or quality["decision"] not in {"KEEP", "NATIVE_SIZE"}:
+            raise ValueError("Fotografie besitzt keinen bestandenen eigenständigen Schärfenachweis")
     except (CodexExecutionError, ValueError, TypeError, KeyError, OSError, AttributeError) as error:
         raise MediaUnavailable("Erhaltene Originalmarkierungen sind nicht vollständig belegt: " + str(error)) from error

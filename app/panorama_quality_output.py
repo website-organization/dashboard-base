@@ -47,7 +47,7 @@ def panorama_output(progress, customer_id, entry, geometry, assessment, readings
     return {"metadata": metadata, "content": projected, "identity": identity}
 
 
-def panorama_output_receipt(customer_id, identity):
+def panorama_output_assessment(customer_id, identity):
     digest = inventory_digest(identity)
     record = database.session.get(WebsiteImageQuality, (customer_id, digest, panorama_output_policy))
     if record is None:
@@ -62,6 +62,19 @@ def panorama_output_receipt(customer_id, identity):
     ):
         raise MediaUnavailable("Panorama-Ausgabeprüfung gehört nicht zu den tatsächlichen ursprünglichen und fertigen Bildbytes")
     quality = quality_result({"images": {identity["output_sha256"]: value["quality"]}}, [identity["output_sha256"]])[0]
+    return record, quality
+
+
+def panorama_output_receipt(customer_id, identity):
+    record, quality = panorama_output_assessment(customer_id, identity)
     if quality["decision"] != "KEEP":
+        reasons = {
+            "AUTHENTIC_REQUIRED": "Technische Panorama-Details benötigen eine scharfe authentische Originalreferenz",
+            "REBUILD": "Technische Panorama-Details benötigen eine unabhängig faktengeprüfte Rekonstruktion",
+            "NATIVE_SIZE": "Die bestätigte Originalgröße allein genügt nicht für die Zoomfunktion des Rundgangs",
+            "RESTORE": "Die fotografische Panoramafläche benötigt eine originalgetreue scharfe Restaurierung",
+        }
+        if quality["decision"] in reasons:
+            raise MediaUnavailable(reasons[quality["decision"]])
         raise MediaUnavailable("Fertige Panoramafläche ist nicht unabhängig als ausreichend scharf für den Rundgang bestätigt")
-    return {"identity": digest, "assessment_sha256": record.sha256}
+    return {"identity": inventory_digest(identity), "assessment_sha256": record.sha256}

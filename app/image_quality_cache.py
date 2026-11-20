@@ -30,6 +30,8 @@ def assessed_restoration(progress, entry, assessment):
     try:
         preservation = {}
         options = {"portrait": True, "preservation": preservation} if assessment["kind"] == "PORTRAIT" else {}
+        if assessment["kind"] == "PHOTO" and entry.get("panorama_restore") is True:
+            options = {"preserve_markings": True, "preservation": preservation}
         content = restore_source_image(entry["content"], entry["size"], **options)
         if content is None:
             raise MediaUnavailable("Die erforderliche scharfe Bildvariante fehlt")
