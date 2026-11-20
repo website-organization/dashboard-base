@@ -6,6 +6,7 @@ export interface OriginalEvidenceDetail {
   document_sha256: string;
   source: unknown;
   catalogue?: unknown;
+  panorama_quality?: unknown;
   rebuild_plan?: RebuildPlanEvidence | null;
   positions?: Array<unknown>;
   findings: Array<unknown>;

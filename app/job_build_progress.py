@@ -27,6 +27,7 @@ def step_counts(review):
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
+    panorama = review.get("panorama_quality", {})
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
         "original_resources": (
@@ -50,6 +51,11 @@ def step_counts(review):
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
+        "panorama_quality": (
+            panorama.get("ready", 0),
+            panorama.get("total", 0),
+            f"Panoramaflächen scharf bestätigt; {panorama.get('reviewed', 0)} doppelt geprüft; {panorama.get('blocked', 0)} ungeklärt",
+        ),
         "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),
         "generation": (review.get("generation_next_page", 0), len(pages) if pages else None, "Quelldokumente umgesetzt"),
         "function_planning": (len(review.get("function_planning", {}).get("pages", {})), len(pages) if pages else None, "Seiten mit Prüfplan"),
@@ -72,6 +78,8 @@ def job_build_progress(job, build):
     result = []
     for key, label in steps:
         if key == "original_maps" and not counts["original_maps"][1]:
+            continue
+        if key == "panorama_quality" and not counts["panorama_quality"][1]:
             continue
         record = dict(saved.get(key, {}))
         status, reason = record.get("status", "PENDING"), None

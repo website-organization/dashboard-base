@@ -41,6 +41,37 @@ def assessed_restoration(progress, entry, assessment):
         unavailable_source_image(progress, entry, str(error))
 
 
+def store_image_assessment(progress, customer_id, entry, assessment):
+    assessment = dict(assessment)
+    require_authentic_image(progress, entry, assessment)
+    content = None
+    if assessment["decision"] == "RESTORE":
+        content = assessed_restoration(progress, entry, assessment)
+    elif assessment["decision"] == "REBUILD":
+        try:
+            content, assessment = reconstruct_technical_image(progress, entry)
+        except MediaUnavailable as error:
+            database.session.rollback()
+            unavailable_source_image(progress, entry, str(error))
+    progress.verify(lock=True)
+    total = database.session.scalar(
+        select(func.coalesce(func.sum(func.octet_length(WebsiteImageQuality.content)), 0)).where(WebsiteImageQuality.customer_id == customer_id)
+    )
+    if content and total + len(content) > 50 * 1024 * 1024:
+        raise MediaUnavailable("Persistenter Bild-Zwischenspeicher überschreitet die Kundengrenze")
+    record = WebsiteImageQuality(
+        customer_id=customer_id,
+        source_sha256=entry["source_sha256"],
+        policy=image_quality_policy,
+        assessment=assessment,
+        sha256=hashlib.sha256(content).hexdigest() if content else None,
+        content=content,
+    )
+    database.session.add(record)
+    database.session.commit()
+    return record
+
+
 def assess_images(progress, entries):
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
     pending, records = [], {}
@@ -74,35 +105,7 @@ def assess_images(progress, entries):
         assessments = quality_result(image_quality_call(references, prompt, quality_schema(digests)), digests)
         for entry, assessment in zip(batch, assessments, strict=True):
             progress.verify()
-            require_authentic_image(progress, entry, assessment)
-            content = None
-            if assessment["decision"] == "RESTORE":
-                content = assessed_restoration(progress, entry, assessment)
-            elif assessment["decision"] == "REBUILD":
-                try:
-                    content, assessment = reconstruct_technical_image(progress, entry)
-                except MediaUnavailable as error:
-                    database.session.rollback()
-                    unavailable_source_image(progress, entry, str(error))
-            progress.verify(lock=True)
-            total = database.session.scalar(
-                select(func.coalesce(func.sum(func.octet_length(WebsiteImageQuality.content)), 0)).where(
-                    WebsiteImageQuality.customer_id == customer_id
-                )
-            )
-            if content and total + len(content) > 50 * 1024 * 1024:
-                raise MediaUnavailable("Persistenter Bild-Zwischenspeicher überschreitet die Kundengrenze")
-            record = WebsiteImageQuality(
-                customer_id=customer_id,
-                source_sha256=entry["source_sha256"],
-                policy=image_quality_policy,
-                assessment=assessment,
-                sha256=hashlib.sha256(content).hexdigest() if content else None,
-                content=content,
-            )
-            database.session.add(record)
-            database.session.commit()
-            records[entry["source_sha256"]] = record
+            records[entry["source_sha256"]] = store_image_assessment(progress, customer_id, entry, assessment)
     return records
 
 

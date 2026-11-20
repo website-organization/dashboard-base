@@ -55,6 +55,7 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertEqual(detail.status_code, 200)
         self.assertEqual([view["width"] for view in detail.json["views"]], [1440, 390])
         self.assertNotIn("token", detail.json)
+        self.assertIsNone(detail.json["panorama_quality"])
         image = self.admin.get(self.path + "/0/1440.jpg")
         row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=1440).one()
         self.assertEqual(image.data, row.screenshot)

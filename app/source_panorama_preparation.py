@@ -1,6 +1,7 @@
 import hashlib
 
 from app.agent_files import AgentFileError, website_text
+from app.generation_invalidation import invalidate_prepared_generation
 from app.source_panorama_bindings import panorama_binding_files
 from app.website_limits import maximum_website_bytes, maximum_website_files
 
@@ -44,4 +45,5 @@ def prepare_panorama_bindings(progress, workspace):
         target.write_bytes(content)
         target.chmod(0o600)
     if progress.state.get("panorama_bindings") != bindings:
+        invalidate_prepared_generation(progress)
         progress.save(progress.state["stage"], panorama_bindings=bindings)

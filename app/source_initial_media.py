@@ -8,6 +8,7 @@ from app.source_map_preparation import prepare_map_bindings
 from app.source_media_preparation import prepare_source_media
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_preparation import prepare_panorama_bindings
+from app.source_panorama_quality import prepare_panorama_quality
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions
 from app.source_resource_preparation import prepare_source_resources
 from app.website_form_transfer import transferred_source
@@ -30,6 +31,7 @@ def prepare_initial_media(progress, workspace):
     prepare_source_media(progress, workspace)
     prepare_source_downloads(progress, workspace)
     prepare_panorama_media(progress, workspace)
+    prepare_panorama_quality(progress, workspace)
     prepare_panorama_bindings(progress, workspace)
     prepare_catalog_bindings(progress, workspace)
     prepare_map_bindings(progress, workspace)

@@ -23,6 +23,17 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
   plan.append(rebuildPlanEvidence(record.rebuild_plan));
   unchanged(plan, record.rebuild_plan);
   body.append(plan);
+  const panorama = document.createElement("details");
+  const panoramaSummary = document.createElement("summary");
+  panoramaSummary.textContent = "Schärfeprüfung der Panoramaflächen: Ergebnisse und offene Gründe";
+  const panoramaEvidence = document.createElement("pre");
+  const updatePanorama = (value: typeof record.panorama_quality): void => {
+    panorama.hidden = !value;
+    if (!unchanged(panoramaEvidence, value)) panoramaEvidence.textContent = JSON.stringify(value, null, 2);
+  };
+  updatePanorama(record.panorama_quality);
+  panorama.append(panoramaSummary, panoramaEvidence);
+  body.append(panorama);
   const inventory = document.createElement("details");
   const summary = document.createElement("summary");
   summary.textContent = "Vollständigen strukturierten Originalbestand und Browsernachweise anzeigen";
@@ -40,6 +51,7 @@ export async function originalPageDialog(api: JobsApi, jobId: number, pageIndex:
     tables: ["website_builds"],
     refresh: async () => {
       const updated = await api.getJobOriginal({ jobId, pageIndex });
+      if (dialog.isConnected) updatePanorama(updated.panorama_quality);
       if (!dialog.isConnected || unchanged(plan, updated.rebuild_plan)) return;
       const opened = [...plan.querySelectorAll("details")].map((details) => details.open);
       plan.replaceChildren(rebuildPlanEvidence(updated.rebuild_plan));

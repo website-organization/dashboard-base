@@ -43,6 +43,7 @@ class PanoramaProjectionCases(TestCase):
         self.assertEqual(data["camera"], tour["scenes"][0]["camera"])
         self.assertIn('new URL("../assets/panorama-0.webp", import.meta.url)', scene)
         progress = SimpleNamespace(state={"stage": "SOURCE_MEDIA", "source": source, **review})
+        progress.state["response"] = {"files": [{"path": "main.ts", "content": "old imports"}], "delete": []}
         saves = []
         progress.save = lambda stage, **values: (progress.state.update(stage=stage, **values), saves.append(stage))
         with TemporaryDirectory() as directory:
@@ -52,9 +53,12 @@ class PanoramaProjectionCases(TestCase):
             unrelated.write_text("export const value = 7;")
             prepare_panorama_bindings(progress, workspace)
             self.assertEqual(progress.state["panorama_bindings"], bindings)
+            self.assertNotIn("response", progress.state)
+            progress.state["response"] = {"files": [], "delete": []}
             module = workspace.site / bindings[0]["module"]
             module.write_text("export const tour = null;")
             prepare_panorama_bindings(progress, workspace)
+            self.assertIn("response", progress.state)
             self.assertEqual(module.read_text(), files[bindings[0]["module"]])
             self.assertEqual(unrelated.read_text(), "export const value = 7;")
             self.assertEqual(saves, ["SOURCE_MEDIA"])
