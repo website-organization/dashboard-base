@@ -3,6 +3,7 @@ from html import escape
 
 from app.agent_protocol import parse_response
 from app.generation_scope import batch_context, retryable_generation_failure
+from app.source_generation_hints import generation_text_hints
 from app.source_preservation import check_source_preservation
 from app.source_text_references import source_text_hints
 from app.test_cases.source_fixtures import SourceCase, source_page, viewport
@@ -41,3 +42,31 @@ class SourceTextSectionCases(SourceCase):
         self.workspace.apply({"files": parsed["files"], "delete": []})
         self.assertEqual(check_source_preservation(self.workspace, source)["original_text"], "PASSED")
         self.assertEqual(source, original)
+
+    def test_compact_new_build_policy_keeps_short_list_together_with_exact_text_and_existing_legacy_paths(self):
+        values = [f"Ursprünglicher Listenpunkt {index}" for index in range(65)]
+        page = source_page("<ul>" + "".join("<li>" + escape(value) + "</li>" for value in values) + "</ul>")
+        page["aliases"] = [page["url"]]
+        source = {"source_url": page["url"], "pages": [page]}
+        state = {"source": source, "generation_strategy": "SOURCE_REFERENCES", "text_section_policy": 3}
+        before = deepcopy(source)
+        hints = generation_text_hints(state, page, 0)
+        paths = batch_context(state)["paths"]
+        self.assertEqual(paths, ["index.html"])
+        self.assertEqual(paths, [section["path"] for section in hints["text_sections"]])
+        self.assertTrue(hints["compact_text_wrappers"])
+        self.assertGreater(len(batch_context({**state, "text_section_policy": 2})["paths"]), len(paths))
+        header = ["<!doctype html>", '<html lang="de">', "<head>", viewport, "</head>", "<body>", "<main>", "<ul>"]
+        body = ["<li>{{text:0:" + str(index) + "}}</li>" for index in range(len(page["text"]))]
+        response = {
+            "pages": {"index.html": [*header, *body, "</ul>", "</main>", "</body>", "</html>"]},
+            "files": [],
+            "delete": [],
+            "media": [],
+            "templates": [],
+        }
+        parsed = parse_response(response, "own-source", pages=paths, source={**source, "pages": [hints]}, routes={page["url"]: "index.html"})
+        self.workspace.apply({"files": parsed["files"], "delete": []})
+        self.assertEqual(check_source_preservation(self.workspace, source)["original_text"], "PASSED")
+        self.assertLessEqual(len(self.workspace.files()["index.html"].splitlines()), 150)
+        self.assertEqual(source, before)

@@ -3,6 +3,11 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    if brief.get("text_section_policy") == 3:
+        instructions += (
+            " text_section_policy=3 budgetiert kurze vollständige Elementzeilen; lange Texte bleiben unverändert und umbrechen weiter. "
+            "Zusammengehörige kurze Listen vollständig unter ihrer richtigen Überschrift erhalten, nicht mitten in einer Liste aufteilen. "
+        )
     if any(page.get("rebuild_plan") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
             " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
@@ -10,6 +15,7 @@ def source_generation_instructions(brief):
             "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "
             "Gemeinsame Styles dürfen abweichende Größen oder Layouts einzelner Seitenpläne nicht überschreiben; kapsle solche Unterschiede. "
             "Zusätzliche Textseiten behalten den geplanten Seitenrahmen und eine eigene verständliche Überschrift, auch bei Listenfortsetzungen. "
+            "Eine im Plan vorgesehene Seitenleiste bleibt auch auf zugehörigen Fortsetzungsseiten vollständig vorhanden und mobil erreichbar. "
             "Geplante Inhaltsverzeichnisse verlinken alle Textabschnitte; vorgesehene Linklisten erhalten einzeln gegliederte Einträge. "
             "overridden_positions und source_findings enthalten die zugehörigen gesicherten Originalwerte mit Herkunftsstellen. "
             "Im Originalbestand ergänzte gerenderte Menütexte, Linkziele und Bedienelemente sind ebenfalls vollständig zu erhalten. "

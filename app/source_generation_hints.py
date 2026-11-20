@@ -21,7 +21,8 @@ def generation_text_hints(state, page, index):
             "media": [entry for entry in page["media"] if entry["url"] not in unavailable],
             "unavailable_media": [state["source_image_unavailable"][url] for url in sorted(unavailable)],
         }
-    result = source_text_hints(page, index, paragraph_markup=state.get("text_section_policy") == 2, compact_wrappers=exported_html_page(state, page))
+    policy = state.get("text_section_policy")
+    result = source_text_hints(page, index, paragraph_markup=policy in {2, 3}, compact_wrappers=policy == 3 or exported_html_page(state, page))
     binding = next((binding for binding in state.get("catalog_bindings", []) if binding["source_page"] == index), None)
     if binding:
         runtime = {normalized_text(value) for value in catalog_runtime_texts(page)}

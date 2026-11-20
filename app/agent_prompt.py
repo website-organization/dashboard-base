@@ -30,7 +30,7 @@ def agent_instructions(brief):
         "p/h1..h6/li/span/strong/em mit class/id/aria-current sind erlaubt, auch mit innerer span/strong/em-Hülle. Lange Absätze referenzieren. "
         "text_sections gibt zusammenhängende Absatzbereiche [start,end) und deren Zeilen vor. Erstelle alle Pflichtpfade aus generation_batch. "
         "Bei text_section_policy=2 reserviert expanded_lines zwei Absatz-Tagzeilen je Textblock; plane höchstens 60 Layoutzeilen. "
-        "compact_text_wrappers braucht volle Originaltexte in einer Datei: Text-Taghülle samt Ende höchstens 60 Zeichen, Anker mit href erlaubt. "
+        "compact_text_wrappers nutzt kurze vollständige Elementzeilen: Text-Taghülle samt Ende höchstens 60 Zeichen, Anker mit href erlaubt. "
         "Verwende diese Aufteilung, verlinke benannte Abschnitte von ihrer kanonischen Seite und lasse Platz für Kopf und Footer. "
         "Der Runner setzt den Originaltext HTML-sicher unverändert ein. Plane diese erweiterten Zeilen in die Dateigrenze ein. "
         "Nutze nur Absätze der eigenen Seite oder dort ebenfalls vorhandene gemeinsame Texte; keine fremden Sprachtexte einfügen. "

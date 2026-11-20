@@ -21,7 +21,7 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
         base_names=list(workspace.inventory()),
         generation_strategy="SOURCE_REFERENCES",
         generation_batch_policy=2,
-        text_section_policy=2,
+        text_section_policy=3,
         generation_next_page=0,
         source_presentation_policy=1,
     )
