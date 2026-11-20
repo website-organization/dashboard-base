@@ -74,7 +74,7 @@ def prepare_source_media(progress, workspace):
     progress.save("SOURCE_MEDIA")
     assets, aliases = preferred_source_images(cached_source_images(progress))
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
-    assets, aliases = prepare_named_image_variants(progress, assets, aliases)
+    assets, aliases = prepare_named_image_variants(progress, assets, aliases, source_image_urls(progress.state["source"], variants=False))
     visibility = source_image_visibility(progress.state["source"])
     informative = informative_original_urls(progress.state["source"])
     images = []

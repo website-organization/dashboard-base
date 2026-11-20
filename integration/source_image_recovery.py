@@ -1,12 +1,37 @@
+import hashlib
 from unittest.mock import patch
 
+from app.image_comparison import comparison_fields
 from app.image_quality_cache import image_quality_policy
 from app.media_process import MediaHttpUnavailable
 from app.source_media_preparation import cached_source_images, prepare_source_media
+from integration.image_quality import own_quality_image
 from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ActualImageRecoveryCases(MediaCacheCase):
+    def test_unselected_optional_candidate_is_not_promoted_into_required_media_or_quality_work(self):
+        original, candidate = "https://own.example.invalid/1_product-fr.png", "https://own.example.invalid/3_product-fr.png"
+        self.progress.save("SOURCE_READY", source={"pages": [{"media": [{"url": original, "kind": "img"}]}]})
+
+        def fetch(url):
+            content = self.content if url == original else own_quality_image((256, 256))
+            digest = hashlib.sha256(content).hexdigest()
+            return {"extension": ".png", "content_type": "image/png", "source_sha256": digest, "sha256": digest, "final_url": url}, content
+
+        with (
+            patch("app.source_image_recovery.collect_public_media", side_effect=fetch),
+            patch(
+                "app.source_image_variant_evidence.assess_variant_comparison",
+                return_value={**dict.fromkeys(comparison_fields, False), "findings": ["Unconfirmed optional original candidate"]},
+            ),
+            patch("app.image_quality_cache.image_quality_call") as quality,
+        ):
+            prepare_source_media(self.progress, self.workspace)
+            quality.assert_not_called()
+        self.assertEqual([entry["url"] for entry in self.progress.state["media_library"]], [original])
+        self.assertNotIn(candidate, [entry["url"] for entry in self.progress.state["media_plan"]])
+
     def test_named_larger_candidates_are_secured_as_separate_optional_originals_and_reuse_their_exact_sql_bytes(self):
         original = "https://own.example.invalid/1_product-fr.png"
         candidate = "https://own.example.invalid/3_product-fr.png"

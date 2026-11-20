@@ -1,4 +1,7 @@
 media_test_names = {
+    "small_original_keeps_its_directly_proven_medium_when_larger_does_not_cover_every_alias": "Bestehenden direkten Bildnachweis erhalten",
+    "largest_variant_is_selected_only_with_complete_direct_proof_for_every_original": "Jede Bildzuordnung einzeln belegen",
+    "negative_identical_byte_evidence_blocks_cached_shortcut_without_repeating_supported_comparisons": "Widersprechende Bildbelege sperren",
     "named_candidates_preserve_origin_language_aspect_and_animated_frames": "Originalvarianten an Herkunft, Sprache und Bildgeometrie binden",
     "verified_named_variant_reuses_only_exact_evidence_and_preserves_every_alias": "Nur exakt geprüfte Bildvarianten samt Herkunft wiederverwenden",
     "named_variants_reject_factual_changes_and_unreadable_information_despite_larger_dimensions": "Unklare Bildinformationen sperren",
