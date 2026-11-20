@@ -18,6 +18,7 @@ from app.models.original_catalogues import WebsiteOriginalCatalogue
 from app.models.original_views import WebsiteOriginalView
 from app.models.portal import CustomerSubscription, PortalLoginLimit, PortalRequest, PortalUpload
 from app.models.portal_acceptance import PortalAcceptance
+from app.models.presentation_views import WebsitePresentationView
 from app.models.preview_ticket import PreviewTicket
 from app.models.rebuild_plans import WebsiteRebuildPlan
 from app.models.source_resources import WebsiteSourceResource
@@ -39,6 +40,7 @@ __all__ = [
     "WebsiteOriginalCatalogue",
     "WebsiteRebuildPlan",
     "WebsiteImageQuality",
+    "WebsitePresentationView",
     "Domain",
     "Invoice",
     "HostingReservation",

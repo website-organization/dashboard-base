@@ -4,6 +4,7 @@ import type { FunctionFormProof } from "./form-types.js";
 import type { PanoramaProof } from "./panorama-types.js";
 import type { FunctionCatalogProof } from "./catalog-types.js";
 import type { FunctionCollectionFailure, FunctionCollectionProof } from "./collection-types.js";
+import type { PresentationPage } from "./presentation-types.js";
 
 export interface SourceFunctionView {
   width: number;
@@ -15,6 +16,7 @@ export interface SourceFunctionView {
   catalogs?: FunctionCatalogProof[];
   collections?: FunctionCollectionProof[];
   collection_failures?: FunctionCollectionFailure[];
+  presentation?: PresentationPage[];
 }
 
 export interface SourceFunctionProof {

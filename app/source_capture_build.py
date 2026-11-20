@@ -23,6 +23,7 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
         generation_batch_policy=2,
         text_section_policy=2,
         generation_next_page=0,
+        source_presentation_policy=1,
     )
     if source_function_inventory(source)["capture_complete"]:
         progress.save("SOURCE_INDEX_READY")

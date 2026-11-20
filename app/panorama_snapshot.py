@@ -11,7 +11,7 @@ from PIL import Image
 from app.mock_browser_files import browser_directories
 
 
-def read_panorama_snapshot(current, width, image, checked_at):
+def read_browser_snapshot_content(current, width, image, checked_at):
     name = image["file"]
     pattern = re.escape(current["id"]) + "-" + str(width) + r"-([0-9]{3})\.jpg"
     match = re.fullmatch(pattern, name) if isinstance(name, str) else None
@@ -40,5 +40,10 @@ def read_panorama_snapshot(current, width, image, checked_at):
         if picture.format != "JPEG" or picture.mode != "RGB" or not 64 <= picture.width <= 4096 or not 64 <= picture.height <= 4096:
             raise ValueError("Rundgangsbild besitzt keine gültige tatsächliche RGB-JPEG-Messfläche")
         picture.verify()
+    return content
+
+
+def read_panorama_snapshot(current, width, image, checked_at):
+    content = read_browser_snapshot_content(current, width, image, checked_at)
     with Image.open(BytesIO(content)) as picture:
         return picture.convert("RGB")

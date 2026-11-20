@@ -11,6 +11,7 @@ from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_tour_protocol import requested_function_tours
 from app.panorama_proof_contract import validate_panorama_structure
+from app.presentation_proof import presentation_view
 from app.source_function_inventory import inventory_digest
 
 function_widths = {1440, 390}
@@ -50,6 +51,8 @@ def validate_function_results(
     require_form_comparison=True,
     catalogs=None,
     collections=None,
+    presentation_paths=None,
+    require_presentation_review=True,
 ):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
@@ -88,6 +91,7 @@ def validate_function_results(
         fields |= {"forms"} if required_forms else set()
         fields |= {"catalogs"} if required_catalogs else set()
         fields |= {"collections"} if required_collections else set()
+        fields |= {"presentation"} if presentation_paths is not None else set()
         if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
@@ -96,6 +100,8 @@ def validate_function_results(
         widths.add(width)
         if view["checks"] != function_view_checks:
             raise ValueError("Seitenaufruf, sichtbare Originalinformationen, Layout und Ressourcen sind nicht vollständig bestätigt")
+        if presentation_paths is not None:
+            presentation_view(view["presentation"], presentation_paths, attested=require_presentation_review)
         if required_downloads:
             validate_download_view(view["downloads"], download_contracts, attested=require_download_comparison)
         if required_forms:

@@ -11,7 +11,7 @@ import { FunctionFormSession } from "./form-session.js";
 import type { SourceFunctionProof, SourceFunctionView } from "./function-proof.js";
 export type { SourceFunctionProof, SourceFunctionView } from "./function-proof.js";
 import { functionContext, inspectFunctionPage } from "./function-context.js";
-import { checkOriginalInformation } from "./function-information.js";
+import { inspectOriginalPresentation } from "./presentation-capture.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { functionExecutionMilliseconds } from "./function-task.js";
@@ -52,7 +52,7 @@ export async function sourceFunctionScenario(
         const response = await page.goto(destination);
         if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
         view.checks = { ...view.checks, navigation: "PASSED", ...(await inspectFunctionPage(page)) };
-        await checkOriginalInformation(page, task.origin, payload.information, images);
+        await inspectOriginalPresentation(page, task, payload, view, images, directory);
         view.checks.information = "PASSED";
       } catch {
         if (view.checks.navigation !== "PASSED") errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");

@@ -2,6 +2,8 @@ import re
 
 from app.function_plan_schema import function_plan_schema
 from app.function_result_protocol import validate_function_results
+from app.presentation_attestation import validate_presentation_records
+from app.presentation_context import presentation_paths
 from app.rebuild_plan_validation import validate_completed_rebuild_plan
 from app.rebuild_source_projection import planned_original_source
 from app.source_function_catalogs import source_function_catalogs
@@ -75,9 +77,11 @@ def validate_source_function_review(review, proof, build_id, publication):
             forms=source_function_forms(review, plans[key], page),
             catalogs=source_function_catalogs(review, plans[key], page, build_id),
             collections=source_function_collections(review, plans[key], page),
+            presentation_paths=presentation_paths(review, page),
         )
         if checked["status"] != "PASSED":
             raise ValueError("Originalfunktion ist fehlgeschlagen oder noch ungeklärt: " + page["path"])
+        validate_presentation_records(build_id, review, page, pages[key]["views"])
         executed += checked["executed_cases"]
     return {"status": "PASSED", "pages": len(required), "executed_cases": executed}
 

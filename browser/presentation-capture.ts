@@ -1,0 +1,71 @@
+import { createHash } from "node:crypto";
+import type { Page } from "playwright";
+import { checkOriginalInformation } from "./function-information.js";
+import type { FunctionPlanPayload } from "./function-plan.js";
+import type { SourceFunctionView } from "./function-proof.js";
+import type { SourceFunctionTask } from "./function-task.js";
+import { PanoramaArtifacts } from "./panorama-artifacts.js";
+import type { PresentationPage } from "./presentation-types.js";
+
+export function presentationIdentifier(identifier: string): string {
+  return createHash("sha256")
+    .update(identifier + ":presentation")
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export async function capturePresentation(
+  page: Page,
+  path: string,
+  task: SourceFunctionTask,
+  width: number,
+  artifacts: PanoramaArtifacts,
+): Promise<PresentationPage> {
+  const destination = new URL(path, task.origin + "/").href;
+  const response = await page.goto(destination);
+  if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PRESENTATION_PAGE_UNAVAILABLE");
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let top = 0; top < Math.min(document.documentElement.scrollHeight, 24000); top += innerHeight) {
+      scrollTo(0, top);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    }
+    scrollTo(0, 0);
+  });
+  const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: innerHeight, width: innerWidth }));
+  if (geometry.width !== width || geometry.viewport !== 1000 || geometry.height < 1000 || geometry.height > 24000)
+    throw new Error("FUNCTION_PRESENTATION_GEOMETRY");
+  const result: PresentationPage = { path, height: geometry.height, viewport_height: geometry.viewport, tiles: [] };
+  for (let desired = 0; ; desired += 800) {
+    if (Date.parse(task.expires_at) <= Date.now() || result.tiles.length >= 32) throw new Error("FUNCTION_PRESENTATION_CAPTURE_LIMIT");
+    const top = Math.min(desired, geometry.height - geometry.viewport);
+    const observed = await page.evaluate(async (position) => {
+      scrollTo(0, position);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      return { top: scrollY, height: document.documentElement.scrollHeight, width: innerWidth };
+    }, top);
+    if (observed.top !== top || observed.height !== geometry.height || observed.width !== width || page.url() !== destination)
+      throw new Error("FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE");
+    const content = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
+    result.tiles.push({ top, image: await artifacts.write(width, content) });
+    if (top + geometry.viewport >= geometry.height) break;
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  return result;
+}
+
+export async function inspectOriginalPresentation(
+  page: Page,
+  task: SourceFunctionTask,
+  payload: FunctionPlanPayload,
+  view: SourceFunctionView,
+  images: Map<string, string>,
+  directory?: string,
+): Promise<void> {
+  await checkOriginalInformation(page, task.origin, payload.information, images);
+  if (!payload.presentation) return;
+  if (!directory) throw new Error("FUNCTION_PRESENTATION_ARTIFACTS_MISSING");
+  const artifacts = new PanoramaArtifacts(directory, presentationIdentifier(task.id));
+  view.presentation = [];
+  for (const path of payload.information.paths) view.presentation.push(await capturePresentation(page, path, task, view.width, artifacts));
+}

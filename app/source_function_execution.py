@@ -7,6 +7,7 @@ from app.function_map_protocol import requested_function_maps
 from app.function_result_protocol import validate_function_results
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
+from app.presentation_context import presentation_paths
 from app.preview_address import preview_url
 from app.source_function_access import source_function_authorization
 from app.source_function_catalogs import source_function_catalogs
@@ -61,6 +62,7 @@ def run_source_function_checks(build, customer, publication):
                 forms=source_function_forms(build.review, plan, page),
                 catalogs=source_function_catalogs(build.review, plan, page, build.id),
                 collections=source_function_collections(build.review, plan, page),
+                presentation_paths=presentation_paths(build.review, page),
             )
             if checked["status"] != "PASSED":
                 raise ValueError("Gespeicherter Originalfunktionsnachweis ist nicht vollständig bestanden")
@@ -91,6 +93,8 @@ def run_source_function_checks(build, customer, publication):
             "cases": plan["cases"],
             "information": source_information_scope(build.review, page),
         }
+        if presentation_paths(build.review, page) is not None:
+            payload["presentation"] = {"policy": 1}
         tours = source_function_tours(build.review, plan, page)
         if tours:
             payload["tours"] = tours

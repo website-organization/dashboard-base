@@ -28,6 +28,10 @@ def step_counts(review):
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
     panorama = review.get("panorama_quality", {})
+    presentation = review.get("presentation_review", {}).get("current", {})
+    current_visual = (
+        f"; visuelle Prüfung: {presentation['path']} ({presentation['width']}px), {presentation['images']} Bildabschnitte" if presentation else ""
+    )
     return {
         "original_pages": (len(pages), None, "Seiten erfasst"),
         "original_resources": (
@@ -59,7 +63,11 @@ def step_counts(review):
         "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),
         "generation": (review.get("generation_next_page", 0), len(pages) if pages else None, "Quelldokumente umgesetzt"),
         "function_planning": (len(review.get("function_planning", {}).get("pages", {})), len(pages) if pages else None, "Seiten mit Prüfplan"),
-        "browser_verification": (len(review.get("function_execution", {}).get("pages", {})), len(pages) if pages else None, "Seiten geprüft"),
+        "browser_verification": (
+            len(review.get("function_execution", {}).get("pages", {})),
+            len(pages) if pages else None,
+            "Seiten geprüft" + current_visual,
+        ),
         **(
             {"original_functions": (sum(len(page.get("catalog_states", [])) for page in pages), catalog_total, "Produktzuordnungen gesichert")}
             if catalog_total

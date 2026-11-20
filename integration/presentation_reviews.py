@@ -1,0 +1,95 @@
+from copy import deepcopy
+from unittest.mock import patch
+
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import inspect
+
+from app.database import database
+from app.models import WebsiteImageQuality, WebsitePresentationView
+from app.presentation_attestation import validate_presentation_records
+from app.presentation_proof import presentation_view
+from app.presentation_received import attest_presentation_results
+from integration.presentation_fixture import presentation_assessment, presentation_fixture
+from integration.support import IntegrationCase
+from migrations.versions import presentation_views_47
+
+
+class PresentationReviewCases(IntegrationCase):
+    def setUp(self):
+        presentation_fixture(self)
+
+    def test_actual_original_and_target_bytes_are_persisted_with_independent_review_and_exact_input_cache(self):
+        with patch("app.presentation_assessment.assess_source_functions", return_value=presentation_assessment()) as model:
+            received = deepcopy(self.proof)
+            attest_presentation_results(received, self.current, self.build, self.page, self.checked)
+            self.assertEqual(model.call_count, 2)
+            self.assertEqual([len(call.args[2]) for call in model.call_args_list], [3, 3])
+            self.assertEqual(database.session.query(WebsitePresentationView).count(), 4)
+            self.assertEqual(len(self.build.review["presentation_review"]["pages"]), 2)
+            for view in received["views"]:
+                presentation_view(view["presentation"], ["index.html"], attested=True)
+            validate_presentation_records(self.build.id, self.build.review, self.page, received["views"])
+            again = deepcopy(self.proof)
+            attest_presentation_results(again, self.current, self.build, self.page, self.checked)
+            self.assertEqual(received, again)
+            self.assertEqual(model.call_count, 2)
+        changed = deepcopy(self.build.review)
+        changed["function_execution"]["identity"]["sequence"] += 1
+        with self.assertRaisesRegex(ValueError, "anderen Seite, Veröffentlichung"):
+            validate_presentation_records(self.build.id, changed, self.page, received["views"])
+        changed = deepcopy(received)
+        changed["views"][0]["presentation"][0]["tiles"][0]["image"]["sha256"] = "d" * 64
+        with self.assertRaises(ValueError):
+            validate_presentation_records(self.build.id, self.build.review, self.page, changed["views"])
+        row = database.session.query(WebsitePresentationView).first()
+        row.proof = {**row.proof, "path": "foreign.html"}
+        database.session.commit()
+        with self.assertRaisesRegex(ValueError, "bildbeleg fehlt"):
+            validate_presentation_records(self.build.id, self.build.review, self.page, received["views"])
+
+    def test_missing_gapped_foreign_or_changed_capture_cannot_reach_the_model(self):
+        for mutation in ["missing", "gap", "foreign", "reused", "claimed_review", "changed_bytes"]:
+            candidate = deepcopy(self.proof)
+            target = candidate["views"][0]["presentation"][0]
+            if mutation == "missing":
+                target["tiles"].pop()
+            elif mutation == "gap":
+                target["height"], target["tiles"][1]["top"] = 2400, 1400
+            elif mutation == "foreign":
+                target["path"] = "foreign.html"
+            elif mutation == "reused":
+                target["tiles"][1]["image"] = target["tiles"][0]["image"]
+            elif mutation == "claimed_review":
+                target["review"] = {"assessment": presentation_assessment()}
+            else:
+                target["tiles"][0]["image"]["sha256"] = "d" * 64
+            with patch("app.presentation_assessment.assess_source_functions") as model, self.subTest(mutation=mutation):
+                with self.assertRaises(ValueError):
+                    attest_presentation_results(candidate, self.current, self.build, self.page, self.checked)
+                model.assert_not_called()
+
+    def test_failed_visual_judgment_keeps_actual_images_and_negative_assessment_without_releasing_preview(self):
+        negative = {**presentation_assessment(), "layout_readable": False, "findings": ["index.html: Überschrift ist verdeckt"]}
+        with patch("app.presentation_assessment.assess_source_functions", return_value=negative), self.assertRaisesRegex(ValueError, "1440px"):
+            attest_presentation_results(deepcopy(self.proof), self.current, self.build, self.page, self.checked)
+        self.assertEqual(database.session.query(WebsitePresentationView).count(), 2)
+        row = database.session.query(WebsiteImageQuality).filter_by(policy=1014).one()
+        self.assertFalse(row.assessment["review"]["assessment"]["layout_readable"])
+        self.assertEqual(self.build.review["presentation_review"]["current"]["status"], "FAILED")
+
+    def test_presentation_migration_preserves_build_and_roundtrips_its_actual_model_schema(self):
+        with database.engine.begin() as connection:
+            WebsitePresentationView.__table__.drop(connection)
+            with Operations.context(MigrationContext.configure(connection)):
+                presentation_views_47.upgrade()
+            inspector = inspect(connection)
+            self.assertEqual(
+                {column["name"] for column in inspector.get_columns("website_presentation_views")},
+                set(WebsitePresentationView.__table__.columns.keys()),
+            )
+            self.assertEqual(inspector.get_foreign_keys("website_presentation_views")[0]["options"]["ondelete"], "CASCADE")
+            with Operations.context(MigrationContext.configure(connection)):
+                presentation_views_47.downgrade()
+            self.assertNotIn("website_presentation_views", inspect(connection).get_table_names())
+            WebsitePresentationView.__table__.create(connection)

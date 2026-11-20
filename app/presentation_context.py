@@ -1,0 +1,56 @@
+import hashlib
+
+from sqlalchemy import select
+
+from app.database import database
+from app.models import WebsiteOriginalView
+from app.presentation_assessment import presentation_program_sha256
+from app.rebuild_plan_evidence import recorded_scope_plan
+from app.source_function_inventory import inventory_digest
+from app.source_information_scope import source_information_scope
+
+
+def presentation_paths(review, page):
+    policy = review.get("source_presentation_policy")
+    if policy is None:
+        return None
+    if type(policy) is not int or policy != 1:
+        raise ValueError("Darstellungsprüfung besitzt keine gültige Prüfversion")
+    return source_information_scope(review, page)["paths"]
+
+
+def original_presentation_context(build, page, width, target):
+    review = build.review
+    source_sha256 = inventory_digest(review["source"])
+    rows = database.session.scalars(
+        select(WebsiteOriginalView)
+        .where(
+            WebsiteOriginalView.build_id == build.id,
+            WebsiteOriginalView.source_sha256 == source_sha256,
+            WebsiteOriginalView.page_index == page["source_page"],
+        )
+        .order_by(WebsiteOriginalView.width.desc())
+    ).all()
+    summary = review["original_audit"]["pages"][str(page["source_page"])]
+    if [row.width for row in rows] != [1440, 390] or inventory_digest([row.proof for row in rows]) != summary["evidence_sha256"]:
+        raise ValueError("Visuelle Endprüfung benötigt die vollständig gebundenen eigenen Originalansichten")
+    original = next(row for row in rows if row.width == width)
+    if hashlib.sha256(original.screenshot).hexdigest() != original.screenshot_sha256:
+        raise ValueError("Originalansicht der visuellen Endprüfung wurde verändert")
+    plan = recorded_scope_plan(build, review["rebuild_plan"], str(page["source_page"]))
+    if plan is None or plan["status"] != "READY":
+        raise ValueError("Visuelle Endprüfung benötigt den unabhängig freigegebenen eigenen Nachbauplan")
+    publication = review["function_execution"]["identity"]
+    return {
+        "policy": 1,
+        "assessment_program_sha256": presentation_program_sha256(),
+        "source_sha256": source_sha256,
+        "publication": publication,
+        "source_page": page["source_page"],
+        "width": width,
+        "original_screenshot_sha256": original.screenshot_sha256,
+        "rebuild_record_sha256": inventory_digest(plan),
+        "rebuild_plan": plan["plan"],
+        "target": target,
+        "sibling_paths": presentation_paths(review, page),
+    }, original.screenshot
