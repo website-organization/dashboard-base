@@ -78,3 +78,15 @@ class RebuildTextDeliveryCases(TestCase):
             self.assertEqual([index for section in sections for index in range(section["start"], section["end"])], [0, 1, 2])
         page = {"text": ["1. Kapitel", "a) Unterkapitel", "Vollständiger Inhalt " * 12]}
         self.assertEqual(len(source_text_sections(page, 0, maximum_text_lines=12, keep_numbered_labels=True)), 1)
+
+    def test_colon_introduction_and_short_unpunctuated_list_stay_together_inside_the_existing_budget(self):
+        values = ["Vorheriger Absatz.", "1. Auskunft", "Die Auskunft umfasst:", "Verarbeitungszwecke", "Datenkategorien", "Nächster Absatz."]
+        page = {"text": values}
+        options = {"compact_wrappers": True, "maximum_text_lines": 4, "keep_numbered_labels": True}
+        sections = source_text_sections(page, 0, **options)
+        self.assertEqual([(entry["start"], entry["end"]) for entry in sections], [(0, 1), (1, 5), (5, 6)])
+        self.assertTrue(all(entry["expanded_lines"] <= 4 for entry in sections))
+        oversized = {**options, "maximum_text_lines": 3}
+        self.assertTrue(all(entry["expanded_lines"] <= 3 for entry in source_text_sections(page, 0, **oversized)))
+        legacy = source_text_sections(page, 0, compact_wrappers=True, maximum_text_lines=4)
+        self.assertEqual(legacy[0]["end"], 4)

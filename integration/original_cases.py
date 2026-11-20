@@ -1,4 +1,5 @@
 catalog = [
+    "integration.image_quality_schema",
     "integration.generation_long_page_scope",
     "integration.generation_navigation_forms",
     "integration.empty_link_planning",

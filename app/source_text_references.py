@@ -49,6 +49,13 @@ def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=F
         ):
             weight += weights[end]
             end += 1
+        if keep_numbered_labels and values[end - 1].endswith((":", "：")):
+            last = end
+            boundary = re.compile(r"[.!?。！？]$|^(?:[0-9]+|[^\W\d_])[.)]\s")
+            while last < len(values) and not boundary.search(values[last]):
+                last += 1
+            if last > end and sum(weights[position:last]) <= maximum_text_lines:
+                end, weight = last, sum(weights[position:last])
         if total and total + weight > maximum_text_lines:
             sections.append({"start": start, "end": position, "expanded_lines": total})
             start, total = position, 0

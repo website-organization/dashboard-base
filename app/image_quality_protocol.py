@@ -5,11 +5,21 @@ kinds = {"PORTRAIT", "PHOTO", "BANNER", "TECHNICAL", "ICON", "OTHER"}
 
 
 def quality_schema(digests):
+    allowed = [
+        (["TECHNICAL"], ["KEEP", "NATIVE_SIZE", "AUTHENTIC_REQUIRED", "REBUILD"]),
+        (["ICON"], ["KEEP", "NATIVE_SIZE", "AUTHENTIC_REQUIRED"]),
+        (sorted(kinds - {"TECHNICAL", "ICON"}), ["KEEP", "NATIVE_SIZE", "RESTORE"]),
+    ]
     item = {
-        "type": "object",
-        "properties": {"decision": {"type": "string", "enum": sorted(decisions)}, "kind": {"type": "string", "enum": sorted(kinds)}},
-        "required": ["decision", "kind"],
-        "additionalProperties": False,
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {"decision": {"type": "string", "enum": choices}, "kind": {"type": "string", "enum": group}},
+                "required": ["decision", "kind"],
+                "additionalProperties": False,
+            }
+            for group, choices in allowed
+        ]
     }
     return {
         "type": "object",
