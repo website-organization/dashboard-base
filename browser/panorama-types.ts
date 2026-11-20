@@ -22,7 +22,7 @@ export interface PanoramaContract {
   initial: string;
   scenes: PanoramaSceneContract[];
   navigation: { label: string; scene: string | null; url: string | null }[];
-  information: { texts: string[]; images: string[] };
+  information: { texts: string[]; images: string[]; links: { text: string; url: string }[] };
 }
 
 export interface PanoramaCameraProof {

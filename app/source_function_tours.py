@@ -1,5 +1,6 @@
 from app.function_tour_protocol import requested_function_tours
 from app.source_function_inventory import inventory_digest
+from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
 
 
 def source_function_tours(review, plan, page):
@@ -35,6 +36,10 @@ def source_function_tours(review, plan, page):
                 texts.extend(facts["texts"])
             if facts["kind"] == "VISUAL_CONTENT":
                 images.append(entry["sha256"])
+        original_pages = review.get("source", {}).get("pages", [])
+        original = original_pages[page["source_page"]] if original_pages else {"url": source["initial"], "scripts": []}
+        provenance = bound_panorama_player_information(review.get("source", {}), original, source)
+        texts.extend(entry["text"] for entry in provenance)
         contract = {
             "id": identifier,
             "case_id": selected["case_id"],
@@ -42,7 +47,11 @@ def source_function_tours(review, plan, page):
             "initial": source["initial"],
             "scenes": scenes,
             "navigation": source["navigation"],
-            "information": {"texts": list(dict.fromkeys(texts)), "images": list(dict.fromkeys(images))},
+            "information": {
+                "texts": list(dict.fromkeys(texts)),
+                "images": list(dict.fromkeys(images)),
+                "links": panorama_information_links(provenance),
+            },
         }
         result.append({**contract, "contract_sha256": inventory_digest(contract)})
     return result

@@ -70,7 +70,7 @@ def validate_panorama_structure(value, tour, attested=False):
     navigation = [link["url"] for link in tour["navigation"] if link["scene"] is None]
     if value["navigation"] != navigation:
         raise ValueError("Ursprüngliche externe Rundgangsnavigation wurde nicht nachgewiesen")
-    information = "PASSED" if tour["information"]["texts"] or tour["information"]["images"] else "NOT_REQUIRED"
+    information = "PASSED" if any(tour["information"][key] for key in ["texts", "images", "links"]) else "NOT_REQUIRED"
     if value["information"] != information:
         raise ValueError("Ursprüngliche Rundgangsinformationen sind nicht vollständig bestätigt")
     images = value["images"]

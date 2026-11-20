@@ -1,6 +1,7 @@
 import time
 
 from app.source_http import SourceUnavailable, fetch_public
+from app.source_panorama_attribution import panorama_player_information
 from app.source_panorama_config import panorama_configuration
 from app.source_panorama_references import panorama_address, panorama_config_address, panorama_script_calls, panorama_skin_images
 
@@ -47,7 +48,14 @@ def collect_panorama(page, deadline, scripts, cache):
         labels = {entry["scene"]: entry["label"] for entry in navigation if entry["scene"]}
         for scene in scenes.values():
             scene["label"] = scene["userdata"].get("title") or titles.get(scene["url"]) or labels.get(scene["url"], "")
-        tours.append({"initial": initial, "scenes": list(scenes.values()), "navigation": navigation})
+        tours.append(
+            {
+                "initial": initial,
+                "scenes": list(scenes.values()),
+                "navigation": navigation,
+                "player_information": panorama_player_information(page, scripts),
+            }
+        )
     page["panoramas"] = tours
     fallback = [value for value in page["text"] if value in implementation_messages]
     if fallback:

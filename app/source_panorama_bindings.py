@@ -4,6 +4,7 @@ import re
 from app.agent_files import website_path, website_text
 from app.panorama_projection import panorama_original_faces
 from app.source_function_inventory import inventory_digest
+from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
 from app.source_routes import page_routes
 
 
@@ -25,7 +26,8 @@ def panorama_binding_files(source, media_library):
     routes = page_routes(source)
     for page_index, page in enumerate(source["pages"]):
         for tour in page.get("panoramas", []):
-            identity = inventory_digest({"policy": 1, "source": tour, "media": media_library})
+            player_information = bound_panorama_player_information(source, page, tour)
+            identity = inventory_digest({"policy": 2, "source": tour, "media": media_library, "player_information": player_information})
             prefix = "source-panorama-" + identity[:16]
             if not 1 <= len(tour["scenes"]) <= 64:
                 raise ValueError("Vorbereiteter Original-Rundgang benötigt eine begrenzte Szenenmenge")
@@ -70,7 +72,9 @@ def panorama_binding_files(source, media_library):
             data = {
                 "initial": tour["initial"],
                 "navigation": tour["navigation"],
-                "texts": list(dict.fromkeys(texts)),
+                "texts": list(dict.fromkeys([*texts, *(entry["text"] for entry in player_information)])),
+                "links": panorama_information_links(player_information),
+                "player_information": player_information,
                 "images": images,
                 "information_label": next((label for label in labels if label), page.get("title") or "Information"),
             }
@@ -79,6 +83,7 @@ def panorama_binding_files(source, media_library):
                 [
                     "const original = JSON.parse(data) as {",
                     '  initial: string; navigation: PanoramaTour["navigation"]; texts: string[]; information_label: string;',
+                    "  links: { text: string; url: string }[];",
                     "  images: { label: string; path: string; width: number; height: number }[];",
                     "};",
                     "export const informationTexts = original.texts;",
@@ -88,7 +93,8 @@ def panorama_binding_files(source, media_library):
                     "export const informationImages = original.images.map((image, index) => ({ ...image, src: imageSources[index] }));",
                     "export const tour: PanoramaTour = { initial: original.initial, navigation: original.navigation, scenes: [",
                     *("  " + name + "," for name in names),
-                    "], information: { label: original.information_label, texts: informationTexts, images: informationImages } };",
+                    "], information: { label: original.information_label, texts: informationTexts,",
+                    "  images: informationImages, links: original.links } };",
                 ]
             )
             module = prefix + "/tour.ts"

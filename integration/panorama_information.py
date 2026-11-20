@@ -24,6 +24,7 @@ def information_fixture():
                 "path": f"assets/information-{index}.png",
                 "width": 118,
                 "height": 47,
+                "sha256": str(index + 2) * 64,
                 "source_information": {"source_sha256": str(index) * 64, "kind": kind, "texts": texts, "uncertain": False},
             }
         )
@@ -45,7 +46,9 @@ class PanoramaInformationCases(TestCase):
         self.assertEqual(data["information_label"], "Kontakt")
         self.assertEqual(data["texts"], ["Originalfirma", "Tel. 0123", "ORIGINAL.EXAMPLE"])
         self.assertEqual(data["images"], [{"label": "Originalhersteller", "path": "assets/information-1.png", "width": 118, "height": 47}])
-        self.assertIn("information: { label: original.information_label, texts: informationTexts, images: informationImages }", module)
+        self.assertIn("information: { label: original.information_label, texts: informationTexts,", module)
+        self.assertIn("images: informationImages, links: original.links", module)
+        self.assertEqual(data["links"], [])
         self.assertNotIn("assets/information-0.png", module)
         self.assertEqual(panorama_binding_files(source, library), (files, bindings))
 

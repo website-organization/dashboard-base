@@ -86,15 +86,23 @@ export function panoramaContract(value: unknown): PanoramaContract {
   });
   const information = record(entry.information);
   if (
-    Object.keys(information).sort().join() !== "images,texts" ||
+    Object.keys(information).sort().join() !== "images,links,texts" ||
     !Array.isArray(information.texts) ||
     information.texts.length > 128 ||
     !information.texts.every((value): value is string => string(value, 300)) ||
     !Array.isArray(information.images) ||
     information.images.length > 16 ||
-    !information.images.every(digest)
+    !information.images.every(digest) ||
+    !Array.isArray(information.links) ||
+    information.links.length > 16
   )
     throw new Error("FUNCTION_PANORAMA_INFORMATION");
+  const informationLinks = information.links.map((value: unknown) => {
+    const link = record(value);
+    if (Object.keys(link).sort().join() !== "text,url" || !string(link.text, 300) || !sourceAddress(link.url))
+      throw new Error("FUNCTION_PANORAMA_INFORMATION_LINK");
+    return { text: link.text, url: link.url };
+  });
   return {
     id: entry.id,
     case_id: entry.case_id,
@@ -103,6 +111,6 @@ export function panoramaContract(value: unknown): PanoramaContract {
     initial: entry.initial,
     scenes,
     navigation,
-    information: { texts: information.texts, images: information.images },
+    information: { texts: information.texts, images: information.images, links: informationLinks },
   };
 }

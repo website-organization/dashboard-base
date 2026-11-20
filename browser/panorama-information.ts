@@ -1,11 +1,12 @@
-import type { Locator, Page, Route } from "playwright";
+import type { Locator, Page } from "playwright";
 import { setTimeout } from "node:timers/promises";
 import type { PanoramaContract } from "./panorama-types.js";
+import { panoramaExternalDestination } from "./panorama-external.js";
 
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
 export async function panoramaInformation(root: Locator, tour: PanoramaContract, images: Map<string, string>): Promise<"PASSED" | "NOT_REQUIRED"> {
-  if (!tour.information.texts.length && !tour.information.images.length) return "NOT_REQUIRED";
+  if (!tour.information.texts.length && !tour.information.images.length && !tour.information.links.length) return "NOT_REQUIRED";
   const action = root.locator('[data-panorama-action="information"]');
   await action.click();
   const dialog = root.locator("dialog[open]");
@@ -27,6 +28,14 @@ export async function panoramaInformation(root: Locator, tour: PanoramaContract,
     );
   const contents = new Set(visibleImages.map((url) => images.get(url)));
   if (tour.information.images.some((digest) => !contents.has(digest))) throw new Error("FUNCTION_PANORAMA_INFORMATION_IMAGE_MISSING");
+  for (const expected of tour.information.links) {
+    const links = await dialog.locator("a[href]").all();
+    const matching: Locator[] = [];
+    for (const link of links)
+      if ((await link.getAttribute("href")) === expected.url && normalize(await link.innerText()) === normalize(expected.text)) matching.push(link);
+    if (matching.length !== 1) throw new Error("FUNCTION_PANORAMA_INFORMATION_LINK_MISSING");
+    await panoramaExternalDestination(root.page(), matching[0], new URL(expected.url).href);
+  }
   await dialog.locator("button").click();
   await dialog.waitFor({ state: "hidden" });
   return "PASSED";
@@ -45,30 +54,8 @@ export async function panoramaNavigation(page: Page, root: Locator, tour: Panora
       throw new Error("FUNCTION_PANORAMA_ORIGINAL_NAVIGATION_CHANGED");
     if (expected.scene !== null) continue;
     const destination = new URL(expected.url ?? "").href;
-    let captured = 0;
-    const intercept = async (route: Route): Promise<void> => {
-      const request = route.request();
-      if (request.url() !== destination || request.method() !== "GET" || !request.isNavigationRequest())
-        throw new Error("FUNCTION_PANORAMA_EXTERNAL_REQUEST");
-      captured++;
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>External destination dispatch proof</title>" });
-    };
-    const filter = (url: URL): boolean => url.href === destination;
-    await page.context().route(filter, intercept);
-    try {
-      const popupPromise = page.waitForEvent("popup", { timeout: 5000 });
-      await matching[0].click();
-      const popup = await popupPromise;
-      try {
-        await popup.waitForURL(destination, { timeout: 5000 });
-        if (captured !== 1) throw new Error("FUNCTION_PANORAMA_EXTERNAL_DISPATCH_MISSING");
-        result.push(destination);
-      } finally {
-        await popup.close();
-      }
-    } finally {
-      await page.context().unroute(filter, intercept);
-    }
+    await panoramaExternalDestination(page, matching[0], destination);
+    result.push(destination);
   }
   return result;
 }
