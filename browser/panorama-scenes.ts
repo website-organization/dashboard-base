@@ -4,6 +4,7 @@ import { performFunctionGesture } from "./function-gestures.js";
 import { aimPanorama, normalizedYaw, panoramaPosition, waitPanorama } from "./panorama-camera.js";
 import type { PanoramaContract, PanoramaSceneContract } from "./panorama-types.js";
 import { stopPanoramaMotion } from "./panorama-motion.js";
+import { originalPanoramaFovBounds } from "./panorama-limits.js";
 
 export async function choosePanorama(page: Page, root: Locator, tour: PanoramaContract, scene: PanoramaSceneContract): Promise<void> {
   const buttons = await root.locator("button[data-panorama-scene]").all();
@@ -24,11 +25,14 @@ export async function choosePanorama(page: Page, root: Locator, tour: PanoramaCo
 }
 
 export async function panoramaZoom(root: Locator, scene: PanoramaSceneContract, minimum: boolean): Promise<void> {
+  const rectangle = await root.locator("canvas").boundingBox();
+  if (!rectangle) throw new Error("FUNCTION_PANORAMA_POSITION");
+  const limits = originalPanoramaFovBounds(scene, rectangle.width, rectangle.height);
   const steps = Math.ceil((scene.camera.max.fov - scene.camera.min.fov) / 10) + 2;
   const button = root.locator(`[data-panorama-action="${minimum ? "zoom-in" : "zoom-out"}"]`);
   for (let index = 0; index < steps; index++) await button.click();
   const fov = (await panoramaPosition(root, scene)).fov;
-  if (Math.abs(fov - (minimum ? scene.camera.min.fov : scene.camera.max.fov)) > 0.3) throw new Error("FUNCTION_PANORAMA_ZOOM_LIMIT_CHANGED");
+  if (Math.abs(fov - (minimum ? limits.min : limits.max)) > 0.3) throw new Error("FUNCTION_PANORAMA_ZOOM_LIMIT_CHANGED");
 }
 
 export async function panoramaPointer(page: Page, root: Locator, scene: PanoramaSceneContract): Promise<string> {

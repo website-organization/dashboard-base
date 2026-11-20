@@ -3,6 +3,7 @@ import type { Locator, Page } from "playwright";
 import { performFunctionGesture } from "./function-gestures.js";
 import type { PanoramaArtifacts } from "./panorama-artifacts.js";
 import { assertPanoramaFrame } from "./panorama-frame.js";
+import { assertOriginalPanoramaBounds } from "./panorama-limits.js";
 import type { PanoramaCameraProof, PanoramaImageProof, PanoramaSceneContract } from "./panorama-types.js";
 
 export const normalizedYaw = (value: number): number => ((((value + 180) % 360) + 360) % 360) - 180;
@@ -31,8 +32,8 @@ export async function panoramaPosition(
     throw new Error("FUNCTION_PANORAMA_POSITION");
   const fov = Number(value.fov);
   const pose = { yaw: Number(value.yaw), pitch: Number(value.pitch), hfov: horizontalPanoramaFov(fov, scene.fov_mode, bounds.width, bounds.height) };
-  if (Object.values(pose).some((entry) => !Number.isFinite(entry)) || fov < scene.camera.min.fov - 0.3 || fov > scene.camera.max.fov + 0.3)
-    throw new Error("FUNCTION_PANORAMA_ZOOM_BOUNDS");
+  if (Object.values(pose).some((entry) => !Number.isFinite(entry))) throw new Error("FUNCTION_PANORAMA_ZOOM_BOUNDS");
+  assertOriginalPanoramaBounds(scene, pose, fov, bounds.width, bounds.height);
   return { pose, fov };
 }
 
