@@ -6,6 +6,8 @@ def source_generation_instructions(brief):
     if brief.get("text_section_policy") == 3:
         instructions += (
             " text_section_policy=3 budgetiert kurze vollständige Elementzeilen; lange Texte bleiben unverändert und umbrechen weiter. "
+            "text_section_budget nennt pro Seite das Textbudget und den verbleibenden Platz für vollständig formatierten Kopf, Navigation, "
+            "Seitenleiste und Footer. Plane deren Prettier-Zeilen, nicht die kürzere ungeformatierte Ausgabe. "
             "Zusammengehörige kurze Listen vollständig unter ihrer richtigen Überschrift erhalten, nicht mitten in einer Liste aufteilen. "
         )
     if any(page.get("rebuild_plan") for page in brief.get("original_website", {}).get("pages", [])):

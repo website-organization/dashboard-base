@@ -2,8 +2,7 @@ import json
 
 from app.probe_protocol import source_result
 from app.source_brief import compact_source
-from app.source_download_pages import exported_html_page
-from app.source_generation_hints import generation_text_hints
+from app.source_generation_hints import generation_text_hints, source_text_options
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
@@ -56,11 +55,7 @@ def generation_paths(state, start, end):
     return [
         section["path"]
         for index, page in enumerate(state["source"]["pages"][start:end], start)
-        for section in (
-            [{"path": catalog[index]}]
-            if index in catalog
-            else source_text_sections(page, index, paragraph_markup=policy in {2, 3}, compact_wrappers=policy == 3 or exported_html_page(state, page))
-        )
+        for section in ([{"path": catalog[index]}] if index in catalog else source_text_sections(page, index, **source_text_options(state, page)))
     ]
 
 

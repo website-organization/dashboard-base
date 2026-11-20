@@ -7,6 +7,15 @@ from app.source_text_normalization import normalized_text
 from app.source_text_references import source_text_hints
 
 
+def source_text_options(state, page):
+    policy, exported = state.get("text_section_policy"), exported_html_page(state, page)
+    return {
+        "paragraph_markup": policy in {2, 3},
+        "compact_wrappers": policy == 3 or exported,
+        "maximum_text_lines": 60 if policy == 3 and not exported else 90,
+    }
+
+
 def generation_text_hints(state, page, index):
     if rebuild := rebuild_generation_plan(state, index):
         page = {**page, "rebuild_plan": rebuild}
@@ -21,8 +30,10 @@ def generation_text_hints(state, page, index):
             "media": [entry for entry in page["media"] if entry["url"] not in unavailable],
             "unavailable_media": [state["source_image_unavailable"][url] for url in sorted(unavailable)],
         }
-    policy = state.get("text_section_policy")
-    result = source_text_hints(page, index, paragraph_markup=policy in {2, 3}, compact_wrappers=policy == 3 or exported_html_page(state, page))
+    options = source_text_options(state, page)
+    result = source_text_hints(page, index, **options)
+    if state.get("text_section_policy") == 3:
+        result["text_section_budget"] = {"content_lines": options["maximum_text_lines"], "layout_lines": 150 - options["maximum_text_lines"]}
     binding = next((binding for binding in state.get("catalog_bindings", []) if binding["source_page"] == index), None)
     if binding:
         runtime = {normalized_text(value) for value in catalog_runtime_texts(page)}

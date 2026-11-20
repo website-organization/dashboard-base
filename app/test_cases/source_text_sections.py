@@ -44,7 +44,7 @@ class SourceTextSectionCases(SourceCase):
         self.assertEqual(source, original)
 
     def test_compact_new_build_policy_keeps_short_list_together_with_exact_text_and_existing_legacy_paths(self):
-        values = [f"Ursprünglicher Listenpunkt {index}" for index in range(65)]
+        values = [f"Ursprünglicher Listenpunkt {index}" for index in range(55)]
         page = source_page("<ul>" + "".join("<li>" + escape(value) + "</li>" for value in values) + "</ul>")
         page["aliases"] = [page["url"]]
         source = {"source_url": page["url"], "pages": [page]}
@@ -55,6 +55,7 @@ class SourceTextSectionCases(SourceCase):
         self.assertEqual(paths, ["index.html"])
         self.assertEqual(paths, [section["path"] for section in hints["text_sections"]])
         self.assertTrue(hints["compact_text_wrappers"])
+        self.assertEqual(hints["text_section_budget"], {"content_lines": 60, "layout_lines": 90})
         self.assertGreater(len(batch_context({**state, "text_section_policy": 2})["paths"]), len(paths))
         header = ["<!doctype html>", '<html lang="de">', "<head>", viewport, "</head>", "<body>", "<main>", "<ul>"]
         body = ["<li>{{text:0:" + str(index) + "}}</li>" for index in range(len(page["text"]))]
