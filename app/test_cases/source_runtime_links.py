@@ -2,14 +2,51 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 from app.source_function_review import completed_original_links, source_function_review_error
+from app.source_information_scope import source_information_scope
 from app.source_panorama_config import panorama_configuration
 from app.source_preservation import check_source_preservation
+from app.source_runtime_texts import panorama_navigation_texts
 from app.test_cases.source_fixtures import SourceCase, source_page, viewport
 from app.test_cases.source_function_review import own_function_review
 from app.test_cases.source_panorama import origin, panorama_xml
 
 
 class SourceRuntimeLinkCases(SourceCase):
+    def test_exact_captured_scene_labels_are_runtime_obligations_while_other_text_and_loading_remain_required(self):
+        initial = origin + "start.xml"
+        page = source_page("<p>Eigene Praxis</p><p>Anmeldung</p><p>Loading... 100%</p>")
+        navigation = {"label": "Anmeldung", "scene": initial, "url": None}
+        tour = {"initial": initial, "scenes": [panorama_configuration(initial, panorama_xml())], "navigation": [navigation]}
+        page["panoramas"] = [tour]
+        source = {"pages": [page]}
+        original = deepcopy(source)
+        content = viewport + "<p>Eigene Praxis</p><p>Loading... 100%</p>"
+        self.files({"index.html": content})
+        result = check_source_preservation(self.workspace, source)
+        self.assertEqual(result["original_runtime_links"], "PENDING")
+        self.assertEqual(result["original_text"], "PASSED")
+        review = {"source": source, "response": {"files": [{"path": "index.html", "content": content}]}}
+        scope = source_information_scope(review, {"path": "index.html", "source_page": 0})
+        self.assertEqual(scope["texts"], ["Eigene Praxis", "Loading... 100%"])
+        self.assertEqual(panorama_navigation_texts(page), {"Anmeldung"})
+        self.assertEqual(source, original)
+        self.files({"index.html": viewport + "<p>Eigene Praxis</p>"})
+        self.assertEqual(self.issue_codes(source), ["original-text-missing"])
+        for change in ["missing-navigation", "foreign-scene", "external-link", "different-label"]:
+            changed = deepcopy(source)
+            selected = changed["pages"][0]["panoramas"][0]
+            if change == "missing-navigation":
+                selected["navigation"] = []
+            elif change == "foreign-scene":
+                selected["navigation"][0]["scene"] = origin + "foreign.xml"
+            elif change == "external-link":
+                selected["navigation"][0]["url"] = "https://external.example.invalid/"
+            else:
+                selected["navigation"][0]["label"] = "Anderer Raum"
+            with self.subTest(change=change):
+                self.files({"index.html": content})
+                self.assertEqual(self.issue_codes(changed), ["original-text-missing"])
+
     def test_captured_runtime_navigation_stays_pending_without_reclassifying_static_or_unknown_original_links(self):
         address = "http://maps.example.invalid/?query=" + "original" * 40
         page = source_page("<p>Eigene Praxis</p>")

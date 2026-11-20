@@ -1,4 +1,7 @@
+from app.unit_source_navigation_names import source_navigation_test_names
+
 source_test_names = {
+    **source_navigation_test_names,
     "compact_capability_positions_preserve_exact_ids_order_repetitions_and_source_values_and_reject_unknown_indices": (
         "Originalpositionsverweise exakt verdichten"
     ),

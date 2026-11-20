@@ -1,0 +1,15 @@
+source_navigation_test_names = {
+    "exact_captured_scene_labels_are_runtime_obligations_while_other_text_and_loading_remain_required": "Dynamische Raumnamen separat prüfen",
+    "original_get_navigation_preserves_the_exact_ordered_query_and_remains_non_business_form": "Original-GET-Navigation ohne Versandformular prüfen",
+    "changed_destination_or_query_cannot_be_accepted_as_original_navigation": "Veränderte Navigationsziele und Parameter abweisen",
+    "ambiguous_disabled_or_scripted_controls_remain_unexpected_forms": "Mehrdeutige oder veränderte Navigationsformulare sperren",
+    "hidden_values_never_enter_the_public_original_form_contract": "Verborgene Formularwerte aus öffentlichem Originalvertrag ausschließen",
+    "original_business_forms_still_need_their_own_matching_contract": "Originalformulare unabhängig von Navigationsformularen prüfen",
+    "only_proven_malformed_self_domain_links_route_to_the_captured_homepage_without_changing_source": (
+        "Belegten fehlerhaften Homepage-Link korrigieren"
+    ),
+    "missing_or_temporary_failure_is_never_treated_as_a_permanent_original_defect": "Temporäre Fehler nicht als Originaldefekt behandeln",
+    "other_missing_pages_external_links_queries_or_labels_remain_unresolved": "Andere fehlerhafte Originalverweise ungeklärt lassen",
+    "existing_pages_and_non_home_initial_documents_are_never_reassigned": "Vorhandene Originalziele niemals durch Startseite ersetzen",
+    "correction_is_scoped_and_its_planning_rule_is_bound_to_the_exact_evidence": "Linkkorrektur an Bereich und geprüfte Planungsregeln binden",
+}

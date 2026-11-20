@@ -1,10 +1,10 @@
 import re
 from pathlib import PurePosixPath
 
-from app.source_catalog_content import catalog_runtime_texts
 from app.source_document import SourceDocument
 from app.source_media_scope import source_media_scope, visible_source_media
 from app.source_page_scope import source_page_documents
+from app.source_runtime_texts import source_runtime_texts
 from app.source_text_normalization import normalized_text
 
 
@@ -27,7 +27,7 @@ def source_information_scope(review, page):
     if path not in own:
         raise ValueError("Veröffentlichte Pflichtseite fehlt vor der sichtbaren Informationsprüfung")
     visible = visible_source_media(original)
-    runtime = {normalized_text(text) for text in catalog_runtime_texts(original)}
+    runtime = {normalized_text(text) for text in source_runtime_texts(original)}
     texts = [text for text in original["text"] if normalized_text(text) not in runtime]
     for entry in review.get("media_library", []):
         facts = entry.get("source_information")

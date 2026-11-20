@@ -20,11 +20,13 @@ from app.test_cases.source_function_libraries import SourceFunctionLibraryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
+from app.test_cases.source_link_corrections import SourceLinkCorrectionCases
 from app.test_cases.source_map_bindings import SourceMapBindingCases
 from app.test_cases.source_map_collection import SourceMapCollectionCases
 from app.test_cases.source_maps import SourceMapCases
 from app.test_cases.source_media_links import SourceMediaLinkCases
 from app.test_cases.source_media_scope import SourceMediaScopeCases
+from app.test_cases.source_navigation_forms import SourceNavigationFormCases
 from app.test_cases.source_page_scope import SourcePageScopeCases
 from app.test_cases.source_panorama import SourcePanoramaCases
 from app.test_cases.source_preservation import SourcePreservationCases
@@ -45,6 +47,8 @@ source_groups = [
             SourceContentCases,
             SourceCollectionProofCases,
             SourcePreservationCases,
+            SourceLinkCorrectionCases,
+            SourceNavigationFormCases,
             SourcePageScopeCases,
             SourceBehaviorCases,
             SourceCatalogCases,

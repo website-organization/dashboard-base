@@ -2,7 +2,7 @@ import json
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_contract, form_repair_feedback
-from app.source_catalog_content import catalog_runtime_texts, check_catalog_mounts
+from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_map_mounts import check_map_mounts
@@ -12,6 +12,7 @@ from app.source_page_scope import source_page_documents
 from app.source_resource_links import bound_resource_links, preserved_link_targets
 from app.source_routes import page_routes, routed_address, unsupported_functions
 from app.source_runtime_links import panorama_runtime_link
+from app.source_runtime_texts import panorama_navigation_texts, source_runtime_texts
 from app.source_text_normalization import normalized_text as normalized_text
 from app.source_umap_contract import missing_umap_maps
 from app.website_validation import SiteValidationError
@@ -63,7 +64,8 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
     original_links, original_forms, runtime_links = set(), set(), False
     original_links.update(map_route_urls(source))
     for page_index, page in enumerate(source["pages"]):
-        runtime_texts = {normalized_text(value) for value in catalog_runtime_texts(page)}
+        runtime_texts = {normalized_text(value) for value in source_runtime_texts(page)}
+        runtime_links |= bool(panorama_navigation_texts(page))
         path = routes[page["url"]]
         own = source_page_documents(path, documents).values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))
