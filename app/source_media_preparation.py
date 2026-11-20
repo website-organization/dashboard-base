@@ -67,15 +67,17 @@ def cached_source_images(progress):
 
 def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
-    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 7)
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 8)
     if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
-    assets, aliases = preferred_source_images(cached_source_images(progress))
+    assets = cached_source_images(progress)
+    receipts = original_display_receipts(progress, assets)
+    assets, aliases = preferred_source_images(assets, receipts)
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
-    assets, aliases = prepare_named_image_variants(progress, assets, aliases, source_image_urls(progress.state["source"], variants=False))
+    assets, aliases = prepare_named_image_variants(progress, assets, aliases, source_image_urls(progress.state["source"], variants=False), receipts)
     visibility = source_image_visibility(progress.state["source"])
     informative = informative_original_urls(progress.state["source"])
     images = []
@@ -93,7 +95,7 @@ def prepare_source_media(progress, workspace):
     for entry in images:
         entry["mandatory_quality"] = information.get(entry["source_url"], {}).get("kind") == "VISUAL_CONTENT"
     progress.save("SOURCE_MEDIA_QUALITY")
-    receipts = original_display_receipts(progress, assets)
+    receipts = {asset.source_url: receipts[asset.source_url] for asset in assets if asset.source_url in receipts}
     assessments = assess_images(progress, images, bounded_original_digests(images, receipts))
     readings = {entry["source_sha256"]: entry["source_information"] for entry in images if "source_information" in entry}
     information.update({asset.source_url: readings[asset.source_sha256] for asset in assets if asset.source_sha256 in readings})
@@ -132,7 +134,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
-        source_media_library_policy=7,
+        source_media_library_policy=8,
         source_image_variant_policy=1,
         source_information_policy=source_information_policy,
         media_plan=plan,

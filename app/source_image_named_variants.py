@@ -16,7 +16,7 @@ def named_variants_ready(review):
     return True
 
 
-def prepare_named_image_variants(progress, assets, aliases, required=None):
+def prepare_named_image_variants(progress, assets, aliases, required=None, measured_originals=()):
     program = variant_program_sha256()
     prior = progress.state.get("source_image_variants", {})
     records = dict(prior.get("records", {})) if prior.get("policy") in {1, 2} and prior.get("program_sha256") == program else {}
@@ -24,12 +24,12 @@ def prepare_named_image_variants(progress, assets, aliases, required=None):
     initial_aliases = aliases
     available = {asset.source_url: asset for asset in assets}
     dimensions = named_image_dimensions(assets)
-    retained, aliases, proven, rejected = restore_proven_variants(assets, initial_aliases, records, dimensions)
+    retained, aliases, proven, rejected = restore_proven_variants(assets, initial_aliases, records, dimensions, measured_originals)
     progress.save("SOURCE_VARIANTS", source_image_variants=state)
     for group in named_image_groups(assets):
         ordered = sorted(group, key=lambda asset: dimensions.get(asset.source_url, (0, 0))[0], reverse=True)
         for original in reversed(ordered):
-            if original.source_url not in retained:
+            if original.source_url not in retained or original.source_url in measured_originals:
                 continue
             for candidate in ordered:
                 if candidate.source_url not in retained or not larger_image_candidate(original, candidate, dimensions):
@@ -49,7 +49,7 @@ def prepare_named_image_variants(progress, assets, aliases, required=None):
                             break
                 else:
                     rejected.add(variant_byte_pair(record))
-    retained, aliases, _, _ = restore_proven_variants(assets, initial_aliases, records, dimensions)
+    retained, aliases, _, _ = restore_proven_variants(assets, initial_aliases, records, dimensions, measured_originals)
     if required is not None:
         required = set(required)
         retained = {url: asset for url, asset in retained.items() if required & {url, *aliases.get(url, [])}}

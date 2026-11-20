@@ -25,7 +25,7 @@ def linked_source_images(source, originals):
     ]
 
 
-def preferred_source_images(assets):
+def preferred_source_images(assets, measured_originals=()):
     groups, retained, aliases = {}, [], {}
     for asset in assets:
         key = image_variant_key(asset.source_url)
@@ -34,6 +34,9 @@ def preferred_source_images(assets):
         else:
             groups.setdefault(key, []).append(asset)
     for group in groups.values():
+        if any(asset.source_url in measured_originals for asset in group):
+            retained.extend(group)
+            continue
         dimensions = {asset.source_url: image_dimensions(asset.content) for asset in group}
         first = dimensions[group[0].source_url]
         compatible = [

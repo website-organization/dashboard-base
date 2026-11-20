@@ -1,5 +1,6 @@
 import hashlib
 import os
+from html import escape
 from unittest.mock import patch
 
 from app.job_deferred import JobDeferred
@@ -21,8 +22,13 @@ class OriginalDisplayCase(MediaCacheCase):
         super().setUp()
         self.content = self.remote_content = own_quality_image((160, 80))
         self.digest = hashlib.sha256(self.content).hexdigest()
+        self.url = getattr(self, "original_image_address", self.url)
         self.document_url = "https://own.example.invalid/"
-        html = b'<html lang="de"><title>Original</title><p>Originalinhalt</p><img src="own.png" width="60" height="30"></html>'
+        html = (
+            '<html lang="de"><title>Original</title><p>Originalinhalt</p><img src="'
+            + escape(self.url, quote=True)
+            + '" width="60" height="30"></html>'
+        ).encode()
         page = {**source_page(html.decode(), self.document_url), "aliases": [], "document_sha256": hashlib.sha256(html).hexdigest()}
         source = {"source_url": self.document_url, "pages": [page]}
         archive = self.directory / "original-display-archive"

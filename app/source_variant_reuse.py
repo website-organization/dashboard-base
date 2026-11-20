@@ -21,7 +21,7 @@ def merge_proven_variant(original, candidate, assets, retained, aliases, proven)
     return True
 
 
-def restore_proven_variants(assets, aliases, records, dimensions):
+def restore_proven_variants(assets, aliases, records, dimensions, measured_originals=()):
     available = {asset.source_url: asset for asset in assets}
     confirmed, rejected = {}, set()
     for key, record in records.items():
@@ -40,5 +40,6 @@ def restore_proven_variants(assets, aliases, records, dimensions):
     retained, aliases = dict(available), {url: list(values) for url, values in aliases.items()}
     order = sorted(confirmed, key=lambda pair: (dimensions[pair[0]][0], -dimensions[pair[1]][0], pair))
     for original, candidate in order:
-        merge_proven_variant(original, candidate, available, retained, aliases, confirmed)
+        if original not in measured_originals:
+            merge_proven_variant(original, candidate, available, retained, aliases, confirmed)
     return retained, aliases, confirmed, rejected

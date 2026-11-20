@@ -19,6 +19,18 @@ class NamedVariantSelectionCases(TestCase):
         self.progress = SimpleNamespace(state={}, verify=lambda: None)
         self.progress.save = lambda stage, **values: self.progress.state.update(stage=stage, **values)
 
+    def test_measured_originals_keep_their_own_pixels_while_every_cached_positive_and_negative_variant_receipt_remains_validated(self):
+        records = [self.record(self.small, self.large), self.record(self.medium, self.large, "REJECTED")]
+        stored = {inventory_digest(row["identity"]): row for row in records}
+        self.progress.state = {"source_image_variants": {"policy": 2, "program_sha256": variant_program_sha256(), "records": stored}}
+        originals = [self.small.source_url, self.medium.source_url]
+        with patch("app.source_image_named_variants.assess_variant_record") as model:
+            selected, aliases = prepare_named_image_variants(self.progress, self.assets, {}, originals, originals)
+            self.assertEqual(selected, [self.small, self.medium])
+            self.assertEqual(aliases, {})
+            self.assertEqual(self.progress.state["source_image_variants"]["records"], stored)
+            model.assert_not_called()
+
     def record(self, original, candidate, status="PASSED"):
         assessment = {**dict.fromkeys(comparison_fields, True), "findings": []}
         information = {asset.sha256: {"kind": "VISUAL_CONTENT", "texts": ["7 mm"], "uncertain": False} for asset in [original, candidate]}

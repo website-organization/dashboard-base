@@ -1,4 +1,7 @@
 media_test_names = {
+    "measured_originals_keep_their_own_pixels_while_every_cached_positive_and_negative_variant_receipt_remains_validated": (
+        "Gemessene Originale und sämtliche Variantenbelege erhalten"
+    ),
     "verified_replacement_reference_survives_cleanup_without_authorizing_other_links_or_remote_download": "Belegte Ersatzdokument-Herkunft erhalten",
     "foreign_or_changed_recovery_metadata_and_missing_or_altered_pdf_never_authorize_reference": "Unbelegte Herkunftsfreigaben abweisen",
     "small_original_keeps_its_directly_proven_medium_when_larger_does_not_cover_every_alias": "Bestehenden direkten Bildnachweis erhalten",
