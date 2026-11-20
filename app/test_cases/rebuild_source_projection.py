@@ -5,7 +5,8 @@ from app.rebuild_position_references import decode_original_positions
 from app.rebuild_prompt import compact_rebuild_context, decode_original_origins, decoded_original_value
 from app.rebuild_source_projection import apply_original_projection, native_original_projection, planned_original_source
 from app.source_function_inventory import inventory_digest
-from app.test_cases.source_fixtures import source_page
+from app.source_information_scope import source_information_scope
+from app.test_cases.source_fixtures import source_page, viewport
 
 
 class RebuildSourceProjectionCases(TestCase):
@@ -59,9 +60,16 @@ class RebuildSourceProjectionCases(TestCase):
         state = {"status": "APPROVED", "projection": projection, "projection_sha256": inventory_digest(projection)}
         state["generation_source_sha256"] = inventory_digest(projected)
         self.assertEqual(planned_original_source({"source": source, "rebuild_plan": state}), projected)
+        response = {"files": [{"path": "index.html", "content": viewport + "<p>Original</p><p>Zusätzliche ursprüngliche Information</p>"}]}
+        review = {"source": source, "rebuild_plan": state, "response": response}
+        scope = source_information_scope(review, {"path": "index.html", "source_page": 0})
+        self.assertIn("Zusätzliche ursprüngliche Information", scope["texts"])
+        self.assertEqual(source, raw)
         state["projection"] = {**projection, "issues": [{"reason": "changed"}]}
         with self.assertRaisesRegex(ValueError, "verändert"):
             planned_original_source({"source": source, "rebuild_plan": state})
+        with self.assertRaisesRegex(ValueError, "verändert"):
+            source_information_scope(review, {"path": "index.html", "source_page": 0})
 
     def test_compact_model_input_preserves_exact_nested_original_values_and_unmatched_capability_fields(self):
         original = {"texts": ["Vollständige Originalinformation " * 20], "controls": [{"tag": "button", "text": "Originalaktion"}]}

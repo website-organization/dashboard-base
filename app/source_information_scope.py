@@ -1,6 +1,7 @@
 import re
 from pathlib import PurePosixPath
 
+from app.rebuild_source_projection import planned_original_source
 from app.source_document import SourceDocument
 from app.source_media_scope import source_media_scope, visible_source_media
 from app.source_page_scope import source_page_documents
@@ -10,7 +11,7 @@ from app.source_text_normalization import normalized_text
 
 def source_information_scope(review, page):
     path = page["path"]
-    original = review["source"]["pages"][page["source_page"]]
+    original = planned_original_source(review)["pages"][page["source_page"]]
     section = re.compile(re.escape(str(PurePosixPath(path).with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html")
     documents = {}
     for entry in review["response"]["files"]:
