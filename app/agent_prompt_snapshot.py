@@ -39,6 +39,7 @@ def prompt_snapshot(workspace, brief):
         if targets:
             current.update(entry["path"] for entry in entries if entry["path"].endswith(".html") and references_media(entry, targets))
     visible = current | {"index.html"}
+    visible.update(binding["path"] for binding in brief.get("panorama_bindings", []) if binding["page"] in current)
     if batch and batch["start"] > 1:
         visible.add(f"pages/page-{batch['start']}.html")
     prefixes = tuple(str(PurePosixPath(path).with_suffix("")) + delimiter for path in current for delimiter in ["-", ".", "/"])

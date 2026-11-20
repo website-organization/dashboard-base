@@ -11,6 +11,13 @@ def source_generation_instructions(brief):
         "Bei compact_text_wrappers dürfen Anker href, target, rel und download tragen; längere Attribute erweitern Text auf eigene Zeilen. "
         "Plane deren zusätzliche Zeilen innerhalb150 Zeilen. Andere Text-Taghüllen bleiben höchstens60 Zeichen lang; onclick bleibt verboten. "
     )
+    if any(page.get("navigation_form_hints") for page in brief.get("original_website", {}).get("pages", [])):
+        instructions += (
+            " navigation_form_hints enthält unveränderte Original-Linkziele als optionale GET-Navigation für lange URLs. "
+            "Falls du dafür ein Formular benötigst, übernimm action und ordered_hidden_fields exakt in Reihenfolge mit ihren decodierten Werten. "
+            "Ein Pluszeichen in der URL kann ein Leerzeichen codieren: Kopiere deshalb die Feldwerte aus den Hinweisen, nicht aus der rohen URL. "
+            "Erhalte wiederholte und leere Parameter. Keine neuen Formulare oder zusätzlichen Felder erfinden. "
+        )
     if brief.get("text_section_policy") == 3:
         instructions += (
             " text_section_policy=3 budgetiert kurze vollständige Elementzeilen; lange Texte bleiben unverändert und umbrechen weiter. "

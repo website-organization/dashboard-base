@@ -1,3 +1,4 @@
+from app.generation_forms import source_navigation_form_hints
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.source_catalog_content import catalog_runtime_texts
 from app.source_maps import original_maps
@@ -10,6 +11,8 @@ from app.source_text_references import source_text_hints
 def generation_text_hints(state, page, index):
     if rebuild := rebuild_generation_plan(state, index):
         page = {**page, "rebuild_plan": rebuild}
+    if navigation := source_navigation_form_hints(page):
+        page = {**page, "navigation_form_hints": navigation}
     maps = original_maps(page)
     if maps:
         page = {**page, "map_replacements": maps}

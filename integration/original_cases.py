@@ -1,4 +1,5 @@
 catalog = [
+    "integration.generation_navigation_forms",
     "integration.empty_link_planning",
     "integration.source_lightbox_unavailable",
     "integration.source_lightbox_observations",
