@@ -38,6 +38,7 @@ export interface OriginalAuditView {
   width: number;
   panorama?: OriginalPanoramaObservation;
   slider?: OriginalSliderObservation;
+  lightbox?: OriginalLightboxObservation;
   document: OriginalDom;
   requests: {
     url: string;
@@ -65,3 +66,4 @@ export interface OriginalAuditProof {
 }
 import type { OriginalPanoramaObservation } from "./original-panorama-types.js";
 import type { OriginalSliderObservation } from "./original-slider-types.js";
+import type { OriginalLightboxObservation } from "./original-lightbox-types.js";

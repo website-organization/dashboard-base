@@ -4,6 +4,7 @@ from sqlalchemy.orm import defer
 from app.database import database
 from app.models import WebsiteOriginalView
 from app.original_catalogue_items import OriginalCatalogue
+from app.original_catalogue_lightboxes import catalogue_lightbox_states
 from app.original_catalogue_resources import catalogue_archived_responses
 from app.original_catalogue_sliders import catalogue_slider_states
 from app.source_function_inventory import inventory_digest
@@ -65,6 +66,7 @@ def capture_original_catalogue(review, build_id):
                 raise ValueError("Originalposition besitzt keinen passenden Bildnachweis")
             catalogue.rendered_view(index, row.width, row.proof["view"]["document"])
             catalogue_slider_states(catalogue, index, row.width, row.proof["view"])
+            catalogue_lightbox_states(catalogue, index, row.width, row.proof["view"])
         for position, value in enumerate(summary["findings"]):
             catalogue.finding(index, position, value)
     for entry in resources.get("index", []):

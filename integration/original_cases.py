@@ -1,4 +1,5 @@
 catalog = [
+    "integration.source_lightbox_observations",
     "integration.measured_image_selection",
     "integration.umap_reference_order",
     "integration.source_slider_observations",
