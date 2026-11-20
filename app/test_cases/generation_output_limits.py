@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from flask import Flask
 from app.agent_errors import CodexOutputLimit, cli_failure
 from app.agent_files import AgentFileLimitError
 from app.agent_generation import requested_changes
+from app.agent_invalid_candidate import unapplied_agent_candidate
 from app.generation_batches import generate_batches
 from app.test_cases.source_fixtures import source_page
 from app.test_cases.workspace_fixtures import WorkspaceCase
@@ -27,6 +29,8 @@ class GenerationOutputLimitCases(WorkspaceCase):
             progress.state.update(stage="REPAIR_PENDING", repair_round=1)
             invalid = AgentFileLimitError("style.css", {"lines": 154})
             outcomes = [invalid, invalid if repeated else response]
+            raw = {"files": [{"path": "style.css", "lines": ["body {color:blue}"] * 154}, {"path": "other.css", "lines": ["Unrelated candidate"]}]}
+            (self.workspace.root / "agent-result.json").write_text(json.dumps(raw))
             with application.app_context(), patch("app.agent_generation.generate_changes", side_effect=outcomes) as generated:
                 if repeated:
                     with self.assertRaises(SiteValidationError) as failure:
@@ -39,11 +43,30 @@ class GenerationOutputLimitCases(WorkspaceCase):
             self.assertEqual(retry["validation_feedback"], feedback)
             self.assertEqual(retry["agent_output_feedback"]["issues"][0]["limits"]["lines"], 150)
             self.assertTrue(retry["task"].startswith(brief["task"]))
+            self.assertEqual(retry["agent_output_feedback"]["unapplied_candidate"]["files"], [raw["files"][0]])
             self.assertEqual((progress.state["repair_round"], progress.state["invalid_output_retries"]), (2, 1))
             self.assertEqual(self.workspace.files(), before)
             with application.app_context(), patch("app.agent_generation.generate_changes") as stopped, self.assertRaises(SiteValidationError):
                 requested_changes(progress, self.workspace, brief, feedback)
             stopped.assert_not_called()
+
+    def test_invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files(self):
+        result = self.workspace.root / "agent-result.json"
+        own = {
+            "pages": {"index.html": ["{{include:header}}", "<main>Own candidate</main>"], "other.html": ["Unrelated"]},
+            "templates": [{"name": "header", "lines": ["<header>Own</header>"]}, {"name": "other", "lines": ["Unrelated"]}],
+        }
+        result.write_text(json.dumps(own))
+        candidate = unapplied_agent_candidate(self.workspace, "index.html")
+        self.assertEqual(candidate["pages"], {"index.html": own["pages"]["index.html"]})
+        self.assertEqual(candidate["templates"], [own["templates"][0]])
+        result.write_text(json.dumps({"pages": {"index.html": ["x" * 65537]}}))
+        self.assertIsNone(unapplied_agent_candidate(self.workspace, "index.html"))
+        result.unlink()
+        target = self.directory / "outside-response.json"
+        target.write_text(json.dumps(own))
+        result.symlink_to(target)
+        self.assertIsNone(unapplied_agent_candidate(self.workspace, "index.html"))
 
     def progress(self):
         pages = [source_page(f"<p>Seite {index}</p>", f"https://own.example.invalid/{index}") for index in range(13)]

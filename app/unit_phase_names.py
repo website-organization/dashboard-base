@@ -1,4 +1,5 @@
 phase_test_names = {
+    "invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files": "Fehlgeschlagenen Entwurf begrenzt zurückgeben",
     "file_limit_repair_narrows_only_its_pending_scope_and_restores_batch_size_after_real_progress": "Dateilimitfehler gezielt eingrenzen",
     "narrowing_keeps_the_same_bounded_repair_budget_and_never_advances_a_failed_cursor": "Reparaturbudget beim Eingrenzen erhalten",
     "invalid_batch_styles_and_missing_stylesheets_are_repaired_before_the_next_original_page_advances": "Defekte Styles vor weiteren Seiten beheben",
