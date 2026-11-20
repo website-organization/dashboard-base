@@ -12,13 +12,14 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
+from app.assessment_documents import prepare_assessment_documents
 from app.media_formats import verified_image
 
 
-def assess_source_functions(prompt, schema, images=()):
+def assess_source_functions(prompt, schema, images=(), document_input=False):
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
-    if len(encoded) > 1048576:
-        raise CodexExecutionError("Originalfunktionsprüfung überschreitet die begrenzte Auftragseingabe")
+    if len(encoded) > 64 * 1024 * 1024:
+        raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")
     if len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024:
         raise CodexExecutionError("Originalfunktionsprüfung überschreitet acht Bildreferenzen oder 8 MiB")
     configuration = current_app.config
@@ -38,6 +39,9 @@ def assess_source_functions(prompt, schema, images=()):
             path.chmod(0o600)
             references.append(path)
         command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, references)
+        bundle = None
+        if document_input or len(encoded) > 1048576:
+            encoded, command, bundle = prepare_assessment_documents(root, prompt, command)
         with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,
@@ -61,6 +65,8 @@ def assess_source_functions(prompt, schema, images=()):
                 raise cli_failure(diagnostics)
         if output.is_symlink() or not output.is_file() or output.stat().st_uid != os.geteuid() or output.stat().st_size > 262144:
             raise CodexExecutionError("Begrenztes eigenes Originalfunktions-Prüfprogramm fehlt")
+        if bundle is not None:
+            bundle.verify_delivery(prompt)
         try:
             return json.loads(output.read_text())
         except (ValueError, UnicodeError):

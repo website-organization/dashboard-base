@@ -1,3 +1,4 @@
+from app.assessment_documents import assessment_document_policy
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
@@ -19,6 +20,7 @@ def rebuild_planner_identity():
     return inventory_digest(
         {
             "policy": 1,
+            "assessment_document_policy": assessment_document_policy,
             "bound_schema_policy": bound_schema_policy,
             "instructions": rebuild_instructions,
             "schema": rebuild_plan_schema(),

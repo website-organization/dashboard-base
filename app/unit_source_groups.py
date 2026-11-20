@@ -1,3 +1,4 @@
+from app.test_cases.assessment_documents import AssessmentDocumentCases
 from app.test_cases.download_received import DownloadReceivedCases
 from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
 from app.test_cases.function_downloads import FunctionDownloadCases
@@ -72,6 +73,7 @@ source_groups = [
             PanoramaSnapshotCases,
             PresentationPanoramaPathCases,
             PresentationPartitionCases,
+            AssessmentDocumentCases,
             RebuildModuleImportCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,
