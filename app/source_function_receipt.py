@@ -18,6 +18,7 @@ from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
 from app.panorama_received import attest_panorama_results
 from app.presentation_context import presentation_paths
+from app.presentation_failed import retain_failed_presentation
 from app.presentation_failure_details import presentation_failure_details
 from app.presentation_received import attest_presentation_results
 from app.source_collection_failures import collection_failure_details
@@ -82,6 +83,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     if proof["status"] == "FAILED":
         if not isinstance(proof["error"], str) or not re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", proof["error"]):
             raise ValueError("Fehlgeschlagene Browserprüfung besitzt keinen eindeutigen begrenzten Fehler")
+        retain_failed_presentation(proof, current, build_id, plan, inventory, page, checked_at)
         details = function_failure_details(proof, plan)
         if any(view.get("collection_failures") for view in proof.get("views", []) if isinstance(view, dict)):
             review = database.session.get(WebsiteBuild, build_id).review
