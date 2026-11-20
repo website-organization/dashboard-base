@@ -60,5 +60,5 @@ def original_presentation_context(build, page, width, target):
         "sibling_paths": presentation_paths(review, page),
     }
     if supplementary := panorama_presentation_reference(review, page, target["path"]):
-        context["supplementary_information"] = supplementary
+        context["original_panorama_reference"] = supplementary
     return context, original.screenshot

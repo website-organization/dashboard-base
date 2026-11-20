@@ -8,7 +8,7 @@ from app.source_panorama_static import prepared_panorama_copyrights
 
 def panorama_presentation_reference(review, page, path):
     paths = panorama_presentation_paths(review, page)
-    if path not in paths:
+    if not paths or path not in [page["path"], *paths]:
         return None
     source = review["source"]
     original = source["pages"][page["source_page"]]
@@ -16,6 +16,24 @@ def panorama_presentation_reference(review, page, path):
     _, bindings = panorama_binding_files(source, review["media_library"], copyrights)
     if bindings != review["panorama_bindings"]:
         raise ValueError("Visuelle Rundgangsinformation benötigt ihre unveränderte eigene Original- und Medienzuordnung")
+    if path == page["path"]:
+        return {
+            "kind": "PANORAMA_VIEW",
+            "tours": [
+                {
+                    "source_tour_sha256": inventory_digest(tour),
+                    "initial": tour["initial"],
+                    "scene_order": [{"url": scene["url"], "label": scene.get("label", "")} for scene in tour["scenes"]],
+                    "menu_order": tour["navigation"],
+                }
+                for tour in original["panoramas"]
+            ],
+            "comparison_scope": (
+                "Scene storage order and visible menu order are separate sequences from the actual original. "
+                "A plan requirement to preserve scene order does not change the separately captured original menu order. "
+                "Compare the actual visible navigation with menu_order; all source tasks and plan requirements still apply."
+            ),
+        }
     tour = original["panoramas"][paths.index(path)]
     library = {url: entry for entry in review["media_library"] for url in [entry["url"], *entry.get("source_urls", [])]}
     information = panorama_information_data(

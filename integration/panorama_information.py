@@ -49,7 +49,11 @@ class PanoramaInformationCases(TestCase):
             "response": {"files": [{"path": path} for path in files]},
         }
         page = {"source_page": 0, "path": "index.html"}
-        self.assertIsNone(panorama_presentation_reference(review, page, "index.html"))
+        view = panorama_presentation_reference(review, page, "index.html")
+        self.assertEqual(view["kind"], "PANORAMA_VIEW")
+        self.assertEqual(view["tours"][0]["menu_order"], source["pages"][0]["panoramas"][0]["navigation"])
+        self.assertEqual(view["tours"][0]["scene_order"][0]["url"], source["pages"][0]["panoramas"][0]["scenes"][0]["url"])
+        self.assertIsNone(panorama_presentation_reference(review, page, "unrelated.html"))
         reference = panorama_presentation_reference(review, page, bindings[0]["path"])
         self.assertEqual(reference["kind"], "PANORAMA_INFORMATION")
         self.assertEqual(reference["information"]["texts"], ["Originalfirma", "Tel. 0123", "ORIGINAL.EXAMPLE"])
