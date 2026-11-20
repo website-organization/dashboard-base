@@ -75,6 +75,34 @@ class FunctionResultProtocolCases(TestCase):
         }
         with self.assertRaisesRegex(ValueError, r"calculate \(390px\): FUNCTION_EXPECTATION_FAILED"):
             source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        view = receipt["views"][0]
+        view["checks"]["information"] = "FAILED"
+        view["information_error"] = "FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE"
+        with self.assertRaisesRegex(ValueError, r"FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE \(1440px\)"):
+            source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        view["information_geometry"] = {
+            "path": "index.html",
+            "expected_top": 0,
+            "actual_top": 0,
+            "expected_height": 1778,
+            "actual_height": 1794,
+            "expected_width": 1440,
+            "actual_width": 1440,
+        }
+        with self.assertRaisesRegex(ValueError, r"index.html; Höhe 1778→1794"):
+            source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        view["information_geometry"]["path"] = "Injected arbitrary path"
+        with self.assertRaises(ValueError) as failure:
+            source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        self.assertNotIn("Injected", str(failure.exception))
+        view.pop("information_geometry")
+        for reason in ["Injected arbitrary diagnostic", "FUNCTION_" + "X" * 61, None]:
+            view["information_error"] = reason
+            with self.assertRaises(ValueError) as failure:
+                source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+            self.assertNotIn("Injected", str(failure.exception))
+        view["checks"]["information"] = "PASSED"
+        view.pop("information_error")
         result.update(status="PASSED", completed_steps=3, failed_step=None, error=None)
         self.inventory["capture_complete"] = False
         self.assertEqual(validate_function_results(self.proof, self.plan, self.inventory, self.page)["status"], "FAILED")

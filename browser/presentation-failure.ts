@@ -1,0 +1,23 @@
+import type { SourceFunctionView } from "./function-proof.js";
+
+export interface PresentationGeometryFailure {
+  path: string;
+  expected_top: number;
+  actual_top: number;
+  expected_height: number;
+  actual_height: number;
+  expected_width: number;
+  actual_width: number;
+}
+
+export class PresentationCaptureFailure extends Error {
+  constructor(readonly geometry: PresentationGeometryFailure) {
+    super("FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE");
+  }
+}
+
+export function recordInformationFailure(view: SourceFunctionView, error: unknown): void {
+  const reason = error instanceof Error ? error.message : "FUNCTION_INFORMATION_CHECK_FAILED";
+  view.information_error = /^FUNCTION_[A-Z_]{1,60}$/.test(reason) ? reason : "FUNCTION_INFORMATION_CHECK_FAILED";
+  if (error instanceof PresentationCaptureFailure) view.information_geometry = error.geometry;
+}

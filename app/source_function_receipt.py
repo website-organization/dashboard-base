@@ -18,6 +18,7 @@ from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
 from app.panorama_received import attest_panorama_results
 from app.presentation_context import presentation_paths
+from app.presentation_failure_details import presentation_failure_details
 from app.presentation_received import attest_presentation_results
 from app.source_collection_failures import collection_failure_details
 from app.source_function_catalogs import source_function_catalogs
@@ -41,6 +42,9 @@ def function_failure_details(proof, plan):
                 details.append(f"{result['id']} ({view['width']}px): {error}")
         checks = view.get("checks")
         if isinstance(checks, dict):
+            reason = view.get("information_error")
+            if checks.get("information") == "FAILED" and isinstance(reason, str) and re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", reason):
+                details.append(f"{reason} ({view['width']}px)" + presentation_failure_details(view))
             details.extend(
                 f"{name} ({view['width']}px)" for name in ["navigation", "layout", "resources", "information"] if checks.get(name) == "FAILED"
             )

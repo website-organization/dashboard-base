@@ -5,6 +5,7 @@ import type { PanoramaProof } from "./panorama-types.js";
 import type { FunctionCatalogProof } from "./catalog-types.js";
 import type { FunctionCollectionFailure, FunctionCollectionProof } from "./collection-types.js";
 import type { PresentationPage } from "./presentation-types.js";
+import type { PresentationGeometryFailure } from "./presentation-failure.js";
 
 export interface SourceFunctionView {
   width: number;
@@ -17,6 +18,8 @@ export interface SourceFunctionView {
   collections?: FunctionCollectionProof[];
   collection_failures?: FunctionCollectionFailure[];
   presentation?: PresentationPage[];
+  information_error?: string;
+  information_geometry?: PresentationGeometryFailure;
 }
 
 export interface SourceFunctionProof {

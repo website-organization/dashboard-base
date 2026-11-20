@@ -6,6 +6,7 @@ import type { SourceFunctionView } from "./function-proof.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { PresentationPage } from "./presentation-types.js";
+import { PresentationCaptureFailure } from "./presentation-failure.js";
 
 export function presentationIdentifier(identifier: string): string {
   return createHash("sha256")
@@ -45,7 +46,15 @@ export async function capturePresentation(
       return { top: scrollY, height: document.documentElement.scrollHeight, width: innerWidth };
     }, top);
     if (observed.top !== top || observed.height !== geometry.height || observed.width !== width || page.url() !== destination)
-      throw new Error("FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE");
+      throw new PresentationCaptureFailure({
+        path,
+        expected_top: top,
+        actual_top: observed.top,
+        expected_height: geometry.height,
+        actual_height: observed.height,
+        expected_width: width,
+        actual_width: observed.width,
+      });
     const content = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
     result.tiles.push({ top, image: await artifacts.write(width, content) });
     if (top + geometry.viewport >= geometry.height) break;

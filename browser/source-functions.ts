@@ -12,6 +12,7 @@ import type { SourceFunctionProof, SourceFunctionView } from "./function-proof.j
 export type { SourceFunctionProof, SourceFunctionView } from "./function-proof.js";
 import { functionContext, inspectFunctionPage } from "./function-context.js";
 import { inspectOriginalPresentation } from "./presentation-capture.js";
+import { recordInformationFailure } from "./presentation-failure.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { functionExecutionMilliseconds } from "./function-task.js";
@@ -54,7 +55,8 @@ export async function sourceFunctionScenario(
         view.checks = { ...view.checks, navigation: "PASSED", ...(await inspectFunctionPage(page)) };
         await inspectOriginalPresentation(page, task, payload, view, images, directory);
         view.checks.information = "PASSED";
-      } catch {
+      } catch (error) {
+        recordInformationFailure(view, error);
         if (view.checks.navigation !== "PASSED") errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
       }
       for (const scenario of payload.cases) {
