@@ -9,6 +9,7 @@ from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
+from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
 from app.rebuild_panorama_quality_index import panorama_quality_index
 from app.rebuild_panorama_visuals import panorama_visual_metadata
@@ -111,6 +112,7 @@ def scope_rebuild_materials(materials, original, page_index):
         selected["media"] = []
         selected["prepared_visuals"] = []
         selected["module_sources"] = []
+    selected["resolved_relative_imports"] = resolved_prepared_imports(selected)
     selected["panorama_face_quality_index"] = panorama_quality_index(selected)
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:
