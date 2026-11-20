@@ -86,6 +86,8 @@ def prepare_source_media(progress, workspace):
     information = source_image_information(progress, assets, informative, aliases)
     progress.save("IMAGE_INFO_READY")
     images = [entry for entry in images if information.get(entry["source_url"], {}).get("kind") != "TEXT_GRAPHIC"]
+    for entry in images:
+        entry["mandatory_quality"] = information.get(entry["source_url"], {}).get("kind") == "VISUAL_CONTENT"
     progress.save("SOURCE_MEDIA_QUALITY")
     assessments = assess_images(progress, images)
     plan, library, incoming = [], [], {}

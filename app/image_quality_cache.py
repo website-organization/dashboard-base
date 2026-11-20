@@ -14,6 +14,7 @@ from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
 from app.restoration_marking_evidence import validate_marking_preservation
+from app.source_information_reading import enlarged_information_image
 from app.technical_image_receipt import validate_technical_image
 from app.technical_image_reconstruction import reconstruct_technical_image
 
@@ -57,7 +58,7 @@ def assess_images(progress, entries):
                 quality_result({"images": {digest: record.assessment}}, [digest])
             require_authentic_image(progress, entry, record.assessment)
             records[digest] = record
-        elif min(entry["size"]) >= 48 and max(entry["size"]) >= 128:
+        elif entry.get("mandatory_quality") is True or min(entry["size"]) >= 48 and max(entry["size"]) >= 128:
             pending.append(entry)
     while pending:
         batch, size = [], 0
@@ -69,7 +70,8 @@ def assess_images(progress, entries):
         digests = [entry["source_sha256"] for entry in batch]
         metadata = [{"source_sha256": entry["source_sha256"], "width": entry["size"][0], "height": entry["size"][1]} for entry in batch]
         prompt = original_image_quality_prompt(metadata)
-        assessments = quality_result(image_quality_call([entry["content"] for entry in batch], prompt, quality_schema(digests)), digests)
+        references = [enlarged_information_image(entry["content"], 1) for entry in batch]
+        assessments = quality_result(image_quality_call(references, prompt, quality_schema(digests)), digests)
         for entry, assessment in zip(batch, assessments, strict=True):
             progress.verify()
             require_authentic_image(progress, entry, assessment)

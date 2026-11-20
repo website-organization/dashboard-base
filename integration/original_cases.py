@@ -10,6 +10,7 @@ catalog = [
     "integration.rebuild_dependencies",
     "integration.rebuild_bound_schema",
     "integration.rebuild_prepared_visuals",
+    "integration.small_visual_quality",
     "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_evidence",
