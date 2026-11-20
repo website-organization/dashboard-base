@@ -8,8 +8,19 @@ def source_generation_instructions(brief):
             " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
             "Setze Gruppenentscheidungen, Einzelabweichungen, Funktionsmethoden und Abnahmekriterien vollständig um. "
             "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "
+            "Gemeinsame Styles dürfen abweichende Größen oder Layouts einzelner Seitenpläne nicht überschreiben; kapsle solche Unterschiede. "
+            "Zusätzliche Textseiten behalten den geplanten Seitenrahmen und eine eigene verständliche Überschrift, auch bei Listenfortsetzungen. "
+            "Geplante Inhaltsverzeichnisse verlinken alle Textabschnitte; vorgesehene Linklisten erhalten einzeln gegliederte Einträge. "
             "overridden_positions und source_findings enthalten die zugehörigen gesicherten Originalwerte mit Herkunftsstellen. "
             "Im Originalbestand ergänzte gerenderte Menütexte, Linkziele und Bedienelemente sind ebenfalls vollständig zu erhalten. "
+            "Erhalte ursprüngliche Selbstverweise bei Bedarf als aktive Navigationslinks mit aria-current statt als reine Text-Spans. "
+            "Wenn ein geplanter Startlink sinnvoll direkt zu einem Seitenabschnitt führt, bleibt dessen Verbesserung erhalten; "
+            "das ursprüngliche Seitenziel kann zusätzlich über den passenden aktiven Navigationslink erreichbar bleiben. "
+        )
+    if brief.get("panorama_bindings"):
+        instructions += (
+            " Ordne Herkunfts- und Zusatzangaben nach der Panorama-Bedienung an, sofern der Plan nichts anderes vorgibt. "
+            "Erhalte diese Originalinformationen vollständig, ohne sie als technischen Vorspann vor die Bildfläche zu setzen. "
         )
     if any(page.get("embedded_maps") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
