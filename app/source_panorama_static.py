@@ -57,6 +57,7 @@ def panorama_static_html(source, page, data, prefix):
         "<title>" + escape(data["information_label"]) + "</title>",
         "<style>",
         "body { margin: 1.5rem auto; padding: 0 1rem; max-width: 60rem; font: 1rem/1.6 system-ui; color: #10212b; }",
+        "button, a { display: inline-block; min-height: 44px; max-width: 100%; padding: 8px 12px; box-sizing: border-box; font: inherit; }",
         "a, p { overflow-wrap: anywhere; } img { max-width: 100%; height: auto; }",
         "</style>",
         "</head>",
