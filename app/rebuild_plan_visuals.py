@@ -5,6 +5,7 @@ from sqlalchemy.orm import defer
 
 from app.database import database
 from app.models import WebsiteOriginalView
+from app.rebuild_original_execution import original_execution_metadata
 from app.rebuild_prepared_visuals import prepared_visual_inputs
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_observations import validate_original_panorama_observation
@@ -46,6 +47,7 @@ def rebuild_visual_metadata(review, build_id):
                     "width": row.width,
                     "sha256": row.screenshot_sha256,
                     "bytes": image["bytes"],
+                    **original_execution_metadata(row.proof),
                     **({"panorama": observation} if observation is not None else {}),
                 }
             )
@@ -74,5 +76,7 @@ def rebuild_visual_inputs(build_id, context):
             raise ValueError("Gesicherte Originalansicht des Nachbauplans fehlt")
         if len(row.screenshot) != entry["bytes"] or hashlib.sha256(row.screenshot).hexdigest() != entry["sha256"]:
             raise ValueError("Gesicherte Originalansicht wurde nach ihrer Nachbauzuordnung verändert")
+        if entry.get("archive_execution") != original_execution_metadata(row.proof).get("archive_execution"):
+            raise ValueError("Originalausführungsbefunde wurden seit ihrer Nachbauzuordnung verändert")
         images.append(row.screenshot)
     return [*images, *prepared_visual_inputs(build_id, context)]

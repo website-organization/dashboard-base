@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
+from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
@@ -95,7 +96,7 @@ class RebuildContexts:
         embedded = embedded_original_evidence(self, related) if include_dependencies else []
         if embedded:
             prepared["available_methods"] = [*prepared["available_methods"], "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"]
-        return {
+        context = {
             **self.identity,
             "page_index": page_index,
             "coverage_sha256": inventory_digest([{key: item[key] for key in ["id", "origins"]} for item in items]),
@@ -116,3 +117,6 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        if instructions := rebuild_scope_instructions(context):
+            context["scope_policy_sha256"] = inventory_digest(instructions)
+        return context

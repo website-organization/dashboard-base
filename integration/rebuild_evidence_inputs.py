@@ -42,6 +42,7 @@ class RebuildEvidenceInputCases(IntegrationCase):
         proof = original_audit_proof(self.progress, responses)
         for view in proof["views"]:
             view["requests"].append({"url": url, "method": "GET", "status": "ARCHIVED", "sha256": entry["sha256"], "resource_type": "stylesheet"})
+            view["errors"].append("ORIGINAL_SCRIPT_ERROR: ownMissingProvider is not defined")
         publish_original_audit_proof(self.progress, responses, proof)
         prepare_original_audit(self.progress)
         self.catalogue = prepare_original_catalogue(self.progress)
@@ -50,6 +51,18 @@ class RebuildEvidenceInputCases(IntegrationCase):
         metadata = rebuild_visual_metadata(self.progress.state, self.build.id)
         context = {"page_index": 0, "source_sha256": inventory_digest(self.progress.state["source"]), "visual_evidence": metadata["0"]}
         images = rebuild_visual_inputs(self.build.id, context)
+        for view in metadata["0"]:
+            execution = view["archive_execution"]
+            self.assertEqual(execution["errors"], ["ORIGINAL_SCRIPT_ERROR: ownMissingProvider is not defined"])
+            self.assertFalse(execution["live_original_defect_confirmed"])
+            self.assertIn("REPLAY_ERROR_IS_NOT_LIVE_ORIGINAL_PROOF", execution["limitations"])
+        changed = deepcopy(context)
+        changed["visual_evidence"][0]["archive_execution"]["errors"] = []
+        with self.assertRaisesRegex(ValueError, "Originalausführungsbefunde"):
+            rebuild_visual_inputs(self.build.id, changed)
+        del changed["visual_evidence"][0]["archive_execution"]
+        with self.assertRaisesRegex(ValueError, "Originalausführungsbefunde"):
+            rebuild_visual_inputs(self.build.id, changed)
         self.assertEqual([hashlib.sha256(image).hexdigest() for image in images], [item["sha256"] for item in metadata["0"]])
         resources = rebuild_resource_texts(self.progress.state, self.build.id, self.catalogue)
         self.assertEqual(len(resources), 1)

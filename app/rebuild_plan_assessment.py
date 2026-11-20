@@ -7,11 +7,12 @@ from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_schema import rebuild_review_schema
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_prompt import compact_rebuild_context
+from app.rebuild_scope_policy import bound_scope_instructions
 
 
 def assess_rebuild_proposal(context, images=()):
     validate_rebuild_visual_arguments(context, images)
-    prompt = {"instructions": rebuild_instructions, "original": compact_rebuild_context(context)}
+    prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
     for attempt in range(2):
         candidate = assess_source_functions(prompt, bound_rebuild_plan_schema(context), images)
         try:
@@ -25,7 +26,11 @@ def assess_rebuild_proposal(context, images=()):
 
 def assess_rebuild_review(context, plan, images=()):
     validate_rebuild_visual_arguments(context, images)
-    prompt = {"instructions": rebuild_review_instructions, "original": compact_rebuild_context(context), "proposed_plan": plan}
+    prompt = {
+        "instructions": rebuild_review_instructions + bound_scope_instructions(context),
+        "original": compact_rebuild_context(context),
+        "proposed_plan": plan,
+    }
     for attempt in range(2):
         candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
         try:

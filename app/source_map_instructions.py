@@ -12,6 +12,19 @@ map_generation_instructions = (
     "Andere tatsächliche Originalfunktionen bleiben vollständig zu erhalten."
 )
 
+map_planning_instructions = (
+    " prepared_materials.map_replacements enthält ausschließlich eindeutig zugeordnete Standortkarten mit ausdrücklich freigegebenem Ersatz: "
+    "OpenStreetMap nach Besucheraktion, Originaladresse und Wegbeschreibung dauerhaft sichtbar, normaler Google-Routenlink ohne API-Key. "
+    "Prüfe dafür shared/location-map.ts und sämtliche eigenen Standortdaten, lokale Beschriftungen sowie die konkrete Integration. "
+    "Die Freigabe ist eine fachliche Ersetzungsentscheidung, kein Beweis eines Originaldefekts oder identischer Kartenanbieter. "
+    "Dokumentiere Anbieterwechsel und Unterschiede ausdrücklich als REPLACE mit Grund, Auswirkungen und prüfbaren Abnahmekriterien. "
+    "original_runtime=UNVERIFIED_CONFIGURATION_ONLY belegt nur Quellkonfiguration: erfinde daraus keine funktionierenden Satelliten-, "
+    "Hybrid-, Gelände- oder Street-View-Ansichten. Für diese ausdrücklich freigegebene Standortlösung keine kostenpflichtige API verlangen. "
+    "Tatsächlich beobachtete zusätzliche Besucheraufgaben bleiben gesondert zu erhalten oder begründet zu klären. "
+    "Diese Freigabe gilt ausschließlich für die aufgelisteten Karten; andere Karten, Mehrstandortdaten und unbekannte Funktionen "
+    "dürfen daraus keine pauschale Ersetzungs- oder Weglassfreigabe ableiten. "
+)
+
 
 def bound_map_generation_instructions(brief):
     if not brief.get("map_bindings") or brief.get("update_request_id"):

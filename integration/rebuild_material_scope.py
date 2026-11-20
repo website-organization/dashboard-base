@@ -5,9 +5,33 @@ from app.rebuild_material_scope import component_dependency_paths
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_prompt import compact_rebuild_context, decoded_original_value
 from app.source_function_inventory import inventory_digest
+from app.test_cases.source_maps import original_map_fixture
 
 
 class RebuildMaterialScopeCases(TestCase):
+    def test_approved_location_replacement_preserves_source_identity_and_does_not_authorize_other_map_providers(self):
+        source, _, _ = original_map_fixture()
+        original = source["pages"][0]
+        materials = {
+            "components": [],
+            "original_views": {},
+            "original_resource_texts": [],
+            "panoramas": [],
+            "catalogs": [],
+            "media": [],
+            "form_backend": None,
+        }
+        own = scope_rebuild_materials(materials, original, 0)
+        self.assertIn("APPROVED_OSM_LOCATION", own["available_methods"])
+        self.assertEqual(own["map_replacements"][0]["original_runtime"], "UNVERIFIED_CONFIGURATION_ONLY")
+        self.assertEqual(own["map_replacements"][0]["latitude"], 51.19237)
+        self.assertEqual(own["map_replacements"][0]["longitude"], 6.44233)
+        original["scripts"][0]["url"] = "https://maps.google.com/maps/api/js"
+        other = scope_rebuild_materials(materials, original, 0)
+        self.assertNotIn("APPROVED_OSM_LOCATION", other["available_methods"])
+        self.assertNotIn("map_replacements", other)
+        self.assertNotIn("map_replacements", scope_rebuild_materials(materials, None, None))
+
     def test_dynamic_page_feasibility_receives_actual_components_instead_of_only_unreadable_hashes(self):
         components = [{"path": "shared/panorama.ts", "content": "export const ownEvidence = 'complete original scene binding';"}]
         materials = {

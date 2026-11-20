@@ -7,6 +7,7 @@ catalog = [
     "integration.source_banner_information",
     "integration.rebuild_evidence_inputs",
     "integration.rebuild_material_scope",
+    "integration.rebuild_scope_policy",
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",
     "integration.rebuild_dependencies",

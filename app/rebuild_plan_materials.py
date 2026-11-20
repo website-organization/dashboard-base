@@ -121,5 +121,6 @@ def scope_rebuild_materials(materials, original, page_index):
         methods.append("OWN_FORM_BACKEND")
     if original and original_maps(original):
         methods.append("APPROVED_OSM_LOCATION")
+        selected["map_replacements"] = original_maps(original)
     selected["available_methods"] = methods
     return selected
