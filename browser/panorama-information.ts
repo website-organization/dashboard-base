@@ -2,13 +2,14 @@ import type { Locator, Page } from "playwright";
 import { setTimeout } from "node:timers/promises";
 import type { PanoramaContract } from "./panorama-types.js";
 import { panoramaExternalDestination } from "./panorama-external.js";
+import { openStoppedPanoramaDialog } from "./panorama-dialog-motion.js";
 
 const normalize = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
 
 export async function panoramaInformation(root: Locator, tour: PanoramaContract, images: Map<string, string>): Promise<"PASSED" | "NOT_REQUIRED"> {
   if (!tour.information.texts.length && !tour.information.images.length && !tour.information.links.length) return "NOT_REQUIRED";
   const action = root.locator('[data-panorama-action="information"]');
-  await action.click();
+  await openStoppedPanoramaDialog(root, () => action.click());
   const dialog = root.locator("dialog[open]");
   await dialog.waitFor({ state: "visible" });
   const text = normalize(await dialog.innerText());

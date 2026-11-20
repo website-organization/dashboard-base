@@ -1,6 +1,7 @@
 import type { Locator } from "playwright";
 import type { PanoramaContract } from "./panorama-types.js";
 import { panoramaExternalDestination } from "./panorama-external.js";
+import { openStoppedPanoramaDialog } from "./panorama-dialog-motion.js";
 
 export async function panoramaProvenance(root: Locator, tour: PanoramaContract): Promise<"PASSED" | "NOT_REQUIRED"> {
   const expected = tour.provenance;
@@ -10,8 +11,7 @@ export async function panoramaProvenance(root: Locator, tour: PanoramaContract):
   const view = root.locator(".panorama-view");
   const normalize = (text: string): string => text.normalize("NFKC").replace(/\s+/gu, " ").trim();
   for (const method of ["button", "contextmenu"]) {
-    if (method === "button") await trigger.click();
-    else await view.click({ button: "right" });
+    await openStoppedPanoramaDialog(root, () => (method === "button" ? trigger.click() : view.click({ button: "right" })));
     await dialog.waitFor({ state: "visible" });
     const text = normalize(await dialog.innerText());
     if (expected.texts.some((value) => !text.includes(normalize(value)))) throw new Error("FUNCTION_PANORAMA_PROVENANCE_TEXT");
