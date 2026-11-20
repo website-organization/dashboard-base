@@ -56,6 +56,8 @@ class RebuildPreparedSourceCases(TestCase):
     def test_scope_supplies_only_its_actual_module_text_and_keeps_global_module_identity_outside_the_model_body(self):
         own = {"path": "tour/scene.ts", "content": "export const scene = 1;", "sha256": "a" * 64}
         other = {"path": "other/scene.ts", "content": "export const other = 2;", "sha256": "b" * 64}
+        for entry in [own, other]:
+            entry["sha256"] = hashlib.sha256(entry["content"].encode()).hexdigest()
         materials = {
             "components": [],
             "files": {entry["path"]: entry["sha256"] for entry in [own, other]},
@@ -66,7 +68,13 @@ class RebuildPreparedSourceCases(TestCase):
             "catalogs": [],
             "media": [],
             "form_backend": None,
-            "repository_layout": {"site_root": "all_websites/own-source", "shared_root": "shared"},
+            "repository_layout": {
+                "site_root": "all_websites/own-source",
+                "shared_root": "shared",
+                "dependency_root": "node_modules",
+                "prepared_paths_relative_to": "site_root",
+                "component_paths_relative_to": "repository_root",
+            },
         }
         original = {"scripts": [], "links": [], "media": [], "interactive_elements": []}
         self.assertEqual(scope_rebuild_materials(materials, original, 0)["module_sources"], [own])
