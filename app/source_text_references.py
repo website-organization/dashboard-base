@@ -22,11 +22,11 @@ def source_text_weight(value, paragraph_markup=False, compact_wrappers=False):
     return len(lines) + (2 if paragraph_markup else 0)
 
 
-def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90):
+def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False):
     return {
         **page,
         "source_page_index": index,
-        "text_sections": source_text_sections(page, index, paragraph_markup, compact_wrappers, maximum_text_lines),
+        "text_sections": source_text_sections(page, index, paragraph_markup, compact_wrappers, maximum_text_lines, keep_numbered_labels),
         **({"compact_text_wrappers": True} if compact_wrappers else {}),
         "text_refs": [
             {"ref": f"{{{{text:{index}:{position}}}}}", "lines": len(source_text_lines(value))} for position, value in enumerate(page["text"])
@@ -34,14 +34,26 @@ def source_text_hints(page, index, paragraph_markup=False, compact_wrappers=Fals
     }
 
 
-def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90):
-    sections, start, total = [], 0, 0
-    for position, value in enumerate(page["text"]):
-        weight = source_text_weight(value, paragraph_markup, compact_wrappers)
+def source_text_sections(page, index, paragraph_markup=False, compact_wrappers=False, maximum_text_lines=90, keep_numbered_labels=False):
+    sections, start, total, position = [], 0, 0, 0
+    values = page["text"]
+    weights = [source_text_weight(value, paragraph_markup, compact_wrappers) for value in values]
+    while position < len(values):
+        end, weight = position + 1, weights[position]
+        while (
+            keep_numbered_labels
+            and end < len(values)
+            and re.match(r"^(?:[0-9]{1,3}|[^\W\d_])[.)]\s+\S", values[end - 1])
+            and len(source_text_lines(values[end - 1])) == 1
+            and weight + weights[end] <= maximum_text_lines
+        ):
+            weight += weights[end]
+            end += 1
         if total and total + weight > maximum_text_lines:
             sections.append({"start": start, "end": position, "expanded_lines": total})
             start, total = position, 0
         total += weight
+        position = end
     sections.append({"start": start, "end": len(page["text"]), "expanded_lines": total})
     path = PurePosixPath("index.html" if index == 0 else f"pages/page-{index + 1}.html")
     return [

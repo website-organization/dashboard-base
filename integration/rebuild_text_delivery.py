@@ -64,3 +64,17 @@ class RebuildTextDeliveryCases(TestCase):
         self.assertEqual(context["scope_policy_sha256"], inventory_digest(rebuild_scope_instructions(context)))
         catalogued = {**current, "catalog_bindings": [{"source_page": 0, "page": "index.html"}]}
         self.assertEqual(rebuild_text_delivery(catalogued, review["source"], 0), [])
+
+    def test_short_numbered_chapter_labels_stay_with_their_following_text_without_losing_or_reordering_blocks(self):
+        labels = ["5. Erfassung von Daten", "g) Recht auf Widerspruch", "ж) Дополнительные сведения"]
+        for label in labels:
+            page = {"text": ["Vorheriger ausführlicher Absatz " * 18, label, "Vollständiger folgender Inhalt " * 18]}
+            options = {"paragraph_markup": True, "compact_wrappers": True, "maximum_text_lines": 12, "keep_numbered_labels": True}
+            sections = source_text_sections(page, 0, **options)
+            self.assertEqual([(section["start"], section["end"]) for section in sections], [(0, 1), (1, 3)])
+            self.assertTrue(all(section["expanded_lines"] <= 12 for section in sections))
+            legacy = source_text_sections(page, 0, paragraph_markup=True, compact_wrappers=True, maximum_text_lines=12)
+            self.assertEqual(legacy[0]["end"], 2)
+            self.assertEqual([index for section in sections for index in range(section["start"], section["end"])], [0, 1, 2])
+        page = {"text": ["1. Kapitel", "a) Unterkapitel", "Vollständiger Inhalt " * 12]}
+        self.assertEqual(len(source_text_sections(page, 0, maximum_text_lines=12, keep_numbered_labels=True)), 1)

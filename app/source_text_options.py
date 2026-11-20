@@ -7,4 +7,5 @@ def source_text_options(state, page):
         "paragraph_markup": policy in {2, 3},
         "compact_wrappers": policy == 3 or exported,
         "maximum_text_lines": 60 if policy == 3 and not exported else 90,
+        **({"keep_numbered_labels": True} if policy == 3 else {}),
     }
