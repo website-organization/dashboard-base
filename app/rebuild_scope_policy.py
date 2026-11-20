@@ -25,6 +25,17 @@ def rebuild_scope_instructions(context):
             "Verwende ausschließlich diese Zahlen für die zugeordnete Tour oder ausdrücklich die Summe mehrerer Touren. "
             "Widersprechende Mengenangaben in alten Teilplänen sind kein Originalnachweis; korrigiere sie anhand von panorama_facts. "
         )
+    if context.get("text_delivery"):
+        instructions += (
+            " text_delivery bindet die tatsächlichen Textabschnitte und Dateigrenzen der Erstgenerierung an diese Planung. "
+            "Plane vollständige miteinander verlinkte Inhaltsseiten samt Einstieg, Fortsetzungsüberschriften und durchgehendem Seitenrahmen. "
+            "Alle Originalinformationen bleiben erreichbar; verlange nicht zugleich sämtliche langen Texte auf der ersten Datei. "
+            "Zusammengehörige kurze Listen bleiben unter ihrer passenden Überschrift vollständig, nicht irreführend getrennt. "
+            "Ordne rechtliche Links, Downloads und Besucheraktionen ausdrücklich ihrer sinnvoll erreichbaren Inhaltsseite zu. "
+            "Prüfe auch Navigation zwischen allen Abschnitten und Rückkehr zum Einstieg. Jeder Abschnitt muss nach Formatierung "
+            "in maximum_file_lines und maximum_line_characters passen; content_lines lässt Platz für layout_lines. "
+            "Die Abschnittsgrenzen sind eine Textbudgetierung, keine Erlaubnis Informationen, Originalanker oder Funktionen wegzulassen. "
+        )
     return instructions
 
 

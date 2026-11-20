@@ -7,7 +7,8 @@ map_generation_instructions = (
     "privacy erklärt, dass erst nach Klick eine Verbindung zu OpenStreetMap aufgebaut wird; label bezeichnet den Originalstandort. "
     "Der Runner akzeptiert ausschließlich den ausdrücklich aus dem Original abgeleiteten Google-Routenlink als neues externes Ziel. "
     "Dieser Link bleibt als normales HTML mit sichtbarer lokalisierter Beschriftung erreichbar, auch ohne JavaScript oder Kartenfreigabe. "
-    "Beschrifte den Kartenbereich als Standort/Anfahrt oder OpenStreetMap. Ordne einen alten Google-Map-Texthinweis dem Google-Routenlink zu. "
+    "Beschrifte den Kartenbereich als Standort/Anfahrt oder OpenStreetMap. Ein alter Google-Map-Texthinweis wird am Routenlink verständlich "
+    "als Routenplanung beschriftet, etwa „Route mit Google Maps planen“; kein alleinstehendes „Google Map“ an der OpenStreetMap-Karte. "
     "Erfinde keine funktionierenden Satelliten-/Gelände-/Street-View-Modi aus bloß vorhandenem altem Skriptcode. "
     "Andere tatsächliche Originalfunktionen bleiben vollständig zu erhalten."
 )

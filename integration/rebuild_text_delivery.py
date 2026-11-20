@@ -1,0 +1,66 @@
+from unittest import TestCase
+
+from app.original_catalogue_items import OriginalCatalogue
+from app.rebuild_plan_context import RebuildContexts
+from app.rebuild_prompt import compact_rebuild_context
+from app.rebuild_scope_policy import bound_scope_instructions, rebuild_scope_instructions
+from app.rebuild_text_delivery import rebuild_text_delivery
+from app.source_function_inventory import inventory_digest
+from app.source_text_options import source_text_options
+from app.source_text_references import source_text_sections
+from app.test_cases.source_fixtures import source_page
+
+
+class RebuildTextDeliveryCases(TestCase):
+    def fixture(self):
+        paragraphs = "".join(f"<p>Originalabsatz {index}: {'Vollständiger Inhalt ' * 6}</p>" for index in range(80))
+        document = f'<html lang="de"><head><title>Rechtliches</title></head><body>{paragraphs}</body></html>'
+        page = {**source_page(document), "document_sha256": inventory_digest(document)}
+        source = {"source_url": page["url"], "pages": [page]}
+        review = {"source": source, "original_audit": {"complete": True}}
+        builder = OriginalCatalogue()
+        builder.source_inventory(source)
+        builder.source_page(page, 0)
+        catalogue = {
+            **builder.result(),
+            "source_sha256": inventory_digest(source),
+            "audit_sha256": inventory_digest(review["original_audit"]),
+            "limitations": [],
+        }
+        return review, catalogue
+
+    def test_actual_generation_sections_and_complete_original_ranges_reach_page_and_global_planning(self):
+        review, catalogue = self.fixture()
+        for policy in [None, 1, 2]:
+            previous = {**review, "text_section_policy": policy}
+            self.assertEqual(rebuild_text_delivery(previous, review["source"], 0), [])
+            self.assertNotIn("text_delivery", RebuildContexts(previous, catalogue).page(0))
+        current = {**review, "text_section_policy": 3}
+        contexts = RebuildContexts(current, catalogue)
+        page = contexts.source["pages"][0]
+        expected = source_text_sections(page, 0, **source_text_options(current, page))
+        self.assertGreater(len(expected), 1)
+        for index in [0, None]:
+            context = contexts.page(index)
+            delivery = context["text_delivery"][0]
+            self.assertEqual(delivery["sections"], expected)
+            self.assertEqual((delivery["maximum_file_lines"], delivery["maximum_line_characters"]), (150, 150))
+            self.assertEqual((delivery["content_lines"], delivery["layout_lines"]), (60, 90))
+            self.assertEqual([position for part in expected for position in range(part["start"], part["end"])], list(range(len(page["text"]))))
+            self.assertEqual(compact_rebuild_context(context)["text_delivery"], context["text_delivery"])
+            self.assertIn("sämtliche langen Texte", bound_scope_instructions(context))
+
+    def test_delivery_changes_invalidate_context_and_exported_download_budget_and_catalogue_contract_remain_distinct(self):
+        review, catalogue = self.fixture()
+        current = {**review, "text_section_policy": 3}
+        previous = RebuildContexts(review, catalogue).page(0)
+        page = current["source"]["pages"][0]
+        ordinary = RebuildContexts(current, catalogue).page(0)
+        self.assertNotEqual(inventory_digest(previous), inventory_digest(ordinary))
+        exported = {**current, "source_downloads": [{"kind": "HTML_PAGE", "url": page["url"]}]}
+        context = RebuildContexts(exported, catalogue).page(0)
+        self.assertEqual(context["text_delivery"][0]["content_lines"], 90)
+        self.assertNotEqual(inventory_digest(context), inventory_digest(ordinary))
+        self.assertEqual(context["scope_policy_sha256"], inventory_digest(rebuild_scope_instructions(context)))
+        catalogued = {**current, "catalog_bindings": [{"source_page": 0, "page": "index.html"}]}
+        self.assertEqual(rebuild_text_delivery(catalogued, review["source"], 0), [])

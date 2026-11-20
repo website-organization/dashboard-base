@@ -1,0 +1,10 @@
+from app.source_download_pages import exported_html_page
+
+
+def source_text_options(state, page):
+    policy, exported = state.get("text_section_policy"), exported_html_page(state, page)
+    return {
+        "paragraph_markup": policy in {2, 3},
+        "compact_wrappers": policy == 3 or exported,
+        "maximum_text_lines": 60 if policy == 3 and not exported else 90,
+    }

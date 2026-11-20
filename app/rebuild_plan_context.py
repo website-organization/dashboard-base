@@ -6,6 +6,7 @@ from app.rebuild_plan_dependencies import embedded_original_evidence, related_or
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
+from app.rebuild_text_delivery import rebuild_text_delivery
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_link_corrections import original_link_corrections
@@ -49,6 +50,7 @@ def original_capability_references(capability, items, original):
 
 class RebuildContexts:
     def __init__(self, review, catalogue, materials=None):
+        self.review = review
         self.projection = native_original_projection(review["source"], catalogue)
         self.source = apply_original_projection(review["source"], self.projection)
         self.inventory = source_function_inventory(self.source)
@@ -123,6 +125,8 @@ class RebuildContexts:
             context["original_link_corrections"] = corrections
         if facts := original_panorama_facts(self.source, self.routes, page_index, related):
             context["panorama_facts"] = facts
+        if delivery := rebuild_text_delivery(self.review, self.source, page_index):
+            context["text_delivery"] = delivery
         if instructions := rebuild_scope_instructions(context):
             context["scope_policy_sha256"] = inventory_digest(instructions)
         return context

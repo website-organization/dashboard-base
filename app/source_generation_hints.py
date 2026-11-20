@@ -1,19 +1,10 @@
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.source_catalog_content import catalog_runtime_texts
-from app.source_download_pages import exported_html_page
 from app.source_maps import original_maps
 from app.source_missing_images import missing_image_urls
 from app.source_text_normalization import normalized_text
+from app.source_text_options import source_text_options as source_text_options
 from app.source_text_references import source_text_hints
-
-
-def source_text_options(state, page):
-    policy, exported = state.get("text_section_policy"), exported_html_page(state, page)
-    return {
-        "paragraph_markup": policy in {2, 3},
-        "compact_wrappers": policy == 3 or exported,
-        "maximum_text_lines": 60 if policy == 3 and not exported else 90,
-    }
 
 
 def generation_text_hints(state, page, index):
