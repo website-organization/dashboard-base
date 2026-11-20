@@ -1,4 +1,11 @@
 media_test_names = {
+    "larger_full_cube_is_only_proposed_and_duplicate_source_occurrences_do_not_repeat_the_proposal": (
+        "Größere Originalwürfel nur als Kandidat vorschlagen"
+    ),
+    "wrong_cube_direction_incomplete_faces_or_unapproved_target_images_do_not_become_authentic_candidates": (
+        "Ungeeignete Originalwürfel ausscheiden"
+    ),
+    "ambiguous_similar_candidates_are_not_arbitrarily_selected": "Ähnliche Originalwürfel nicht willkürlich auswählen",
     "transparent_facts_are_shown_on_light_and_dark_without_changing_opaque_or_alpha_source_pixels": (
         "Transparente Bildinformationen auf hell und dunkel pixelgetreu sichtbar machen"
     ),

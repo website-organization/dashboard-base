@@ -91,14 +91,25 @@ def original_evidence_detail(job_id, page_index):
 
 
 def original_panorama_quality(build, page, digest):
-    quality = (build.review or {}).get("panorama_quality", {})
+    review = build.review or {}
+    quality = review.get("panorama_quality", {})
     if quality.get("source_sha256") != digest:
         return None
     faces = {url for tour in page.get("panoramas", []) for scene in tour["scenes"] for url in scene["faces"]}
     items = [item for item in quality.get("items", []) if item["url"] in faces]
     if not items:
         return None
-    return {"policy": quality["policy"], "items": items, "total": len(items), "ready": sum(item["status"] == "PASSED" for item in items)}
+    variants = [value for value in review.get("panorama_authentic_variants", []) if faces & set(value.get("source", {}).get("faces", []))]
+    comparison = review.get("panorama_variant_assessment", {})
+    scenes = {scene.get("url") for tour in page.get("panoramas", []) for scene in tour["scenes"]}
+    return {
+        "policy": quality["policy"],
+        "items": items,
+        "total": len(items),
+        "ready": sum(item["status"] == "PASSED" for item in items),
+        **({"authentic_variants": variants} if variants else {}),
+        **({"authentic_comparison": comparison} if comparison.get("source_scene") and comparison["source_scene"] in scenes else {}),
+    }
 
 
 def original_evidence_image(job_id, page_index, width):

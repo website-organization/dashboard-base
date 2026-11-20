@@ -19,6 +19,8 @@ catalog = [
     "integration.panorama_quality_failures",
     "integration.panorama_quality_evidence",
     "integration.panorama_quality_repair",
+    "integration.panorama_authentic_variants",
+    "integration.panorama_authentic_selection",
     "integration.source_umap",
     "integration.original_catalogue",
     "integration.original_archive_evidence",

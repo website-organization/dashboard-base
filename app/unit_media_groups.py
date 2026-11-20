@@ -17,6 +17,7 @@ from app.test_cases.media_transport import MediaTransportCases
 from app.test_cases.missing_source_images import MissingSourceImageCases
 from app.test_cases.panorama_projection import PanoramaProjectionCases
 from app.test_cases.panorama_reference import PanoramaReferenceCases
+from app.test_cases.panorama_variant_candidates import PanoramaVariantCandidateCases
 from app.test_cases.restoration_canvas import RestorationCanvasCases
 from app.test_cases.source_image_recovery import SourceImageRecoveryCases
 
@@ -36,6 +37,7 @@ media_groups = [
             AgentContentImageCases,
             PanoramaProjectionCases,
             PanoramaReferenceCases,
+            PanoramaVariantCandidateCases,
             ImageJobOutputCases,
             MediaReportProtocolCases,
             MediaTransportCases,

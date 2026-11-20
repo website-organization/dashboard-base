@@ -2,6 +2,7 @@ from app.agent_errors import CodexExecutionError
 from app.database import database
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild
+from app.panorama_authentic_selection import authentic_panorama_variants
 from app.panorama_projection import panorama_original_faces
 from app.panorama_quality_assets import apply_panorama_quality
 from app.panorama_quality_batch import audit_panorama_outputs
@@ -23,7 +24,7 @@ def prepare_panorama_quality(progress, workspace):
     )
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
     library = {entry["url"]: entry for entry in progress.state.get("media_library", []) if entry.get("quality") == "ORIGINAL_PROJECTION"}
-    entries, results = {}, {}
+    entries, results, variants = {}, {}, {}
     for url, geometry in faces.items():
         media = library.get(url)
         record = original_panorama_record(customer_id, media.get("source_sha256"), geometry["size"]) if media else None
@@ -55,6 +56,7 @@ def prepare_panorama_quality(progress, workspace):
         progress.save("PANORAMA_QUALITY", panorama_quality=value)
 
     readings = read_panorama_sources(progress, customer_id, entries, publish)
+    variants = authentic_panorama_variants(progress, customer_id, entries, library, readings)
     outputs, prepared, rejected = {}, {}, {}
     for url, geometry in faces.items():
         entry = entries[library[url]["source_sha256"]]
@@ -62,6 +64,13 @@ def prepare_panorama_quality(progress, workspace):
         try:
             if identity in rejected:
                 raise MediaUnavailable(rejected[identity])
+            if url in variants:
+                variant = variants[url]
+                output = panorama_output(
+                    progress, customer_id, variant["entry"], variant["geometry"], source_panorama_assessment(variant["readings"]), variant["readings"]
+                )
+                outputs[url] = {**output, "authentic_variant": variant["receipt"]}
+                continue
             assessment = source_panorama_assessment(readings[entry["source_sha256"]])
             if identity not in prepared:
                 if assessment["decision"] == "RESTORE":
@@ -80,6 +89,8 @@ def prepare_panorama_quality(progress, workspace):
     for url, output in outputs.items():
         try:
             receipt = panorama_output_receipt(customer_id, output["identity"])
+            if "authentic_variant" in output:
+                receipt = {**receipt, "authentic_variant": output["authentic_variant"]}
             apply_panorama_quality(progress, workspace, library[url], output["metadata"], output["content"], receipt)
             results[url] = {"status": "PASSED", "output_sha256": output["metadata"]["sha256"], "receipt": receipt}
         except (MediaUnavailable, SourceFunctionUnavailable, CodexExecutionError) as error:

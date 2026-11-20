@@ -4,9 +4,9 @@ from collections import OrderedDict
 from app.database import database
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild
+from app.panorama_authentic_reference import original_panorama_reference
 from app.panorama_comparison import compare_panorama_image
 from app.panorama_proof_contract import validate_panorama_structure
-from app.panorama_reference_cache import original_panorama_faces
 from app.panorama_snapshot import read_panorama_snapshot
 from app.source_function_tours import source_function_tours
 
@@ -62,13 +62,15 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
                 key = image["scene"]
                 if key not in faces:
                     try:
-                        faces[key] = original_panorama_faces(build.customer_id, scene, build.review["media_library"], maximum_size=512)
+                        faces[key] = original_panorama_reference(
+                            build.customer_id, build.review.get("source", {}), scene, build.review["media_library"], maximum_size=512
+                        )
                     except MediaUnavailable as error:
                         raise ValueError(str(error)) from error
                     if len(faces) > 4:
                         faces.popitem(last=False)
                 faces.move_to_end(key)
-                comparison = compare_panorama_image(actual, faces[key], image["pose"], scene["tile_scale"])
+                comparison = compare_panorama_image(actual, faces[key][0], image["pose"], faces[key][1])
                 if comparison["status"] != "PASSED":
                     raise ValueError("Rundgangsansicht entspricht nicht den echten Originalbildern: " + image["phase"])
                 image["comparison"] = {**comparison, "actual_width": actual.width, "actual_height": actual.height}
