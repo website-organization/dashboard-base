@@ -127,6 +127,8 @@ class RebuildContexts:
             context["panorama_facts"] = facts
         if delivery := rebuild_text_delivery(self.review, self.source, page_index):
             context["text_delivery"] = delivery
+        if original is None and len(items) > 256:
+            context["archive_table_policy"] = 1
         if instructions := rebuild_scope_instructions(context):
             context["scope_policy_sha256"] = inventory_digest(instructions)
         return context

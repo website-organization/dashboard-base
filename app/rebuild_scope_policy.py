@@ -4,6 +4,14 @@ from app.source_map_instructions import map_planning_instructions
 
 def rebuild_scope_instructions(context):
     instructions = ""
+    if context.get("archive_table_policy") == 1:
+        instructions += (
+            " Archiv-Feldtabellen sind vollständig verlustfrei: fields nennt die ursprünglichen Feldnamen, "
+            "rows füllt diese für jeden Datensatz in derselben Reihenfolge. Keine Zeile oder Spalte ist eine Stichprobe. "
+            "groups[].source_columns.rows[i] ist der vollständige source-Wert von groups[].items[i]. "
+            "ARCHIVE_INTEGRITY.source.assignment_columns rekonstruiert vollständig source.assignments. "
+            "Kennungen, Reihenfolge, Zuordnungen, Prüfsummen und alle Herkunftsstellen bleiben unverändert; löse jede Zeile vollständig auf. "
+        )
     if any(entry.get("archive_execution") for entry in context.get("visual_evidence", [])):
         instructions += (
             " visual_evidence.archive_execution bindet gespeicherte Original-Skriptfehler an den vollständigen Archivbrowserbeleg. "

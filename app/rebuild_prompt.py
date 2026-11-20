@@ -1,5 +1,6 @@
 import json
 
+from app.rebuild_archive_tables import compact_archive_groups
 from app.rebuild_position_references import compact_position_references
 from app.rebuild_shared_values import SharedOriginalValues
 from app.source_function_inventory import inventory_digest
@@ -103,6 +104,8 @@ def compact_rebuild_context(context):
         else:
             capabilities.append(capability)
     groups, formats = compact_original_origins(context["groups"])
+    if context.get("archive_table_policy") == 1:
+        groups = compact_archive_groups(groups)
     capabilities = compact_position_references(capabilities, groups)
     result = {**context, "capabilities": capabilities, "groups": groups, "origin_formats": formats}
     if values := shared.retained_values(capabilities):
