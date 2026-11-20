@@ -40,11 +40,13 @@ class PanoramaAttributionCases(TestCase):
         self.assertEqual(data["player_information"], information)
         self.assertEqual(data["links"], information[0]["links"])
         self.assertEqual(data["texts"][-1], "Created with Pano2VR")
+        self.assertEqual(data["provenance"], {"texts": ["Created with Pano2VR"], "links": information[0]["links"]})
         review, plan, inventory_page, _, _ = panorama_function_fixture()
         inventory_page["capabilities"][0]["source"] = page["panoramas"][0]
         contract = source_function_tours({**review, "source": source, "media_library": library}, plan, inventory_page)[0]
         self.assertEqual(contract["information"]["links"], information[0]["links"])
         self.assertIn("Created with Pano2VR", contract["information"]["texts"])
+        self.assertEqual(contract["provenance"], data["provenance"])
 
     def test_shared_source_script_is_resolved_and_changed_or_fabricated_provenance_is_rejected(self):
         source, _, _ = attributed_source()

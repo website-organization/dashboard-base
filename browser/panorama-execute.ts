@@ -5,6 +5,7 @@ import { panoramaFullscreen, panoramaInformation, panoramaNavigation } from "./p
 import { choosePanorama, panoramaHotspot, panoramaKeyboard, panoramaPointer, panoramaWheel, panoramaZoom } from "./panorama-scenes.js";
 import type { PanoramaContract, PanoramaProof } from "./panorama-types.js";
 import { stopPanoramaMotion } from "./panorama-motion.js";
+import { panoramaProvenance } from "./panorama-provenance.js";
 
 export async function panoramaTransitions(
   page: Page,
@@ -18,7 +19,7 @@ export async function panoramaTransitions(
   for (const scene of tour.scenes) {
     for (const [index, hotspot] of scene.hotspots.entries()) {
       await choosePanorama(page, root, tour, scene);
-      const interaction = await panoramaHotspot(page, root, scene, index);
+      const interaction = await panoramaHotspot(page, root, scene, index, images);
       await waitPanorama(root, hotspot.scene);
       const target = tour.scenes.find((candidate) => candidate.url === hotspot.scene);
       if (!target) throw new Error("FUNCTION_PANORAMA_HOTSPOT_TARGET");
@@ -50,6 +51,7 @@ export async function executePanorama(
     controls: {},
     navigation: [],
     information: "NOT_REQUIRED",
+    provenance: "NOT_REQUIRED",
     images: [],
   };
   for (const [index, scene] of tour.scenes.entries()) {
@@ -88,6 +90,7 @@ export async function executePanorama(
   proof.transitions = transitions.transitions;
   proof.images.push(...transitions.images);
   proof.information = await panoramaInformation(root, tour, images);
+  proof.provenance = await panoramaProvenance(root, tour);
   proof.navigation = await panoramaNavigation(page, root, tour);
   await panoramaFullscreen(page, root);
   proof.controls.fullscreen = "PASSED";

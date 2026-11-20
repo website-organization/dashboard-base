@@ -59,6 +59,7 @@ def panorama_function_fixture():
         },
         "navigation": [],
         "information": "NOT_REQUIRED",
+        "provenance": "NOT_REQUIRED",
         "images": [
             {
                 "scene": scene,

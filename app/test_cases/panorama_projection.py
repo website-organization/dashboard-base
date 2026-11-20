@@ -36,7 +36,8 @@ class PanoramaProjectionCases(TestCase):
         for index, entry in enumerate(review["media_library"]):
             entry.update(path="assets/panorama-" + str(index) + ".webp", sha256=hashlib.sha256(content).hexdigest())
         files, bindings = panorama_binding_files(source, review["media_library"])
-        self.assertEqual(len(files), 2)
+        self.assertEqual(len(files), 3)
+        self.assertIn(bindings[0]["path"], files)
         scene = next(value for name, value in files.items() if name.endswith("scene-0.ts"))
         chunks = scene.split("const data = [\n", 1)[1].split('].join("");', 1)[0].strip().removesuffix(",")
         data = json.loads("".join(json.loads("[" + chunks + "]")))
@@ -62,6 +63,11 @@ class PanoramaProjectionCases(TestCase):
             self.assertEqual(module.read_text(), files[bindings[0]["module"]])
             self.assertEqual(unrelated.read_text(), "export const value = 7;")
             self.assertEqual(saves, ["SOURCE_MEDIA"])
+            tour["scenes"][0]["camera"]["start"]["pan"] = 2
+            prepare_panorama_bindings(progress, workspace)
+            self.assertFalse(module.exists())
+            self.assertTrue((workspace.site / progress.state["panorama_bindings"][0]["module"]).is_file())
+            self.assertEqual(unrelated.read_text(), "export const value = 7;")
             Path(workspace.site / review["media_library"][0]["path"]).write_bytes(b"changed")
             with self.assertRaises(AgentFileError):
                 prepare_panorama_bindings(progress, workspace)

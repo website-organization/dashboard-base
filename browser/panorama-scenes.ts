@@ -81,12 +81,40 @@ export async function panoramaWheel(page: Page, root: Locator, scene: PanoramaSc
   return scene.control.lockedwheel === "1" ? "LOCKED" : "PASSED";
 }
 
-export async function panoramaHotspot(page: Page, root: Locator, scene: PanoramaSceneContract, index: number): Promise<"pointer" | "keyboard"> {
+export async function panoramaHotspot(
+  page: Page,
+  root: Locator,
+  scene: PanoramaSceneContract,
+  index: number,
+  images: Map<string, string>,
+): Promise<"pointer" | "keyboard"> {
   const hotspot = scene.hotspots[index];
   await panoramaZoom(root, scene, true);
   await aimPanorama(page, root, scene, normalizedYaw(-hotspot.pan), hotspot.tilt);
   const target = root.locator(`[data-panorama-hotspot="${index}"]`);
   if ((await target.count()) !== 1 || !(await target.isVisible())) throw new Error("FUNCTION_PANORAMA_HOTSPOT_MISSING");
+  if (hotspot.appearance) {
+    const image = target.locator("img");
+    if ((await image.count()) !== 1) throw new Error("FUNCTION_PANORAMA_HOTSPOT_IMAGE");
+    const actual = await image.evaluate((node) => {
+      if (!(node instanceof HTMLImageElement)) throw new Error("FUNCTION_PANORAMA_HOTSPOT_IMAGE");
+      return { url: node.currentSrc, width: node.naturalWidth, height: node.naturalHeight };
+    });
+    const bounds = await target.boundingBox();
+    const pixels = await image.boundingBox();
+    if (
+      images.get(actual.url) !== hotspot.appearance.sha256 ||
+      actual.width !== hotspot.appearance.width ||
+      actual.height !== hotspot.appearance.height ||
+      !bounds ||
+      bounds.width < 44 ||
+      bounds.height < 44 ||
+      !pixels ||
+      pixels.width > actual.width + 0.1 ||
+      pixels.height > actual.height + 0.1
+    )
+      throw new Error("FUNCTION_PANORAMA_HOTSPOT_APPEARANCE");
+  }
   try {
     await target.click({ timeout: 2000 });
     return "pointer";

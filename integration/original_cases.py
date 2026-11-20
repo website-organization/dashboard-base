@@ -14,6 +14,7 @@ catalog = [
     "integration.small_visual_quality",
     "integration.panorama_information",
     "integration.panorama_attribution",
+    "integration.panorama_skin_static",
     "integration.panorama_archive_media",
     "integration.panorama_quality",
     "integration.panorama_quality_failures",

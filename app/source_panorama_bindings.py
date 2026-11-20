@@ -1,10 +1,12 @@
 import json
-import re
 
 from app.agent_files import website_path, website_text
 from app.panorama_projection import panorama_original_faces
 from app.source_function_inventory import inventory_digest
-from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
+from app.source_panorama_attribution import bound_panorama_player_information
+from app.source_panorama_hotspot_images import panorama_hotspot_images
+from app.source_panorama_information import panorama_information_data
+from app.source_panorama_static import panorama_static_html
 from app.source_routes import page_routes
 
 
@@ -14,7 +16,7 @@ def panorama_binding_data(value):
     return ["const data = [", *("  " + chunk + "," for chunk in chunks), '].join("");']
 
 
-def panorama_binding_files(source, media_library):
+def panorama_binding_files(source, media_library, copyrights=None):
     panorama_original_faces(source)
     library = {}
     for entry in media_library:
@@ -27,7 +29,18 @@ def panorama_binding_files(source, media_library):
     for page_index, page in enumerate(source["pages"]):
         for tour in page.get("panoramas", []):
             player_information = bound_panorama_player_information(source, page, tour)
-            identity = inventory_digest({"policy": 2, "source": tour, "media": media_library, "player_information": player_information})
+            hotspot_images = panorama_hotspot_images(source, page, tour, library)
+            copyright_entries = (copyrights or {}).get(str(page_index), [])
+            identity = inventory_digest(
+                {
+                    "policy": 4,
+                    "source": tour,
+                    "media": media_library,
+                    "player_information": player_information,
+                    "hotspot_images": hotspot_images,
+                    "copyrights": copyright_entries,
+                }
+            )
             prefix = "source-panorama-" + identity[:16]
             if not 1 <= len(tour["scenes"]) <= 64:
                 raise ValueError("Vorbereiteter Original-Rundgang benötigt eine begrenzte Szenenmenge")
@@ -48,58 +61,58 @@ def panorama_binding_files(source, media_library):
                         raise ValueError("Rundgangsfläche besitzt keinen gebundenen eigenen Medienpfad")
                     lines.append('    new URL("../' + path + '", import.meta.url).href,')
                 lines.extend(["  ],", "};"])
+                appearances = [hotspot_images.get(hotspot.get("attributes", {}).get("skinid")) for hotspot in scene["hotspots"]]
+                lines.extend(
+                    [
+                        "const hotspotImages: (string | undefined)[] = [",
+                        *('  new URL("../' + image["path"] + '", import.meta.url).href,' if image else "  undefined," for image in appearances),
+                        "];",
+                    ]
+                )
+                values = [{"width": image["width"], "height": image["height"]} if image else None for image in appearances]
+                lines.extend(
+                    [
+                        "const hotspotSizes: ({ width: number; height: number } | null)[] = [",
+                        *("  " + json.dumps(value, separators=(",", ":")) + "," for value in values),
+                        "];",
+                        "scene.hotspots = scene.hotspots.map((hotspot, index) => {",
+                        "  const size = hotspotSizes[index], src = hotspotImages[index];",
+                        "  return { ...hotspot, image: size && src ? { ...size, src } : undefined };",
+                        "});",
+                    ]
+                )
                 name = "scene-" + str(index)
                 files[prefix + "/" + name + ".ts"] = "\n".join(lines) + "\n"
                 imports.append("import { scene as scene" + str(index) + ' } from "./' + name + '";')
                 names.append("scene" + str(index))
-            texts, images, labels = [], [], []
-            for original in tour.get("skin_images", []):
-                if not original.get("informative"):
-                    continue
-                entry = library.get(original["url"])
-                facts = entry.get("source_information") if entry else None
-                if not facts or facts.get("uncertain"):
-                    raise ValueError("Original-Rundgangsinformationen sind noch nicht vollständig unabhängig gelesen")
-                if facts["kind"] in {"TEXT_GRAPHIC", "VISUAL_CONTENT"}:
-                    texts.extend(facts["texts"])
-                if facts["kind"] == "TEXT_GRAPHIC":
-                    labels.append(re.sub(r"^(?:Navi|Icon)[-_]", "", original["label"]))
-                if facts["kind"] == "VISUAL_CONTENT":
-                    width, height = entry["width"], entry["height"]
-                    if any(type(side) is not int or side <= 0 for side in [width, height]):
-                        raise ValueError("Rundgangs-Informationsgrafik benötigt ihre geprüften Bildmaße")
-                    images.append({"label": original["label"], "path": website_path(entry["path"], media=True), "width": width, "height": height})
-            data = {
-                "initial": tour["initial"],
-                "navigation": tour["navigation"],
-                "texts": list(dict.fromkeys([*texts, *(entry["text"] for entry in player_information)])),
-                "links": panorama_information_links(player_information),
-                "player_information": player_information,
-                "images": images,
-                "information_label": next((label for label in labels if label), page.get("title") or "Information"),
-            }
+            data = panorama_information_data(tour, library, player_information, copyright_entries, page)
             lines = ['import type { PanoramaTour } from "../../../shared/panorama-types";', *imports, *panorama_binding_data(data)]
             lines.extend(
                 [
                     "const original = JSON.parse(data) as {",
                     '  initial: string; navigation: PanoramaTour["navigation"]; texts: string[]; information_label: string;',
                     "  links: { text: string; url: string }[];",
+                    '  provenance: PanoramaTour["provenance"];',
                     "  images: { label: string; path: string; width: number; height: number }[];",
                     "};",
                     "export const informationTexts = original.texts;",
                     "const imageSources: string[] = [",
-                    *('  new URL("../' + image["path"] + '", import.meta.url).href,' for image in images),
+                    *('  new URL("../' + image["path"] + '", import.meta.url).href,' for image in data["images"]),
                     "];",
                     "export const informationImages = original.images.map((image, index) => ({ ...image, src: imageSources[index] }));",
                     "export const tour: PanoramaTour = { initial: original.initial, navigation: original.navigation, scenes: [",
                     *("  " + name + "," for name in names),
                     "], information: { label: original.information_label, texts: informationTexts,",
-                    "  images: informationImages, links: original.links } };",
+                    "  images: informationImages, links: original.links }, provenance: original.provenance };",
                 ]
             )
             module = prefix + "/tour.ts"
             files[module] = "\n".join(lines) + "\n"
-            bindings.append({"source_page": page_index, "page": routes[page["url"]], "module": module, "source_sha256": identity})
+            static_path = prefix + "/information.html"
+            files[static_path] = panorama_static_html(source, page, data, prefix)
+            bindings.append(
+                {"source_page": page_index, "page": routes[page["url"]], "module": module, "path": static_path, "source_sha256": identity}
+            )
     for path, content in files.items():
         website_path(path)
         website_text(content)

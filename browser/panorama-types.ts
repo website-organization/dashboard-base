@@ -11,7 +11,7 @@ export interface PanoramaSceneContract {
   faces: string[];
   control: Record<string, string>;
   autorotate: Record<string, string>;
-  hotspots: { pan: number; tilt: number; scene: string }[];
+  hotspots: { pan: number; tilt: number; scene: string; appearance: { sha256: string; width: number; height: number } | null }[];
 }
 
 export interface PanoramaContract {
@@ -23,6 +23,7 @@ export interface PanoramaContract {
   scenes: PanoramaSceneContract[];
   navigation: { label: string; scene: string | null; url: string | null }[];
   information: { texts: string[]; images: string[]; links: { text: string; url: string }[] };
+  provenance: { texts: string[]; links: { text: string; url: string }[] };
 }
 
 export interface PanoramaCameraProof {
@@ -50,5 +51,6 @@ export interface PanoramaProof {
   controls: Record<string, string>;
   navigation: string[];
   information: "PASSED" | "NOT_REQUIRED";
+  provenance: "PASSED" | "NOT_REQUIRED";
   images: PanoramaImageProof[];
 }

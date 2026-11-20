@@ -1,5 +1,6 @@
 import { digest, record, string } from "./function-values.js";
 import type { PanoramaContract, PanoramaPosition, PanoramaSceneContract } from "./panorama-types.js";
+import { panoramaAppearance } from "./panorama-appearance.js";
 
 function position(value: unknown): PanoramaPosition {
   const entry = record(value);
@@ -45,9 +46,10 @@ function scene(value: unknown): PanoramaSceneContract {
   if (!Array.isArray(entry.hotspots) || entry.hotspots.length > 128) throw new Error("FUNCTION_PANORAMA_HOTSPOTS");
   const hotspots = entry.hotspots.map((value: unknown) => {
     const hotspot = record(value);
-    if (Object.keys(hotspot).sort().join() !== "pan,scene,tilt" || !sourceAddress(hotspot.scene)) throw new Error("FUNCTION_PANORAMA_HOTSPOT");
+    if (Object.keys(hotspot).sort().join() !== "appearance,pan,scene,tilt" || !sourceAddress(hotspot.scene))
+      throw new Error("FUNCTION_PANORAMA_HOTSPOT");
     position({ pan: hotspot.pan, tilt: hotspot.tilt, fov: 60 });
-    return hotspot as unknown as PanoramaSceneContract["hotspots"][number];
+    return { ...(hotspot as unknown as PanoramaSceneContract["hotspots"][number]), appearance: panoramaAppearance(hotspot.appearance) };
   });
   return {
     url: entry.url,
@@ -62,7 +64,7 @@ function scene(value: unknown): PanoramaSceneContract {
 
 export function panoramaContract(value: unknown): PanoramaContract {
   const entry = record(value);
-  if (Object.keys(entry).sort().join() !== "case_id,contract_sha256,id,information,initial,navigation,scenes,source_sha256")
+  if (Object.keys(entry).sort().join() !== "case_id,contract_sha256,id,information,initial,navigation,provenance,scenes,source_sha256")
     throw new Error("FUNCTION_PANORAMA_FIELDS");
   if (!string(entry.id, 64) || !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(entry.id) || !string(entry.case_id, 64))
     throw new Error("FUNCTION_PANORAMA_ID");
@@ -103,6 +105,22 @@ export function panoramaContract(value: unknown): PanoramaContract {
       throw new Error("FUNCTION_PANORAMA_INFORMATION_LINK");
     return { text: link.text, url: link.url };
   });
+  const provenance = record(entry.provenance);
+  if (
+    Object.keys(provenance).sort().join() !== "links,texts" ||
+    !Array.isArray(provenance.texts) ||
+    provenance.texts.length > 16 ||
+    !provenance.texts.every((text): text is string => string(text, 300)) ||
+    !Array.isArray(provenance.links) ||
+    provenance.links.length > 16
+  )
+    throw new Error("FUNCTION_PANORAMA_PROVENANCE");
+  const provenanceLinks = provenance.links.map((value: unknown) => {
+    const link = record(value);
+    if (Object.keys(link).sort().join() !== "text,url" || !string(link.text, 300) || !sourceAddress(link.url))
+      throw new Error("FUNCTION_PANORAMA_PROVENANCE_LINK");
+    return { text: link.text, url: link.url };
+  });
   return {
     id: entry.id,
     case_id: entry.case_id,
@@ -112,5 +130,6 @@ export function panoramaContract(value: unknown): PanoramaContract {
     scenes,
     navigation,
     information: { texts: information.texts, images: information.images, links: informationLinks },
+    provenance: { texts: provenance.texts, links: provenanceLinks },
   };
 }

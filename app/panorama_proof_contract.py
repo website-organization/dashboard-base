@@ -36,7 +36,19 @@ def validate_panorama_pose(pose):
 
 
 def validate_panorama_structure(value, tour, attested=False):
-    fields = {"id", "case_id", "source_sha256", "contract_sha256", "scenes", "transitions", "controls", "navigation", "information", "images"}
+    fields = {
+        "id",
+        "case_id",
+        "source_sha256",
+        "contract_sha256",
+        "scenes",
+        "transitions",
+        "controls",
+        "navigation",
+        "information",
+        "provenance",
+        "images",
+    }
     if not isinstance(value, dict) or set(value) != fields:
         raise ValueError("Vollständiger eigener Rundgangsnachweis fehlt")
     if any(value[key] != tour[key] for key in ["id", "case_id", "source_sha256", "contract_sha256"]):
@@ -79,6 +91,9 @@ def validate_panorama_structure(value, tour, attested=False):
     information = "PASSED" if any(tour["information"][key] for key in ["texts", "images", "links"]) else "NOT_REQUIRED"
     if value["information"] != information:
         raise ValueError("Ursprüngliche Rundgangsinformationen sind nicht vollständig bestätigt")
+    provenance = "PASSED" if any(tour["provenance"][key] for key in ["texts", "links"]) else "NOT_REQUIRED"
+    if value["provenance"] != provenance:
+        raise ValueError("Ursprünglicher Rundgangs-Herkunftsdialog ist nicht vollständig bestätigt")
     images = value["images"]
     required = expected_panorama_images(tour)
     if not isinstance(images, list) or len(images) != len(required):

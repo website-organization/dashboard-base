@@ -1,6 +1,8 @@
 from app.function_tour_protocol import requested_function_tours
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
+from app.source_panorama_hotspot_images import panorama_hotspot_images
+from app.source_panorama_static import prepared_panorama_copyrights
 
 
 def source_function_tours(review, plan, page):
@@ -10,6 +12,9 @@ def source_function_tours(review, plan, page):
         source = selected["source"]
         if not 1 <= len(source["scenes"]) <= 64:
             raise ValueError("Originalrundgang besitzt keine begrenzte vollständige Szenenmenge")
+        original_pages = review.get("source", {}).get("pages", [])
+        original_page = original_pages[page["source_page"]] if original_pages else {"url": source["initial"], "scripts": []}
+        appearances = panorama_hotspot_images(review.get("source", {}), original_page, source, library)
         scenes = []
         for scene in source["scenes"]:
             if scene.get("unsupported_nodes") or any(not hotspot["scene"] for hotspot in scene["hotspots"]):
@@ -21,7 +26,15 @@ def source_function_tours(review, plan, page):
                 {
                     **{key: scene[key] for key in ["url", "camera", "fov_mode", "control", "autorotate"]},
                     "faces": [face["sha256"] for face in faces],
-                    "hotspots": [{key: hotspot[key] for key in ["pan", "tilt", "scene"]} for hotspot in scene["hotspots"]],
+                    "hotspots": [
+                        {
+                            **{key: hotspot[key] for key in ["pan", "tilt", "scene"]},
+                            "appearance": {key: image[key] for key in ["sha256", "width", "height"]}
+                            if (image := appearances.get(hotspot.get("attributes", {}).get("skinid")))
+                            else None,
+                        }
+                        for hotspot in scene["hotspots"]
+                    ],
                 }
             )
         texts, images = [], []
@@ -36,10 +49,9 @@ def source_function_tours(review, plan, page):
                 texts.extend(facts["texts"])
             if facts["kind"] == "VISUAL_CONTENT":
                 images.append(entry["sha256"])
-        original_pages = review.get("source", {}).get("pages", [])
-        original = original_pages[page["source_page"]] if original_pages else {"url": source["initial"], "scripts": []}
-        provenance = bound_panorama_player_information(review.get("source", {}), original, source)
+        provenance = bound_panorama_player_information(review.get("source", {}), original_page, source)
         texts.extend(entry["text"] for entry in provenance)
+        texts.extend(entry["text"] for entry in prepared_panorama_copyrights(review, page["source_page"]))
         contract = {
             "id": identifier,
             "case_id": selected["case_id"],
@@ -47,6 +59,7 @@ def source_function_tours(review, plan, page):
             "initial": source["initial"],
             "scenes": scenes,
             "navigation": source["navigation"],
+            "provenance": {"texts": [entry["text"] for entry in provenance], "links": panorama_information_links(provenance)},
             "information": {
                 "texts": list(dict.fromkeys(texts)),
                 "images": list(dict.fromkeys(images)),
