@@ -10,6 +10,7 @@ from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
+from app.rebuild_panorama_visuals import panorama_visual_metadata
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.rebuild_prepared_visuals import prepared_visual_metadata
@@ -71,7 +72,10 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components, complete_library_limit=65536),
         "media": media,
-        "prepared_visuals": prepared_visual_metadata(media, inventory, source_hashes),
+        "prepared_visuals": [
+            *prepared_visual_metadata(media, inventory, source_hashes),
+            *panorama_visual_metadata(media, review["source"], inventory, source_hashes, lambda path: (workspace.site / path).read_bytes()),
+        ],
         "media_information_ready": source_information_ready(review),
         "panoramas": review.get("panorama_bindings", []),
         "catalogs": review.get("catalog_bindings", []),
@@ -95,7 +99,11 @@ def scope_rebuild_materials(materials, original, page_index):
     if page_index is not None:
         scope_prepared_files(materials, original, selected)
         paths = {entry["path"] for entry in selected["media"]}
-        selected["prepared_visuals"] = [entry for entry in materials.get("prepared_visuals", []) if entry["path"] in paths]
+        selected["prepared_visuals"] = [
+            entry
+            for entry in materials.get("prepared_visuals", [])
+            if (entry.get("kind") == "PANORAMA_OVERVIEW" and entry["page_index"] == page_index) or entry.get("path") in paths
+        ]
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         selected["components"] = scoped_component_evidence(materials, original, selected)
     else:

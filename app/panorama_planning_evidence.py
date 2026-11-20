@@ -79,6 +79,16 @@ def panorama_planning_evidence(customer_id, review):
             "selected_original_readings": readings,
             "output_policy": panorama_output_policy,
             "output_quality": output_quality,
+            "projection": {
+                "policy": panorama_projection_policy,
+                "original_geometry": geometry,
+                "selected_geometry": identity["geometry"],
+                "selected_sha256": identity["selected_sha256"],
+                "output_sha256": identity["output_sha256"],
+                "output_size": identity["size"],
+                "output_face_degrees": 90,
+                "renderer_tile_scale": 1,
+            },
             "receipt": receipt,
             "restoration": restoration,
         }

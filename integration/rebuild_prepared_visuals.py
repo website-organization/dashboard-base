@@ -8,6 +8,7 @@ from PIL import Image
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import WebsiteAsset, WebsiteBuild
+from app.rebuild_panorama_visuals import panorama_visual_metadata
 from app.rebuild_plan_visuals import rebuild_visual_inputs, rebuild_visual_metadata, validate_rebuild_visual_arguments
 from app.rebuild_prepared_visuals import prepared_visual_metadata
 from app.source_audit_execution import prepare_original_audit
@@ -97,3 +98,51 @@ class RebuildPreparedVisualCases(IntegrationCase):
         modified["prepared_visual_evidence"][0]["width"] = 200
         with self.assertRaisesRegex(ValueError, "Abmessungen"):
             rebuild_visual_inputs(self.build.id, modified)
+
+    def test_panorama_overview_contains_all_actual_own_faces_and_rejects_missing_foreign_or_changed_images(self):
+        media, contents = [], {}
+        for index, color in enumerate(["red", "green", "blue", "yellow", "purple", "orange"]):
+            buffer = BytesIO()
+            Image.new("RGB", (160, 160), color).save(buffer, format="PNG")
+            content = buffer.getvalue()
+            path, url = f"assets/face-{index}.png", self.asset.source_url + f"/{index}"
+            digest = hashlib.sha256(content).hexdigest()
+            database.session.add(
+                WebsiteAsset(
+                    build_id=self.build.id, path=path, source_url=url, source_sha256=digest, sha256=digest, content_type="image/png", content=content
+                )
+            )
+            media.append({"path": path, "url": url, "quality": "ORIGINAL_PROJECTION", "sha256": digest, "width": 160, "height": 160})
+            contents[path] = content
+        database.session.commit()
+        source = {"pages": [{"panoramas": [{"scenes": [{"faces": [entry["url"] for entry in media]}]}]}]}
+        metadata = panorama_visual_metadata(
+            media,
+            source,
+            {name: len(body) for name, body in contents.items()},
+            {entry["path"]: entry["sha256"] for entry in media},
+            contents.__getitem__,
+        )
+        context = {**self.context, "prepared_materials": {"media": media}, "prepared_visual_evidence": metadata}
+        images = rebuild_visual_inputs(self.build.id, context)
+        validate_rebuild_visual_arguments(context, images)
+        self.assertEqual(len(images), 3)
+        with Image.open(BytesIO(images[-1])) as image:
+            self.assertEqual(image.size, (2304, 408))
+            self.assertGreater(image.getpixel((192, 220))[0], 240)
+            self.assertGreater(image.getpixel((960, 220))[2], 240)
+        for change in ["missing", "changed", "foreign", "order", "page"]:
+            modified = deepcopy(context)
+            sheet = modified["prepared_visual_evidence"][0]
+            if change == "missing":
+                modified["prepared_visual_evidence"] = []
+            elif change == "changed":
+                sheet["sha256"] = "0" * 64
+            elif change == "foreign":
+                sheet["members"][0]["source_sha256"] = "0" * 64
+            elif change == "order":
+                sheet["members"].reverse()
+            else:
+                sheet["page_index"] = 1
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rebuild_visual_inputs(self.build.id, modified)
