@@ -7,10 +7,11 @@ export async function panoramaProvenance(root: Locator, tour: PanoramaContract):
   if (!expected.texts.length && !expected.links.length) return "NOT_REQUIRED";
   const trigger = root.locator('[data-panorama-action="provenance"]');
   const dialog = root.locator('dialog[data-panorama-panel="provenance"]');
+  const view = root.locator(".panorama-view");
   const normalize = (text: string): string => text.normalize("NFKC").replace(/\s+/gu, " ").trim();
   for (const method of ["button", "contextmenu"]) {
     if (method === "button") await trigger.click();
-    else await root.locator(".panorama-view").click({ button: "right" });
+    else await view.click({ button: "right" });
     await dialog.waitFor({ state: "visible" });
     const text = normalize(await dialog.innerText());
     if (expected.texts.some((value) => !text.includes(normalize(value)))) throw new Error("FUNCTION_PANORAMA_PROVENANCE_TEXT");
@@ -25,6 +26,21 @@ export async function panoramaProvenance(root: Locator, tour: PanoramaContract):
     }
     await dialog.locator("button").click();
     await dialog.waitFor({ state: "hidden" });
+  }
+  const observed = await view.evaluateHandle((element) => {
+    const events: MouseEvent[] = [];
+    element.ownerDocument.addEventListener("contextmenu", (event) => events.push(event), { capture: true, once: true });
+    return events;
+  });
+  try {
+    await view.click({ button: "right", modifiers: ["Control"] });
+    const native = await observed.evaluate(
+      (events) => events.length === 1 && events[0].isTrusted && events[0].ctrlKey && !events[0].defaultPrevented,
+    );
+    if (!native || (await dialog.isVisible())) throw new Error("FUNCTION_PANORAMA_NATIVE_CONTEXT_MENU");
+    await view.press("Escape");
+  } finally {
+    await observed.dispose();
   }
   return "PASSED";
 }
