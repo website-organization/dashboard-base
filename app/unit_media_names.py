@@ -1,4 +1,7 @@
 media_test_names = {
+    "transparent_facts_are_shown_on_light_and_dark_without_changing_opaque_or_alpha_source_pixels": (
+        "Transparente Bildinformationen auf hell und dunkel pixelgetreu sichtbar machen"
+    ),
     "temperature_unit_spacing_never_changes_numbers_units_or_other_factual_text": "Temperatureinheiten ohne Faktenänderung abgleichen",
     "portrait_comparison_requires_the_complete_original_frame_even_when_remaining_details_are_sharper": "Vollständigen Porträtinhalt verlangen",
     "cached_portrait_rejects_observed_changed_aspect_and_legacy_policy_without_silently_reusing_it": "Verkürzte und alte Bildvarianten abweisen",

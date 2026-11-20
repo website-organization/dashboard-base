@@ -8,7 +8,7 @@ from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
 from app.source_information_reading import independently_read_information
 
-source_information_policy = 1006
+source_information_policy = 1007
 
 
 def informative_original_urls(source):

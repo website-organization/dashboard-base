@@ -13,10 +13,23 @@ def enlarged_information_image(content, factor):
         if getattr(image, "n_frames", 1) != 1:
             raise MediaUnavailable("Animierte Originalgrafik benötigt eine vollständige gesonderte Informationsprüfung")
         scale = max(1, min(factor, 2048 // max(image.size)))
-        if scale == 1:
+        rgba = image.convert("RGBA")
+        transparent = rgba.getchannel("A").getextrema()[0] < 255
+        if scale == 1 and not transparent:
             return content
         output = BytesIO()
-        image.resize((image.width * scale, image.height * scale), Image.Resampling.NEAREST).save(output, format="PNG")
+        size = (image.width * scale, image.height * scale)
+        if transparent:
+            if size[0] * size[1] * 2 > 40000000:
+                raise MediaUnavailable("Transparente Originalgrafik benötigt kleinere vollständige Vergleichsansichten")
+            enlarged = rgba.resize(size, Image.Resampling.NEAREST)
+            visible = Image.new("RGB", (size[0] * 2, size[1]))
+            for index, color in enumerate(["white", "black"]):
+                background = Image.new("RGBA", size, color)
+                visible.paste(Image.alpha_composite(background, enlarged).convert("RGB"), (index * size[0], 0))
+        else:
+            visible = image.resize(size, Image.Resampling.NEAREST)
+        visible.save(output, format="PNG")
         return output.getvalue()
 
 
@@ -44,6 +57,8 @@ def independently_read_information(progress, assets, read, candidate=False):
     pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
     prompt = original_image_information_prompt(metadata, candidate=candidate) + (
         f" Inputs contain only nearest-neighbor enlarged {pixels}. "
+        "Transparent graphics are shown twice side by side on white and black, using the same unchanged source pixels and alpha. "
+        "These backgrounds are inspection aids, not new source information. Read both halves; transcribe each original line only once. "
         "Read every letter independently; do not replace unusual names or street names with more common words."
     )
     for _ in range(2):

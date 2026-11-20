@@ -15,6 +15,8 @@ def original_image_information_prompt(metadata, candidate=False):
         "preserve punctuation and numbers. Never infer an email address behind a mere Email label and never invent unreadable characters. "
         "VISUAL_CONTENT means factual visual structure is essential: the authentic graphic must remain visible in addition to transcribed text. "
         "DECORATIVE means no visitor information; texts must then be empty. "
+        "Visible domain names, creator credits, logos and brand names carry visitor information and must not be dismissed as decorative. "
+        "A logo with an essential distinctive visual mark is VISUAL_CONTENT, retaining the actual graphic and its literal text. "
         "Set uncertain true if relevant information cannot be read or represented confidently; unknowns must not be reported as complete. "
         "Use at most 32 separate lines of at most 300 characters each, without embedded newlines. Metadata: "
     ) + json.dumps(metadata)

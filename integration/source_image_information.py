@@ -13,6 +13,23 @@ from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ActualSourceImageInformationCases(MediaCacheCase):
+    def test_old_single_background_decorative_reading_is_not_reused_as_current_source_information(self):
+        self.prepare()
+        database.session.add(
+            WebsiteImageQuality(
+                customer_id=self.customer.id,
+                source_sha256=self.asset.source_sha256,
+                policy=1006,
+                assessment={"kind": "DECORATIVE", "texts": [], "uncertain": False},
+            )
+        )
+        database.session.commit()
+        with patch("app.source_image_information.image_quality_call", return_value=self.answer) as audit:
+            result = source_image_information(self.progress, [self.asset], self.requested, {})
+        self.assertEqual(audit.call_count, 2)
+        self.assertEqual(result[self.url]["texts"], ["Kontakt 0123"])
+        self.assertIsNotNone(database.session.get(WebsiteImageQuality, (self.customer.id, self.asset.source_sha256, source_information_policy)))
+
     def prepare(self):
         image = Image.new("RGB", (128, 64), "white")
         ImageDraw.Draw(image).text((4, 4), "Kontakt 0123", fill="black")

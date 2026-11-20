@@ -1,16 +1,35 @@
 from copy import deepcopy
+from io import BytesIO
 from unittest import TestCase
+
+from PIL import Image
 
 from app.agent_errors import CodexExecutionError
 from app.image_information_protocol import image_information_result
 from app.source_function_inventory import inventory_digest
 from app.source_function_review import validate_source_function_review
 from app.source_image_information import source_information_policy, source_information_ready
-from app.source_information_reading import matching_information
+from app.source_information_reading import enlarged_information_image, matching_information
 from app.test_cases.source_function_review import own_function_review
 
 
 class ImageInformationCases(TestCase):
+    def test_transparent_facts_are_shown_on_light_and_dark_without_changing_opaque_or_alpha_source_pixels(self):
+        original = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
+        original.putpixel((0, 0), (255, 255, 255, 255))
+        original.putpixel((1, 0), (0, 0, 0, 255))
+        original.putpixel((2, 0), (200, 100, 0, 128))
+        buffer = BytesIO()
+        original.save(buffer, format="PNG")
+        for factor in [1, 4, 6]:
+            with Image.open(BytesIO(enlarged_information_image(buffer.getvalue(), factor))) as result:
+                self.assertEqual(result.size, (8 * factor, 2 * factor))
+                for index, color in enumerate(["white", "black"]):
+                    expected = Image.alpha_composite(Image.new("RGBA", original.size, color), original).convert("RGB")
+                    for y in range(2):
+                        for x in range(4):
+                            self.assertEqual(result.getpixel(((x + 4 * index) * factor, y * factor)), expected.getpixel((x, y)))
+
     def test_temperature_unit_spacing_never_changes_numbers_units_or_other_factual_text(self):
         item = {"kind": "VISUAL_CONTENT", "texts": ["45.5 °C", "-12.0 °F", "MKA 500"], "uncertain": False}
         first = {"own": item}
@@ -28,7 +47,7 @@ class ImageInformationCases(TestCase):
         facts = {"source_sha256": "a" * 64, "kind": "TEXT_GRAPHIC", "texts": ["Original contact"], "uncertain": False}
         state["media_library"] = [{"url": "https://example.org/large-contact.png", "source_urls": [url], "source_information": facts}]
         self.assertTrue(source_information_ready(state))
-        old = {**state, "source_information_policy": 1004}
+        old = {**state, "source_information_policy": 1006}
         self.assertFalse(source_information_ready(old))
         for name, value in [("uncertain", True), ("texts", []), ("source_sha256", "invalid")]:
             changed = deepcopy(state)
