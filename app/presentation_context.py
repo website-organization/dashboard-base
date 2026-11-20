@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.database import database
 from app.models import WebsiteOriginalView
 from app.presentation_assessment import presentation_program_sha256
+from app.presentation_panorama_paths import panorama_presentation_paths
 from app.rebuild_plan_evidence import recorded_scope_plan
 from app.source_function_inventory import inventory_digest
 from app.source_information_scope import source_information_scope
@@ -16,7 +17,10 @@ def presentation_paths(review, page):
         return None
     if type(policy) is not int or policy != 1:
         raise ValueError("Darstellungsprüfung besitzt keine gültige Prüfversion")
-    return source_information_scope(review, page)["paths"]
+    paths = source_information_scope(review, page)["paths"] + panorama_presentation_paths(review, page)
+    if len(paths) > 32 or len(set(paths)) != len(paths):
+        raise ValueError("Darstellungsprüfung benötigt begrenzte eindeutige eigene Zielseiten")
+    return paths
 
 
 def original_presentation_context(build, page, width, target):

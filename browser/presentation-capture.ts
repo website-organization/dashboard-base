@@ -76,5 +76,6 @@ export async function inspectOriginalPresentation(
   if (!directory) throw new Error("FUNCTION_PRESENTATION_ARTIFACTS_MISSING");
   const artifacts = new PanoramaArtifacts(directory, presentationIdentifier(task.id));
   view.presentation = [];
-  for (const path of payload.information.paths) view.presentation.push(await capturePresentation(page, path, task, view.width, artifacts));
+  const paths = payload.presentation.paths ?? payload.information.paths;
+  for (const path of paths) view.presentation.push(await capturePresentation(page, path, task, view.width, artifacts));
 }

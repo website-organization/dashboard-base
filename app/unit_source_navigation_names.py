@@ -1,4 +1,13 @@
 source_navigation_test_names = {
+    "native_panorama_information_is_required_visually_without_widening_original_content_scope": (
+        "Panorama-Informationsseiten vollständig visuell prüfen"
+    ),
+    "missing_duplicate_foreign_or_unbound_panorama_information_never_satisfies_visual_coverage": (
+        "Fehlende oder fremde Panorama-Informationsseiten sperren"
+    ),
+    "unrelated_generated_pages_do_not_expand_presentation_and_legacy_policy_remains_explicit": (
+        "Visuelle Prüfung auf eigene belegte Seiten begrenzen"
+    ),
     "original_encoded_panorama_provenance_links_survive_cleanup_while_unrelated_external_links_are_removed": (
         "Originalen Panorama-Herkunftslink bei Bereinigung erhalten"
     ),

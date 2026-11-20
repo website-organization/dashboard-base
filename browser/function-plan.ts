@@ -15,6 +15,7 @@ import { digest, functionPath, record, string } from "./function-values.js";
 import { panoramaContract } from "./panorama-protocol.js";
 import type { PanoramaContract } from "./panorama-types.js";
 import { functionMaps, mapFrameUrl, type FunctionMapContract } from "./map-frames.js";
+import { presentationRequest, type PresentationRequest } from "./presentation-request.js";
 
 export interface FunctionPlanPayload {
   source_sha256: string;
@@ -28,7 +29,7 @@ export interface FunctionPlanPayload {
   maps?: FunctionMapContract[];
   catalogs?: FunctionCatalogContract[];
   collections?: FunctionCollectionContract[];
-  presentation?: { policy: 1 };
+  presentation?: PresentationRequest;
 }
 
 export function functionStep(value: unknown): FunctionStep {
@@ -91,7 +92,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   if ("collections" in payload) fields.push("collections");
   if ("presentation" in payload) fields.push("presentation");
   if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
-  if ("presentation" in payload && JSON.stringify(payload.presentation) !== '{"policy":1}') throw new Error("FUNCTION_PRESENTATION_POLICY");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
   const cases = payload.cases.map((scenario) => functionCase(scenario, String(payload.path)));
@@ -134,6 +134,6 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     ...(maps ? { maps } : {}),
     ...(catalogs ? { catalogs } : {}),
     ...(collections ? { collections } : {}),
-    ...(payload.presentation ? { presentation: { policy: 1 as const } } : {}),
+    ...("presentation" in payload ? { presentation: presentationRequest(payload.presentation, String(payload.path)) } : {}),
   };
 }

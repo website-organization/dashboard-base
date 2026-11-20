@@ -93,8 +93,9 @@ def run_source_function_checks(build, customer, publication):
             "cases": plan["cases"],
             "information": source_information_scope(build.review, page),
         }
-        if presentation_paths(build.review, page) is not None:
-            payload["presentation"] = {"policy": 1}
+        paths = presentation_paths(build.review, page)
+        if paths is not None:
+            payload["presentation"] = {"policy": 1, "paths": paths}
         tours = source_function_tours(build.review, plan, page)
         if tours:
             payload["tours"] = tours
