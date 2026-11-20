@@ -64,6 +64,11 @@ class RebuildPanoramaFactCases(TestCase):
         own_plan["capabilities"][0]["reason"] = "Der Graph mit 18 Übergängen ist vorbereitet."
         with self.assertRaisesRegex(ValueError, "Graph belegt nur: 17"):
             validate_rebuild_plan(own_plan, own)
+        for claim in ["18 gerichtete Szenenübergänge", "18 Szenen-Übergänge", "18 directed scene transitions"]:
+            wrong = deepcopy(plan)
+            wrong["overview"] = claim + " sind vorbereitet."
+            with self.subTest(claim=claim), self.assertRaisesRegex(ValueError, "Graph belegt nur: 17"):
+                validate_rebuild_plan(wrong, context)
 
     def test_machine_facts_survive_prompt_compaction_and_bind_only_affected_scope_instructions(self):
         context = self.context()

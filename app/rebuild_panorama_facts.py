@@ -1,7 +1,7 @@
 import re
 
 transition_claim = re.compile(
-    r"\b([0-9]+)\s+(?:(?:gerichtet\w*|directed)\s+)?(?:Hotspot[- ]*)?(?:Übergäng\w*|Übergang|transitions?)\b",
+    r"\b([0-9]+)\s+(?:(?:gerichtet\w*|directed)\s+)?(?:(?:Hotspot|Szenen|scene)[- ]*)?(?:Übergäng\w*|Übergang|transitions?)\b",
     re.IGNORECASE,
 )
 
