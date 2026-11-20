@@ -7,6 +7,7 @@ from app.database import database
 from app.models import WebsiteOriginalView
 from app.rebuild_prepared_visuals import prepared_visual_inputs
 from app.source_function_inventory import inventory_digest
+from app.source_panorama_observations import validate_original_panorama_observation
 
 
 def validate_rebuild_visual_arguments(context, images):
@@ -37,7 +38,17 @@ def rebuild_visual_metadata(review, build_id):
             image = row.proof["view"]["screenshot"]
             if row.screenshot_sha256 != image["sha256"] or row.proof["audit_id"] != summary["capture_id"]:
                 raise ValueError("Nachbauplan besitzt widersprüchliche Originalbildnachweise")
-            result[str(index)].append({"width": row.width, "sha256": row.screenshot_sha256, "bytes": image["bytes"]})
+            observation = row.proof["view"].get("panorama")
+            if review["source"]["pages"][index].get("panoramas") or observation is not None:
+                validate_original_panorama_observation(observation, row.width)
+            result[str(index)].append(
+                {
+                    "width": row.width,
+                    "sha256": row.screenshot_sha256,
+                    "bytes": image["bytes"],
+                    **({"panorama": observation} if observation is not None else {}),
+                }
+            )
     return result
 
 

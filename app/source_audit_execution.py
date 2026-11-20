@@ -16,6 +16,7 @@ from app.source_function_execution import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt
+from app.source_panorama_observations import refresh_panorama_observation_pages
 from app.source_preservation import SourceFunctionUnavailable
 
 
@@ -60,6 +61,10 @@ def run_original_audit(progress):
     )
     state["pages"], state["attempts"] = dict(state["pages"]), dict(state["attempts"])
     requests, responses = browser_directories()
+    if refresh_panorama_observation_pages(state, source) and state["current"]:
+        remove_function_request(requests, state["current"]["id"])
+        state["attempts"].pop(str(state["current"]["page_index"]), None)
+        state["current"] = None
     if not state.get("complete") and (not state.get("archive") or not original_archive_available(requests, state["id"], state["archive"])):
         progress.save("SOURCE_AUDIT", original_audit=state)
         state["archive"] = publish_original_archive(requests, state["id"], progress.build_id, digest)

@@ -36,6 +36,7 @@ export interface OriginalDom {
 
 export interface OriginalAuditView {
   width: number;
+  panorama?: OriginalPanoramaObservation;
   document: OriginalDom;
   requests: {
     url: string;
@@ -61,3 +62,4 @@ export interface OriginalAuditProof {
   error: string | null;
   diagnostic: string | null;
 }
+import type { OriginalPanoramaObservation } from "./original-panorama-types.js";

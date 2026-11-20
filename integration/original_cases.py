@@ -30,5 +30,6 @@ catalog = [
     "integration.original_evidence",
     "integration.source_audit_execution",
     "integration.source_audit_dependencies",
+    "integration.source_panorama_observations",
     "integration.source_resource_preparation",
 ]

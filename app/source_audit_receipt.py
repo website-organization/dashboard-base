@@ -8,6 +8,8 @@ from io import BytesIO
 from flask import current_app
 from PIL import Image
 
+from app.source_panorama_observations import validate_original_panorama_observation
+
 
 def audit_screenshot(directory, current, width, image, checked_at):
     if not isinstance(image, dict) or set(image) != {"file", "sha256", "bytes"}:
@@ -82,9 +84,15 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
         raise ValueError("Originalbrowser hat keine vollständigen Ansichten erfasst")
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
-        if not isinstance(view, dict) or set(view) != {"width", "document", "requests", "errors", "screenshot"} or type(view["width"]) is not int:
+        required = {"width", "document", "requests", "errors", "screenshot"}
+        if not isinstance(view, dict) or set(view) not in [required, required | {"panorama"}] or type(view["width"]) is not int:
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
+        if page.get("panoramas") or "panorama" in view:
+            observation = validate_original_panorama_observation(view.get("panorama"), width)
+            start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
+            if not start <= observation["events"][0]["at"] <= observation["events"][-1]["at"] <= int(checked_at.timestamp() * 1000):
+                raise ValueError("Original-Panorama-Bedienung gehört nicht zur tatsächlichen Laufzeit des Browserauftrags")
         results.append((view, audit_screenshot(responses, current, width, view["screenshot"], checked_at)))
     return results

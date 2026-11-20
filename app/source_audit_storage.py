@@ -4,6 +4,7 @@ from app.database import database
 from app.models import WebsiteOriginalView
 from app.source_audit_reconciliation import reconcile_original_view
 from app.source_function_inventory import inventory_digest
+from app.source_panorama_observations import panorama_observation_policy
 
 
 def original_audit_rows(build_id, digest, index):
@@ -48,4 +49,10 @@ def store_original_audit(build_id, digest, index, current, page, views):
     )
     if stored > 512 * 1024 * 1024:
         raise ValueError("Gesicherte Originalansichten überschreiten gemeinsam ihre Auftragsgrenze")
-    return {"capture_id": current["id"], "evidence_sha256": inventory_digest(proofs), "findings": findings, "widths": [1440, 390]}
+    return {
+        "capture_id": current["id"],
+        "evidence_sha256": inventory_digest(proofs),
+        "findings": findings,
+        "widths": [1440, 390],
+        **({"panorama_policy": panorama_observation_policy} if page.get("panoramas") else {}),
+    }
