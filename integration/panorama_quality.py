@@ -13,13 +13,13 @@ from app.source_function_inventory import inventory_digest
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_quality import prepare_panorama_quality
 from app.source_preservation import SourceFunctionUnavailable
+from integration import source_panorama_media
 from integration.media_cache_fixtures import MediaCacheCase
-from integration.source_panorama_media import ActualPanoramaMediaCases
 
 
 class PanoramaQualityCase(MediaCacheCase):
     def prepare(self):
-        ActualPanoramaMediaCases.prepare(self)
+        source_panorama_media.ActualPanoramaMediaCases.prepare(self)
         prepare_panorama_media(self.progress, self.workspace)
 
     def reading(self, images, prompt, schema):
