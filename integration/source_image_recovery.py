@@ -2,11 +2,25 @@ from unittest.mock import patch
 
 from app.image_quality_cache import image_quality_policy
 from app.media_process import MediaHttpUnavailable
-from app.source_media_preparation import prepare_source_media
+from app.source_media_preparation import cached_source_images, prepare_source_media
 from integration.media_cache_fixtures import MediaCacheCase
 
 
 class ActualImageRecoveryCases(MediaCacheCase):
+    def test_named_larger_candidates_are_secured_as_separate_optional_originals_and_reuse_their_exact_sql_bytes(self):
+        original = "https://own.example.invalid/1_product-fr.png"
+        candidate = "https://own.example.invalid/3_product-fr.png"
+        self.progress.save("SOURCE_READY", source={"pages": [{"media": [{"url": original, "kind": "img"}]}]})
+        with patch("app.source_image_recovery.collect_public_media", side_effect=self.collect) as fetch:
+            assets = cached_source_images(self.progress)
+            self.assertEqual({call.args[0] for call in fetch.call_args_list}, {original, candidate})
+            self.assertEqual([asset.source_url for asset in assets], [original, candidate])
+            self.assertNotEqual(assets[0].path, assets[1].path)
+            self.assertNotIn("source_image_variants", self.progress.state)
+        with patch("app.source_image_recovery.collect_public_media") as fetch:
+            self.assertEqual([asset.content for asset in cached_source_images(self.progress)], [self.content, self.content])
+            fetch.assert_not_called()
+
     def test_declared_image_recovery_upgrades_old_preparation_and_retains_original_provenance_across_restart(self):
         original = "https://own.example.invalid/nextshopcms/4_"
         candidate = "https://own.example.invalid/nextshopcms/cmsimage.asp?id=3190&fkt=4"
@@ -30,7 +44,7 @@ class ActualImageRecoveryCases(MediaCacheCase):
         self.assertEqual(entry["source_recovery"]["url"], candidate)
         self.assertEqual(entry["source_recovery"]["original_status"], 404)
         self.assertEqual(self.workspace.files()[entry["path"]], self.content)
-        self.assertEqual(self.progress.state["source_media_library_policy"], 5)
+        self.assertEqual(self.progress.state["source_media_library_policy"], 6)
         with patch("app.source_image_recovery.collect_public_media") as fetch:
             fresh = self.fresh_workspace()
             prepare_source_media(self.progress, fresh)

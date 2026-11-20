@@ -1,3 +1,5 @@
+import re
+from pathlib import PurePosixPath
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 
@@ -17,7 +19,13 @@ def image_variant_key(address):
 
 def larger_original_url(address):
     if isinstance(image_variant_key(address), str):
-        return None
+        parsed = urlsplit(address)
+        path = PurePosixPath(parsed.path)
+        if parsed.query or parsed.fragment or path.suffix.casefold() not in {".png", ".jpg", ".jpeg", ".webp", ".avif"}:
+            return None
+        if not re.fullmatch(r"[12]_[A-Za-z0-9][A-Za-z0-9_.-]{0,119}", path.name):
+            return None
+        return parsed._replace(path=str(path.with_name("3_" + path.name[2:]))).geturl()
     parsed = urlsplit(address)
     values = parse_qsl(parsed.query, keep_blank_values=True)
     if dict(values).get("size") == "3":

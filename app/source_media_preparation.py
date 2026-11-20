@@ -66,7 +66,7 @@ def cached_source_images(progress):
 
 def prepare_source_media(progress, workspace):
     missing_image_urls(progress.state)
-    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 5)
+    media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 6)
     if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
@@ -140,7 +140,7 @@ def prepare_source_media(progress, workspace):
     progress.save(
         "SOURCE_MEDIA_READY",
         source_media_version=image_quality_policy,
-        source_media_library_policy=5,
+        source_media_library_policy=6,
         source_image_variant_policy=1,
         source_information_policy=source_information_policy,
         media_plan=plan,
