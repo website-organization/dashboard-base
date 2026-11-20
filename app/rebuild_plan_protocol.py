@@ -2,6 +2,7 @@ import json
 
 from app.rebuild_panorama_facts import validate_panorama_plan_facts
 from app.rebuild_plan_schema import finding_resolutions, rebuild_actions
+from app.source_empty_links import omitted_empty_link_indices
 from app.source_function_inventory import inventory_digest
 
 visible_kinds = {"TEXT", "LINK", "MEDIA", "RENDERED_MEDIA", "FORM", "CATALOG_STATE", "PANORAMA", "PANORAMA_SCENE", "EMBEDDED_MAP", "MAP_FEATURE"}
@@ -27,12 +28,12 @@ def exact_records(values, key, expected, fields, maximum):
     return known
 
 
-def validate_plan_action(entry, kind):
+def validate_plan_action(entry, kind, removable=False):
     if entry["action"] not in rebuild_actions or not all(plan_text(entry[key]) for key in ["reason", "implementation"]):
         raise ValueError("Nachbauplan benötigt eine konkrete Entscheidung mit Begründung und Umsetzung")
     if not isinstance(entry["acceptance"], list) or not 1 <= len(entry["acceptance"]) <= 12 or not all(map(plan_text, entry["acceptance"])):
         raise ValueError("Nachbauplan benötigt konkrete Abnahmekriterien für jede Entscheidung")
-    if kind in visible_kinds and entry["action"] in {"OMIT", "SUPPORT_ONLY"}:
+    if kind in visible_kinds and entry["action"] in {"OMIT", "SUPPORT_ONLY"} and not (removable and entry["action"] == "OMIT"):
         raise ValueError("Nachbauplan darf ursprüngliche Informationen oder Besucherfunktionen nicht ersatzlos entfernen")
 
 
@@ -55,15 +56,18 @@ def validate_rebuild_plan(value, context):
     overrides = exact_records(value["overrides"], "id", identifiers, {"id", *action_fields}, 1024)
     if not set(overrides) <= set(items):
         raise ValueError("Nachbauplan überschreibt eine nicht erfasste Originalposition")
+    candidates = context.get("removable_empty_links", [])
+    removable = {identifier for candidate in candidates for identifier in candidate["link_positions"]}
     invalid = []
     for item in items.values():
         decision = overrides.get(item["id"], groups[item["kind"]])
         try:
-            validate_plan_action(decision, item["kind"])
+            validate_plan_action(decision, item["kind"], item["kind"] == "LINK" and item["id"] in removable)
         except ValueError as error:
             invalid.append(f"{item['id']} ({item['kind']}, {decision.get('action')}): {error}")
     if invalid:
         raise ValueError("Ungültige Originalentscheidungen: " + "; ".join(invalid[:8]))
+    omitted_empty_link_indices(candidates, value)
     capabilities = exact_records(
         value["capabilities"],
         "id",

@@ -1,4 +1,5 @@
 catalog = [
+    "integration.empty_link_planning",
     "integration.source_lightbox_unavailable",
     "integration.source_lightbox_observations",
     "integration.measured_image_selection",

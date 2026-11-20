@@ -1,10 +1,11 @@
-import json
 from urllib.parse import unquote, urldefrag, urlsplit
 
-from app.form_feedback import form_contract, form_repair_feedback
+from app.form_feedback import form_repair_feedback
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
+from app.source_empty_link_decisions import approved_empty_link_omissions
+from app.source_form_signature import form_signature
 from app.source_map_mounts import check_map_mounts
 from app.source_navigation_forms import original_navigation_forms
 from app.source_original_links import original_link_targets
@@ -23,17 +24,6 @@ class SourceFunctionUnavailable(RuntimeError):
     pass
 
 
-def form_signature(form):
-    contract = form_contract(form)
-    return json.dumps(
-        {
-            **contract,
-            "fields": sorted(contract["fields"], key=lambda field: json.dumps(field, sort_keys=True)),
-        },
-        sort_keys=True,
-    )
-
-
 def check_source_functions(source):
     maps = missing_umap_maps(source)
     if maps:
@@ -45,9 +35,10 @@ def check_source_functions(source):
         raise SourceFunctionUnavailable("Originalformular benötigt eine gesonderte Übernahme seiner Server- oder Sitzungsfunktion")
 
 
-def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=()):
+def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=(), review=None):
     check_catalog_mounts(workspace, source, catalog_bindings)
     check_map_mounts(workspace, source, map_bindings)
+    omissions = approved_empty_link_omissions(review, source)
     documents, navigations, issues = {}, {}, []
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
@@ -89,6 +80,10 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
             except ValueError:
                 issues.append({"path": path, "code": "original-runtime-link-invalid", "source_page": page_index, "link_index": link_index})
             runtime_links |= dynamic
+            if link_index in omissions.get(page_index, set()):
+                if address in links:
+                    issues.append({"path": path, "code": "omitted-original-link-still-present", "source_page": page_index, "link_index": link_index})
+                continue
             if address not in links and not dynamic:
                 issues.append({"path": path, "code": "original-link-missing", "source_page": page_index, "link_index": link_index})
                 issues[-1].update(original_url=link["url"], expected_url=address, label=link["text"])

@@ -126,6 +126,7 @@ def generate_website(progress, repository, directory):
                     [*cached_resource_bindings(progress), *progress.state.get("source_downloads", [])],
                     progress.state.get("catalog_bindings", []),
                     progress.state.get("map_bindings", []),
+                    review=progress.state,
                 )
                 checks = repository.check_lint()
                 progress.save("SOURCE_CHECKS_READY")

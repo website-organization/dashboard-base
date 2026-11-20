@@ -26,6 +26,13 @@ def rebuild_scope_instructions(context):
             "Plane für diese konkreten Originalpositionen REVISE zum gesicherten Homepageziel unter target, bei unveränderter Beschriftung. "
             "Prüfe Adresse, ursprünglichen Fehlerstatus, Herkunft und erreichbares lokales Ziel; andere defekte Links sind nicht freigegeben. "
         )
+    if context.get("removable_empty_links"):
+        instructions += (
+            " removable_empty_links enthält ausschließlich in Desktop und Mobil belegte leere, unbeschriftete Bildlinks ohne Bedienfläche. "
+            "Diese konkreten Link- und Elementpositionen dürfen gemeinsam mit OMIT entfallen, wenn du die Verbesserung begründest. "
+            "Alle anderen Informationen, Bilder und Funktionen bleiben erforderlich. Dokumentiere den Originaldefekt mit seinen evidence-Kennungen. "
+            "Prüfe für die zugehörige Originalfunktion die Abwesenheit des nutzlosen Links nach Desktop-/Mobilwechsel; erfinde keine Bildansicht. "
+        )
     if context.get("panorama_facts"):
         instructions += (
             " panorama_facts enthält direkt aus den gesicherten Originaltouren berechnete Szenen-, Flächen- und gerichtete Übergangszahlen. "
