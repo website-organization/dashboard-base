@@ -9,8 +9,14 @@ def format_website(repository, workspace):
     before = workspace.files()
     names = [name for name in before if Path(name).suffix in {".html", ".ts", ".tsx"}]
     arguments = [f"all_websites/{repository.slug}/{name}" for name in names]
+    passes = 1
     try:
         run_command(["just", "format-source", *arguments], repository.root, repository.environment)
+        changed_names = [name for name in names if before[name] != (repository.site / name).read_bytes()]
+        if changed_names:
+            followup = [f"all_websites/{repository.slug}/{name}" for name in changed_names]
+            run_command(["just", "format-source", *followup], repository.root, repository.environment)
+            passes += 1
     except RunnerCommandTimeout:
         raise
     except RunnerCommandError as error:
@@ -34,4 +40,4 @@ def format_website(repository, workspace):
         raise SiteValidationError({"step": "format", "issues": [{"path": "index.html", "code": "change-limits", "line": 0, "column": 0}]}) from None
     repository.check_scope()
     changed = any(before[name] != (repository.site / name).read_bytes() for name in names)
-    return {"tool": "root-prettier", "changed": changed, "files": names}
+    return {"tool": "root-prettier", "changed": changed, "files": names, "passes": passes}

@@ -23,6 +23,8 @@ class SourceMediaLinkCases(SourceCase):
                     with self.subTest(binding=invalid), self.assertRaises(SiteValidationError) as failure:
                         check_source_preservation(self.workspace, source, invalid)
                     self.assertIn("original-link-missing", [item["code"] for item in failure.exception.feedback["issues"]])
+                    issue = next(item for item in failure.exception.feedback["issues"] if item["code"] == "original-link-missing")
+                    self.assertEqual((issue["original_url"], issue["expected_url"], issue["label"]), (url, url, "Original"))
                 self.workspace.receive_media({path: content + b"changed"})
                 with self.assertRaises(SiteValidationError):
                     check_source_preservation(self.workspace, source, [binding])

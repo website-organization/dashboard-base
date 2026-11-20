@@ -77,6 +77,7 @@ class OriginalAuditExecutionCases(IntegrationCase):
         audit = prepare_original_audit(restarted)
         self.assertTrue(audit["complete"])
         self.assertFalse(audit["original_inventory_approved"])
+        self.assertEqual(restarted.state["build_steps"]["original_verification"]["status"], "PASSED")
         self.assertEqual(database.session.query(WebsiteOriginalView).count(), 2)
         self.assertEqual(step_counts(restarted.state)["original_verification"], (1, 1, "Originalseiten auf Desktop und Mobil gerendert"))
         self.assertFalse((self.requests / (identifier + ".json")).exists())

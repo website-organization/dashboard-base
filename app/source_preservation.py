@@ -90,6 +90,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
             runtime_links |= dynamic
             if address not in links and not dynamic:
                 issues.append({"path": path, "code": "original-link-missing", "source_page": page_index, "link_index": link_index})
+                issues[-1].update(original_url=link["url"], expected_url=address, label=link["text"])
             destination = routes.get(urldefrag(link["url"])[0])
             language = languages.get(destination)
             if language and languages[path] and language != languages[path]:
