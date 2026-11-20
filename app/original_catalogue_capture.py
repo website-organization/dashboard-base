@@ -5,6 +5,7 @@ from app.database import database
 from app.models import WebsiteOriginalView
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_resources import catalogue_archived_responses
+from app.original_catalogue_sliders import catalogue_slider_states
 from app.source_function_inventory import inventory_digest
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_preparation import captured_original_resources
@@ -63,6 +64,7 @@ def capture_original_catalogue(review, build_id):
             if row.screenshot_sha256 != row.proof["view"]["screenshot"]["sha256"]:
                 raise ValueError("Originalposition besitzt keinen passenden Bildnachweis")
             catalogue.rendered_view(index, row.width, row.proof["view"]["document"])
+            catalogue_slider_states(catalogue, index, row.width, row.proof["view"])
         for position, value in enumerate(summary["findings"]):
             catalogue.finding(index, position, value)
     for entry in resources.get("index", []):

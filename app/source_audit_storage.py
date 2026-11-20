@@ -5,6 +5,7 @@ from app.models import WebsiteOriginalView
 from app.source_audit_reconciliation import reconcile_original_view
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_observations import panorama_observation_policy
+from app.source_slider_observations import requires_slider_observation, slider_observation_policy
 
 
 def original_audit_rows(build_id, digest, index):
@@ -55,4 +56,5 @@ def store_original_audit(build_id, digest, index, current, page, views):
         "findings": findings,
         "widths": [1440, 390],
         **({"panorama_policy": panorama_observation_policy} if page.get("panoramas") else {}),
+        **({"slider_policy": slider_observation_policy} if requires_slider_observation(page) or any("slider" in view for view, _ in views) else {}),
     }

@@ -6,6 +6,7 @@ import { originalFile, originalResources } from "./original-task.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
+import { originalSlider } from "./original-slider.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { OriginalAuditPayload, OriginalAuditProof, OriginalAuditTask, OriginalAuditView } from "./original-types.js";
 
@@ -72,6 +73,7 @@ export async function executeOriginalAudit(
         const capturedDocument = await originalDom(page);
         const screenshot = await artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
         const panorama = await originalPanorama(page, width);
+        const slider = await originalSlider(page, requests);
         proof.views.push({
           width,
           document: capturedDocument,
@@ -79,6 +81,7 @@ export async function executeOriginalAudit(
           errors: [...new Set(errors)],
           screenshot,
           ...(panorama ? { panorama } : {}),
+          ...(slider ? { slider } : {}),
         });
       } finally {
         await context.close();

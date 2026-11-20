@@ -9,6 +9,7 @@ from flask import current_app
 from PIL import Image
 
 from app.source_panorama_observations import validate_original_panorama_observation
+from app.source_slider_observations import requires_slider_observation, validate_original_slider_observation
 
 
 def audit_screenshot(directory, current, width, image, checked_at):
@@ -85,10 +86,13 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        if not isinstance(view, dict) or set(view) not in [required, required | {"panorama"}] or type(view["width"]) is not int:
+        if not isinstance(view, dict) or not required <= set(view) <= required | {"panorama", "slider"} or type(view["width"]) is not int:
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
+        if requires_slider_observation(page) or "slider" in view:
+            start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
+            validate_original_slider_observation(view.get("slider"), view["requests"], start, int(checked_at.timestamp() * 1000))
         if page.get("panoramas") or "panorama" in view:
             observation = validate_original_panorama_observation(view.get("panorama"), width)
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)

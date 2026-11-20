@@ -1,10 +1,17 @@
 import json
 import re
+from collections import Counter
 from urllib.parse import urldefrag
 
 from app.source_umap_assets import embedded_map_assets, map_popup_media
 from app.source_umap_capture import umap_controls
 from app.source_umap_document import umap_identity, umap_layer, umap_layer_addresses
+
+
+def reference_membership(values):
+    if not isinstance(values, list):
+        raise ValueError("Original-Kartenreferenzen benötigen eine vollständige Liste")
+    return Counter(json.dumps(value, sort_keys=True, ensure_ascii=True, allow_nan=False) for value in values)
 
 
 def umap_records_valid(page):
@@ -47,10 +54,10 @@ def umap_records_valid(page):
             return False
     try:
         assets = embedded_map_assets(records)
-        if page.get("embedded_map_assets", []) != assets:
+        if reference_membership(page.get("embedded_map_assets", [])) != reference_membership(assets):
             return False
         images = [entry for entry in page.get("media", []) if entry.get("kind") == "map-popup"]
-        if images != map_popup_media(assets):
+        if reference_membership(images) != reference_membership(map_popup_media(assets)):
             return False
     except (ValueError, TypeError, KeyError, AttributeError):
         return False

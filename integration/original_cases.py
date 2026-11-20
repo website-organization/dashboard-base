@@ -1,4 +1,6 @@
 catalog = [
+    "integration.umap_reference_order",
+    "integration.source_slider_observations",
     "integration.original_display",
     "integration.source_catalog_bounds",
     "integration.image_restoration_review",
