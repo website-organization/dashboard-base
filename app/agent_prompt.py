@@ -107,11 +107,11 @@ def agent_instructions(brief):
     )
     if not brief.get("update_request_id"):
         instructions += (
-            " panorama_bindings enthält fertige Original-Rundgänge: Importiere tour, informationTexts und informationImages aus module. "
-            "Verwende shared/panorama mit eigenen lokalisierten Bedientexten; erhalte diese Module und alle Originalaktionen unverändert. "
+            " panorama_bindings enthält fertige Original-Rundgänge: Importiere tour aus module. "
             "Die API ist mountPanorama(container, tour, messages, information?) aus ../../shared/panorama relativ zu einer Root-Website-TS-Datei. "
             "messages hat label, navigation, zoomIn, zoomOut, fullscreen, loading, error und close als lokalisierte Strings. "
-            "information hat label und content als HTMLElement; füge informationTexts per textContent und informationImages per src und label ein. "
+            "tour.information enthält gebundene Originaltexte/-bilder; mountPanorama erstellt daraus die Kontaktansicht automatisch. "
+            "information mit label/content: HTMLElement ergänzt zusätzliche Inhalte; gebundene Originalangaben bleiben automatisch erhalten. "
             " Originaltexte und Original-Links müssen direkt im HTML stehen, nicht erst durch TypeScript eingefügt werden. "
             "Verteile lange Texte, umfangreiche Navigation und Produktlisten bei Bedarf vollständig auf zusätzliche verlinkte HTML-Seiten. "
             "Jede zusätzliche HTML-Seite benötigt einen eigenen Viewport; behalte alle Originaltexte und Original-Links vollständig. "

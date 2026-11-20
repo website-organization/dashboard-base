@@ -1,4 +1,5 @@
 import json
+import re
 
 from app.agent_files import website_path, website_text
 from app.panorama_projection import panorama_original_faces
@@ -49,7 +50,7 @@ def panorama_binding_files(source, media_library):
                 files[prefix + "/" + name + ".ts"] = "\n".join(lines) + "\n"
                 imports.append("import { scene as scene" + str(index) + ' } from "./' + name + '";')
                 names.append("scene" + str(index))
-            texts, images = [], []
+            texts, images, labels = [], [], []
             for original in tour.get("skin_images", []):
                 if not original.get("informative"):
                     continue
@@ -59,23 +60,35 @@ def panorama_binding_files(source, media_library):
                     raise ValueError("Original-Rundgangsinformationen sind noch nicht vollständig unabhängig gelesen")
                 if facts["kind"] in {"TEXT_GRAPHIC", "VISUAL_CONTENT"}:
                     texts.extend(facts["texts"])
+                if facts["kind"] == "TEXT_GRAPHIC":
+                    labels.append(re.sub(r"^(?:Navi|Icon)[-_]", "", original["label"]))
                 if facts["kind"] == "VISUAL_CONTENT":
-                    images.append({"label": original["label"], "path": website_path(entry["path"], media=True)})
-            data = {"initial": tour["initial"], "navigation": tour["navigation"], "texts": list(dict.fromkeys(texts)), "images": images}
+                    width, height = entry["width"], entry["height"]
+                    if any(type(side) is not int or side <= 0 for side in [width, height]):
+                        raise ValueError("Rundgangs-Informationsgrafik benötigt ihre geprüften Bildmaße")
+                    images.append({"label": original["label"], "path": website_path(entry["path"], media=True), "width": width, "height": height})
+            data = {
+                "initial": tour["initial"],
+                "navigation": tour["navigation"],
+                "texts": list(dict.fromkeys(texts)),
+                "images": images,
+                "information_label": next((label for label in labels if label), page.get("title") or "Information"),
+            }
             lines = ['import type { PanoramaTour } from "../../../shared/panorama-types";', *imports, *panorama_binding_data(data)]
             lines.extend(
                 [
                     "const original = JSON.parse(data) as {",
-                    '  initial: string; navigation: PanoramaTour["navigation"]; texts: string[]; images: { label: string; path: string }[];',
+                    '  initial: string; navigation: PanoramaTour["navigation"]; texts: string[]; information_label: string;',
+                    "  images: { label: string; path: string; width: number; height: number }[];",
                     "};",
-                    "export const tour: PanoramaTour = { initial: original.initial, navigation: original.navigation, scenes: [",
-                    *("  " + name + "," for name in names),
-                    "] };",
                     "export const informationTexts = original.texts;",
                     "const imageSources: string[] = [",
                     *('  new URL("../' + image["path"] + '", import.meta.url).href,' for image in images),
                     "];",
-                    "export const informationImages = original.images.map((image, index) => ({ label: image.label, src: imageSources[index] }));",
+                    "export const informationImages = original.images.map((image, index) => ({ ...image, src: imageSources[index] }));",
+                    "export const tour: PanoramaTour = { initial: original.initial, navigation: original.navigation, scenes: [",
+                    *("  " + name + "," for name in names),
+                    "], information: { label: original.information_label, texts: informationTexts, images: informationImages } };",
                 ]
             )
             module = prefix + "/tour.ts"
