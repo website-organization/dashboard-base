@@ -1,15 +1,20 @@
+import hashlib
 from copy import deepcopy
+from datetime import UTC, datetime
+from io import BytesIO
 from unittest.mock import patch
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from PIL import Image
 from sqlalchemy import inspect
 
 from app.database import database
 from app.models import WebsiteImageQuality, WebsitePresentationView
+from app.presentation_assessment import presentation_policy
 from app.presentation_attestation import validate_presentation_records
 from app.presentation_proof import presentation_view
-from app.presentation_received import attest_presentation_results
+from app.presentation_received import attest_presentation_results, presentation_identifier
 from integration.presentation_fixture import presentation_assessment, presentation_fixture
 from integration.support import IntegrationCase
 from migrations.versions import presentation_views_47
@@ -74,9 +79,41 @@ class PresentationReviewCases(IntegrationCase):
         with patch("app.presentation_assessment.assess_source_functions", return_value=negative), self.assertRaisesRegex(ValueError, "1440px"):
             attest_presentation_results(deepcopy(self.proof), self.current, self.build, self.page, self.checked)
         self.assertEqual(database.session.query(WebsitePresentationView).count(), 2)
-        row = database.session.query(WebsiteImageQuality).filter_by(policy=1014).one()
+        row = database.session.query(WebsiteImageQuality).filter_by(policy=presentation_policy).one()
         self.assertFalse(row.assessment["review"]["assessment"]["layout_readable"])
         self.assertEqual(self.build.review["presentation_review"]["current"]["status"], "FAILED")
+
+    def test_long_page_keeps_every_persistent_capture_and_partition_review_on_exact_sql_replay(self):
+        for view in self.proof["views"]:
+            width, target = view["width"], view["presentation"][0]
+            for index in range(2, 8):
+                image = BytesIO()
+                Image.new("RGB", (width, 1000), (index * 20, 50, 100)).save(image, format="JPEG")
+                content = image.getvalue()
+                name = f"{presentation_identifier(self.current['id'])}-{width}-{index:03}.jpg"
+                path = self.responses / name
+                path.write_bytes(content)
+                path.chmod(0o640)
+                target["tiles"].append(
+                    {"top": index * 800, "image": {"file": name, "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}}
+                )
+            target["height"] = 6600
+        self.checked = datetime.now(UTC)
+        with patch("app.presentation_assessment.assess_source_functions", return_value=presentation_assessment()) as model:
+            received = deepcopy(self.proof)
+            attest_presentation_results(received, self.current, self.build, self.page, self.checked)
+            self.assertEqual(model.call_count, 4)
+            self.assertEqual([len(call.args[2]) for call in model.call_args_list], [8, 3, 8, 3])
+            self.assertEqual(database.session.query(WebsitePresentationView).count(), 16)
+            validate_presentation_records(self.build.id, self.build.review, self.page, received["views"])
+            again = deepcopy(self.proof)
+            attest_presentation_results(again, self.current, self.build, self.page, self.checked)
+            self.assertEqual(again, received)
+            self.assertEqual(model.call_count, 4)
+        changed = deepcopy(received)
+        changed["views"][0]["presentation"][0]["review"]["partitions"].pop()
+        with self.assertRaises(ValueError):
+            validate_presentation_records(self.build.id, self.build.review, self.page, changed["views"])
 
     def test_presentation_migration_preserves_build_and_roundtrips_its_actual_model_schema(self):
         with database.engine.begin() as connection:

@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from app.database import database
 from app.models import WebsiteImageQuality, WebsitePresentationView
+from app.presentation_assessment import presentation_policy
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import source_function_receipt
 from integration.presentation_fixture import presentation_fixture
@@ -34,7 +35,7 @@ class FailedPresentationCases(IntegrationCase):
             self.receive(deepcopy(self.receipt))
         model.assert_not_called()
         self.assertEqual(database.session.query(WebsitePresentationView).count(), 4)
-        self.assertEqual(database.session.query(WebsiteImageQuality).filter_by(policy=1014).count(), 0)
+        self.assertEqual(database.session.query(WebsiteImageQuality).filter_by(policy=presentation_policy).count(), 0)
         failure = self.build.review["failed_presentations"][0]
         self.assertEqual(failure["error"], "FUNCTION_VERIFICATION_FAILED")
         self.assertEqual(len(failure["captures"]), 4)

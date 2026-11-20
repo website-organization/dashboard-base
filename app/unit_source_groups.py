@@ -7,6 +7,7 @@ from app.test_cases.panorama_function_protocol import PanoramaFunctionProtocolCa
 from app.test_cases.panorama_loading import PanoramaLoadingCases
 from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.presentation_panorama_paths import PresentationPanoramaPathCases
+from app.test_cases.presentation_partitions import PresentationPartitionCases
 from app.test_cases.rebuild_module_imports import RebuildModuleImportCases
 from app.test_cases.rebuild_source_projection import RebuildSourceProjectionCases
 from app.test_cases.source_behavior import SourceBehaviorCases
@@ -70,6 +71,7 @@ source_groups = [
             PanoramaLoadingCases,
             PanoramaSnapshotCases,
             PresentationPanoramaPathCases,
+            PresentationPartitionCases,
             RebuildModuleImportCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,

@@ -1,9 +1,16 @@
 import hashlib
 
 from app.agent_assessment import assess_source_functions
+from app.presentation_partitions import (
+    combined_presentation_assessment,
+    image_partition_instructions,
+    presentation_image_ranges,
+    presentation_partition_context,
+    validate_presentation_partitions,
+)
 from app.source_function_inventory import inventory_digest
 
-presentation_policy = 1014
+presentation_policy = 1015
 presentation_criteria = {"layout_readable", "media_usable", "plan_followed", "improvement_visible"}
 presentation_schema = {
     "type": "object",
@@ -53,11 +60,37 @@ def assess_presentation(context, images):
     expected = [context["original_screenshot_sha256"], *(tile["image"]["sha256"] for tile in context["target"]["tiles"])]
     if len(images) != len(expected) or [hashlib.sha256(content).hexdigest() for content in images] != expected:
         raise ValueError("Visuelle Endprüfung benötigt exakt ihre tatsächlichen Original- und Zielbildbytes")
-    prompt = {"instructions": presentation_instructions, "original_and_target": context}
+    ranges = presentation_image_ranges(images)
+    if len(ranges) > 1:
+        parts = [
+            {
+                "first_tile": start,
+                "end_tile": end,
+                "review": assess_presentation(presentation_partition_context(context, start, end), [images[0], *images[start + 1 : end + 1]]),
+            }
+            for start, end in ranges
+        ]
+        value = combined_presentation_assessment(parts, presentation_criteria)
+        decision = {"input_sha256": inventory_digest(context), "assessment_sha256": inventory_digest(value), "assessment": value, "partitions": parts}
+        validate_presentation_decision(context, decision)
+        return decision
+    instructions = presentation_instructions + (image_partition_instructions if "image_partition" in context else "")
+    prompt = {"instructions": instructions, "original_and_target": context}
     value = assess_source_functions(prompt, presentation_schema, images)
     validated_presentation_assessment(value)
     return {"input_sha256": inventory_digest(context), "assessment_sha256": inventory_digest(value), "assessment": value}
 
 
 def presentation_program_sha256():
-    return inventory_digest({"policy": 1, "instructions": presentation_instructions, "schema": presentation_schema})
+    return inventory_digest(
+        {"policy": 1, "instructions": presentation_instructions, "schema": presentation_schema, "image_partition": image_partition_instructions}
+    )
+
+
+def validate_presentation_decision(context, decision):
+    if not isinstance(decision, dict) or not {"input_sha256", "assessment_sha256", "assessment"} <= set(decision):
+        raise ValueError("Unabhängige vollständige Darstellungsentscheidung fehlt")
+    if decision["input_sha256"] != inventory_digest(context) or decision["assessment_sha256"] != inventory_digest(decision["assessment"]):
+        raise ValueError("Visuelle Endprüfung widerspricht ihren tatsächlichen Eingaben oder Bewertungen")
+    validate_presentation_partitions(context, decision, validated_presentation_assessment, presentation_criteria)
+    return validated_presentation_assessment(decision["assessment"])

@@ -6,7 +6,7 @@ from PIL import Image
 from app.database import database
 from app.models import WebsiteImageQuality
 from app.panorama_snapshot import read_browser_snapshot_content
-from app.presentation_assessment import assess_presentation, presentation_policy, validated_presentation_assessment
+from app.presentation_assessment import assess_presentation, presentation_policy, validate_presentation_decision
 from app.presentation_context import original_presentation_context, presentation_paths
 from app.presentation_progress import presentation_progress
 from app.presentation_proof import presentation_view
@@ -61,9 +61,7 @@ def attest_presentation_results(proof, current, build, page, checked_at):
                 )
                 database.session.commit()
             target["review"] = {**assessment, "captures": captures}
-            if assessment["input_sha256"] != digest or assessment["assessment_sha256"] != inventory_digest(assessment["assessment"]):
-                raise ValueError("Visuelle Endprüfung widerspricht ihren tatsächlichen Eingaben oder Bewertungen")
-            if not validated_presentation_assessment(assessment["assessment"]):
+            if not validate_presentation_decision(context, assessment):
                 reason = "; ".join(assessment["assessment"]["findings"])
                 presentation_progress(build, page, view["width"], target["path"], "FAILED", len(target["tiles"]), reason[:2000])
                 raise ValueError(f"Visuelle Endprüfung fehlgeschlagen auf {target['path']} ({view['width']}px): {reason}")
