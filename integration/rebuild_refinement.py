@@ -99,3 +99,26 @@ class RebuildRefinementCases(IntegrationCase):
                 store_rebuild_record(self.progress, context, candidate)
             database.session.rollback()
         self.assertEqual(load_rebuild_record(self.build.id, context), original)
+
+    def test_negative_independent_review_is_revised_once_without_discarding_its_findings(self):
+        negative = {**self.initial_review({"page_index": 0}, None, None), "functions_feasible": False, "uncertain": True}
+        self.reviewer.side_effect = lambda context, *args: negative if context["page_index"] == 0 else rebuild_review()
+        self.assertEqual(prepare_rebuild_plans(self.progress, None, [])["status"], "APPROVED")
+        row = database.session.query(WebsiteRebuildPlan).filter_by(page_index=0).one()
+        self.assertEqual(row.record["previous_attempts"][0]["review"], negative)
+        self.assertEqual(row.record["review"], rebuild_review())
+        restarted = BuildProgress({"build_id": self.build.id})
+        self.assertEqual(prepare_rebuild_plans(restarted, None, [])["status"], "APPROVED")
+        self.assertEqual((self.refiner.call_count, self.verifier.call_count), (1, 1))
+
+    def test_negative_revised_review_stays_blocked_and_cannot_start_another_refinement(self):
+        negative = {**self.initial_review({"page_index": 0}, None, None), "media_sharpness_evidenced": False, "uncertain": True}
+        self.reviewer.side_effect = lambda context, *args: negative if context["page_index"] == 0 else rebuild_review()
+        self.verifier.side_effect = lambda *args: negative
+        for _ in range(2):
+            with self.assertRaises(SourceFunctionUnavailable):
+                prepare_rebuild_plans(self.progress, None, [])
+        row = database.session.query(WebsiteRebuildPlan).filter_by(page_index=0).one()
+        self.assertEqual((row.record["status"], row.record["review"]), ("BLOCKED", negative))
+        self.assertEqual(row.record["previous_attempts"][0]["review"], negative)
+        self.assertEqual((self.refiner.call_count, self.verifier.call_count), (1, 1))

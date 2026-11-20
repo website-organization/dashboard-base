@@ -76,11 +76,14 @@ class RebuildPlanningCases(IntegrationCase):
         self.assertEqual(prepare_rebuild_plans(restarted, self.workspace, [])["status"], "APPROVED")
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (2, 3))
 
-    def test_uncertain_review_and_missing_or_changed_plan_rows_block_generation(self):
+    @patch("app.rebuild_plan_refinement.assess_rebuild_proposal", side_effect=lambda context, images, previous_attempt: rebuild_proposal(context))
+    @patch("app.rebuild_plan_refinement.assess_rebuild_review", return_value={**rebuild_review(), "uncertain": True})
+    def test_uncertain_review_and_missing_or_changed_plan_rows_block_generation(self, verifier, refiner):
         self.reviews.side_effect = lambda context, plan, images: {**rebuild_review(), "uncertain": True}
         with self.assertRaisesRegex(SourceFunctionUnavailable, "Nachbauplan"):
             prepare_rebuild_plans(self.progress, self.workspace, [])
         self.assertEqual(self.progress.state["rebuild_plan"]["status"], "BLOCKED")
+        self.assertEqual((refiner.call_count, verifier.call_count), (1, 1))
         self.assertTrue(self.progress.state["rebuild_plan"]["pages"]["0"]["first_blockers"])
         forged = copy.deepcopy(self.progress.state)
         forged["rebuild_plan"]["status"], forged["rebuild_plan"]["blocked_scopes"] = "APPROVED", 0

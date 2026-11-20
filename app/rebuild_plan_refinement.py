@@ -1,5 +1,5 @@
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
-from app.rebuild_plan_blockers import rebuild_scope_blockers
+from app.rebuild_plan_blockers import rebuild_review_blockers, rebuild_scope_blockers
 from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
 
 
@@ -7,8 +7,8 @@ def can_refine_rebuild_record(record, context):
     review = record.get("review")
     if record["status"] != "BLOCKED" or record.get("previous_attempts") or review is None:
         return False
-    criteria = ["coverage_complete", "information_preserved", "functions_feasible", "media_sharpness_evidenced", "improvement_explained"]
-    return all(review[key] is True for key in criteria) and review["uncertain"] is False and bool(rebuild_scope_blockers(record, context))
+    review_blockers = rebuild_review_blockers(review)
+    return bool(rebuild_scope_blockers(record, context) or review_blockers)
 
 
 def refine_rebuild_record(progress, context, record, state, key, images):

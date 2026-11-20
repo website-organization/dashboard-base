@@ -49,7 +49,9 @@ class RebuildDependencyCases(IntegrationCase):
         self.assertEqual(prepare_rebuild_plans(restarted, None, []), state)
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (4, 4))
 
-    def test_uncertain_child_suspends_parent_and_global_without_wasting_their_model_calls(self):
+    @patch("app.rebuild_plan_refinement.assess_rebuild_proposal", side_effect=lambda context, images, previous_attempt: dependency_proposal(context))
+    @patch("app.rebuild_plan_refinement.assess_rebuild_review", return_value={**rebuild_review(), "uncertain": True})
+    def test_uncertain_child_suspends_parent_and_global_without_wasting_their_model_calls(self, verifier, refiner):
         _, progress, _ = dependency_fixture(self, [[1], []])
         self.reviews.side_effect = lambda context, plan, images: {**rebuild_review(), "uncertain": True}
         with self.assertRaises(SourceFunctionUnavailable):
@@ -63,6 +65,7 @@ class RebuildDependencyCases(IntegrationCase):
         with self.assertRaises(SourceFunctionUnavailable):
             prepare_rebuild_plans(progress, None, [])
         self.assertEqual((self.proposals.call_count, self.reviews.call_count), (1, 1))
+        self.assertEqual((refiner.call_count, verifier.call_count), (1, 1))
 
     def test_changed_child_sql_decision_is_rejected_before_parent_or_global_can_reuse_approval(self):
         build, progress, _ = dependency_fixture(self, [[1], []])
