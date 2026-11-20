@@ -4,7 +4,7 @@ from app.agent_apply import apply_agent_response
 from app.agent_errors import CodexOutputLimit
 from app.agent_generation import requested_changes
 from app.generation_downloads import generation_downloads
-from app.generation_scope import batch_context, generation_paths, pending_generation
+from app.generation_scope import batch_context, generation_batch_size, generation_paths, pending_generation
 from app.media_references import check_media_references
 from app.source_brief import compact_source
 from app.source_generation_hints import generation_text_hints
@@ -41,7 +41,14 @@ def batch_error(progress, context, error, response):
     if attempts >= 2:
         progress.save("VALIDATION_FAILED", repair_round=2, generation_feedback=feedback, feedback=feedback, validation_error=feedback)
         raise SiteValidationError(feedback) from error
-    progress.save("GENERATING", generation_feedback=feedback, generation_repair_round=attempts + 1, repair_round=0)
+    limits = {}
+    if context["end"] - context["start"] > 1 and any(issue.get("code") == "file-limits" for issue in feedback.get("issues", [])):
+        limits = {
+            "generation_batch_limit": 1,
+            "generation_batch_restore_limit": progress.state.get("generation_batch_limit", generation_batch_size),
+            "generation_validation_reductions": progress.state.get("generation_validation_reductions", 0) + 1,
+        }
+    progress.save("GENERATING", generation_feedback=feedback, generation_repair_round=attempts + 1, repair_round=0, **limits)
 
 
 def generate_batches(progress, workspace, snapshot, feedback=None):
@@ -93,6 +100,9 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             continue
         combined = {entry["path"]: entry for entry in progress.state.get("media_plan", []) if entry["path"] not in deleted}
         combined.update({entry["path"]: entry for entry in plan})
+        limits = {}
+        if progress.state.get("generation_batch_restore_limit") is not None:
+            limits = {"generation_batch_limit": progress.state["generation_batch_restore_limit"], "generation_batch_restore_limit": None}
         progress.save(
             "GENERATED" if end == total else "GENERATING",
             response=snapshot(workspace, progress.state["base_names"]),
@@ -104,4 +114,5 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             feedback=None,
             validation_error=None,
             generated_at=datetime.now(UTC).isoformat(),
+            **limits,
         )

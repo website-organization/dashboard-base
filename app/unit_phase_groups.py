@@ -7,6 +7,7 @@ from app.test_cases.generation_batches import GenerationBatchCases
 from app.test_cases.generation_grouping import GenerationGroupingCases
 from app.test_cases.generation_media_preflight import GenerationMediaPreflightCases
 from app.test_cases.generation_output_limits import GenerationOutputLimitCases
+from app.test_cases.generation_validation_scope import GenerationValidationScopeCases
 from app.test_cases.mock_step_evidence import MockStepEvidenceCases
 from app.test_cases.mock_step_plan import MockStepPlanCases
 from app.test_cases.mock_step_queued import MockStepQueueCases
@@ -28,6 +29,7 @@ phase_groups = [
             GenerationGroupingCases,
             GenerationMediaPreflightCases,
             GenerationOutputLimitCases,
+            GenerationValidationScopeCases,
             RepairContextCases,
             RepairMediaCases,
         ],

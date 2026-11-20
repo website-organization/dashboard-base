@@ -1,4 +1,6 @@
 phase_test_names = {
+    "file_limit_repair_narrows_only_its_pending_scope_and_restores_batch_size_after_real_progress": "Dateilimitfehler gezielt eingrenzen",
+    "narrowing_keeps_the_same_bounded_repair_budget_and_never_advances_a_failed_cursor": "Reparaturbudget beim Eingrenzen erhalten",
     "invalid_batch_styles_and_missing_stylesheets_are_repaired_before_the_next_original_page_advances": "Defekte Styles vor weiteren Seiten beheben",
     "only_approved_pending_image_downloads_can_wait_and_the_final_media_check_still_requires_actual_files": (
         "Nur vorgesehene Medienabrufe bis zur vollständigen Dateiprüfung aufschieben"

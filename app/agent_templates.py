@@ -1,6 +1,6 @@
 import re
 
-from app.agent_files import AgentFileError, maximum_file_lines, website_text
+from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, website_text
 from app.agent_line_protocol import line_list_schema, line_text
 
 template_schema = {
@@ -39,20 +39,25 @@ def expand_templates(response):
 
     def expanded(lines, path):
         line_text(lines, path)
-        result = []
+        result, actual = [], {"lines": 0, "bytes": 0, "longest_line": 0}
         for line in lines:
             marker = template_marker.fullmatch(line)
             if marker:
                 name = marker[1]
                 if name not in templates:
                     raise AgentFileError("Referenzierte HTML-Vorlage fehlt", path)
-                result.extend(templates[name])
+                expanded = templates[name]
             elif "{{include:" in line:
                 raise AgentFileError("HTML-Vorlagenverweis muss eine eigene vollständige Zeile belegen", path)
             else:
-                result.append(line)
-            if len(result) > maximum_file_lines:
-                raise AgentFileError("Erweiterte HTML-Datei überschreitet 150 Zeilen", path)
+                expanded = [line]
+            actual["lines"] += len(expanded)
+            actual["bytes"] += sum(len(value.encode()) + 1 for value in expanded)
+            actual["longest_line"] = max(actual["longest_line"], max(map(len, expanded), default=0))
+            if actual["lines"] <= maximum_file_lines:
+                result.extend(expanded)
+        if actual["lines"] > maximum_file_lines:
+            raise AgentFileLimitError(path, actual)
         website_text(line_text(result, path))
         return result
 

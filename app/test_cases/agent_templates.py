@@ -1,7 +1,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
-from app.agent_files import AgentFileError
+from app.agent_files import AgentFileError, AgentFileLimitError
 from app.agent_protocol import parse_response, response_schema
 
 
@@ -48,3 +48,10 @@ class AgentTemplateCases(TestCase):
         for response in candidates:
             with self.subTest(response=response), self.assertRaises(AgentFileError):
                 parse_response(response, "own-site", pages=["index.html"])
+        response = self.response()
+        response["templates"][0]["lines"] = ["Own"] * 150
+        with self.assertRaises(AgentFileLimitError) as failure:
+            parse_response(response, "own-site", pages=["index.html"])
+        self.assertEqual(failure.exception.path, "index.html")
+        self.assertEqual(failure.exception.actual["lines"], 152)
+        self.assertEqual(failure.exception.actual["longest_line"], len(response["templates"][1]["lines"][0]))
