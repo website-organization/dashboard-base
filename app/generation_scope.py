@@ -34,6 +34,9 @@ def batch_context(state):
         raise ValueError("Unbekannte Website-Abschnittsplanung")
     end, size = start, 0
     for page in source["pages"][start : start + limit]:
+        multiple_files = policy == 2 and len(generation_paths(state, end, end + 1)) > 1
+        if end > start and multiple_files:
+            break
         weight = size + len(json.dumps(page, ensure_ascii=True).encode())
         if policy == 2:
             selected = [generation_text_hints(state, item, index) for index, item in enumerate(source["pages"][start : end + 1], start)]
@@ -41,6 +44,8 @@ def batch_context(state):
         if end > start and weight > generation_batch_bytes:
             break
         end, size = end + 1, weight
+        if multiple_files:
+            break
     return {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(state, start, end)}
 
 

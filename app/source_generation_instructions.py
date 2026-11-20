@@ -24,6 +24,8 @@ def source_generation_instructions(brief):
             "text_section_budget nennt pro Seite das Textbudget und den verbleibenden Platz für vollständig formatierten Kopf, Navigation, "
             "Seitenleiste und Footer. Plane deren Prettier-Zeilen, nicht die kürzere ungeformatierte Ausgabe. "
             "Zusammengehörige kurze Listen vollständig unter ihrer richtigen Überschrift erhalten, nicht mitten in einer Liste aufteilen. "
+            "Vollständige Inhaltsverzeichnisse nur auf der kanonischen Einstiegsseite ausgeben. Auf Fortsetzungen genügen kurze Links zum "
+            "vorherigen/nächsten Abschnitt und zurück zum Inhaltsverzeichnis. Vollständigen geplanten Seitenrahmen und sämtliche Inhalte erhalten. "
         )
     if any(page.get("rebuild_plan") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
