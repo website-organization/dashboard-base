@@ -8,7 +8,7 @@ from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
-from app.rebuild_module_sources import prepared_module_sources
+from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.rebuild_prepared_visuals import prepared_visual_metadata
@@ -63,6 +63,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
     return {
         "policy": 1,
         "files": files,
+        "repository_layout": prepared_repository_layout(workspace),
         "module_sources": prepared_module_sources(workspace, files),
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components, complete_library_limit=65536),
