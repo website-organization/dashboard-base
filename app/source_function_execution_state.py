@@ -5,9 +5,9 @@ from app.build_progress import check_job_lease
 from app.build_steps import updated_build_steps
 from app.database import database
 from app.function_case_protocol import validate_function_plan
-from app.function_plan_schema import function_plan_schema
+from app.function_planning_state import function_planner_identity
 from app.rebuild_source_projection import planned_original_source
-from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_function_inventory import source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
 from app.source_image_information import source_information_ready
@@ -26,7 +26,7 @@ def function_execution_context(build, publication):
     inventory = source_function_inventory(planned_original_source(review))
     if not inventory["capture_complete"]:
         raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst")
-    planner = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
+    planner = function_planner_identity(review, function_instructions)
     if planning.get("source_sha256") != inventory["source_sha256"] or planning.get("planner_sha256") != planner:
         raise ValueError("Originalfunktionen benötigen eine aktuelle unabhängige Prüfplanung")
     if not isinstance(planning.get("website_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", planning["website_sha256"]):

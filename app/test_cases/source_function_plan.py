@@ -14,6 +14,7 @@ def planning_fixture():
         {
             "url": "https://original.example/" + suffix,
             "text": [suffix],
+            "links": [],
             "media": [{"url": "https://original.example/image.jpg"}] if not suffix else [],
             "interactive_elements": [{"tag": "button", "attributes": {}}],
             "behavior_version": 3,
@@ -48,13 +49,20 @@ def planned_page(page, *arguments):
 class SourceFunctionPlanCases(TestCase):
     def test_changed_input_replans_only_affected_pages_and_never_reuses_browser_results(self):
         changes = [("unchanged", 0), ("page", 1), ("source", 1), ("facts", 1), ("component", 2), ("script", 2)]
-        changes += [("planner", 2), ("legacy", 2), ("legacy_same", 0), ("download", 1)]
+        changes += [("planner", 2), ("legacy", 2), ("legacy_same", 0), ("download", 1), ("rebuild", 1)]
         for change, expected in changes:
             files, workspace, progress = planning_fixture()
             components = [{"path": "shared/example.ts", "content": "original"}]
-            with self.subTest(change=change), patch("app.source_function_plan.page_function_plan", side_effect=planned_page) as model:
+            bindings, approved = {}, {}
+            with (
+                self.subTest(change=change),
+                patch("app.source_function_plan.page_function_plan", side_effect=planned_page) as model,
+                patch("app.function_planning_state.rebuild_planning_identity", side_effect=lambda review, bindings=bindings: bindings or None),
+                patch("app.source_function_plan.rebuild_generation_plan", side_effect=lambda review, index, approved=approved: approved.get(index)),
+            ):
                 prepare_source_function_plans(progress, workspace, components)
                 self.assertEqual(model.call_count, 2)
+                previous_planner = progress.state["function_planning"]["planner_sha256"]
                 model.reset_mock()
                 if change == "page":
                     files["index.html"] += b" changed"
@@ -70,12 +78,16 @@ class SourceFunctionPlanCases(TestCase):
                     progress.state["function_planning"]["planner_sha256"] = "0" * 64
                 elif change == "download":
                     progress.state["source_downloads"][0]["filename"] = "changed.pdf"
+                elif change == "rebuild":
+                    bindings["records"], approved[0] = {"0": "changed"}, {"plan": {"layout": "Approved equivalent replacement"}}
                 elif change in {"legacy", "legacy_same"}:
                     progress.state["function_planning"].pop("page_inputs")
                     if change == "legacy":
                         files["assets/unrelated.png"] = b"new binary"
                 result = prepare_source_function_plans(progress, workspace, components)
                 self.assertEqual(model.call_count, expected)
+                if change == "rebuild":
+                    self.assertNotEqual(result["planner_sha256"], previous_planner)
                 self.assertTrue(result["complete"])
                 self.assertEqual(set(result["page_inputs"]), {"0", "1"})
                 self.assertNotIn("source_functions", progress.state)
@@ -101,11 +113,12 @@ class SourceFunctionPlanCases(TestCase):
         original = deepcopy(page)
         components = [{"path": "shared/own.ts", "content": 'export const button = "<button id=calculate>Berechnen</button>";'}]
         with patch("app.source_function_plan.assess_source_functions", side_effect=[invalid, valid]) as model:
-            result = page_function_plan(page, {"scripts": []}, [{"path": "index.html", "content": "Own page"}], components=components)
+            result = page_function_plan(page, {"scripts": []}, [], components=components, approved_rebuild_plan={"plan": "Own approved plan"})
         self.assertEqual(result, valid)
         self.assertEqual(page, original)
         self.assertEqual(model.call_count, 2)
         self.assertEqual(model.call_args_list[0].args[0]["shared_components"], components)
+        self.assertEqual(model.call_args_list[0].args[0]["approved_rebuild_plan"], {"plan": "Own approved plan"})
         feedback = model.call_args_list[1].args[0]["validation_feedback"]
         self.assertEqual(feedback["previous_response"], invalid)
         self.assertIn("Prüfnachweis", feedback["message"])

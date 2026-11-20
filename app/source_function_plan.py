@@ -3,11 +3,12 @@ from app.function_case_protocol import validate_function_plan
 from app.function_download_files import function_download_files
 from app.function_plan_schema import function_plan_schema
 from app.function_planning_instructions import function_instructions
+from app.function_planning_state import initial_function_planning
+from app.rebuild_generation_plan import rebuild_generation_plan
 from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
-from app.source_function_components import function_component_brief, function_website_identity
+from app.source_function_components import function_component_brief
 from app.source_function_evidence import source_function_evidence
-from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_scope import page_function_files
 from app.static_text_targets import static_text_targets
@@ -25,7 +26,9 @@ def assessed_function_plan(prompt, inventory):
     raise ValueError("Originalfunktions-Prüfprogramm wurde nicht vollständig erstellt")
 
 
-def page_function_plan(inventory_page, original_page, website_files, support_cache=None, components=None, information=None, downloads=None):
+def page_function_plan(
+    inventory_page, original_page, website_files, support_cache=None, components=None, information=None, downloads=None, approved_rebuild_plan=None
+):
     cache = support_cache if support_cache is not None else {}
     required, retained = [], []
     for capability in inventory_page["capabilities"]:
@@ -49,6 +52,7 @@ def page_function_plan(inventory_page, original_page, website_files, support_cac
             "manufacturer_evidence": source_function_evidence(partial),
             "original_downloads": downloads or [],
             "map_replacements": inventory_page.get("maps", []),
+            "approved_rebuild_plan": approved_rebuild_plan,
         }
         generated = assessed_function_plan(prompt, inventory)
     else:
@@ -75,19 +79,9 @@ def prepare_source_function_plans(progress, workspace, components=None):
         {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
         for entry in progress.state.get("source_downloads", [])
     ]
-    form_backend, components_sha256 = function_form_identity(progress.state), inventory_digest(components or [])
-    website_sha256 = function_website_identity(site_sha256, components or [], information, downloads, form_backend)
-    planner_sha256 = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
-    saved = progress.state.get("function_planning", {})
-    identity = {"source_sha256": inventory["source_sha256"], "website_sha256": website_sha256, "planner_sha256": planner_sha256}
-    compatible = saved.get("planner_sha256") == planner_sha256
-    known = saved.get("pages", {}) if compatible else {}
-    known_inputs = saved.get("page_inputs", {}) if compatible else {}
-    if all(saved.get(key) == value for key, value in identity.items()):
-        plans, support = dict(saved.get("pages", {})), dict(saved.get("support_scripts", {}))
-    else:
-        plans, support = {}, dict(saved.get("support_scripts", {})) if compatible else {}
-    inputs = {key: known_inputs[key] for key in plans if key in known_inputs}
+    form_backend, components_sha256, identity, saved, known, known_inputs, plans, support, inputs = initial_function_planning(
+        progress.state, inventory, site_sha256, components, information, downloads, function_instructions
+    )
     for page in inventory["pages"]:
         key = str(page["source_page"])
         if key in plans and key in inputs:
@@ -100,6 +94,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
         files = page_function_files(workspace, page["path"], [*progress.state.get("catalog_bindings", []), *progress.state.get("map_bindings", [])])
         download_urls = set(source_download_urls({"pages": [original]}))
         own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
+        approved = rebuild_generation_plan(progress.state, page["source_page"])
         inputs[key] = inventory_digest(
             {
                 "policy": 1,
@@ -110,6 +105,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
                 "facts": facts,
                 "manufacturer_evidence": source_function_evidence(page),
                 "original_downloads": own_downloads,
+                "approved_rebuild_plan": approved,
             }
         )
         if key in plans:
@@ -118,7 +114,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
         if key in known and known_inputs.get(key) == inputs[key]:
             plans[key] = validate_function_plan(known[key], {"pages": [page]})
         else:
-            plans[key] = page_function_plan(page, original, files, support, components, facts, own_downloads)
+            plans[key] = page_function_plan(page, original, files, support, components, facts, own_downloads, approved)
         if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {

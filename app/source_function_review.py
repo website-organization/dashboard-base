@@ -1,6 +1,6 @@
 import re
 
-from app.function_plan_schema import function_plan_schema
+from app.function_planning_state import function_planner_identity
 from app.function_result_protocol import validate_function_results
 from app.presentation_attestation import validate_presentation_records
 from app.presentation_context import presentation_paths
@@ -10,7 +10,7 @@ from app.source_function_catalogs import source_function_catalogs
 from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
-from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_function_inventory import source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_tours import source_function_tours
 from app.source_image_information import source_information_ready
@@ -54,7 +54,7 @@ def validate_source_function_review(review, proof, build_id, publication):
     inventory = source_function_inventory(source)
     if inventory["capture_complete"] is not True:
         raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst.")
-    planner = inventory_digest({"instructions": function_instructions, "schema": function_plan_schema()})
+    planner = function_planner_identity(review, function_instructions)
     expected = {"source_sha256": inventory["source_sha256"], "planner_sha256": planner, "website_sha256": planning.get("website_sha256")}
     if any(planning.get(key) != value or proof.get(key) != value for key, value in expected.items()):
         raise ValueError("Funktionsquelle, Website-Dateien oder unabhängiges Prüfprogramm wurden nach dem Nachweis verändert.")
