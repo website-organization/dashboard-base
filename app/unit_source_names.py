@@ -1,6 +1,8 @@
 from app.unit_source_navigation_names import source_navigation_test_names
 
 source_test_names = {
+    "long_original_link_attributes_expand_without_losing_text_targets_or_file_limits": "Original-Linktexte mit langen Attributen erhalten",
+    "extended_link_references_still_reject_events_hidden_text_and_unsupported_attributes": "Unsichere Textreferenzattribute abweisen",
     **source_navigation_test_names,
     "compact_capability_positions_preserve_exact_ids_order_repetitions_and_source_values_and_reject_unknown_indices": (
         "Originalpositionsverweise exakt verdichten"

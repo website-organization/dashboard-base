@@ -24,6 +24,7 @@ from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
 from app.test_cases.source_link_corrections import SourceLinkCorrectionCases
+from app.test_cases.source_link_references import SourceLinkReferenceCases
 from app.test_cases.source_map_bindings import SourceMapBindingCases
 from app.test_cases.source_map_collection import SourceMapCollectionCases
 from app.test_cases.source_maps import SourceMapCases
@@ -86,6 +87,7 @@ source_groups = [
             TextareaValueCases,
             SourceSessionCases,
             SourceTextSectionCases,
+            SourceLinkReferenceCases,
             SourceMediaLinkCases,
             SourceMediaScopeCases,
             SourceUmapAssetCases,
