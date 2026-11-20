@@ -68,6 +68,7 @@ export function functionCase(value: unknown, path: string): FunctionCase {
   if (scenario.path !== path || !string(scenario.description, 1000)) throw new Error("FUNCTION_PLAN_CASE_SCOPE");
   if (!Array.isArray(scenario.steps) || scenario.steps.length < 3 || scenario.steps.length > 48) throw new Error("FUNCTION_PLAN_CASE_STEPS");
   const steps = scenario.steps.map(functionStep);
+  if (steps.some((step) => step.kind === "tour") && steps.some((step) => step.kind === "resize")) throw new Error("FUNCTION_PANORAMA_RESIZE_CASE");
   const actions = new Set<string>(functionInteractions);
   let before = false;
   let changed = false;

@@ -26,6 +26,7 @@ transport_test_names = {
     "missing_original_media_requests_repair_and_server_errors_remain_retryable": "Fehlende Medien korrigieren und Serverfehler erneut abrufen",
     "output_limit_splits_current_batch_and_preserves_every_source_page": "Abschnitt beim Ausgabelimit ohne Seitenverlust aufteilen",
     "single_page_output_limit_stops_without_inventing_progress_or_looping": "Ausgabelimit ohne falschen Fortschritt oder Endlosschleife melden",
+    "invalid_file_output_retries_once_without_applying_files_or_spending_another_quality_repair": "Ungültige Dateiausgabe begrenzt wiederholen",
     "generation_context_preserves_all_files_but_reads_only_relevant_html_and_shared_assets": "Dateibestand im Modellkontext erhalten",
     "generation_requires_every_scoped_html_page_and_preserves_additional_files": "Alle HTML-Pflichtseiten im Agentenergebnis verlangen",
     "large_source_page_splits_batches_and_old_verified_scope_remains_retryable": "Große Quellseiten einzeln und alte Abschnitte erneut bearbeiten",

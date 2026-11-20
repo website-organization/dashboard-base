@@ -2,14 +2,49 @@ from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from flask import Flask
+
 from app.agent_errors import CodexOutputLimit, cli_failure
+from app.agent_files import AgentFileLimitError
+from app.agent_generation import requested_changes
 from app.generation_batches import generate_batches
 from app.test_cases.source_fixtures import source_page
 from app.test_cases.workspace_fixtures import WorkspaceCase
 from app.website_generation import saved_response
+from app.website_validation import SiteValidationError
 
 
 class GenerationOutputLimitCases(WorkspaceCase):
+    def test_invalid_file_output_retries_once_without_applying_files_or_spending_another_quality_repair(self):
+        application = Flask(__name__)
+        application.config.update(CODEX_BINARY="own-codex", CODEX_TIMEOUT=240)
+        before = self.workspace.files()
+        feedback = {"step": "presentation", "issues": [{"path": "style.css", "code": "missing-gradient"}]}
+        brief = {"task": "Behalte alle Originalinformationen", "validation_feedback": feedback}
+        response = {"files": [], "delete": [], "media": []}
+        for repeated in [False, True]:
+            progress = self.progress()
+            progress.state.update(stage="REPAIR_PENDING", repair_round=1)
+            invalid = AgentFileLimitError("style.css", {"lines": 154})
+            outcomes = [invalid, invalid if repeated else response]
+            with application.app_context(), patch("app.agent_generation.generate_changes", side_effect=outcomes) as generated:
+                if repeated:
+                    with self.assertRaises(SiteValidationError) as failure:
+                        requested_changes(progress, self.workspace, brief, feedback)
+                    self.assertEqual(failure.exception.feedback["issues"][0]["actual"], {"lines": 154})
+                else:
+                    self.assertEqual(requested_changes(progress, self.workspace, brief, feedback), response)
+            self.assertEqual(generated.call_count, 2)
+            retry = generated.call_args_list[1].args[1]
+            self.assertEqual(retry["validation_feedback"], feedback)
+            self.assertEqual(retry["agent_output_feedback"]["issues"][0]["limits"]["lines"], 150)
+            self.assertTrue(retry["task"].startswith(brief["task"]))
+            self.assertEqual((progress.state["repair_round"], progress.state["invalid_output_retries"]), (2, 1))
+            self.assertEqual(self.workspace.files(), before)
+            with application.app_context(), patch("app.agent_generation.generate_changes") as stopped, self.assertRaises(SiteValidationError):
+                requested_changes(progress, self.workspace, brief, feedback)
+            stopped.assert_not_called()
+
     def progress(self):
         pages = [source_page(f"<p>Seite {index}</p>", f"https://own.example.invalid/{index}") for index in range(13)]
         state = {"source": {"source_url": pages[0]["url"], "pages": pages}, "base_names": [], "generation_batch_limit": 2}

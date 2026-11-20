@@ -7,6 +7,7 @@ def source_generation_instructions(brief):
         instructions += (
             " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
             "Setze Gruppenentscheidungen, Einzelabweichungen, Funktionsmethoden und Abnahmekriterien vollständig um. "
+            "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "
             "overridden_positions und source_findings enthalten die zugehörigen gesicherten Originalwerte mit Herkunftsstellen. "
             "Im Originalbestand ergänzte gerenderte Menütexte, Linkziele und Bedienelemente sind ebenfalls vollständig zu erhalten. "
         )

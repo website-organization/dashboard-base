@@ -5,6 +5,9 @@ def requested_function_tours(plan, page):
     available = {entry["id"]: entry["source"] for entry in page["capabilities"] if entry["kind"] == "PANORAMA"}
     selected = {}
     for case in plan["cases"]:
+        kinds = {step["kind"] for step in case["steps"]}
+        if {"tour", "resize"} <= kinds:
+            raise ValueError("Vollständige Rundgangsprüfung und Größenwechsel benötigen getrennte Fälle mit eigener Ausgangsprüfung")
         for step in case["steps"]:
             if step["kind"] != "tour":
                 continue

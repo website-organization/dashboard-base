@@ -14,16 +14,25 @@ class PanoramaFunctionProtocolCases(TestCase):
     def test_panorama_cannot_be_approved_by_labels_or_reused_foreign_actions_instead_of_its_complete_original_adapter(self):
         _, plan, page, _, _ = panorama_function_fixture()
         self.assertEqual(validate_function_plan(plan, {"pages": [page]}), plan)
-        for change in ["label-only", "foreign", "duplicate"]:
+        for change in ["label-only", "foreign", "duplicate", "resized"]:
             changed = deepcopy(plan)
             if change == "label-only":
                 changed["cases"][0]["steps"][1].update(kind="click", value="")
             elif change == "foreign":
                 changed["cases"][0]["steps"][1]["value"] = "p1:panorama0"
+            elif change == "resized":
+                changed["cases"][0]["steps"].insert(1, {"kind": "resize", "selector": "", "value": "640,360", "attribute": ""})
             else:
                 changed["cases"][0]["steps"].insert(2, deepcopy(changed["cases"][0]["steps"][1]))
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_function_plan(changed, {"pages": [page]})
+        separate = deepcopy(plan)
+        resize = deepcopy(plan["cases"][0])
+        resize["id"] = "resize"
+        resize["steps"][1] = {"kind": "resize", "selector": "", "value": "640,360", "attribute": ""}
+        separate["cases"].append(resize)
+        separate["capabilities"][0]["case_ids"].append("resize")
+        self.assertEqual(validate_function_plan(separate, {"pages": [page]}), separate)
 
     def test_raw_snapshots_never_unlock_review_until_every_source_bound_image_has_an_independent_passing_comparison(self):
         _, plan, page, contract, panorama = panorama_function_fixture()
