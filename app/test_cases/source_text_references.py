@@ -102,6 +102,8 @@ class SourceTextReferenceCases(TestCase):
             '<h2 class="heading" id="own">',
             '<strong aria-current="page">',
             '<span aria-current="page">',
+            '<h1 id="skipNavigation7" tabindex="-1">',
+            '<span tabindex="0">',
         ]:
             closing = "</" + opening[1:].split()[0] + ">"
             wrapped = self.response(opening + "{{text:0:0}}" + closing)
@@ -124,6 +126,7 @@ class SourceTextReferenceCases(TestCase):
         markers = ["{{text:1:0}}", "{{text:0:99999}}", "prefix {{text:0:0}}", "{{text:999:0}}", "<script>{{text:0:0}}</script>"]
         markers.append('<p title="{{text:0:0}}">Eigener Inhalt</p>')
         markers.extend(['<span aria-hidden="true">{{text:0:0}}</span>', '<span aria-current="unknown">{{text:0:0}}</span>'])
+        markers.extend(['<span tabindex="1">{{text:0:0}}</span>', '<span tabindex="-2">{{text:0:0}}</span>'])
         markers.extend(['<p><span aria-hidden="true">{{text:0:0}}</span></p>', "<p><strong>{{text:0:0}}</em></p>"])
         for marker in markers:
             with self.subTest(marker=marker), self.assertRaises(AgentFileError):

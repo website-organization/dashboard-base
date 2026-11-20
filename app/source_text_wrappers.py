@@ -2,7 +2,7 @@ import re
 
 from app.agent_files import AgentFileError, maximum_line_characters
 
-source_text_attribute = r'(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"|aria-current="(?:page|step|location|date|time|true|false)"'
+source_text_attribute = r'(?:class|id)="[A-Za-z_][A-Za-z0-9_ -]*"|aria-current="(?:page|step|location|date|time|true|false)"|tabindex="(?:-1|0)"'
 source_text_wrapper = re.compile(
     r"\s*(?P<opening><(?P<tag>p|h[1-6]|li|span|strong|em)(?:\s+(?:" + source_text_attribute + r")){0,3}>)"
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
