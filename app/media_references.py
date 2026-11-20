@@ -5,7 +5,7 @@ from app.media_document import MediaDocument
 from app.website_validation import SiteValidationError
 
 
-def check_media_references(workspace):
+def check_media_references(workspace, pending_media=()):
     files, issues = workspace.files(), []
     for path, content in files.items():
         if path.endswith((".html", ".svg")):
@@ -41,7 +41,7 @@ def check_media_references(workspace):
                 local, target = False, ""
             if not local:
                 issues.append({"path": path, "code": "media-must-be-local"})
-            elif target not in files:
+            elif target not in files and target not in pending_media:
                 issues.append({"path": path, "code": "local-media-missing", "target": target[:150]})
     if issues:
         raise SiteValidationError({"step": "media-references", "issues": issues[:30]})

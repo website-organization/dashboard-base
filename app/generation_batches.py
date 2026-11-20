@@ -5,6 +5,7 @@ from app.agent_errors import CodexOutputLimit
 from app.agent_generation import requested_changes
 from app.generation_downloads import generation_downloads
 from app.generation_scope import batch_context, generation_paths, pending_generation
+from app.media_references import check_media_references
 from app.source_brief import compact_source
 from app.source_generation_hints import generation_text_hints
 from app.source_routes import page_routes
@@ -71,6 +72,8 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             missing = [path for path in context["paths"] if not (workspace.site / path).is_file() or not (workspace.site / path).stat().st_size]
             if missing:
                 raise SiteValidationError({"step": "agent-output", "issues": [{"path": path, "code": "batch-page-missing"} for path in missing]})
+            pending_media = {entry["path"] for entry in [*progress.state.get("media_plan", []), *plan] if entry["path"] not in deleted}
+            check_media_references(workspace, pending_media=pending_media)
         except CodexOutputLimit:
             if end - start <= 1:
                 raise
