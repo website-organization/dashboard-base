@@ -5,6 +5,21 @@ from app.source_map_instructions import map_planning_instructions
 
 def rebuild_scope_instructions(context):
     instructions = ""
+    if context.get("page_index") is not None and any(
+        item.get("source", {}).get("content_state") in {"NAVIGATION_ONLY", "SPARSE"}
+        for group in context.get("groups", [])
+        if group["kind"] == "DOCUMENT"
+        for item in group["items"]
+    ):
+        instructions += (
+            " Die Originalseite ist inhaltsarm. Erhalte ihren Pfad, vorhandene Informationen und Funktionen. "
+            "Begründe in der Dokumententscheidung, was mit der leeren Fläche geschieht. Plane im Hauptinhalt eine konkrete Orientierung "
+            "mit einer passenden vorhandenen Besucheraktion. Nenne deren Beschriftung, belegtes Ziel und Bedienprüfung auf Desktop und Mobil. "
+            "Wähle ein zur Seitensprache passendes Originalziel, etwa Kontakt oder Sprachstartseite. Falls kein geeignetes Ziel existiert, "
+            "begründe eine andere anhand des Originals umsetzbare Orientierung. Erfinde keine Angebote, Termine oder Nachrichten. "
+            "Prüfe unabhängig, ob die Orientierung im Hauptinhalt tatsächlich geplant ist. Weniger Weißraum oder bestehende Links "
+            "allein in Kopfzeile, Breadcrumb oder Footer genügen dafür nicht. "
+        )
     if any(entry.get("image_alternatives") for entry in context.get("prepared_materials", {}).get("interactions", [])):
         instructions += (
             " image_alternatives bindet die eigenen Bilder der vorbereiteten Bilderfolge an Pfad und tatsächliche Dateiprüfsumme. "
