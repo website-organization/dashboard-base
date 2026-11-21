@@ -1,4 +1,5 @@
 from app.database import database
+from app.generation_capacity import prepare_generation_capacity
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.source_audit_execution import prepare_original_audit
 from app.source_catalog_preparation import prepare_catalog_bindings
@@ -37,3 +38,4 @@ def prepare_initial_media(progress, workspace, repository=None):
     prepare_catalog_bindings(progress, workspace, repository)
     prepare_map_bindings(progress, workspace, repository)
     prepare_interaction_bindings(progress, workspace, repository)
+    prepare_generation_capacity(progress, workspace)
