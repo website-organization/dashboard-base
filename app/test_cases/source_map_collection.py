@@ -108,3 +108,18 @@ class SourceMapCollectionCases(TestCase):
                 map_collection_data(original, [], "en")
         with self.assertRaises(ValueError):
             map_collection_data(self.original(), [], "unsupported")
+
+    def test_explicit_empty_popup_templates_are_documented_without_claiming_observed_original_functionality(self):
+        value = self.original()
+        value["configuration"]["properties"]["popupContentTemplate"] = ""
+        value["layers"][0]["data"]["_umap_options"] = {"popupContentTemplate": ""}
+        value["layers"][0]["data"]["features"][0]["properties"]["_umap_options"] = {"popupContentTemplate": ""}
+        before = copy.deepcopy(value)
+        data, evidence = map_collection_data(value, [], "de")
+        changes = [entry for entry in evidence["changes"] if entry["kind"] == "EMPTY_POPUP_TEMPLATE_REPLACED"]
+        self.assertEqual(len(changes), 3)
+        self.assertEqual(changes[0]["source_path"], ["configuration", "properties", "popupContentTemplate"])
+        self.assertTrue(all(entry["original_runtime"] == "UNVERIFIED_CONFIGURATION_ONLY" for entry in changes))
+        self.assertIn("Own address", map_content_text(data["locations"][0]["content"]))
+        self.assertEqual(value, before)
+        self.assertFalse(evidence["complete_function_approval"])

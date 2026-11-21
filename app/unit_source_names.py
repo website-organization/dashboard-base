@@ -1,7 +1,9 @@
+from app.unit_map_names import map_test_names
 from app.unit_presentation_names import presentation_test_names
 from app.unit_source_navigation_names import source_navigation_test_names
 
 source_test_names = {
+    **map_test_names,
     **presentation_test_names,
     "long_original_link_attributes_expand_without_losing_text_targets_or_file_limits": "Original-Linktexte mit langen Attributen erhalten",
     "extended_link_references_still_reject_events_hidden_text_and_unsupported_attributes": "Unsichere Textreferenzattribute abweisen",
@@ -16,9 +18,6 @@ source_test_names = {
         "Originalkartenmodule unverändert fortsetzen"
     ),
     "map_binding_identity_includes_actual_image_bytes_and_missing_source_mounts_or_media_never_pass": ("Kartenmodule an Original und Bilder binden"),
-    "collection_preserves_every_original_location_property_and_documents_bare_host_and_background_replacements": "Standortdaten unverändert erhalten",
-    "popup_markup_keeps_text_contacts_original_images_and_formatting_without_executing_source_html": "Standortinhalte sicher übertragen",
-    "unknown_location_information_and_geometry_or_custom_popup_never_silently_become_a_complete_replacement": "Unbekannte Karteninhalte sperren",
     "bounded_large_installed_map_engine_remains_readable_hashed_and_rejects_oversized_or_changed_dependencies": "Kartenbibliothek begrenzt einlesen",
     "original_map_popup_media_links_downloads_and_frames_enter_their_own_complete_source_inventory": "Karten-Popup-Medien vollständig erfassen",
     "missing_popup_assets_or_unsafe_addresses_cannot_be_accepted_as_a_complete_original_map": "Fehlende oder unsichere Kartenmedien sperren",

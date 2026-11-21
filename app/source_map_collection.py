@@ -6,6 +6,26 @@ from app.source_map_markup import map_content_text, map_markup
 from app.source_umap_document import umap_geometry_valid
 
 
+def empty_popup_template_changes(value):
+    locations = [(value["configuration"]["properties"], ["configuration", "properties"])]
+    for index, layer in enumerate(value["layers"]):
+        locations.append((layer["data"].get("_umap_options", {}), ["layers", index, "data", "_umap_options"]))
+        for number, feature in enumerate(layer["data"]["features"]):
+            path = ["layers", index, "data", "features", number, "properties", "_umap_options"]
+            locations.append((feature["properties"].get("_umap_options", {}), path))
+    return [
+        {
+            "kind": "EMPTY_POPUP_TEMPLATE_REPLACED",
+            "source_path": [*path, "popupContentTemplate"],
+            "original": "",
+            "replacement": "Vollständige erfasste Standortnamen, Beschreibungen, Kontakte und Medien im zugänglichen Detailbereich.",
+            "original_runtime": "UNVERIFIED_CONFIGURATION_ONLY",
+        }
+        for properties, path in locations
+        if properties.get("popupContentTemplate") == ""
+    ]
+
+
 def collection_backgrounds(value, media):
     result, changes = [], []
     originals = value["configuration"]["properties"].get("tilelayers", [])
@@ -63,7 +83,7 @@ def map_collection_data(value, media_library, language):
     properties = value["configuration"]["properties"]
     if properties.get("popupContentTemplate") or properties.get("popupTemplate") not in {None, "Default"}:
         raise ValueError("Originalkarte benötigt die vollständige Übernahme ihrer eigenen Popup-Vorlage")
-    locations, changes, identifiers = [], [], set()
+    locations, changes, identifiers = [], empty_popup_template_changes(value), set()
     for layer in value["layers"]:
         options = layer["data"].get("_umap_options", {})
         if options.get("popupContentTemplate") or options.get("popupTemplate") not in {None, "Default"}:
