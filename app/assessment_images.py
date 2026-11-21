@@ -7,14 +7,18 @@ class MissingImageInspection(ValueError):
     pass
 
 
-def bind_assessment_images(bundle, images):
-    if not images:
-        return
+def assessment_image_entries(root, images):
     if len(images) > 8:
         raise ValueError("Originalbildprüfung benötigt höchstens acht eigene Bildreferenzen")
-    entries = [source_image_entry(index, path, bundle.root) for index, path in enumerate(images)]
+    entries = [source_image_entry(index, path, root) for index, path in enumerate(images)]
     if sum(entry["bytes"] for entry in entries) > 8 * 1024 * 1024:
         raise ValueError("Originalbildprüfung überschreitet ihre Eingabegrenze")
+    return entries
+
+
+def bind_assessment_images(bundle, entries):
+    if not entries:
+        return
     bundle.manifest["images"] = entries
     bundle.manifest_path.write_bytes(document_json(bundle.manifest))
 

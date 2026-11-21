@@ -5,12 +5,16 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from PIL import Image
+
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
 from app.assessment_documents import prepare_assessment_documents
+from app.assessment_images import MissingImageInspection, verify_assessment_images
 from app.shared_file_materials import build_file_reviews
 from app.shared_file_prompt import reviewed_file_prompt
 from app.shared_file_review import shared_file_identity, verify_file_coverage
 from app.source_document_server import SourceDocumentReader
+from app.source_image_server import SourceImageReader
 
 
 class SharedFileReviewCases(TestCase):
@@ -110,3 +114,22 @@ class SharedFileReviewCases(TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "nicht vollständig"):
                         bundle.verify_delivery(prompt)
+
+    def test_inline_review_keeps_mandatory_image_inspection_bound_to_original_pixels(self):
+        key = hashlib.sha256(document_json({"literal": self.text})).hexdigest()
+        prompt = {"required_image_inspection": True}
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            image = root / "original-0.png"
+            Image.new("RGB", (4, 4), "red").save(image)
+            image.chmod(0o600)
+            wire, _, bundle = prepare_assessment_documents(
+                root, prompt, ["codex", "exec"], [image], optional_documents={key: self.text}, allow_inline=True
+            )
+            self.assertTrue(bundle.inline)
+            self.assertEqual(json.loads(wire)["images"], bundle.manifest["images"])
+            bundle.verify_delivery(prompt)
+            with self.assertRaises(MissingImageInspection):
+                verify_assessment_images(bundle, True)
+            SourceImageReader(bundle.manifest_path).inspect({"image": 0, "box": [0, 0, 3, 2]})
+            verify_assessment_images(bundle, True)

@@ -24,9 +24,12 @@ flowchart TD
   O -->|"Abweichung"| P["Betroffene Seite korrigieren und erneut prüfen"]
   P --> O
   O -->|"Vollständig bestätigt"| Q["Vorschau zur Admin-Abnahme bereitstellen und vollständige Buildzeit messen"]
-  R{"Passt der ganze Auftrag mit Hinweisen in 1 MiB und ist keine verpflichtende Bild- oder Dokumentprüfung vorgesehen?"}
+  R{"Passt der ganze Auftrag mit Hinweisen und Bildnachweisen in 1 MiB und ist die direkte Übergabe möglich?"}
   R -->|Ja| U["Auftrag direkt übergeben. Freigegebene Originaldateien bleiben zum Nachlesen im Arbeitsordner."]
+  U --> V["Bei vorgeschriebener Bildprüfung einen zum Befund passenden Originalausschnitt öffnen und belegen"]
+  V --> J
   U --> J
+  class V optional
   R -->|Nein| S["Ungelesene Pflichtbereiche gebündelt abrufen, bis die vollständige Auslieferung belegt ist"]
   S -.-> J
   classDef optional fill:#eee0fa,stroke:#5e3984,color:#20172a
