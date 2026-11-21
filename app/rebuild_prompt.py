@@ -1,6 +1,8 @@
 import json
 
 from app.rebuild_archive_tables import compact_archive_groups
+from app.rebuild_catalog_comparison import catalog_content_comparison
+from app.rebuild_catalog_results import compact_catalog_results
 from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_position_references import compact_position_references
 from app.rebuild_shared_values import SharedOriginalValues
@@ -107,8 +109,22 @@ def compact_rebuild_context(context):
     groups, formats = compact_original_origins(context["groups"])
     if context.get("archive_table_policy") == 1:
         groups = compact_archive_groups(groups)
+    groups = [compact_catalog_results(group) for group in groups]
     capabilities = compact_position_references(capabilities, groups)
     result = {**context, "capabilities": capabilities, "groups": groups, "origin_formats": formats}
+    if compared := catalog_content_comparison(context):
+        result["catalog_content_comparison"] = compared
+        result["catalog_comparison_format"] = (
+            "Die Pipeline vergleicht jede erfasste Kategorie mit jeder Originalbreite. Verglichen werden die geordneten sichtbaren Texte sowie "
+            "alle Linkziele und Beschriftungen in Originalreihenfolge. Textnormalisierung wie im Originalbrowser. Bewerte offene Abweichungen, "
+            "sprachliche Besonderheiten und die Einbindung des vorbereiteten Katalogs. Die generierte Vorschau erhält eine eigene Browserprüfung."
+        )
+    if any("catalog_results" in group for group in groups):
+        result["catalog_result_format"] = (
+            "In CATALOG_VIEW ergänzt catalog_results[source.catalog_result_index] die vollständigen ursprünglichen texts und links der Position. "
+            "Löse diesen Verweis auch für source_tree-Pfade auf. Prüfe jeden verschiedenen Ergebnissatz und seine Zuordnung zu allen Kategorien, "
+            "Sprachen und Ansichten. Unterschiedliche Reihenfolgen, Linkziele oder Texte bleiben getrennte Ergebnisse."
+        )
     if "prepared_materials" in context:
         result["prepared_materials"] = compact_display_materials(context["prepared_materials"])
     if values := shared.retained_values(capabilities):

@@ -3,12 +3,61 @@ from copy import deepcopy
 from unittest import TestCase
 
 from app.rebuild_archive_tables import compact_archive_groups, record_table, restored_archive_groups, table_records
+from app.rebuild_catalog_comparison import catalog_content_comparison
+from app.rebuild_catalog_results import compact_catalog_results, restored_catalog_results
 from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_scope_policy import bound_scope_instructions, rebuild_scope_instructions
 from app.source_function_inventory import inventory_digest
 
 
 class RebuildArchiveTableCases(TestCase):
+    def test_comparison_detects_missing_mobile_state_repeated_view_reordered_links_and_changed_source_text(self):
+        state = dict(id="a", category=1, language="en", trigger="open", url="/catalog", response_sha256="abc", script_sha256="def")
+        links = [{"url": "/file", "text": "Book™"}, {"url": "/help", "text": "Help"}]
+        state.update(text=["Book™", "Help"], links=links)
+        view = {**state, "texts": ["BookTM Help"], "links": [{"url": "/file", "text": "BookTM"}, links[1]]}
+        item = {
+            "id": "view-1",
+            "source": view,
+            "origins": [{"collection": "rendered", "page": 0, "control": "a", "width": w} for w in (390, 1440)],
+        }
+        context = {
+            "capabilities": [{"source": {"catalog_state": state}}],
+            "groups": [{"kind": "CATALOG_VIEW", "items": [item]}],
+            "page_index": 0,
+            "visual_evidence": [{"width": w} for w in (390, 1440)],
+        }
+        valid = catalog_content_comparison(context)
+        self.assertEqual((valid["observations"], valid["coverage_differences"], valid["content_differences"]), (2, [], []))
+        item["origins"][0]["width"] = 1440
+        view.update(texts=["Other"], links=view["links"][::-1])
+        invalid = catalog_content_comparison(context)
+        self.assertEqual([entry["observed"] for entry in invalid["coverage_differences"]], [0, 2])
+        self.assertEqual(invalid["content_differences"][0]["fields"], ["texts", "links"])
+        view["response_sha256"] = "another"
+        self.assertEqual(catalog_content_comparison(context)["content_differences"][0]["fields"], ["source"])
+
+    def test_catalog_results_share_only_identical_ordered_texts_and_links_and_keep_every_origin(self):
+        texts = ["Produkt " * 40, "Details"]
+        links = [{"url": "/produkt", "text": "Details"}, {"url": "/PDF", "text": "Datenblatt"}]
+        values = [(texts, links), (texts, links), (texts[::-1], links), (texts, links[::-1]), (texts, [{**links[0], "url": "/anders"}, links[1]])]
+        items = [
+            {"id": str(i), "origins": [{"width": 390 + i}], "source": {"id": i, "texts": labels, "links": targets}}
+            for i, (labels, targets) in enumerate(values)
+        ]
+        group = {"kind": "CATALOG_VIEW", "items": items}
+        packed = compact_catalog_results(group)
+        self.assertEqual([item["source"]["catalog_result_index"] for item in packed["items"]], [0, 0, 1, 2, 3])
+        self.assertEqual(restored_catalog_results(packed), group)
+        self.assertIs(compact_catalog_results(packed), packed)
+        partial = deepcopy(group)
+        del partial["items"][-1]["source"]["texts"]
+        self.assertIs(compact_catalog_results(partial), partial)
+        broken = deepcopy(packed)
+        broken["items"][0]["source"]["catalog_result_index"] = -1
+        with self.assertRaisesRegex(ValueError, "Ergebniszuordnung"):
+            restored_catalog_results(broken)
+
     def test_responsive_measurements_repeat_only_on_consecutive_pages_with_identical_order_and_sizes(self):
         desktop = {"viewport": 1440, "width": 800, "height": 400, "position": "desktop-" + "a" * 64}
         mobile = {"viewport": 390, "width": 340, "height": 170, "position": "mobile-" + "b" * 64}
