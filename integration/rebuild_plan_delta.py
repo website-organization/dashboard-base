@@ -122,6 +122,19 @@ class RebuildPlanDeltaCases(TestCase):
         repeated = rebuild_record(plan, context, negative, [rebuild_record(plan, context, negative)])
         self.assertFalse(can_refine_rebuild_record(repeated, context))
 
+    def test_distinct_failure_after_verified_progress_permits_a_second_independent_repair(self):
+        plan = self.previous["plan"]
+        first = rebuild_record(plan, self.context, {**rebuild_review(), "information_preserved": False})
+        improved = {**plan, "overview": "Die geklärten Bildbeschriftungen sind im Nachbauplan verankert."}
+        finding = {"subject": "Alias", "reason": "Relative Medienadresse hat eine falsche Basis.", "next_action": "Kanonischen Einstieg festlegen."}
+        review = {**rebuild_review(), "functions_feasible": False, "findings": [finding]}
+        second = rebuild_record(improved, self.context, review, [first])
+        self.assertTrue(can_refine_rebuild_record(second, self.context))
+        self.assertEqual(apply_rebuild_delta(self.context, second, self.delta), improved)
+        self.assertFalse(can_refine_rebuild_record(rebuild_record(improved, self.context, review, [second]), self.context))
+        for proposal, response in [(plan, review), (improved, {**review, "information_preserved": False}), (improved, {**review, "findings": []})]:
+            self.assertFalse(can_refine_rebuild_record(rebuild_record(proposal, self.context, response, [first]), self.context))
+
     def test_actual_assessment_uses_delta_contract_and_bounded_feedback_but_returns_a_complete_plan(self):
         changed = {**self.delta, "overview": "Gezielt berichtigter vollständiger Nachbauplan."}
         invalid = {**changed, "approval": True}

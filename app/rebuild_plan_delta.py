@@ -3,7 +3,7 @@ from copy import deepcopy
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_storage import validated_rebuild_record
-from app.rebuild_word_history import has_new_original_word_finding
+from app.rebuild_word_history import has_new_review_evidence
 from app.source_function_inventory import inventory_digest
 
 replacement_fields = {"groups": "kind", "overrides": "id", "capabilities": "id", "findings": "id"}
@@ -13,8 +13,8 @@ nullable_fields = {"overview", "layout", "improvements", "blockers"}
 def validate_delta_source(context, previous):
     if not isinstance(previous, dict) or previous.get("status") != "BLOCKED":
         raise ValueError("Planänderung benötigt genau den unveränderten ersten gesperrten Versuch")
-    if previous.get("previous_attempts") and not has_new_original_word_finding(previous, context):
-        raise ValueError("Weitere Planänderung benötigt einen neu belegten fehlenden Originalwortlaut")
+    if previous.get("previous_attempts") and not has_new_review_evidence(previous, context):
+        raise ValueError("Weitere Planänderung benötigt einen neuen unabhängigen Prüfbefund")
     if previous.get("input_sha256") != inventory_digest(context) or validated_rebuild_record(previous, context) != previous:
         raise ValueError("Planänderung gehört nicht zum eigenen unveränderten Originalbereich")
 

@@ -1,14 +1,14 @@
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_blockers import rebuild_review_blockers, rebuild_scope_blockers
 from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
-from app.rebuild_word_history import has_new_original_word_finding
+from app.rebuild_word_history import has_new_review_evidence
 
 
 def can_refine_rebuild_record(record, context):
     review = record.get("review")
     if record["status"] != "BLOCKED" or review is None:
         return False
-    if record.get("previous_attempts") and not has_new_original_word_finding(record, context):
+    if record.get("previous_attempts") and not has_new_review_evidence(record, context):
         return False
     review_blockers = rebuild_review_blockers(review)
     return bool(rebuild_scope_blockers(record, context) or review_blockers)

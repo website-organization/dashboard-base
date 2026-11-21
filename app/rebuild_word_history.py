@@ -10,10 +10,19 @@ def missing_image_words(record):
     }
 
 
-def has_new_original_word_finding(record, context):
+def has_new_review_evidence(record, context):
     previous = record.get("previous_attempts", [])
     if not isinstance(previous, (tuple, list)) or len(previous) != 1 or not isinstance(previous[0], dict) or previous[0].get("previous_attempts"):
         return False
+    earlier = previous[0]
+    review = record.get("review") or {}
+    earlier_review = earlier.get("review") or {}
+    criteria = ("coverage_complete", "information_preserved", "functions_feasible", "media_sharpness_evidenced", "improvement_explained")
+    if review.get("findings") and record.get("plan_sha256") != earlier.get("plan_sha256"):
+        resolved = any(earlier_review.get(key) is False and review.get(key) is True for key in criteria)
+        newly_failed = any(earlier_review.get(key) is True and review.get(key) is False for key in criteria)
+        if resolved and newly_failed:
+            return True
     additions = missing_image_words(record) - missing_image_words(previous[0])
     return bool(additions) and any(path in slideshow_image_targets(context) for path, _ in additions)
 

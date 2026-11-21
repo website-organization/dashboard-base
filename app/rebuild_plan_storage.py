@@ -6,7 +6,7 @@ from app.database import database
 from app.models import WebsiteRebuildPlan
 from app.rebuild_plan_blockers import rebuild_review_blockers, rebuild_scope_blockers, validate_rebuild_review
 from app.rebuild_plan_protocol import validate_rebuild_plan
-from app.rebuild_word_history import has_new_original_word_finding, previous_original_word_blockers
+from app.rebuild_word_history import has_new_review_evidence, previous_original_word_blockers
 from app.source_function_inventory import inventory_digest
 
 
@@ -16,8 +16,8 @@ def rebuild_record(plan, context, review=None, previous_attempts=()):
     for previous in previous_attempts:
         if not isinstance(previous, dict) or previous.get("status") != "BLOCKED":
             raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
-        if previous.get("previous_attempts") and not has_new_original_word_finding(previous, context):
-            raise ValueError("Weitere Planüberarbeitung benötigt einen neu belegten fehlenden Originalwortlaut")
+        if previous.get("previous_attempts") and not has_new_review_evidence(previous, context):
+            raise ValueError("Weitere Planüberarbeitung benötigt einen neuen unabhängigen Prüfbefund")
         if validated_rebuild_record(previous, context) != previous:
             raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
     proposal = validate_rebuild_plan(plan, context)
