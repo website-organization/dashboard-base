@@ -42,6 +42,7 @@ def rebuild_scope_instructions(context):
             "Unterscheide unvergrößerte ORIGINAL_SIZE-Bilder von interaktiven Rundgängen und ihren Einbettungsrahmen. "
             "Bildobergrenzen gelten nicht pauschal für Rundgangsrahmen; deren Flächen besitzen eigene vollständige Medienqualitätsbelege. "
             "Plane Rahmen und eingebetteten Teilplan zusammen anhand der tatsächlichen Komponenten-CSS und Höhenanpassung. "
+            "Bei geprüften Teilseiten liefert embedded_original_evidence.prepared_materials deren echte Modul-, Komponenten- und Importbelege. "
             "Ein automatisch für Bild und vollständige Bedienung wachsender Rahmen darf nicht zugleich eine widersprechende starre "
             "historische Maximalhöhe erhalten. Prüfe dies ausdrücklich auch bei Ein-Szenen-Rundgängen ohne Hotspot-Übergänge. "
             "Begründe eine größere responsive Einbettung als REVISE oder eine tatsächlich umsetzbare kompakte Ersatzbedienung als REPLACE. "
