@@ -42,9 +42,10 @@ def run_rebuild_plans(progress, workspace, components):
     prepare_original_text_structure(progress)
     catalogue = load_original_catalogue(progress.state, progress.build_id)
     materials = rebuild_materials(progress, workspace, components, catalogue)
-    contexts = current_rebuild_contexts(progress.state, catalogue, materials)
-    identity = {**contexts.identity, "materials_sha256": inventory_digest(materials)}
     prior = progress.state.get("rebuild_plan", {})
+    alias_policy = {"static_alias_policy": 1} if prior.get("status") != "APPROVED" or progress.state.get("static_alias_policy") == 1 else {}
+    contexts = current_rebuild_contexts({**progress.state, **alias_policy}, catalogue, materials)
+    identity = {**contexts.identity, "materials_sha256": inventory_digest(materials)}
     compatible = all(prior.get(key) == value for key, value in identity.items())
     state = {
         **identity,
@@ -59,7 +60,7 @@ def run_rebuild_plans(progress, workspace, components):
     state.update(
         projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
     )
-    progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1)
+    progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1, **alias_policy)
     for page_index in rebuild_scope_order(contexts):
         key = "global" if page_index is None else str(page_index)
         missing = [index for index in required_rebuild_pages(contexts, page_index) if index not in contexts.verified_plans]
