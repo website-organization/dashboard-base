@@ -129,20 +129,22 @@ class SharedFileReviewCases(TestCase):
                         bundle.verify_delivery(prompt)
 
     def test_inline_review_keeps_mandatory_image_inspection_bound_to_original_pixels(self):
-        key = hashlib.sha256(document_json({"literal": self.text})).hexdigest()
         prompt = {"required_image_inspection": True}
-        with TemporaryDirectory() as temp:
-            root = Path(temp)
-            image = root / "original-0.png"
-            Image.new("RGB", (4, 4), "red").save(image)
-            image.chmod(0o600)
-            wire, _, bundle = prepare_assessment_documents(
-                root, prompt, ["codex", "exec"], [image], optional_documents={key: self.text}, allow_inline=True
-            )
-            self.assertTrue(bundle.inline)
-            self.assertEqual(json.loads(wire)["images"], bundle.manifest["images"])
-            bundle.verify_delivery(prompt)
-            with self.assertRaises(MissingImageInspection):
+        key = hashlib.sha256(document_json({"literal": self.text})).hexdigest()
+        for documents in (None, {key: self.text}):
+            with self.subTest(shared=bool(documents)), TemporaryDirectory() as temp:
+                root = Path(temp)
+                image = root / "original-0.png"
+                Image.new("RGB", (4, 4), "red").save(image)
+                image.chmod(0o600)
+                wire, _, bundle = prepare_assessment_documents(
+                    root, prompt, ["codex", "exec"], [image], optional_documents=documents, allow_inline=True
+                )
+                self.assertTrue(bundle.inline)
+                self.assertEqual(SourceDocumentReader(bundle.manifest_path).read({"requests": []}), [])
+                self.assertEqual(json.loads(wire)["images"], bundle.manifest["images"])
+                bundle.verify_delivery(prompt)
+                with self.assertRaises(MissingImageInspection):
+                    verify_assessment_images(bundle, True)
+                SourceImageReader(bundle.manifest_path).inspect({"image": 0, "box": [0, 0, 3, 2]})
                 verify_assessment_images(bundle, True)
-            SourceImageReader(bundle.manifest_path).inspect({"image": 0, "box": [0, 0, 3, 2]})
-            verify_assessment_images(bundle, True)

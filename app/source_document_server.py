@@ -23,8 +23,12 @@ class SourceDocumentReader:
             if not directory.is_dir() or directory.stat().st_uid != os.geteuid() or stat.S_IMODE(directory.stat().st_mode) != 0o700:
                 raise ValueError("Originaldokumente benötigen ihren privaten eigenen Auftragsordner")
         manifest = json.loads(private_document_bytes(manifest_path, 1048576))
-        if manifest.get("policy") != 1 or not isinstance(manifest.get("documents"), list) or not 1 <= len(manifest["documents"]) <= 4096:
+        if manifest.get("policy") != 1 or not isinstance(manifest.get("documents"), list) or len(manifest["documents"]) > 4096:
             raise ValueError("Originaldokumente benötigen ihr vollständiges eigenes Manifest")
+        if not manifest["documents"]:
+            node = manifest.get("root")
+            if not isinstance(node, dict) or set(node) != {"inline_sha256"} or not re.fullmatch(r"[a-f0-9]{64}", str(node["inline_sha256"])):
+                raise ValueError("Leere Dokumentliste benötigt den gebundenen direkt übergebenen Auftrag")
         self.documents, self.audit = {}, root / "source-document-reads.jsonl"
         self.optional = set(manifest.get("optional_documents", []))
         for entry in manifest["documents"]:
