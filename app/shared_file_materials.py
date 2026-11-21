@@ -13,7 +13,7 @@ current_file_reviews = ContextVar("current_file_reviews", default=None)
 def build_file_reviews(progress):
     pages = progress.state.get("source", {}).get("pages", [])
     uses = Counter(url for page in pages for url in {script.get("url") for script in page.get("scripts", [])} if url)
-    token = current_file_reviews.set((progress, uses))
+    token = current_file_reviews.set((progress, uses, set()))
     try:
         yield
     finally:
@@ -44,12 +44,16 @@ def approved_shared_files(context):
     session = current_file_reviews.get()
     if session is None:
         return []
-    progress, uses = session
+    progress, uses, assessed_pages = session
+    page = context["page_index"]
     results = []
     for entry in shared_source_entries(context, uses):
         identity = shared_file_identity(entry)
         saved = progress.state.get("shared_file_reviews", {})
         if identity not in saved:
+            if page in assessed_pages:
+                continue
+            assessed_pages.add(page)
             progress.verify()
             try:
                 record = assess_shared_file(entry)

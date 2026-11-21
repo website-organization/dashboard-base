@@ -95,14 +95,14 @@ def assess_shared_file(entry):
     prompt = {"instructions": analysis_instructions, "original": original}
     check = strict_object({"complete": {"type": "boolean"}, "findings": {"type": "array", "items": style_text_schema(), "maxItems": 128}})
     for attempt in range(2):
-        analysis = assess_source_functions(prompt, shared_file_schema(len(rules)), document_input=True)
+        analysis = assess_source_functions(prompt, shared_file_schema(len(rules)))
         try:
             verify_file_coverage(analysis, len(rules))
         except ValueError as error:
             independent = {"complete": False, "findings": [str(error)]}
         else:
             review = {"instructions": review_instructions, "original": original, "analysis": analysis}
-            independent = assess_source_functions(review, check, document_input=True)
+            independent = assess_source_functions(review, check)
         if independent["complete"] is True and independent["findings"] == []:
             break
         if attempt == 0:

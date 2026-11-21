@@ -59,6 +59,19 @@ class SharedFileReviewCases(TestCase):
             self.run_scope({**self.file, "final_url": self.url + "?v=2"}, 1)
             self.assertEqual(assess.call_count, 3)
 
+    def test_first_page_receives_remaining_originals_and_next_page_reuses_the_completed_review(self):
+        other = {**self.file, "url": "second.css", "final_url": "second.css", "text": "p{color:blue}", "sha256": "b" * 64}
+        context = {"prepared_materials": {"original_resource_texts": [self.file, other]}, "page_index": 0}
+        with build_file_reviews(self), patch("app.shared_file_materials.assess_shared_file", side_effect=self.assess) as assess:
+            for _ in range(2):
+                prompt, docs = reviewed_file_prompt(context, context)
+                self.assertEqual(assess.call_count, 1)
+                self.assertEqual(len(docs), 1)
+                self.assertEqual(prompt["prepared_materials"]["original_resource_texts"][1]["text"], other["text"])
+            _, docs = reviewed_file_prompt({**context, "page_index": 1}, context)
+            self.assertEqual(assess.call_count, 2)
+            self.assertEqual(len(docs), 2)
+
     def test_no_reuse_of_incomplete_analysis_and_original_remains_required(self):
         record = {**self.assess(self.file), "review": {"complete": False, "findings": ["Originalwirkung offen"]}}
         with patch("app.shared_file_materials.assess_shared_file", return_value=record) as assess:
