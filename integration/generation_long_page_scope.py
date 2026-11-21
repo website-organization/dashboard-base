@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from app.agent_prompt_snapshot import prompt_snapshot
 from app.generation_batches import source_batch
 from app.generation_capacity import generation_capacity
 from app.generation_scope import batch_context, generation_paths
@@ -13,6 +14,12 @@ from app.test_cases.source_fixtures import source_page
 
 
 class GenerationLongPageScopeCases(unittest.TestCase):
+    def test_section_repair_receives_existing_parent_and_sibling_html_with_the_damaged_section(self):
+        names = ["pages/page-24.html", "pages/page-24-abschnitt-2.html", "pages/page-24-abschnitt-3.html", "pages/page-240.html"]
+        workspace = SimpleNamespace(snapshot=lambda: [{"path": name, "content": f"<p>{name}</p>"} for name in names])
+        entries = prompt_snapshot(workspace, {"validation_feedback": {"issues": [{"path": names[2]}]}})
+        self.assertEqual([entry["path"] for entry in entries if "content" in entry], names[:3])
+
     def fixture(self):
         pages = []
         for index, count in enumerate([1, 40, 1]):

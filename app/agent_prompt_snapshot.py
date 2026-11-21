@@ -2,6 +2,7 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 from app.media_document import MediaDocument
+from app.source_page_scope import original_page_path
 
 
 def references_media(entry, targets):
@@ -38,6 +39,7 @@ def prompt_snapshot(workspace, brief):
         targets = {path for path in current if not path.endswith(".html")}
         if targets:
             current.update(entry["path"] for entry in entries if entry["path"].endswith(".html") and references_media(entry, targets))
+        current.update({original_page_path(path) for path in current if path.endswith(".html")})
     visible = current | {"index.html"}
     visible.update(binding["path"] for binding in brief.get("panorama_bindings", []) if binding["page"] in current)
     if batch and batch["start"] > 1:
