@@ -1,3 +1,4 @@
+import hashlib
 import json
 from unittest import TestCase
 
@@ -48,7 +49,16 @@ class RebuildMaterialScopeCases(TestCase):
         self.assertEqual(selected["components"], components)
         self.assertIn("SHARED_PANORAMA", selected["available_methods"])
         other = scope_rebuild_materials(materials, original, 0)
-        self.assertEqual(other["components"], [{"path": components[0]["path"], "sha256": inventory_digest(components[0])}])
+        self.assertEqual(
+            other["components"],
+            [
+                {
+                    "path": components[0]["path"],
+                    "sha256": hashlib.sha256(components[0]["content"].encode()).hexdigest(),
+                    "evidence_sha256": inventory_digest(components[0]),
+                }
+            ],
+        )
         self.assertEqual(materials["components"], components)
         materials["form_backend"] = {"build_id": 1, "version": 1, "source_sha256": "a" * 64}
         unrelated = scope_rebuild_materials(materials, original, 0)

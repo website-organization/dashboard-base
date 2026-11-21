@@ -1,3 +1,4 @@
+import hashlib
 import json
 import posixpath
 import re
@@ -72,7 +73,12 @@ def scoped_component_evidence(materials, original, selected):
     if selected["form_backend"]:
         return materials["components"]
     paths = component_dependency_paths(materials["components"], roots)
-    return [entry if entry["path"] in paths else {"path": entry["path"], "sha256": inventory_digest(entry)} for entry in materials["components"]]
+    return [entry if entry["path"] in paths else component_file_identity(entry) for entry in materials["components"]]
+
+
+def component_file_identity(entry):
+    digest = hashlib.sha256(entry["content"].encode()).hexdigest() if "content" in entry else entry["source_sha256"]
+    return {"path": entry["path"], "sha256": digest, "evidence_sha256": inventory_digest(entry)}
 
 
 def scope_prepared_files(materials, original, selected):

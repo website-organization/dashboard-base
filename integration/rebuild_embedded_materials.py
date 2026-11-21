@@ -3,9 +3,11 @@ import hashlib
 from types import SimpleNamespace
 from unittest import TestCase
 
+from app.rebuild_material_scope import component_file_identity
 from app.rebuild_plan_dependencies import embedded_original_evidence
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_prompt import compact_rebuild_context
+from app.source_function_inventory import inventory_digest
 
 
 class EmbeddedMaterialCases(TestCase):
@@ -65,6 +67,10 @@ class EmbeddedMaterialCases(TestCase):
         parent = scope_rebuild_materials(contexts.materials, contexts.source["pages"][0], 0)
         self.assertEqual(parent["panoramas"], [])
         self.assertNotIn("SHARED_PANORAMA", parent["available_methods"])
+        parent_components = {entry["path"]: entry for entry in parent["components"]}
+        for entry in child["resolved_relative_imports"]:
+            if entry["resolved_module"] in parent_components:
+                self.assertEqual(entry["target_sha256"], parent_components[entry["resolved_module"]]["sha256"])
         self.assertEqual(evidence[0]["verified_plan_record_sha256"], contexts.verified_plans[1]["record_sha256"])
         compact = compact_rebuild_context({"groups": [], "capabilities": [], "embedded_original_evidence": evidence})
         self.assertEqual(compact["embedded_original_evidence"], evidence)
@@ -85,3 +91,16 @@ class EmbeddedMaterialCases(TestCase):
         contexts.verified_plans = {}
         contexts.page = lambda index, include_dependencies: {"page_index": index, "full_original_scope": not include_dependencies}
         self.assertEqual(embedded_original_evidence(contexts, related), [{"page_index": 1, "full_original_scope": True}])
+
+    def test_component_byte_identity_stays_distinct_from_full_or_partial_evidence_identity(self):
+        content = "export const label = 'Schärfe';"
+        digest = hashlib.sha256(content.encode()).hexdigest()
+        complete = {"path": "shared/own.ts", "content": content}
+        partial = {"path": "node_modules/own/engine.js", "source_sha256": digest, "partial": True, "excerpts": []}
+        for entry in [complete, partial]:
+            before = copy.deepcopy(entry)
+            identity = component_file_identity(entry)
+            self.assertEqual(identity["sha256"], digest)
+            self.assertEqual(identity["evidence_sha256"], inventory_digest(entry))
+            self.assertNotEqual(identity["sha256"], identity["evidence_sha256"])
+            self.assertEqual(entry, before)
