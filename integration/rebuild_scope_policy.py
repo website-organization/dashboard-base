@@ -110,6 +110,7 @@ class RebuildScopePolicyCases(TestCase):
         for materials, expected in [
             ({"map_replacements": [{"original_runtime": "UNVERIFIED_CONFIGURATION_ONLY"}]}, "fachliche Ersetzungsentscheidung"),
             ({"interactions": [{"image_alternatives": [{"path": "assets/own.png"}]}]}, "ergänze angeschnittene Wörter nicht"),
+            ({"interactions": [{"image_alternatives": [{"path": "assets/own.png"}]}]}, "Inhaltssprache der Originalseite"),
         ]:
             with self.subTest(materials=materials):
                 self.assert_scope_binding(materials, expected)
