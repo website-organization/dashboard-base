@@ -29,6 +29,7 @@ def source_generation_instructions(brief):
         "In Tabellen td/th getrennt öffnen und schließen; die eigene Zeile darin lautet zum Beispiel <span>{{text:0:0}}</span>. "
         "Bei compact_text_wrappers dürfen Anker href, target, rel und download tragen; längere Attribute erweitern Text auf eigene Zeilen. "
         "Plane deren zusätzliche Zeilen innerhalb150 Zeilen. Andere Text-Taghüllen bleiben höchstens60 Zeichen lang; onclick bleibt verboten. "
+        "Satzzeichen stehen unmittelbar an ihren zugehörigen Link- oder Textinhalten; keine einzelnen Kommas oder Punkte als Absatz ausgeben. "
     )
     if brief.get("shared_component_contracts"):
         instructions += (
@@ -56,6 +57,7 @@ def source_generation_instructions(brief):
         instructions += (
             " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
             "Setze Gruppenentscheidungen, Einzelabweichungen, Funktionsmethoden und Abnahmekriterien vollständig um. "
+            "Übernimm konkret geplante sichtbare Erläuterungen unmittelbar am zugehörigen Bedienelement und auf allen vorgesehenen Breiten. "
             "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "
             "Gemeinsame Styles dürfen abweichende Größen oder Layouts einzelner Seitenpläne nicht überschreiben; kapsle solche Unterschiede. "
             "Zusätzliche Textseiten behalten den geplanten Seitenrahmen und eine eigene verständliche Überschrift, auch bei Listenfortsetzungen. "
@@ -75,9 +77,9 @@ def source_generation_instructions(brief):
             )
     if brief.get("panorama_bindings"):
         instructions += (
-            "Kopiere aus vorbereiteten Informationsseiten die Inhalte des main-Elements in den vorhandenen Hauptbereich, kein weiteres main. "
-            " Ordne Herkunfts- und Zusatzangaben nach der Panorama-Bedienung an, sofern der Plan nichts anderes vorgibt. "
-            "Erhalte diese Originalinformationen vollständig, ohne sie als technischen Vorspann vor die Bildfläche zu setzen. "
+            "Vorbereitete Informationsseiten dienen als vollständiger statischer Fallback innerhalb des Rundgangscontainers, ohne zweites main. "
+            "Die Komponente übernimmt die gebundenen Kontakt-/Herkunftsinformationen in ihre eigenen schließbaren Dialoge. "
+            "Befolge die geplante Zuordnung; füge diese Dialoginhalte nicht zusätzlich dauerhaft vor oder unter dem Viewer an. "
         )
     if any(page.get("embedded_maps") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (

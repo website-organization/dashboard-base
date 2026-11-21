@@ -111,7 +111,7 @@ def agent_instructions(brief):
             "Die API ist mountPanorama(container, tour, messages, information?) aus ../../shared/panorama relativ zu einer Root-Website-TS-Datei. "
             "messages enthält label, navigation, zoomIn, zoomOut, fullscreen, loading, error und close als lokalisierte Strings. "
             "tour.information/provenance enthält gebundene Originalangaben; mountPanorama erstellt Kontakt- und Herkunftsdialoge automatisch. "
-            "path enthält statisches HTML: Übernimm seinen main-Inhalt direkt im Einstieg und verlinke diese Datei zusätzlich. "
+            "path enthält den statischen main-Fallback für den Rundgangscontainer; Kontakt und Herkunft bleiben in den geplanten Viewer-Dialogen. "
             " Originaltexte und Original-Links müssen direkt im HTML stehen, nicht erst durch TypeScript eingefügt werden. "
             "Verteile lange Texte, umfangreiche Navigation und Produktlisten bei Bedarf vollständig auf zusätzliche verlinkte HTML-Seiten. "
             "Jede zusätzliche HTML-Seite benötigt einen eigenen Viewport; behalte alle Originaltexte und Original-Links vollständig. "
