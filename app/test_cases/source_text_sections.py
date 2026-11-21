@@ -4,12 +4,27 @@ from html import escape
 from app.agent_protocol import parse_response
 from app.generation_scope import batch_context, retryable_generation_failure
 from app.source_generation_hints import generation_text_hints
+from app.source_linked_text_groups import linked_text_groups
 from app.source_preservation import check_source_preservation
 from app.source_text_references import source_text_hints
 from app.test_cases.source_fixtures import SourceCase, source_page, viewport
 
 
 class SourceTextSectionCases(SourceCase):
+    def test_product_links_with_one_destination_and_unambiguous_original_text_move_together(self):
+        page = source_page(
+            "<div class='product'><a href='/p'><img src='/p.jpg'></a><h3><a href='/p'>MD 12</a></h3>"
+            "<a href='/p'>Digitales Eingangsmodul</a><a href='/p'>Details</a></div>"
+        )
+        page["text"] = [*(f"Absatz {i}" for i in range(59)), *page["text"]]
+        groups = linked_text_groups(page)
+        self.assertEqual(groups, [[59, 62]])
+        hints = generation_text_hints({"text_section_policy": 3}, page, 0)
+        self.assertEqual([(s["start"], s["end"]) for s in hints["text_sections"]], [(0, 59), (59, 62)])
+        self.assertEqual(linked_text_groups({**page, "text": [*page["text"], *page["text"][-3:]]}), [])
+        page["interactive_elements"][-1]["attributes"]["href"] = "/anderes-ziel"
+        self.assertEqual(linked_text_groups(page), [])
+
     def test_new_sections_reserve_paragraph_markup_and_layout_without_changing_saved_legacy_sections(self):
         paragraphs = [f"Eigener kurzer Absatz {index}" for index in range(65)]
         paragraphs.extend(f"Langer Absatz {index}: " + "Eigene <Daten> & Wörter " * 20 for index in range(5))
