@@ -44,7 +44,9 @@ def assess_source_functions(prompt, schema, images=(), document_input=False, *, 
         command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, references)
         bundle = None
         if document_input or optional_documents or prompt.get("required_image_inspection") is True or len(encoded) > 1048576:
-            encoded, command, bundle = prepare_assessment_documents(root, prompt, command, references, optional_documents=optional_documents)
+            encoded, command, bundle = prepare_assessment_documents(
+                root, prompt, command, references, optional_documents=optional_documents, allow_inline=not document_input and len(encoded) <= 1048576
+            )
         with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,

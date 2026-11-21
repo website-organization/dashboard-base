@@ -24,8 +24,10 @@ flowchart TD
   O -->|"Abweichung"| P["Betroffene Seite korrigieren und erneut prüfen"]
   P --> O
   O -->|"Vollständig bestätigt"| Q["Vorschau zur Admin-Abnahme bereitstellen und vollständige Buildzeit messen"]
-  R["Direkte Modellübergabe bis 1 MiB. Für große Aufträge, Originaldateien zum Nachlesen oder Bildinspektion: Arbeitsordner mit Manifest."]
-  R --> S["Ungelesene Pflichtbereiche gebündelt abrufen, bis die vollständige Auslieferung belegt ist"]
+  R{"Passt der ganze Auftrag mit Hinweisen in 1 MiB und ist keine verpflichtende Bild- oder Dokumentprüfung vorgesehen?"}
+  R -->|Ja| U["Auftrag direkt übergeben. Freigegebene Originaldateien bleiben zum Nachlesen im Arbeitsordner."]
+  U --> J
+  R -->|Nein| S["Ungelesene Pflichtbereiche gebündelt abrufen, bis die vollständige Auslieferung belegt ist"]
   S -.-> J
   classDef optional fill:#eee0fa,stroke:#5e3984,color:#20172a
   classDef issue fill:#fbe0de,stroke:#914b47,color:#291819

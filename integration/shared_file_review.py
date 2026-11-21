@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
+from app.assessment_documents import prepare_assessment_documents
 from app.shared_file_materials import build_file_reviews
 from app.shared_file_prompt import reviewed_file_prompt
 from app.shared_file_review import shared_file_identity, verify_file_coverage
@@ -86,3 +87,26 @@ class SharedFileReviewCases(TestCase):
             (bundle.directory / (key + ".json")).write_text("changed")
             with self.assertRaises(ValueError):
                 bundle.verify_delivery(prompt)
+
+    def test_short_page_with_reviewed_files_stays_inline_and_large_or_forced_inputs_require_all_external_documents(self):
+        key = hashlib.sha256(document_json({"literal": self.text})).hexdigest()
+        cases = [(65536, False, False, True), (1048500, False, False, False), (32, True, False, False), (8, False, True, False)]
+        for size, inspect, force, direct in cases:
+            prompt = {"instructions": "Prüfen", "content": "x" * size, "required_image_inspection": inspect}
+            with self.subTest(size=size, inspect=inspect, force=force), TemporaryDirectory() as root:
+                wire, _, bundle = prepare_assessment_documents(
+                    Path(root), prompt, ["codex", "exec"], optional_documents={key: self.text}, allow_inline=not force
+                )
+                self.assertLessEqual(len(wire), 1048576)
+                self.assertEqual(bundle.inline, direct)
+                reader = SourceDocumentReader(bundle.manifest_path)
+                self.assertEqual(json.loads(reader.read({"requests": [{"id": key}]})[0]["content"]), {"literal": self.text})
+                if direct:
+                    self.assertEqual(json.loads(wire)["request"], prompt)
+                    self.assertEqual(reader.read({"requests": []}), [])
+                    bundle.verify_delivery(prompt)
+                    with self.assertRaisesRegex(ValueError, "verändert"):
+                        bundle.verify_delivery({**prompt, "content": "vertauscht"})
+                else:
+                    with self.assertRaisesRegex(ValueError, "nicht vollständig"):
+                        bundle.verify_delivery(prompt)

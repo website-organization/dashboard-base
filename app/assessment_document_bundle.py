@@ -10,18 +10,23 @@ def document_json(value):
 
 
 class AssessmentDocumentBundle:
-    def __init__(self, root, prompt):
-        self.root, self.documents = root, {}
+    def __init__(self, root, prompt, *, inline=False):
+        self.root, self.documents, self.inline = root, {}, inline
         self.optional = set()
         self.directory = root / "source-documents"
         self.directory.mkdir(mode=0o700)
-        self.node = self.store(self.encode(prompt, ""), "")
+        self.node = {"inline_sha256": hashlib.sha256(document_json(prompt)).hexdigest()} if inline else self.store(self.encode(prompt, ""), "")
         self.manifest = {"policy": 1, "root": self.node, "documents": list(self.documents.values())}
         self.manifest_path = root / "source-document-manifest.json"
         self.manifest_path.write_bytes(document_json(self.manifest))
         self.manifest_path.chmod(0o600)
-        if self.restore(self.node) != prompt:
+        if not self.matches_prompt(prompt):
             raise ValueError("Dateiverweise erhalten nicht den vollständigen unveränderten Prüfauftrag")
+
+    def matches_prompt(self, prompt):
+        if self.inline:
+            return self.node == {"inline_sha256": hashlib.sha256(document_json(prompt)).hexdigest()}
+        return self.restore(self.node) == prompt
 
     def bind_optional(self, documents):
         required = set(self.documents)
@@ -98,7 +103,7 @@ class AssessmentDocumentBundle:
         }
 
     def verify_delivery(self, prompt):
-        if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or self.restore(self.node) != prompt:
+        if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or not self.matches_prompt(prompt):
             raise ValueError("Dateibasierter Prüfauftrag wurde während der Prüfung verändert")
         for key in self.optional:
             self.restore({"document": key})
