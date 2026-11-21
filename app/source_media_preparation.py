@@ -11,6 +11,7 @@ from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
+from app.source_cms_variants import recovered_quality_urls
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
 from app.source_image_named_variants import named_variants_ready, prepare_named_image_variants
 from app.source_image_recovery import collect_source_image, declared_image_recoveries
@@ -19,10 +20,12 @@ from app.source_image_variants import preferred_source_images, source_image_visi
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
 from app.source_original_display import bounded_original_digests, original_display_receipts
 from app.source_prepared_image import prepared_image_entry, prepared_image_selection, save_prepared_image
+from app.source_quality_recovery import prepare_with_quality_recovery
 
 
 def cached_source_images(progress):
     urls, required = source_image_urls(progress.state["source"]), set(source_image_urls(progress.state["source"], variants=False))
+    urls = list(dict.fromkeys([*urls, *recovered_quality_urls(progress.state)]))
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/original-%"))
     cached = database.session.scalars(query).all()
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
@@ -66,6 +69,10 @@ def cached_source_images(progress):
 
 
 def prepare_source_media(progress, workspace):
+    return prepare_with_quality_recovery(progress, lambda: prepare_original_media(progress, workspace))
+
+
+def prepare_original_media(progress, workspace):
     missing_image_urls(progress.state)
     media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 9)
     if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
@@ -104,9 +111,8 @@ def prepare_source_media(progress, workspace):
         progress.verify()
         content, path = asset.content, asset.path
         record = assessments.get(asset.source_sha256)
-        width = height = None
+        width = height = retained = None
         decision = "ORIGINAL"
-        retained = None
         if asset.content_type != "image/svg+xml":
             extension, content, (width, height), decision, retained = prepared_image_selection(asset, record, receipts)
             if extension:

@@ -1,3 +1,4 @@
+from app.source_cms_variants import recovered_quality_urls
 from app.source_function_inventory import inventory_digest
 from app.source_image_variant_candidates import larger_image_candidate, named_image_dimensions, named_image_groups
 from app.source_image_variant_evidence import assess_variant_record, validate_variant_record, variant_identity, variant_program_sha256
@@ -23,10 +24,11 @@ def prepare_named_image_variants(progress, assets, aliases, required=None, measu
     state = {"policy": 2, "program_sha256": program, "records": records}
     initial_aliases = aliases
     available = {asset.source_url: asset for asset in assets}
-    dimensions = named_image_dimensions(assets)
+    cms_candidates = recovered_quality_urls(progress.state)
+    dimensions = named_image_dimensions(assets, cms_candidates)
     retained, aliases, proven, rejected = restore_proven_variants(assets, initial_aliases, records, dimensions, measured_originals)
     progress.save("SOURCE_VARIANTS", source_image_variants=state)
-    for group in named_image_groups(assets):
+    for group in named_image_groups(assets, cms_candidates):
         ordered = sorted(group, key=lambda asset: dimensions.get(asset.source_url, (0, 0))[0], reverse=True)
         for original in reversed(ordered):
             if original.source_url not in retained or original.source_url in measured_originals:

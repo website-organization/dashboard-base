@@ -1,4 +1,5 @@
 catalog = [
+    "integration.source_quality_recovery",
     "integration.source_text_structure",
     "integration.image_quality_schema",
     "integration.generation_long_page_scope",

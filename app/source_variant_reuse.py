@@ -13,7 +13,10 @@ def merge_proven_variant(original, candidate, assets, retained, aliases, proven)
     if original not in retained or candidate not in retained:
         return False
     incoming = [original, *aliases.get(original, [])]
-    if any(url in assets and (url, candidate) not in proven for url in incoming):
+    if any(
+        url in assets and (url, candidate) not in proven and not ((original, candidate) in proven and assets[url].sha256 == assets[original].sha256)
+        for url in incoming
+    ):
         return False
     aliases[candidate] = list(dict.fromkeys([*aliases.get(candidate, []), *incoming]))
     aliases.pop(original, None)

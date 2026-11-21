@@ -55,6 +55,8 @@ stage_labels = {
     "ORIGINAL_CATALOGUING": "Originalpositionen und Herkunftsbelege werden zusammengeführt",
     "ORIGINAL_CATALOGUED": "Originalpositionen erfasst; vollständige Prüfung und Nachbauplan stehen noch aus",
     "SOURCE_IMAGES_READY": "Originalbilder gesichert",
+    "SOURCE_VARIANTS": "Authentische Originalbildvarianten werden auf Inhalt, Identität und Schärfe geprüft",
+    "VARIANTS_READY": "Geeignete Originalbildvarianten geprüft und gesichert",
     "SOURCE_IMAGE_INFO": "Informationen aus Originalgrafiken werden erfasst",
     "IMAGE_INFO_READY": "Original-Bildinformationen erfasst",
     "SOURCE_MEDIA_QUALITY": "Bildschärfe und Bildvarianten werden geprüft",
