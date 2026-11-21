@@ -55,6 +55,7 @@ def verified_embedded_materials(contexts, page_index):
         "panoramas",
         "catalogs",
         "location_collections",
+        "interactions",
         "available_methods",
         "form_backend",
         "downloads",

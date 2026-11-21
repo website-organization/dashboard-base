@@ -3,6 +3,19 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    if brief.get("interaction_bindings"):
+        instructions += (
+            " interaction_bindings enthält konkrete vorbereitete Originalnavigationen und Bilderfolgen mit ihren tatsächlichen Dateien. "
+            "Importiere mount aus module und rufe mount(container, new URL(root_relative, location.href)) auf. "
+            "Jede Bindung besitzt ihren eigenen mount_selector. Navigation erhält alle ursprünglichen Ziele, Hierarchien, Sprachen und Flaggen. "
+            "Bilderfolgen erhalten alle tatsächlich angeklickten Zustände mit ihren eigenen begrenzten Originalbildern und Startparametern. "
+            "Mehrere Seiten verwenden dieselben unveränderten Module; kopiere oder erfinde keine zusätzlichen Initialisierungsskripte. "
+            "Erhalte die ursprünglichen Texte und Links zusätzlich als sinnvollen statischen Fallback innerhalb des Mount-Containers. "
+            "Navigation benötigt darin für jedes language_targets-Ziel genau einen echten Link mit data-source-language gleich seiner "
+            "Sprachkennung. Übernimm diese konkreten Seitenziele; der gemeinsame Baustein liest sie vor dem Start aus diesem eigenen HTML. "
+            "Die Komponente ersetzt diesen Fallback beim Start vollständig und stellt ihn beim Entfernen wieder her. "
+            "decisions dokumentiert insbesondere abweichende Dokument-/Navigationssprachen, ohne Originalinformationen zu verwerfen. "
+        )
     instructions += (
         " HTML-title bleibt höchstens70 Zeichen lang; vollständige fachliche Überschriften bleiben im sichtbaren Seiteninhalt erhalten. "
         "Jede Seite hat einen eindeutigen Hauptbereich; mehrere main-Landmarks benötigen unterschiedliche zugängliche Namen. "

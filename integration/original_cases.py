@@ -11,6 +11,8 @@ catalog = [
     "integration.measured_image_selection",
     "integration.umap_reference_order",
     "integration.source_slider_observations",
+    "integration.source_javascript_literals",
+    "integration.source_native_interactions",
     "integration.original_display",
     "integration.source_catalog_bounds",
     "integration.image_restoration_review",

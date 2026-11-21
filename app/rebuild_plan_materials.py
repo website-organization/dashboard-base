@@ -33,7 +33,9 @@ def rebuild_materials(progress, workspace, components, catalogue):
     validate_prepared_panorama_bindings(review, workspace, catalogue)
     paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []) if "path" in entry}
     paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []))
-    paths.update(path for entry in [*review.get("catalog_bindings", []), *review.get("map_bindings", [])] for path in entry["files"])
+    paths.update(
+        path for key in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in review.get(key, []) for path in entry["files"]
+    )
     paths.update(entry["path"] for entry in review.get("media_library", []))
     paths.update(entry["path"] for entry in review.get("source_downloads", []) if entry.get("kind") == "FILE")
     inventory = workspace.inventory()
@@ -91,6 +93,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "panoramas": review.get("panorama_bindings", []),
         "catalogs": review.get("catalog_bindings", []),
         "location_collections": review.get("map_bindings", []),
+        "interactions": review.get("interaction_bindings", []),
         "downloads": review.get("source_downloads", []),
         "form_backend": function_form_identity(review),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
@@ -104,7 +107,7 @@ def scope_rebuild_materials(materials, original, page_index):
     selected["original_resource_texts"] = [
         entry for entry in materials["original_resource_texts"] if page_index is None or page_index in entry["pages"]
     ]
-    for field in ["panoramas", "catalogs", "location_collections"]:
+    for field in ["panoramas", "catalogs", "location_collections", "interactions"]:
         selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
     selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
     if page_index is not None:
@@ -129,6 +132,7 @@ def scope_rebuild_materials(materials, original, page_index):
         methods.append("SHARED_PANORAMA")
     if selected["catalogs"]:
         methods.append("SHARED_CATALOG")
+    methods.extend("SHARED_" + kind for kind in ["NAVIGATION", "SLIDESHOW"] if any(entry["kind"] == kind for entry in selected["interactions"]))
     if selected["form_backend"]:
         methods.append("OWN_FORM_BACKEND")
     if original and original_maps(original):

@@ -82,7 +82,7 @@ def verify_prepared_text_files(review, workspace):
         return
     prefixes = [
         entry["module"].rsplit("/", 1)[0] + "/"
-        for field in ["panorama_bindings", "catalog_bindings", "map_bindings"]
+        for field in ["panorama_bindings", "catalog_bindings", "map_bindings", "interaction_bindings"]
         for entry in review.get(field, [])
     ]
     for name, entry in state["files"].items():

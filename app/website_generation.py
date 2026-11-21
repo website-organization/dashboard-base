@@ -19,6 +19,7 @@ from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.source_generation_hints import generation_text_hints
 from app.source_initial_media import prepare_initial_media
+from app.source_interaction_preparation import prepare_interaction_bindings
 from app.source_link_cleanup import prepare_source_links
 from app.source_map_preparation import prepare_map_bindings
 from app.source_panorama_preparation import prepare_panorama_bindings
@@ -109,6 +110,7 @@ def generate_website(progress, repository, directory):
                 prepare_panorama_bindings(progress, workspace, repository)
                 prepare_catalog_bindings(progress, workspace, repository)
                 prepare_map_bindings(progress, workspace, repository)
+                prepare_interaction_bindings(progress, workspace, repository)
                 prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))

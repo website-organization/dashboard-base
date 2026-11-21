@@ -63,6 +63,7 @@ def component_dependency_paths(components, roots):
 
 def scoped_component_evidence(materials, original, selected):
     roots = []
+    roots.extend("shared/" + entry["kind"].lower() + ".ts" for entry in selected.get("interactions", []))
     for field, root in [("panoramas", "panorama"), ("catalogs", "catalog"), ("location_collections", "location-collection")]:
         if selected[field]:
             roots.append("shared/" + root + ".ts")
@@ -83,7 +84,7 @@ def component_file_identity(entry):
 
 def scope_prepared_files(materials, original, selected):
     values = set(original_material_values(original))
-    bindings = [entry for key in ["panoramas", "catalogs", "location_collections"] for entry in selected[key]]
+    bindings = [entry for key in ["panoramas", "catalogs", "location_collections", "interactions"] for entry in selected.get(key, [])]
     media = {entry["path"]: entry for entry in materials["media"]}
     required = [entry for binding in bindings for entry in binding.get("media", [])]
     if any(entry["path"] not in media or entry.get("sha256") != media[entry["path"]].get("sha256") for entry in required):

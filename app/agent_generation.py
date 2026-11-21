@@ -13,6 +13,7 @@ def requested_changes(progress, workspace, brief, feedback):
         "panorama_bindings": progress.state.get("panorama_bindings", []),
         "catalog_bindings": progress.state.get("catalog_bindings", []),
         "map_bindings": progress.state.get("map_bindings", []),
+        "interaction_bindings": progress.state.get("interaction_bindings", []),
         **brief,
         "shared_component_contracts": generation_component_contracts(progress.state),
     }

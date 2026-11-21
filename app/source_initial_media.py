@@ -4,6 +4,7 @@ from app.source_audit_execution import prepare_original_audit
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
 from app.source_errors import SourceUnavailable
+from app.source_interaction_preparation import prepare_interaction_bindings
 from app.source_map_preparation import prepare_map_bindings
 from app.source_media_preparation import prepare_source_media
 from app.source_panorama_media import prepare_panorama_media
@@ -35,3 +36,4 @@ def prepare_initial_media(progress, workspace, repository=None):
     prepare_panorama_bindings(progress, workspace, repository)
     prepare_catalog_bindings(progress, workspace, repository)
     prepare_map_bindings(progress, workspace, repository)
+    prepare_interaction_bindings(progress, workspace, repository)

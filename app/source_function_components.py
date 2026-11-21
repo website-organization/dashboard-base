@@ -20,12 +20,12 @@ def shared_function_components(repository):
             continue
         size = path.stat().st_size
         total += size
-        if size > 131072 or total > 524288 or len(result) >= 64:
+        if size > 131072 or total > 524288 or len(result) >= 128:
             raise ValueError("Gemeinsame Website-Komponenten überschreiten den unabhängigen Prüfbereich")
         content = path.read_text(encoding="utf-8")
         result.append({"path": "shared/" + path.relative_to(root).as_posix(), "content": content})
     libraries = referenced_function_libraries(repository, result)
-    if total + sum(len(entry["content"].encode()) for entry in libraries) > 786432 or len(result) + len(libraries) > 64:
+    if total + sum(len(entry["content"].encode()) for entry in libraries) > 786432 or len(result) + len(libraries) > 128:
         raise ValueError("Gemeinsame Funktionsbibliotheken überschreiten den unabhängigen Prüfbereich")
     return [*result, *libraries]
 
