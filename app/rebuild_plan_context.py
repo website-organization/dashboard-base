@@ -12,6 +12,7 @@ from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_link_corrections import original_link_corrections
 from app.source_routes import page_routes
+from app.source_text_delivery_positions import bind_delivery_text_positions
 
 capability_fields = {"form": "forms", "control": "interactive_elements", "script": "scripts", "panorama": "panoramas"}
 
@@ -129,7 +130,7 @@ class RebuildContexts:
         if facts := original_panorama_facts(self.source, self.routes, page_index, related):
             context["panorama_facts"] = facts
         if delivery := rebuild_text_delivery(self.review, self.source, page_index):
-            context["text_delivery"] = delivery
+            context["text_delivery"] = bind_delivery_text_positions(delivery, self.review["source"], self.source, self.positions, self.projection)
         if original is None and len(items) > 256:
             context["archive_table_policy"] = 1
         if instructions := rebuild_scope_instructions(context):

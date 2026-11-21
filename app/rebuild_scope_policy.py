@@ -52,6 +52,9 @@ def rebuild_scope_instructions(context):
     if context.get("text_delivery"):
         instructions += (
             " text_delivery bindet die tatsächlichen Textabschnitte und Dateigrenzen der Erstgenerierung an diese Planung. "
+            "ordered_positions ordnet jede nummerierte text:N:M-Referenz ihrer vollständigen Originalkennung und eigenen Herkunft zu. "
+            "Wiederholte Originalvorkommen bleiben getrennt. position_coverage bindet jede TEXT-Position an diese Referenzen, "
+            "auch vollständig enthaltene gerenderte Teiltexte; deren Kennung wird nicht als zusätzlicher Absatz dupliziert. "
             "Plane vollständige miteinander verlinkte Inhaltsseiten samt Einstieg, Fortsetzungsüberschriften und durchgehendem Seitenrahmen. "
             "Alle Originalinformationen bleiben erreichbar; verlange nicht zugleich sämtliche langen Texte auf der ersten Datei. "
             "Zusammengehörige kurze Listen bleiben unter ihrer passenden Überschrift vollständig, nicht irreführend getrennt. "

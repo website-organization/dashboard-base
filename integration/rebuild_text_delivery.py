@@ -46,6 +46,8 @@ class RebuildTextDeliveryCases(TestCase):
             self.assertEqual(delivery["sections"], expected)
             self.assertEqual((delivery["maximum_file_lines"], delivery["maximum_line_characters"]), (150, 150))
             self.assertEqual((delivery["content_lines"], delivery["layout_lines"]), (60, 90))
+            self.assertEqual([entry["index"] for entry in delivery["ordered_positions"]], list(range(len(page["text"]))))
+            self.assertEqual(len(delivery["position_coverage"]), len(page["text"]))
             self.assertEqual([position for part in expected for position in range(part["start"], part["end"])], list(range(len(page["text"]))))
             self.assertEqual(compact_rebuild_context(context)["text_delivery"], context["text_delivery"])
             self.assertIn("sämtliche langen Texte", bound_scope_instructions(context))
