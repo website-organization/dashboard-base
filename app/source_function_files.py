@@ -12,6 +12,18 @@ def function_payload_bytes(content):
     return encoded
 
 
+def resumed_function_payload(payload, expected_sha256):
+    if hashlib.sha256(function_payload_bytes(payload)).hexdigest() == expected_sha256:
+        return payload
+    information = payload["information"]
+    if any("viewport_limits" in entry for entry in information["media"]):
+        media = [{key: value for key, value in entry.items() if key != "viewport_limits"} for entry in information["media"]]
+        previous = {**payload, "information": {**information, "media": media}}
+        if hashlib.sha256(function_payload_bytes(previous)).hexdigest() == expected_sha256:
+            return previous
+    raise ValueError("Originalfunktions-Prüfprogramm wurde seit seiner Beauftragung geändert")
+
+
 def read_owned_function_payload(path):
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, "rb") as source:

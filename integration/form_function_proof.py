@@ -12,11 +12,31 @@ from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_function_plan import prepare_source_function_plans
 from app.source_function_receipt import source_function_receipt
+from app.source_image_urls import source_image_urls
+from app.source_media_scope import source_media_scope
 from app.website_form_verification import form_verification_serializer
 from integration.form_verification_fixtures import FormVerificationCase
 
 
 class FormFunctionProofCases(FormVerificationCase):
+    def test_only_the_verified_session_challenge_is_exempt_from_static_image_identity(self):
+        page = self.original["pages"][0]
+        review = {"source": self.original, "form_backend_id": self.build.id}
+        self.assertEqual(source_media_scope(review, page), [])
+        self.assertEqual(source_image_urls(self.original, variants=False), [])
+        for altered in [
+            {**page, "forms": []},
+            {**page, "forms": [{**page["forms"][0], "action": page["forms"][0]["action"] + "&extra=1"}]},
+            {**page, "media": [*page["media"], {"kind": "img", "url": "https://example.org/ordinary.png"}]},
+        ]:
+            with self.subTest(page=altered), self.assertRaisesRegex(ValueError, "Originalbilder"):
+                source_media_scope(review, altered)
+        unrelated = {"pages": [{**page, "forms": []}]}
+        self.assertIn(page["media"][0]["url"], source_image_urls(unrelated, variants=False))
+        self.backend.enabled = False
+        with self.assertRaisesRegex(ValueError, "Formularserver"):
+            source_media_scope(review, page)
+
     def form_plan(self):
         return {
             "capabilities": [{"id": "p0:form0", "status": "CASES_REQUIRED", "reason": "Originalformular bedienen", "case_ids": ["form"]}],

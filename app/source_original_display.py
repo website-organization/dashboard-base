@@ -88,25 +88,50 @@ def bounded_original_digests(images, receipts):
     return eligible - rejected
 
 
-def original_placement_bounds(receipt, page):
+def page_display_placements(receipt, page):
     if not isinstance(receipt, dict) or receipt.get("policy") != original_display_policy:
         raise ValueError("Unvergrößertes Originalbild benötigt seine gesicherten Darstellungsgrenzen")
     placements = [value for value in receipt.get("placements", []) if value.get("page") == page]
     if not placements or any(type(value.get(key)) is not int or value[key] <= 0 for value in placements for key in ["width", "height"]):
         raise ValueError("Originalbild besitzt keine gemessene sichtbare Größe auf seiner Quellseite")
-    placements = [value for value in placements if "state" not in value] or placements
+    return [value for value in placements if "state" not in value] or placements
+
+
+def placement_bounds(placements):
     return max(value["width"] for value in placements), max(value["height"] for value in placements)
 
 
-def original_display_bounds(review, original, entry):
-    receipt = entry.get("original_display")
-    if not isinstance(receipt, dict):
-        raise ValueError("Unvergrößertes Originalbild benötigt seine gesicherten Darstellungsgrenzen")
-    if receipt.get("content_sha256") != entry.get("sha256") or receipt.get("source_sha256") != inventory_digest(review["source"]):
-        raise ValueError("Original-Bildgrößen gehören zu einem anderen Original- oder Bildstand")
-    if receipt.get("catalogue_sha256") != review.get("original_catalogue", {}).get("sha256"):
-        raise ValueError("Original-Bildgrößen besitzen keinen eigenen Positionsnachweis")
+def original_placement_bounds(receipt, page):
+    return placement_bounds(page_display_placements(receipt, page))
+
+
+def original_display_page(review, original):
     pages = [index for index, page in enumerate(review["source"]["pages"]) if page.get("url") == original.get("url")]
     if len(pages) != 1:
         raise ValueError("Original-Bildgröße besitzt keine eindeutige eigene Quellseite")
-    return original_placement_bounds(receipt, pages[0])
+    return pages[0], inventory_digest(review["source"]), review.get("original_catalogue", {}).get("sha256")
+
+
+def original_display_limits(page_identity, entry):
+    page, source_sha256, catalogue_sha256 = page_identity
+    receipt = entry.get("original_display")
+    if not isinstance(receipt, dict):
+        raise ValueError("Unvergrößertes Originalbild benötigt seine gesicherten Darstellungsgrenzen")
+    if receipt.get("content_sha256") != entry.get("sha256") or receipt.get("source_sha256") != source_sha256:
+        raise ValueError("Original-Bildgrößen gehören zu einem anderen Original- oder Bildstand")
+    if receipt.get("catalogue_sha256") != catalogue_sha256 or not catalogue_sha256:
+        raise ValueError("Original-Bildgrößen besitzen keinen eigenen Positionsnachweis")
+    placements = page_display_placements(receipt, page)
+    maximum = placement_bounds(placements)
+    responsive = {}
+    for viewport in (390, 1440):
+        measured = [value for value in placements if value.get("viewport") == viewport]
+        if measured:
+            bounds = placement_bounds(measured)
+            if bounds != maximum:
+                responsive[str(viewport)] = list(bounds)
+    return maximum, responsive
+
+
+def original_display_bounds(review, original, entry):
+    return original_display_limits(original_display_page(review, original), entry)[0]

@@ -4,6 +4,7 @@ export interface FunctionMedia {
   sha256: string;
   native_width: number | null;
   native_height: number | null;
+  viewport_limits?: Record<string, [number, number]>;
 }
 
 function backgroundScale(size: string, width: number, height: number, nativeWidth: number, nativeHeight: number): number {
@@ -68,6 +69,7 @@ export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], 
     return result;
   });
   const required = new Map(expected.map((image) => [image.sha256, image]));
+  const viewport = page.viewportSize()?.width;
   const visible = new Set<string>();
   const dimensions = new Map<string, { width: number; height: number }>();
   for (const media of rendered) {
@@ -93,7 +95,8 @@ export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], 
         width = natural.width * factor;
         height = natural.height * factor;
       }
-      const scale = Math.max(width / original.native_width, height / original.native_height);
+      const [maximumWidth, maximumHeight] = original.viewport_limits?.[String(viewport)] ?? [original.native_width, original.native_height];
+      const scale = Math.max(width / maximumWidth, height / maximumHeight);
       if (scale > 1.01) throw new Error("FUNCTION_NATIVE_IMAGE_ENLARGED");
     }
     visible.add(digest);

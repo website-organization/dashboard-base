@@ -14,7 +14,7 @@ from app.source_function_catalogs import source_function_catalogs
 from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_execution_state import function_execution_context, save_function_execution
-from app.source_function_files import function_payload_bytes, publish_function_payload
+from app.source_function_files import function_payload_bytes, publish_function_payload, resumed_function_payload
 from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt, source_function_receipt
@@ -127,6 +127,8 @@ def run_source_function_checks(build, customer, publication):
             execution["current"] = current
             execution["attempts"][key] = attempts + 1
             save_function_execution(build, execution)
+        else:
+            payload = resumed_function_payload(payload, current["payload_sha256"])
         if publish_function_payload(requests, current["id"], payload) != current["payload_sha256"]:
             raise ValueError("Originalfunktions-Prüfprogramm wurde seit seiner Beauftragung geändert")
         request = {

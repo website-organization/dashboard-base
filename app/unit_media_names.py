@@ -1,4 +1,5 @@
 media_test_names = {
+    "smaller_original_mobile_placement_limits_the_preview_even_if_the_desktop_image_is_larger": "Originalbildgröße für Mobil und Desktop prüfen",
     "measured_originals_keep_their_own_pixels_while_every_cached_positive_and_negative_variant_receipt_remains_validated": (
         "Gemessene Originale und sämtliche Variantenbelege erhalten"
     ),

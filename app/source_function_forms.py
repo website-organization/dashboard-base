@@ -2,28 +2,45 @@ from app.database import database
 from app.function_form_protocol import requested_function_forms
 from app.models import WebsiteFormBackend
 from app.source_function_inventory import inventory_digest
+from app.source_routes import session_bound_media_urls
 from app.website_form_language import original_form_language, supported_form_language
 from app.website_form_response import messages
 from app.website_form_transfer import form_key, form_path, source_fingerprint
 
 
-def function_form_identity(review):
+def approved_function_form_backend(review):
     identifier = review.get("form_backend_id")
     if identifier is None:
         return None
     backend = database.session.get(WebsiteFormBackend, identifier) if type(identifier) is int else None
     if backend is None or not backend.enabled or backend.source_sha256 != source_fingerprint(review["source"]):
         raise ValueError("Funktionsplanung benötigt den unveränderten freigegebenen Formularserver")
-    return {"build_id": backend.build_id, "version": backend.version, "source_sha256": backend.source_sha256}
+    return backend
+
+
+def function_form_identity(review):
+    backend = approved_function_form_backend(review)
+    return {"build_id": backend.build_id, "version": backend.version, "source_sha256": backend.source_sha256} if backend else None
+
+
+def approved_form_challenge_media(review, page):
+    matches = [(form, urls) for form in page.get("forms", []) if (urls := session_bound_media_urls(page, form))]
+    if not matches or (backend := approved_function_form_backend(review)) is None:
+        return set()
+    urls = set()
+    for form, media in matches:
+        approved = backend.contracts.get(form_key(form))
+        if isinstance(approved, dict) and approved.get("form") == form and not form.get("requires_session"):
+            urls.update(media)
+    return urls
 
 
 def source_function_forms(review, plan, page):
     required = requested_function_forms(plan, page)
     if not required:
         return []
-    identifier = review.get("form_backend_id")
-    backend = database.session.get(WebsiteFormBackend, identifier) if type(identifier) is int else None
-    if backend is None or not backend.enabled or backend.source_sha256 != source_fingerprint(review["source"]):
+    backend = approved_function_form_backend(review)
+    if backend is None:
         raise ValueError("Formularprüfung benötigt den freigegebenen unveränderten eigenen Formularserver")
     result = []
     for identifier, selection in required.items():

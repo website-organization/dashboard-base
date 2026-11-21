@@ -25,16 +25,23 @@ def routed_address(address, routes):
     return urlunsplit(("https", "website.invalid", "/" + routes[canonical], "", fragment))
 
 
-def session_bound_media(page, form):
+def session_bound_media_urls(page, form):
+    if not isinstance(form.get("action"), str):
+        return set()
     action = urlsplit(form["action"])
     if action.path.casefold() != "/nextshopcms/show.asp" or parse_qs(action.query).get("fkt") != ["submit"]:
-        return False
+        return set()
+    urls = set()
     for entry in page.get("media", []):
         address = urlsplit(entry["url"])
         same_origin = (address.scheme, address.netloc.casefold()) == (action.scheme, action.netloc.casefold())
         if same_origin and address.path.casefold() == "/nextshopcms/cmsimagetext-zufall.asp":
-            return True
-    return False
+            urls.add(entry["url"])
+    return urls
+
+
+def session_bound_media(page, form):
+    return bool(session_bound_media_urls(page, form))
 
 
 def unsupported_functions(source):

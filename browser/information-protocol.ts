@@ -13,7 +13,8 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
   if (!Array.isArray(information.media) || information.media.length > 1024) throw new Error("FUNCTION_INFORMATION_MEDIA");
   const media = information.media.map((entry: unknown): FunctionMedia => {
     const image = record(entry);
-    if (Object.keys(image).sort().join() !== "native_height,native_width,sha256" || !digest(image.sha256))
+    const fields = Object.keys(image).sort().join();
+    if (!["native_height,native_width,sha256", "native_height,native_width,sha256,viewport_limits"].includes(fields) || !digest(image.sha256))
       throw new Error("FUNCTION_INFORMATION_IMAGE");
     const dimensions = [image.native_width, image.native_height];
     if (
@@ -21,6 +22,22 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
       !dimensions.every((size) => typeof size === "number" && Number.isSafeInteger(size) && size > 0 && size <= 40_000_000)
     )
       throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
+    if ("viewport_limits" in image) {
+      const limits = Object.entries(record(image.viewport_limits));
+      if (!limits.length || typeof image.native_width !== "number" || typeof image.native_height !== "number")
+        throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
+      for (const [viewport, size] of limits) {
+        if (
+          !["390", "1440"].includes(viewport) ||
+          !Array.isArray(size) ||
+          size.length !== 2 ||
+          !size.every((value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value > 0) ||
+          size[0] > image.native_width ||
+          size[1] > image.native_height
+        )
+          throw new Error("FUNCTION_INFORMATION_IMAGE_SIZE");
+      }
+    }
     return image as unknown as FunctionMedia;
   });
   if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
