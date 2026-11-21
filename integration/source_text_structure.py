@@ -30,6 +30,13 @@ class SourceTextStructureCases(TestCase):
         with self.assertRaises(ValueError):
             original_text_structure(page, "text/html", content + b"changed")
         self.assertEqual(source_text_groups(review, {**page, "text": [*page["text"], "new"]}), [])
+        review["source"] = {"pages": [page]}
+        projected = {**page, "text": [*page["text"], "Browser-only text"]}
+        self.assertEqual(source_text_groups(review, projected), groups)
+        self.assertEqual(source_text_groups(review, {**page, "text": ["changed", *page["text"][1:]]}), [])
+        record["groups"].append([len(page["text"]), len(projected["text"])])
+        with self.assertRaises(ValueError):
+            source_text_groups(review, projected)
         with self.assertRaises(ValueError):
             source_text_groups(review, {**page, "document_sha256": "a" * 64})
 

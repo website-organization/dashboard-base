@@ -56,14 +56,18 @@ def source_text_groups(review, page):
         return []
     if record.get("policy") != 1 or record.get("document_sha256") != page.get("document_sha256"):
         raise ValueError("Textgliederung gehört zu einer anderen ursprünglichen HTML-Antwort")
-    if record.get("text_sha256") != inventory_digest(page["text"]):
-        return []
+    texts = page["text"]
+    if record.get("text_sha256") != inventory_digest(texts):
+        original = next((entry for entry in review.get("source", {}).get("pages", []) if entry["url"] == page["url"]), None)
+        if original is None or original.get("document_sha256") != record["document_sha256"]:
+            return []
+        prefix = original["text"]
+        if texts[: len(prefix)] != prefix or inventory_digest(prefix) != record["text_sha256"]:
+            return []
+        texts = prefix
     groups = record.get("groups")
     if not isinstance(groups, list) or any(
-        not isinstance(group, list)
-        or len(group) != 2
-        or any(type(value) is not int for value in group)
-        or not 0 <= group[0] < group[1] <= len(page["text"])
+        not isinstance(group, list) or len(group) != 2 or any(type(value) is not int for value in group) or not 0 <= group[0] < group[1] <= len(texts)
         for group in groups
     ):
         raise ValueError("Textgliederung besitzt keine begrenzten vollständigen ursprünglichen Textpositionen")
