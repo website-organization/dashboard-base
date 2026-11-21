@@ -1,6 +1,7 @@
 from app.assessment_documents import assessment_document_policy
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
+from app.rebuild_image_reading import read_original_image_words
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_schema_policy
 from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
@@ -74,17 +75,21 @@ def run_rebuild_plans(progress, workspace, components):
         state["proposal_candidates"][key] = rebuild_candidate_reference(context)
         expected = current_rebuild_summary(progress.build_id, page_index, state["proposal_candidates"][key], state["pages"].get(key))
         record = load_rebuild_record(progress.build_id, context, expected)
+        images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "READY" else ()
+        image_evidence = {}
         if record is None:
             progress.verify()
             plan = load_rebuild_candidate(progress.build_id, context, prior)
             if plan is None:
-                plan = assess_rebuild_proposal(context, rebuild_visual_inputs(progress.build_id, context))
+                if words := read_original_image_words(context, images):
+                    image_evidence["original_readings"] = words
+                plan = assess_rebuild_proposal(context, images, **image_evidence)
             record = rebuild_record(plan, context)
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
         if record["review"] is None:
             progress.verify()
-            independent = assess_rebuild_review(context, record["plan"], rebuild_visual_inputs(progress.build_id, context))
+            independent = assess_rebuild_review(context, record["plan"], images, **image_evidence)
             record = rebuild_record(record["plan"], context, independent, record.get("previous_attempts", ()))
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
@@ -92,7 +97,7 @@ def run_rebuild_plans(progress, workspace, components):
             state["pages"][key] = rebuild_record_summary(record, context)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
         if record["status"] == "BLOCKED" or record.get("previous_attempts") and record["review"] is None:
-            record = refine_rebuild_record(progress, context, record, state, key, rebuild_visual_inputs(progress.build_id, context))
+            record = refine_rebuild_record(progress, context, record, state, key, images)
         if record["status"] == "READY":
             remember_verified_rebuild_plan(contexts, context, record, progress.build_id)
     state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "READY" for entry in state["pages"].values())

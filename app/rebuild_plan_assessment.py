@@ -1,5 +1,5 @@
 from app.agent_assessment import assess_source_functions
-from app.rebuild_image_reading import original_word_findings, read_original_image_words
+from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_delta import apply_rebuild_delta, delta_instructions, rebuild_delta_schema
@@ -13,9 +13,22 @@ from app.rebuild_proposal_positions import expand_proposal_positions, index_prop
 from app.rebuild_scope_policy import bound_scope_instructions
 
 
-def assess_rebuild_proposal(context, images=(), previous_attempt=None):
+def assessment_image_words(context, images, original_readings):
+    if original_readings is None:
+        return read_original_image_words(context, images)
+    return validate_image_readings({"readings": original_readings}, slideshow_image_targets(context))
+
+
+def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, original_readings=None):
     validate_rebuild_visual_arguments(context, images)
     prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
+    if previous_attempt is None and (words := assessment_image_words(context, images, original_readings)):
+        prompt["independent_original_image_readings"] = words
+        prompt["required_image_inspection"] = True
+        prompt["instructions"] += (
+            " Überprüfe den unabhängig gelesenen Wortlaut am zugeordneten Originalbild. Plane alle bestätigten Texte vollständig "
+            "in der jeweiligen Medienentscheidung. Prüfe mehrdeutige oder senkrechte Schrift mit eigenen Ausschnitten."
+        )
     if previous_attempt is not None:
         prompt["previous_attempt"] = {key: value for key, value in previous_attempt.items() if key != "previous_attempts"}
         prompt["required_image_inspection"] = bool(images)
@@ -51,9 +64,9 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
     raise ValueError("Vollständiger konkreter Nachbauplan fehlt")
 
 
-def assess_rebuild_review(context, plan, images=()):
+def assess_rebuild_review(context, plan, images=(), *, original_readings=None):
     validate_rebuild_visual_arguments(context, images)
-    readings = read_original_image_words(context, images)
+    readings = assessment_image_words(context, images, original_readings)
     prompt = {
         "instructions": rebuild_review_instructions + bound_scope_instructions(context),
         "original": compact_rebuild_context(context),
