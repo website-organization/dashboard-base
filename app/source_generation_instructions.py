@@ -14,6 +14,11 @@ def source_generation_instructions(brief):
             "Navigation benötigt darin für jedes language_targets-Ziel genau einen echten Link mit data-source-language gleich seiner "
             "Sprachkennung. language_targets ist relativ zur eigenen HTML-Datei; übernimm diese href-Werte ohne zusätzlichen Pfadpräfix. "
             "Der gemeinsame Baustein liest sie vor dem Start aus diesem eigenen HTML. "
+            "Für jedes image_alternatives-Bild steht darin genau ein lokales img mit data-source-slide-image gleich path. "
+            "Sein alt übernimmt die kurze konkrete freigegebene Bildbeschreibung. Ein eigener figcaption mit "
+            "data-source-slide-information gleich path enthält alle vollständigen freigegebenen lesbaren Besucherbotschaften als HTML. "
+            "Keine leeren oder erfundenen Alternativtexte; beschrifte keine Banner nur mit Bildnummer oder Dateiname. "
+            "Die Komponente übernimmt diese eigenen Texte in aufklappbare Bildinformationen und weist fehlende oder fremde Zuordnungen ab. "
             "Die Komponente ersetzt diesen Fallback beim Start vollständig und stellt ihn beim Entfernen wieder her. "
             "decisions dokumentiert insbesondere abweichende Dokument-/Navigationssprachen, ohne Originalinformationen zu verwerfen. "
         )

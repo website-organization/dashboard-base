@@ -32,7 +32,7 @@ def interaction_binding_files(review, observations):
                 directory = posixpath.dirname(routes[page["url"]]) or "."
                 language_targets = {link["language"]: posixpath.relpath(link["href"], directory) for link in definition["languages"]}
                 definition["languages"] = [{**link, "href": ""} for link in definition["languages"]]
-            identity = inventory_digest({"policy": 1, "kind": kind, "definition": definition, "messages": messages})
+            identity = inventory_digest({"policy": 2 if kind == "SLIDESHOW" else 1, "kind": kind, "definition": definition, "messages": messages})
             prefix = "source-interaction-" + identity[:16]
             if identity not in prepared:
                 module = interaction_module(files, prefix, kind, definition, messages, entry["media"])
@@ -53,6 +53,11 @@ def interaction_binding_files(review, observations):
                     "media_reference_policy": 1,
                     "original_targets": entry["original_targets"],
                     "language_targets": language_targets,
+                    **(
+                        {"image_alternatives": [{"path": asset["path"], "file_sha256": asset["sha256"]} for asset in entry["media"]]}
+                        if kind == "SLIDESHOW"
+                        else {}
+                    ),
                     "original_evidence": entry.get("evidence", {"parameters": entry.get("parameters")}),
                     "decisions": entry.get("decisions", []),
                     "complete_function_approval": False,

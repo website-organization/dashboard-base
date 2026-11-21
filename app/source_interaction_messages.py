@@ -14,6 +14,7 @@ slideshow_messages = {
         "next": "Weiter",
         "pause": "Pause",
         "play": "Abspielen",
+        "information": "Bildinformationen",
     },
     "en": {
         "label": "Information at a glance",
@@ -23,6 +24,7 @@ slideshow_messages = {
         "next": "Next",
         "pause": "Pause",
         "play": "Play",
+        "information": "Image information",
     },
     "ru": {
         "label": "Обзор информации",
@@ -32,6 +34,7 @@ slideshow_messages = {
         "next": "Далее",
         "pause": "Пауза",
         "play": "Воспроизвести",
+        "information": "Информация об изображении",
     },
     "es": {
         "label": "Información general",
@@ -41,6 +44,7 @@ slideshow_messages = {
         "next": "Siguiente",
         "pause": "Pausa",
         "play": "Reproducir",
+        "information": "Información de la imagen",
     },
     "fr": {
         "label": "Vue d’ensemble",
@@ -50,5 +54,6 @@ slideshow_messages = {
         "next": "Suivant",
         "pause": "Pause",
         "play": "Lire",
+        "information": "Informations sur l’image",
     },
 }

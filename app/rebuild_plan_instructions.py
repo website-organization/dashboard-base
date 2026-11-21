@@ -114,6 +114,8 @@ rebuild_review_instructions = (
     "verified_plan_record_sha256 benennt genau den zugehörigen geprüften Datensatz, keine ungeprüfte Behauptung oder künftige Zusage. "
     "Beurteile coverage_complete für sämtliche Positionen des aktuellen Bereichs, nicht für sämtliche Nachbarseiten. Deren gesicherte "
     "Abhängigkeiten dürfen auf die eigenen separaten Pläne verweisen; alle Pläne müssen vor der Gesamtgenerierung freigegeben sein. "
+    "Für nicht eingebettete Linkziele ist das Fehlen ihres späteren separaten Teilplans allein kein Blocker dieses aktuellen Seitenplans. "
+    "Prüfe deren tatsächliche lokale Originalzielzuordnung; vorab gespeicherte Teilpläne sind für unmittelbar eingebettete Seiten erforderlich. "
     "page_index=null prüft den globalen Archiv- und Herkunftsbestand mit allen related_original_pages als getrennten Pflichtplänen. "
     "Seiteninhalte, Bilder und Besucherfunktionen werden dort vollständig geprüft; fordere sie nicht erneut als globale Funktionen oder "
     "globale Ansichten. Prüfe stattdessen ihre vollständige Herkunfts- und Seitenzuordnung; unzugeordnete Originalpositionen blockieren. "

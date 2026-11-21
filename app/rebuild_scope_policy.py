@@ -4,6 +4,20 @@ from app.source_map_instructions import map_planning_instructions
 
 def rebuild_scope_instructions(context):
     instructions = ""
+    if any(entry.get("image_alternatives") for entry in context.get("prepared_materials", {}).get("interactions", [])):
+        instructions += (
+            " image_alternatives bindet die eigenen Bilder der vorbereiteten Bilderfolge an Pfad und tatsächliche Dateiprüfsumme. "
+            "Plane für jeden dieser Pfade eine kurze Bildbeschreibung und sämtliche Bildinformationen wörtlich in implementation. "
+            "Lies dafür sämtliche eigenen Originalbildreferenzen; bloße Zusagen späterer Beschreibungen sind nicht vollständig. "
+            "Erhalte alle gut lesbaren Besucherbotschaften, Namen, Jahreszahlen und Leistungslisten in der ursprünglichen Sprache. "
+            "Beschreibe wesentliche Bildinhalte sachlich. Unlesbare Miniaturanzeigen innerhalb fotografierter Geräte nicht erfinden; "
+            "deren Originalbild bleibt unverändert sichtbar. Fehlende relevante lesbare Informationen bleiben blockierend. "
+            "Der vorhandene mount liest alt aus eigenen img[data-source-slide-image] und die vollständigen Texte aus "
+            "figcaption[data-source-slide-information]; path ordnet beides eindeutig demselben eigenen Bild zu. "
+            "Die gemeinsame Komponente zeigt diese Texte in beschrifteten aufklappbaren Bildinformationen, ohne das Originalbild zu ersetzen. "
+            "Diese noch zu erzeugenden HTML-Einstiege sind zulässig, wenn du ihre vollständigen konkreten Texte und Einbindung jetzt planst. "
+            "Der nichtleere Text allein ist kein Informationsnachweis; prüfe unabhängig jede Aussage gegen das vollständige Originalbild. "
+        )
     if context.get("panorama_loading_localizations"):
         instructions += (
             " panorama_loading_localizations bindet die Original-Ladeanzeige an ihre gesicherte Skriptdatei und die belegte Seitensprache. "

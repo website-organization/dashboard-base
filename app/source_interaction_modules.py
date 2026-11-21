@@ -46,8 +46,21 @@ def interaction_module(files, prefix, kind, definition, messages, media):
     else:
         lines.extend(
             [
+                '  const alternatives = [...container.querySelectorAll<HTMLImageElement>("img[data-source-slide-image]")];',
+                '  const information = [...container.querySelectorAll<HTMLElement>("[data-source-slide-information]")];',
+                "  if ([alternatives.length, information.length].some(count => count !== Object.keys(images).length))",
+                '    throw new Error("Vollständige eigene Bildbeschreibungen und Bannerinformationen fehlen");',
+                "  const descriptions = new Map(Object.keys(images).map(path => {",
+                "    const matches = alternatives.filter(image => image.dataset.sourceSlideImage === path);",
+                "    const captions = information.filter(entry => entry.dataset.sourceSlideInformation === path);",
+                "    if (matches.length !== 1 || matches[0].src !== images[path] || !matches[0].alt.trim() || matches[0].alt.length > 9600)",
+                '      throw new Error("Eigene eindeutige Originalbildbeschreibung fehlt oder verweist auf ein fremdes Bild");',
+                '    const text = captions.length === 1 ? captions[0].textContent?.replace(/\\s+/gu, " ").trim() : undefined;',
+                '    if (!text || text.length > 9600) throw new Error("Eigene vollständige Originalbannerinformationen fehlen");',
+                "    return [path, { alt: matches[0].alt, information: text }] as const;",
+                "  }));",
                 "  const definition: SlideshowDefinition = { ...original.definition, slides: original.definition.slides.map(slide => ({",
-                "    ...slide, images: slide.images.map(image => ({ ...image, src: images[image.src],",
+                "    ...slide, images: slide.images.map(image => ({ ...image, ...descriptions.get(image.src)!, src: images[image.src],",
                 "      href: image.href ? new URL(image.href, root).href : undefined }))",
                 "  })) };",
             ]
