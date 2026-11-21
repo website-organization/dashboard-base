@@ -24,6 +24,20 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
     validate_rebuild_visual_arguments(context, images)
     original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
     prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": original}
+    if images and previous_attempt is None:
+        banners = [
+            asset["path"]
+            for asset in context.get("prepared_materials", {}).get("media", [])
+            if (asset.get("original_quality_assessment") or {}).get("kind") == "BANNER" and not asset.get("original_information_assessment")
+        ]
+        if banners:
+            prompt.update(banners_to_inspect=banners, required_image_inspection=True)
+            prompt["instructions"] += (
+                " Prüfe die Originalbanner unter banners_to_inspect in den zugehörigen eigenen Bildansichten. "
+                "Enthält ein Banner Besucherinformationen, gib alle lesbaren Überschriften, Namen und Leistungsangaben in der "
+                "Originalsprache im Plan wieder. Benenne das konkrete HTML-Element, die Zieldatei und den Platz im Layout. "
+                "Belege rein bildliche Inhalte an der Darstellung. Unlesbares als offen ausweisen."
+            )
     if previous_attempt is None and (words := assessment_image_words(context, images, original_readings)):
         prompt["independent_original_image_readings"] = words
         prompt["required_image_inspection"] = True

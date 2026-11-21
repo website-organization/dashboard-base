@@ -17,6 +17,9 @@ flowchart TD
   D --> J
   I --> J
   J --> K["Sprache, Texte, Linkziele, Formulare, Mediengrößen, Navigation und Bedienzustände im Nachbauplan belegen"]
+  K -. "Banner ohne Textbefund" .-> W["Originalausschnitt lesen. Titel, Marke und Leistungsangaben als zugänglichen Text planen."]
+  W --> L
+  class W optional
   K --> L["Seitenplan unabhängig mit Aufnahmen, Quelldaten und verfügbaren Bausteinen abgleichen"]
   L -->|"Lücke"| M["Befund mit Grund im Auftrag anzeigen und betroffenen Plan korrigieren"]
   M --> J
