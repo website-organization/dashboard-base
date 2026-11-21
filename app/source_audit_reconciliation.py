@@ -27,7 +27,10 @@ def control_signature(element, base, observed_href=None):
     attributes = {key: value for key, value in element["attributes"].items() if key in names or key.startswith(("on", "aria-"))}
     for name in {"href", "src", "action", "data"} & set(attributes):
         value = observed_href if name == "href" and observed_href is not None else attributes[name]
-        attributes[name] = quote(urljoin(base, value), safe=":/?#[]@!$&'()*+,;=%")
+        parsed = urlsplit(urljoin(base, value))
+        if parsed.scheme in {"http", "https"} and parsed.netloc and not parsed.path:
+            parsed = parsed._replace(path="/")
+        attributes[name] = quote(parsed.geturl(), safe=":/?#[]@!$&'()*+,;=%")
     return inventory_digest({"tag": element["tag"], "attributes": attributes})
 
 

@@ -26,3 +26,10 @@ class ResolvedOriginalLinkCases(TestCase):
             with self.subTest(changed=changed):
                 findings = reconcile_original_view(page, {**view, "document": {**document, **changed}})
                 self.assertEqual([finding["kind"] for finding in findings], ["RENDERED_CONTROL_NOT_CAPTURED"])
+
+    def test_http_origin_with_implicit_root_path_matches_browser_serialization(self):
+        control = {"tag": "a", "attributes": {"href": "https://original.example.invalid"}, "text": "Start"}
+        link = {"url": "https://original.example.invalid/", "text": "Start"}
+        page = {"url": link["url"], "text": [], "links": [link], "interactive_elements": [control]}
+        document = {"title": "", "language": "", "texts": [], "links": [link], "media": [], "controls": [control], "frames": []}
+        self.assertEqual(reconcile_original_view(page, {"document": document, "requests": [], "errors": []}), [])
