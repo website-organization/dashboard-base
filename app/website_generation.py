@@ -49,7 +49,7 @@ def request_generation(progress, workspace, feedback=None):
         "text_section_policy": progress.state.get("text_section_policy"),
     }
     if feedback:
-        source = repair_source(source, feedback, progress.state.get("media_plan", []))
+        source = repair_source(source, feedback, progress.state.get("media_plan", []), progress.state)
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
     source = expanded_source(source)

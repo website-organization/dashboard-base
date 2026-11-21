@@ -1,7 +1,9 @@
 import re
 from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 from app.rebuild_source_projection import planned_original_source
+from app.rebuild_static_aliases import planned_alias_entries
 from app.source_document import SourceDocument
 from app.source_media_scope import source_media_scope, visible_source_media
 from app.source_page_scope import source_page_documents
@@ -36,4 +38,8 @@ def source_information_scope(review, page):
             if facts["uncertain"]:
                 raise ValueError("Original-Bildinformation ist noch ungeklärt")
             texts.extend(facts["texts"])
-    return {"paths": list(own), "texts": texts, "media": source_media_scope(review, original)}
+    result = {"paths": list(own), "texts": texts, "media": source_media_scope(review, original)}
+    aliases = planned_alias_entries(review, review["source"]).get(page["source_page"])
+    if aliases:
+        result["aliases"] = sorted({urlsplit(entry["original"]).path for entry in aliases["entries"]})
+    return result

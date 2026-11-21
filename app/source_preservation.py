@@ -1,6 +1,7 @@
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_repair_feedback
+from app.rebuild_static_aliases import static_alias_link_issues
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
@@ -53,6 +54,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         parser.close()
         documents[name] = parser.document()
         navigations[name] = original_navigation_forms(content.decode("utf-8"), name, allowed_navigation)
+    issues.extend(static_alias_link_issues(review, source, routes, documents))
     original_links, original_forms, runtime_links = set(), set(), False
     original_links.update(allowed_navigation | recovery_reference_links(workspace, source, resource_bindings))
     for page_index, page in enumerate(source["pages"]):

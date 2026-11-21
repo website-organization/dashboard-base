@@ -1,6 +1,9 @@
 from unittest import TestCase
 
-from app.rebuild_static_aliases import original_alias_entries
+from app.generation_capacity import generation_capacity
+from app.generation_scope import generation_paths
+from app.rebuild_static_aliases import original_alias_entries, static_alias_link_issues
+from app.source_brief import repair_source
 from app.source_routes import page_routes
 
 
@@ -30,3 +33,22 @@ class RebuildAliasCases(TestCase):
         }
         plans = original_alias_entries(source, page_routes(source))
         self.assertNotIn(0, plans)
+
+    def test_generation_and_repair_assign_the_alias_to_its_own_original(self):
+        pages = [{"url": f"https://site.test/item-{index}", "aliases": [], "text": [], "links": []} for index in range(14)]
+        pages[13]["aliases"] = ["https://site.test/en", "https://site.test/en/"]
+        source = {"pages": pages, "source_url": pages[0]["url"]}
+        state = {"static_alias_policy": 1, "source": source}
+        paths = generation_paths(state, 13, 14)
+        self.assertEqual(paths, ["pages/page-14.html", "en/index.html", "item-13/index.html"])
+        self.assertEqual(generation_capacity(state, {})["required_html_files"], 16)
+        self.assertEqual(generation_paths({"source": source}, 13, 14), ["pages/page-14.html"])
+        feedback = {"issues": [{"path": "en/index.html"}]}
+        self.assertIn(13, [entry["source_page_index"] for entry in repair_source(source, feedback, review=state)["pages"]])
+        routes = page_routes(source)
+        valid = {"links": [{"url": "https://website.invalid/pages/page-14.html", "text": "Weiter zum Angebot"}]}
+        wrong = {"links": [{"url": "https://website.invalid/index.html", "text": "Startseite"}]}
+        documents = {"item-13/index.html": valid, "en/index.html": wrong}
+        self.assertEqual(list(static_alias_link_issues(state, source, routes, documents))[0]["source_page"], 13)
+        documents["en/index.html"] = valid
+        self.assertEqual(list(static_alias_link_issues(state, source, routes, documents)), [])

@@ -5,6 +5,7 @@ import { originalVisibleText } from "./information-text.js";
 
 export interface FunctionInformation {
   paths: string[];
+  aliases?: string[];
   texts: string[];
   media: FunctionMedia[];
 }

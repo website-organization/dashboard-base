@@ -6,7 +6,7 @@ from app.rebuild_plan_dependencies import embedded_original_evidence, related_or
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
-from app.rebuild_static_aliases import original_alias_entries
+from app.rebuild_static_aliases import planned_alias_entries
 from app.rebuild_text_delivery import rebuild_text_delivery
 from app.source_empty_links import removable_empty_links
 from app.source_function_evidence import source_function_evidence
@@ -59,7 +59,7 @@ class RebuildContexts:
         self.source = apply_original_projection(review["source"], self.projection)
         self.inventory = source_function_inventory(self.source)
         self.routes = page_routes(self.source)
-        self.static_aliases = original_alias_entries(self.source, self.routes) if review.get("static_alias_policy") == 1 else {}
+        self.static_aliases = planned_alias_entries(review, self.source, self.routes)
         self.indices = {page["url"]: index for index, page in enumerate(self.source["pages"])}
         self.identity = {
             "source_sha256": inventory_digest(review["source"]),

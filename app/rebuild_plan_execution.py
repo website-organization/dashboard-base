@@ -13,6 +13,7 @@ from app.rebuild_plan_refinement import refine_rebuild_record
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
+from app.rebuild_static_aliases import static_alias_planning_policy
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
@@ -43,7 +44,7 @@ def run_rebuild_plans(progress, workspace, components):
     catalogue = load_original_catalogue(progress.state, progress.build_id)
     materials = rebuild_materials(progress, workspace, components, catalogue)
     prior = progress.state.get("rebuild_plan", {})
-    alias_policy = {"static_alias_policy": 1} if prior.get("status") != "APPROVED" or progress.state.get("static_alias_policy") == 1 else {}
+    alias_policy = static_alias_planning_policy(progress.state)
     contexts = current_rebuild_contexts({**progress.state, **alias_policy}, catalogue, materials)
     identity = {**contexts.identity, "materials_sha256": inventory_digest(materials)}
     compatible = all(prior.get(key) == value for key, value in identity.items())

@@ -34,7 +34,8 @@ export async function sourceFunctionScenario(
     const images = new Map<string, string>();
     const formSession = payload.forms?.length ? new FunctionFormSession(payload.forms) : undefined;
     const collections = new CollectionSession(payload.collections ?? [], task.origin);
-    const context = await functionContext(browser, task, width, errors, images, payload.downloads, formSession, payload.maps, collections);
+    const features = { downloads: payload.downloads, forms: formSession, maps: payload.maps, collections };
+    const context = await functionContext(browser, task, width, errors, images, features);
     try {
       const page = await context.newPage();
       const view: SourceFunctionView = {

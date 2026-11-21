@@ -6,6 +6,7 @@ from app.agent_invalid_candidate import candidate_feedback
 from app.generation_component_contracts import generation_component_contracts
 from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_generation_plan import rebuild_generation_plan
+from app.rebuild_static_aliases import planned_alias_entries
 from app.website_validation import SiteValidationError
 
 
@@ -20,6 +21,13 @@ def requested_changes(progress, workspace, brief, feedback):
         "shared_component_contracts": generation_component_contracts(progress.state),
     }
     if "original_website" in brief:
+        if progress.state.get("static_alias_policy") == 1:
+            source = progress.state["source"]
+            owners = {page["url"] for page in brief["original_website"]["pages"]}
+            entries = planned_alias_entries(progress.state, source, brief["page_routes"])
+            aliases = [plan for i, plan in entries.items() if source["pages"][i]["url"] in owners]
+            if aliases:
+                brief["static_alias_entries"] = aliases
         brief = compact_display_materials(brief, "media_library")
         brief["website_rebuild_plan"] = rebuild_generation_plan(progress.state, None)
     if feedback:

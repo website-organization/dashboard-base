@@ -2,6 +2,7 @@ import json
 
 from app.probe_protocol import source_result
 from app.rebuild_source_projection import planned_original_source
+from app.rebuild_static_aliases import planned_alias_entries
 from app.source_brief import compact_source
 from app.source_generation_hints import generation_text_hints, source_text_options
 from app.source_http import SourceUnavailable
@@ -52,6 +53,14 @@ def batch_context(state, source=None):
 
 def generation_paths(state, start, end, source=None):
     source = planned_original_source(state) if source is None else source
+    aliases = planned_alias_entries(state, source)
+    content = generation_content_paths(state, start, end, source)
+    for index in range(start, end):
+        content.extend(dict.fromkeys(entry["file"] for entry in aliases.get(index, {}).get("entries", [])))
+    return content
+
+
+def generation_content_paths(state, start, end, source):
     policy = state.get("text_section_policy")
     if policy is None:
         routes = page_routes(source)

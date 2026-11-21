@@ -4,6 +4,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from app.agent_files import AgentFileError, website_path
+from app.source_routes import page_routes
 
 
 def static_alias_path(address):
@@ -63,3 +64,23 @@ def original_alias_entries(source, routes):
                 ),
             }
     return result
+
+
+def planned_alias_entries(state, source, routes=None):
+    if not state or state.get("static_alias_policy") != 1:
+        return {}
+    return original_alias_entries(source, page_routes(source) if routes is None else routes)
+
+
+def static_alias_link_issues(review, source, routes, documents):
+    for index, alias in planned_alias_entries(review, source, routes).items():
+        for name in dict.fromkeys(entry["file"] for entry in alias["entries"]):
+            target = "https://website.invalid/" + alias["canonical_file"]
+            if not any(link["url"] == target and link["text"].strip() for link in documents.get(name, {}).get("links", [])):
+                yield {"path": name, "code": "static-alias-link-missing", "source_page": index, "expected": alias["canonical_file"]}
+
+
+def static_alias_planning_policy(review):
+    if review.get("rebuild_plan", {}).get("status") != "APPROVED" or review.get("static_alias_policy") == 1:
+        return {"static_alias_policy": 1}
+    return {}

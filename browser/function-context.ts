@@ -13,16 +13,21 @@ export async function functionContext(
   width: number,
   errors: string[],
   images: Map<string, string>,
-  downloads: FunctionDownloadContract[] = [],
-  forms?: FunctionFormSession,
-  maps: FunctionMapContract[] = [],
-  collections?: CollectionSession,
+  features: {
+    downloads?: FunctionDownloadContract[];
+    forms?: FunctionFormSession;
+    maps?: FunctionMapContract[];
+    collections?: CollectionSession;
+    javaScriptEnabled?: boolean;
+  } = {},
 ): Promise<BrowserContext> {
+  const { downloads = [], forms, maps = [], collections, javaScriptEnabled = true } = features;
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
     isMobile: width === 390,
     hasTouch: width === 390,
     deviceScaleFactor: 1,
+    javaScriptEnabled,
     serviceWorkers: "block",
     acceptDownloads: downloads.length > 0,
   });

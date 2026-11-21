@@ -1,4 +1,5 @@
 from app.generation_scope import generation_paths
+from app.rebuild_static_aliases import static_alias_planning_policy
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
@@ -23,7 +24,8 @@ def generation_capacity(review, inventory, source=None):
 
 def prepare_generation_capacity(progress, workspace, source=None):
     prepare_original_text_structure(progress)
-    capacity = generation_capacity(progress.state, workspace.inventory(), source)
+    review = {**progress.state, **static_alias_planning_policy(progress.state)}
+    capacity = generation_capacity(review, workspace.inventory(), source)
     if capacity["status"] == "EXCEEDED":
         reason = (
             f"Der Nachbau benötigt mindestens {capacity['minimum_required_files']} Dateien; "

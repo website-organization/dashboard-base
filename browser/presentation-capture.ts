@@ -1,3 +1,4 @@
+import { checkStaticAliases } from "./static-aliases.js";
 import { createHash } from "node:crypto";
 import type { Page } from "playwright";
 import { checkOriginalInformation } from "./function-information.js";
@@ -73,6 +74,7 @@ export async function inspectOriginalPresentation(
   images: Map<string, string>,
   directory?: string,
 ): Promise<void> {
+  if (payload.information.aliases) await checkStaticAliases(page, task, payload.path, payload.information.aliases);
   await checkOriginalInformation(page, task.origin, payload.information, images);
   if (!payload.presentation) return;
   if (!directory) throw new Error("FUNCTION_PRESENTATION_ARTIFACTS_MISSING");
