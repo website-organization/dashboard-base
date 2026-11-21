@@ -11,6 +11,12 @@ def source_generation_instructions(brief):
         "Bei compact_text_wrappers dürfen Anker href, target, rel und download tragen; längere Attribute erweitern Text auf eigene Zeilen. "
         "Plane deren zusätzliche Zeilen innerhalb150 Zeilen. Andere Text-Taghüllen bleiben höchstens60 Zeichen lang; onclick bleibt verboten. "
     )
+    if brief.get("shared_component_contracts"):
+        instructions += (
+            " shared_component_contracts enthält unveränderten aktuell geprüften gemeinsamen TypeScript-Code und seine Schnittstellentypen. "
+            "Verwende ausschließlich diese konkreten Aufrufe und Eigenschaftsnamen; keine Optionen aus ähnlichen Bibliotheken erfinden. "
+            "Die Dateien bleiben außerhalb deiner Website unverändert; importiere ihre öffentlichen Funktionen über korrekte relative Pfade. "
+        )
     if any(page.get("navigation_form_hints") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
             " navigation_form_hints enthält unveränderte Original-Linkziele als optionale GET-Navigation für lange URLs. "

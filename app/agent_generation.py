@@ -3,6 +3,7 @@ from flask import current_app
 from app.agent_cli import generate_changes
 from app.agent_files import AgentFileLimitError, AgentResponseError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters
 from app.agent_invalid_candidate import candidate_feedback
+from app.generation_component_contracts import generation_component_contracts
 from app.website_validation import SiteValidationError
 
 
@@ -13,6 +14,7 @@ def requested_changes(progress, workspace, brief, feedback):
         "catalog_bindings": progress.state.get("catalog_bindings", []),
         "map_bindings": progress.state.get("map_bindings", []),
         **brief,
+        "shared_component_contracts": generation_component_contracts(progress.state),
     }
     if feedback:
         if progress.state.get("repair_round", 0) >= 2:

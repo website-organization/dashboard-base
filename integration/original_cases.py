@@ -1,4 +1,5 @@
 catalog = [
+    "integration.generation_component_contracts",
     "integration.source_quality_recovery",
     "integration.source_text_structure",
     "integration.image_quality_schema",
