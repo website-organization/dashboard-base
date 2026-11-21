@@ -11,7 +11,7 @@ from app.source_routes import page_routes
 
 
 def panorama_binding_data(value):
-    serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False, sort_keys=True)
     chunks = [json.dumps(serialized[index : index + 64], ensure_ascii=False) for index in range(0, len(serialized), 64)]
     return ["const data = [", *("  " + chunk + "," for chunk in chunks), '].join("");']
 

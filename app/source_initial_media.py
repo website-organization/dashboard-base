@@ -14,7 +14,7 @@ from app.source_resource_preparation import prepare_source_resources
 from app.website_form_transfer import transferred_source
 
 
-def prepare_initial_media(progress, workspace):
+def prepare_initial_media(progress, workspace, repository=None):
     try:
         prepare_source_resources(progress, workspace.root)
     except (SourceUnavailable, ValueError) as error:
@@ -32,6 +32,6 @@ def prepare_initial_media(progress, workspace):
     prepare_source_downloads(progress, workspace)
     prepare_panorama_media(progress, workspace)
     prepare_panorama_quality(progress, workspace)
-    prepare_panorama_bindings(progress, workspace)
-    prepare_catalog_bindings(progress, workspace)
-    prepare_map_bindings(progress, workspace)
+    prepare_panorama_bindings(progress, workspace, repository)
+    prepare_catalog_bindings(progress, workspace, repository)
+    prepare_map_bindings(progress, workspace, repository)

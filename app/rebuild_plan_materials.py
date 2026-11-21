@@ -8,6 +8,7 @@ from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
+from app.prepared_text_cache import prepared_format_metadata, verify_prepared_text_files
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
@@ -28,6 +29,7 @@ from app.source_maps import original_maps
 
 def rebuild_materials(progress, workspace, components, catalogue):
     review = progress.state
+    verify_prepared_text_files(review, workspace)
     validate_prepared_panorama_bindings(review, workspace, catalogue)
     paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []) if "path" in entry}
     paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []))
@@ -76,6 +78,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "files": files,
         "repository_layout": prepared_repository_layout(workspace),
         "module_sources": prepared_module_sources(workspace, files),
+        **({"prepared_text_formatting": formatting} if (formatting := prepared_format_metadata(review, files)) else {}),
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components, complete_library_limit=65536),
         "media": media,

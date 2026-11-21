@@ -12,7 +12,7 @@ def original_link_corrections(source, page_index=None):
     for index, page in enumerate(source["pages"]):
         if page_index is not None and index != page_index:
             continue
-        for position, link in enumerate(page["links"]):
+        for position, link in enumerate(page.get("links", [])):
             address = link["url"]
             if address not in unavailable or address in existing:
                 continue

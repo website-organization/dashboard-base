@@ -4,13 +4,14 @@ import re
 from app.agent_files import AgentFileError, website_text
 from app.generation_invalidation import invalidate_prepared_generation
 from app.original_catalogue_storage import load_original_catalogue
+from app.prepared_text_cache import prepare_canonical_text
 from app.source_panorama_bindings import panorama_binding_files
 from app.source_panorama_static import panorama_copyrights
 from app.source_preservation import SourceFunctionUnavailable
 from app.website_limits import maximum_website_bytes, maximum_website_files
 
 
-def prepare_panorama_bindings(progress, workspace):
+def prepare_panorama_bindings(progress, workspace, repository=None):
     if not any(page.get("panoramas") for page in progress.state["source"]["pages"]):
         return
     library = progress.state.get("media_library", [])
@@ -26,6 +27,7 @@ def prepare_panorama_bindings(progress, workspace):
         raise SourceFunctionUnavailable("Original-Rundgang benötigt eine Klärung: " + str(error)) from error
     if not files:
         return
+    files = prepare_canonical_text(progress, workspace, files, repository)
     current = workspace.inventory()
     active = {entry["module"].rsplit("/", 1)[0] for entry in bindings}
     obsolete = set()

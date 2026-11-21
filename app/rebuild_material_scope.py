@@ -101,3 +101,8 @@ def scope_prepared_files(materials, original, selected):
     paths.update(entry["module"] for entry in bindings)
     paths.update(name for name in materials["files"] if name.endswith(".ts") and any(name.startswith(prefix) for prefix in prefixes))
     selected["files"] = {name: digest for name, digest in materials["files"].items() if name in paths}
+    if formatting := materials.get("prepared_text_formatting"):
+        selected["prepared_text_formatting"] = {
+            **formatting,
+            "files": {name: entry for name, entry in formatting["files"].items() if name in selected["files"]},
+        }

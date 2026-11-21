@@ -9,6 +9,7 @@ from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
 from app.media_cache import cached_resource_bindings, media_assets, restore_cached_media
 from app.media_references import check_media_references
+from app.prepared_text_cache import verify_prepared_text_files
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
@@ -93,7 +94,7 @@ def generate_website(progress, repository, directory):
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
         inherit_form_backend(progress)
-        prepare_initial_media(progress, workspace)
+        prepare_initial_media(progress, workspace, repository)
         rebuild = prepare_rebuild_plans(progress, workspace, shared_function_components(repository.root))
         require_original_rebuild_plan(progress, rebuild["materials"])
         if "response" in progress.state:
@@ -105,9 +106,9 @@ def generate_website(progress, repository, directory):
                 if "response" not in progress.state or progress.state.get("feedback") or progress.state["stage"] == "GENERATING":
                     repository.prepare()
                     request_generation(progress, workspace, progress.state.get("feedback"))
-                prepare_panorama_bindings(progress, workspace)
-                prepare_catalog_bindings(progress, workspace)
-                prepare_map_bindings(progress, workspace)
+                prepare_panorama_bindings(progress, workspace, repository)
+                prepare_catalog_bindings(progress, workspace, repository)
+                prepare_map_bindings(progress, workspace, repository)
                 prepare_source_links(progress, workspace, saved_response)
                 media_checks = media_assets(progress, workspace)
                 media_checks.update(check_media_references(workspace))
@@ -117,6 +118,7 @@ def generate_website(progress, repository, directory):
                     prepared = True
                 progress.save("FORMATTING")
                 formatting = format_website(repository, workspace)
+                verify_prepared_text_files(progress.state, workspace)
                 progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=formatting)
                 function_download_files(progress.state, workspace)
                 progress.save("SOURCE_CHECKS")

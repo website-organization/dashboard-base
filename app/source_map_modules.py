@@ -6,7 +6,7 @@ from app.source_panorama_bindings import panorama_binding_data
 
 
 def map_data_module(files, prefix, name, value):
-    serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False, sort_keys=True)
     if len(serialized) <= 4096:
         return panorama_binding_data(value)
     parts = [serialized[index : index + 4096] for index in range(0, len(serialized), 4096)]

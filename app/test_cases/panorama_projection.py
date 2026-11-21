@@ -36,6 +36,8 @@ class PanoramaProjectionCases(TestCase):
         for index, entry in enumerate(review["media_library"]):
             entry.update(path="assets/panorama-" + str(index) + ".webp", sha256=hashlib.sha256(content).hexdigest())
         files, bindings = panorama_binding_files(source, review["media_library"])
+        reordered = json.loads(json.dumps(source, sort_keys=True))
+        self.assertEqual(panorama_binding_files(reordered, review["media_library"]), (files, bindings))
         self.assertEqual(len(files), 3)
         self.assertIn(bindings[0]["path"], files)
         scene = next(value for name, value in files.items() if name.endswith("scene-0.ts"))

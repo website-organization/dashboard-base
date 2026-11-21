@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.agent_files import AgentFileError, website_path, website_text
 from app.database import database
 from app.models import WebsiteSourceResource
+from app.prepared_text_cache import prepare_canonical_text
 from app.source_catalog_bindings import catalog_binding_files
 from app.source_function_inventory import inventory_digest
 from app.website_limits import maximum_website_bytes, maximum_website_files
@@ -71,12 +72,13 @@ def write_catalog_modules(workspace, files, bindings):
         target.chmod(0o600)
 
 
-def prepare_catalog_bindings(progress, workspace):
+def prepare_catalog_bindings(progress, workspace, repository=None):
     originals = catalog_original_responses(progress)
     if not originals:
         return
     progress.verify()
     files, bindings = catalog_binding_files(progress.state["source"], originals, progress.state.get("media_library", []))
+    files = prepare_canonical_text(progress, workspace, files, repository)
     write_catalog_modules(workspace, files, bindings)
     if progress.state.get("catalog_bindings") != bindings:
         progress.save(progress.state["stage"], catalog_bindings=bindings)
