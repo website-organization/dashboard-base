@@ -43,3 +43,14 @@ class SourceContentCases(TestCase):
             page["language"] = "en"
         source = {"pages": pages}
         self.assertEqual(describe_source_content(source), source)
+
+    def test_short_pages_with_distinct_visitor_actions_retain_their_content(self):
+        source = describe_source_content({"pages": self.pages()})
+        pages = source["pages"]
+        pages[0]["links"].append({"url": "https://own.example.invalid/book", "text": "Termin"})
+        pages[1]["catalog_states"] = [{"label": "Regler"}]
+        for page, tag in zip(pages[2:], ["iframe", "embed", "object"], strict=True):
+            page["interactive_elements"] = [{"tag": tag, "attributes": {"data" if tag == "object" else "src": "/viewer"}}]
+        result = describe_source_content(source)
+        self.assertTrue(all("content_state" not in page for page in result["pages"]))
+        self.assertTrue(all(page["content_state"] == "NAVIGATION_ONLY" for page in pages))

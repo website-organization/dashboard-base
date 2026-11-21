@@ -105,6 +105,7 @@ source_test_names = {
     "shared_html_templates_expand_losslessly_before_normal_scope_checks": "Gemeinsames HTML vor normalen Dateiprüfungen verlustfrei erweitern",
     "templates_cannot_nest_escape_scope_leave_unknown_markers_or_overflow_expanded_files": "HTML-Vorlagen auf gültige vollständige Dateien begrenzen",
     "navigation_only_and_short_headings_are_described_without_mutating_source": "Inhaltsarme Originalseiten ohne Veränderung erkennen",
+    "short_pages_with_distinct_visitor_actions_retain_their_content": "Kurze Seiten mit eigenem Link, Katalog oder Einbettung erhalten",
     "forms_downloads_unique_images_and_interactive_functions_are_not_empty_pages": "Eigenständige Medien, Downloads und Funktionen erhalten",
     "languages_are_compared_separately_and_small_sources_are_not_guessed": "Sprachen getrennt und kleine Quellen ohne Vermutung prüfen",
     "language_switch_must_work_from_its_own_page_even_when_target_exists_elsewhere": "Sprachwechsel auf der zugehörigen Ausgangsseite prüfen",

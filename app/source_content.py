@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 def content_control(element):
     tag = element.get("tag", "").casefold()
     attributes = element.get("attributes", {})
-    controls = {"button", "input", "select", "textarea", "details", "dialog", "canvas", "video", "audio", "output"}
+    controls = {"button", "input", "select", "textarea", "details", "dialog", "canvas", "video", "audio", "output", "iframe", "object", "embed"}
     roles = {"button", "tab", "switch", "slider", "combobox", "textbox", "listbox", "tree"}
     if tag not in controls and attributes.get("role") not in roles:
         return None
@@ -15,9 +15,9 @@ def content_control(element):
 
 def describe_source_content(source):
     groups = defaultdict(list)
-    for page in source["pages"]:
+    original_pages = [{key: value for key, value in page.items() if key != "content_state"} for page in source["pages"]]
+    for page in original_pages:
         groups[page.get("language", "").casefold()].append(page)
-    descriptions = {}
     for pages in groups.values():
         if len(pages) < 4:
             continue
@@ -33,6 +33,7 @@ def describe_source_content(source):
             downloads = any(
                 link["url"].split("?", 1)[0].lower().endswith(extensions) and link_frequency[link["url"]] < len(pages) * 0.8 for link in page["links"]
             )
+            own_link = any(link.get("text", "").strip() and link_frequency[link["url"]] == 1 for link in page["links"])
             interactive = any(
                 value and functions[value] < len(pages) * 0.8 for item in page.get("interactive_elements", []) if (value := content_control(item))
             )
@@ -40,14 +41,13 @@ def describe_source_content(source):
                 page["forms"]
                 or page.get("panoramas")
                 or page.get("embedded_maps")
+                or page.get("catalog_states")
                 or unique_media
                 or downloads
+                or own_link
                 or interactive
                 or sum(map(len, distinct)) >= 40
             ):
                 continue
-            descriptions[page["url"]] = "SPARSE" if distinct else "NAVIGATION_ONLY"
-    return {
-        **source,
-        "pages": [{**page, **({"content_state": descriptions[page["url"]]} if page["url"] in descriptions else {})} for page in source["pages"]],
-    }
+            page["content_state"] = "SPARSE" if distinct else "NAVIGATION_ONLY"
+    return {**source, "pages": original_pages}
