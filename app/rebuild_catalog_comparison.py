@@ -23,11 +23,11 @@ def catalog_content_comparison(context):
         for cap in context["capabilities"]
         if isinstance(source := cap["source"], dict) and isinstance(source.get("catalog_state"), dict)
     ]
-    if not sources:
+    if not sources and not any(group.get("kind") == "CATALOG_VIEW" for group in context["groups"]):
         return None
     states = {state["id"]: state for state in sources}
     if len(states) != len(sources):
-        return {"ambiguous_source_ids": True}
+        return {"ambiguous_source_ids": sorted(key for key, count in Counter(state["id"] for state in sources).items() if count > 1)}
     observed, findings = Counter(), []
     for group in context["groups"]:
         if group.get("kind") != "CATALOG_VIEW":
@@ -44,7 +44,8 @@ def catalog_content_comparison(context):
             if differences:
                 findings.append({"position": item["id"], "category": view["id"], "fields": differences})
     widths = [entry["width"] for entry in context.get("visual_evidence", [])]
-    expected = {(key, width) for key in states for width in widths}
+    expected_widths = {390, 1440}
+    expected = {(key, width) for key in states for width in expected_widths}
     counts = [
         {"category": key, "viewport": width, "observed": observed[key, width], "expected": int((key, width) in expected)}
         for key, width in sorted(expected | set(observed))
@@ -53,6 +54,7 @@ def catalog_content_comparison(context):
     return {
         "categories": len(states),
         "viewports": widths,
+        **({"viewport_evidence_counts": dict(Counter(widths))} if sorted(widths) != sorted(expected_widths) else {}),
         "observations": observed.total(),
         "coverage_differences": counts,
         "content_differences": findings,

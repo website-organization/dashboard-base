@@ -36,6 +36,10 @@ class RebuildArchiveTableCases(TestCase):
         invalid = catalog_content_comparison(context)
         self.assertEqual([entry["observed"] for entry in invalid["coverage_differences"]], [0, 2])
         self.assertEqual(invalid["content_differences"][0]["fields"], ["texts", "links"])
+        context["visual_evidence"] = []
+        item["origins"].clear()
+        missing = catalog_content_comparison(context)
+        self.assertEqual((missing["viewport_evidence_counts"], [row["observed"] for row in missing["coverage_differences"]]), ({}, [0, 0]))
         view["response_sha256"] = "another"
         self.assertEqual(catalog_content_comparison(context)["content_differences"][0]["fields"], ["source"])
 
