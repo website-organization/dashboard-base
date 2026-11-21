@@ -23,4 +23,7 @@ def rebuild_generation_plan(review, page_index):
         raise ValueError("Gesicherter Nachbauplan der Generierungsseite fehlt oder wurde verändert")
     if row.record["status"] != "READY" or row.record["plan"]["page_index"] != page_index:
         raise ValueError("Generierungsseite besitzt keinen vollständig geprüften Nachbauplan")
-    return {key: row.record[key] for key in ["plan", "overridden_positions", "source_findings"]}
+    fields = ["plan", "overridden_positions", "source_findings"]
+    if "panorama_loading_localizations" in row.record:
+        fields.append("panorama_loading_localizations")
+    return {key: row.record[key] for key in fields}

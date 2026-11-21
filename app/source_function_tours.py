@@ -1,8 +1,10 @@
 from app.function_tour_protocol import requested_function_tours
+from app.rebuild_generation_plan import rebuild_generation_plan
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_attribution import bound_panorama_player_information, panorama_information_links
 from app.source_panorama_hotspot_images import panorama_hotspot_images
 from app.source_panorama_loading import panorama_loading_requirement
+from app.source_panorama_localization import approved_panorama_loading, panorama_loading_localizations
 from app.source_panorama_static import prepared_panorama_copyrights
 
 
@@ -68,6 +70,9 @@ def source_function_tours(review, plan, page):
             },
         }
         if loading := panorama_loading_requirement(original_page):
+            localizations = panorama_loading_localizations(review["source"], page["source_page"])
+            if localization := next((entry for entry in localizations if entry["id"] == identifier), None):
+                loading = approved_panorama_loading(loading, localization, rebuild_generation_plan(review, page["source_page"]))
             contract["loading"] = loading
         result.append({**contract, "contract_sha256": inventory_digest(contract)})
     return result

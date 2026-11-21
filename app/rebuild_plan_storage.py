@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from sqlalchemy import select
 
 from app.database import database
@@ -29,6 +31,11 @@ def rebuild_record(plan, context, review=None, previous_attempts=()):
         "review": review,
         "blockers": blockers,
         "status": "PROPOSED" if review is None else "BLOCKED" if blockers else "READY",
+        **(
+            {"panorama_loading_localizations": deepcopy(context["panorama_loading_localizations"])}
+            if context.get("panorama_loading_localizations")
+            else {}
+        ),
         **({"previous_attempts": list(previous_attempts)} if previous_attempts else {}),
     }
 

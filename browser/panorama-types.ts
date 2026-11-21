@@ -24,7 +24,10 @@ export interface PanoramaContract {
   navigation: { label: string; scene: string | null; url: string | null }[];
   information: { texts: string[]; images: string[]; links: { text: string; url: string }[] };
   provenance: { texts: string[]; links: { text: string; url: string }[] };
-  loading?: { policy: 1; label: string; script_url: string; script_sha256: string };
+  loading?: { label: string; script_url: string; script_sha256: string } & (
+    | { policy: 1 }
+    | { policy: 2; original_label: string; language: string; localization_sha256: string }
+  );
 }
 
 export interface PanoramaLoadingProof {

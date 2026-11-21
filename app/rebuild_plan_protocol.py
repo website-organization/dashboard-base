@@ -4,6 +4,7 @@ from app.rebuild_panorama_facts import validate_panorama_plan_facts
 from app.rebuild_plan_schema import finding_resolutions, rebuild_actions
 from app.source_empty_links import omitted_empty_link_indices
 from app.source_function_inventory import inventory_digest
+from app.source_panorama_localization import validate_loading_localization_plan
 
 visible_kinds = {"TEXT", "LINK", "MEDIA", "RENDERED_MEDIA", "FORM", "CATALOG_STATE", "PANORAMA", "PANORAMA_SCENE", "EMBEDDED_MAP", "MAP_FEATURE"}
 visible_kinds.add("MAP_ASSET")
@@ -112,4 +113,5 @@ def validate_rebuild_plan(value, context):
         if not isinstance(blocker, dict) or set(blocker) != {"subject", "reason", "next_action"} or not all(map(plan_text, blocker.values())):
             raise ValueError("Hindernis im Nachbauplan benötigt Grund und nächsten Arbeitsschritt")
     validate_panorama_plan_facts(value, context)
+    validate_loading_localization_plan(value, context)
     return {"input_sha256": inventory_digest(context), "plan_sha256": inventory_digest(value), "plan": value}

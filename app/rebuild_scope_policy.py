@@ -4,6 +4,21 @@ from app.source_map_instructions import map_planning_instructions
 
 def rebuild_scope_instructions(context):
     instructions = ""
+    if context.get("panorama_loading_localizations"):
+        instructions += (
+            " panorama_loading_localizations bindet die Original-Ladeanzeige an ihre gesicherte Skriptdatei und die belegte Seitensprache. "
+            "language_sources nennt die gesicherten sprachgebenden Originalseiten; bei fehlender eigener Sprache ist nur eine "
+            "eindeutige gemeinsame Seitensprache zulässig. Dokumentiere die Überarbeitung mit dem exakten label in implementation "
+            "der eigenen SHARED_PANORAMA-Funktion. Fortschrittsprozent, Ressourcenende, Zurücksetzen und Schließen bleiben verbindlich. "
+            "Diese lokalisierte Bedienbeschriftung ersetzt keine Originalinformation oder Prüfung. "
+        )
+    if any(entry.get("kind") == "ORIGINAL_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
+        instructions += (
+            " ORIGINAL_BITMAP_OVERVIEW zeigt sämtliche eigenen unveränderten Rasterbilder unbeschnitten und ohne Skalierung. "
+            "members bindet jede nummerierte Kachel an ihre Originaldatei, Pixelmaße und Prüfsummen. Prüfe auch Sliderbilder, "
+            "die in der Startansicht nicht gleichzeitig sichtbar sind. Die Übersicht ersetzt keinen Funktions- oder Schärfenachweis. "
+            "ORIGINAL_SIZE darf in der belegten Originaldarstellungsgröße bleiben; größere Darstellung benötigt einen eigenen Qualitätsbeleg. "
+        )
     if context.get("archive_table_policy") == 1:
         instructions += (
             " Archiv-Feldtabellen sind vollständig verlustfrei: fields nennt die ursprünglichen Feldnamen, "

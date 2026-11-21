@@ -11,6 +11,7 @@ from app.panorama_planning_evidence import panorama_planning_evidence
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
+from app.rebuild_original_media import original_media_visual_metadata
 from app.rebuild_panorama_bindings import validate_prepared_panorama_bindings
 from app.rebuild_panorama_quality_index import panorama_quality_index
 from app.rebuild_panorama_visuals import panorama_visual_metadata
@@ -81,6 +82,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "prepared_visuals": [
             *prepared_visual_metadata(media, inventory, source_hashes),
             *panorama_visual_metadata(media, review["source"], inventory, source_hashes, lambda path: (workspace.site / path).read_bytes()),
+            *original_media_visual_metadata(review, catalogue, media, inventory, source_hashes, lambda path: (workspace.site / path).read_bytes()),
         ],
         "media_information_ready": source_information_ready(review),
         "panoramas": review.get("panorama_bindings", []),
@@ -108,7 +110,8 @@ def scope_rebuild_materials(materials, original, page_index):
         selected["prepared_visuals"] = [
             entry
             for entry in materials.get("prepared_visuals", [])
-            if (entry.get("kind") == "PANORAMA_OVERVIEW" and entry["page_index"] == page_index) or entry.get("path") in paths
+            if (entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW"} and entry["page_index"] == page_index)
+            or entry.get("path") in paths
         ]
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         selected["components"] = scoped_component_evidence(materials, original, selected)
