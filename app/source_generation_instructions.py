@@ -12,7 +12,8 @@ def source_generation_instructions(brief):
             "Mehrere Seiten verwenden dieselben unveränderten Module; kopiere oder erfinde keine zusätzlichen Initialisierungsskripte. "
             "Erhalte die ursprünglichen Texte und Links zusätzlich als sinnvollen statischen Fallback innerhalb des Mount-Containers. "
             "Navigation benötigt darin für jedes language_targets-Ziel genau einen echten Link mit data-source-language gleich seiner "
-            "Sprachkennung. Übernimm diese konkreten Seitenziele; der gemeinsame Baustein liest sie vor dem Start aus diesem eigenen HTML. "
+            "Sprachkennung. language_targets ist relativ zur eigenen HTML-Datei; übernimm diese href-Werte ohne zusätzlichen Pfadpräfix. "
+            "Der gemeinsame Baustein liest sie vor dem Start aus diesem eigenen HTML. "
             "Die Komponente ersetzt diesen Fallback beim Start vollständig und stellt ihn beim Entfernen wieder her. "
             "decisions dokumentiert insbesondere abweichende Dokument-/Navigationssprachen, ohne Originalinformationen zu verwerfen. "
         )

@@ -2,6 +2,7 @@ import copy
 import json
 from unittest import TestCase
 
+from app.source_interaction_bindings import interaction_binding_files
 from app.source_navigation_data import source_navigation_data
 from app.source_slider_data import source_slider_data
 from app.source_slider_observations import slider_observation_policy, slider_script_sha256
@@ -65,6 +66,19 @@ def slider_fixture():
 
 
 class NativeInteractionFidelityCases(TestCase):
+    def test_language_fallback_targets_are_relative_to_the_own_nested_page_without_changing_shared_module_bytes(self):
+        source, library = navigation_fixture()
+        own_page = copy.deepcopy(source["pages"][0])
+        own_page.update(url=source["pages"][1]["url"], language="en")
+        source["pages"][1] = own_page
+        source["pages"][2].update(interactive_elements=[], scripts=[])
+        review = {"source": source, "media_library": [{**asset, "url": url} for url, asset in library.items()]}
+        files, bindings = interaction_binding_files(review, {})
+        self.assertEqual(bindings[0]["language_targets"], {"de": "index.html", "en": "pages/page-2.html"})
+        self.assertEqual(bindings[1]["language_targets"], {"de": "../index.html", "en": "page-2.html"})
+        self.assertEqual(bindings[0]["module"], bindings[1]["module"])
+        self.assertEqual(len(files), 1)
+
     def test_navigation_keeps_original_hierarchy_document_base_entities_and_contextual_language_targets(self):
         source, library = navigation_fixture()
         result = source_navigation_data(source, 0, library)

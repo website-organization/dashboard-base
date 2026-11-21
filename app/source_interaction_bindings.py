@@ -1,3 +1,5 @@
+import posixpath
+
 from app.source_function_inventory import inventory_digest
 from app.source_interaction_messages import navigation_messages, slideshow_messages
 from app.source_interaction_modules import interaction_module
@@ -27,7 +29,8 @@ def interaction_binding_files(review, observations):
             definition = {key: value for key, value in entry["definition"].items() if key != "current"}
             language_targets = {}
             if kind == "NAVIGATION":
-                language_targets = {link["language"]: link["href"] for link in definition["languages"]}
+                directory = posixpath.dirname(routes[page["url"]]) or "."
+                language_targets = {link["language"]: posixpath.relpath(link["href"], directory) for link in definition["languages"]}
                 definition["languages"] = [{**link, "href": ""} for link in definition["languages"]]
             identity = inventory_digest({"policy": 1, "kind": kind, "definition": definition, "messages": messages})
             prefix = "source-interaction-" + identity[:16]
