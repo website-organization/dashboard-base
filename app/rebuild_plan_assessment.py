@@ -1,6 +1,6 @@
 from app.agent_assessment import assess_source_functions
 from app.rebuild_image_reading import original_word_findings, read_original_image_words
-from app.rebuild_plan_blockers import validate_rebuild_review
+from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_delta import apply_rebuild_delta, delta_instructions, rebuild_delta_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
@@ -61,7 +61,7 @@ def assess_rebuild_review(context, plan, images=()):
         try:
             candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
             review = validate_rebuild_review(candidate)
-            if findings := original_word_findings(context, plan, readings):
+            if findings := original_word_findings(context, plan, readings) + incomplete_plan_endings(plan):
                 review = {**review, "information_preserved": False, "uncertain": True, "findings": [*review["findings"], *findings]}
             return review
         except ValueError as error:

@@ -2,10 +2,10 @@ from copy import deepcopy
 from unittest import TestCase
 from unittest.mock import patch
 
-from app.rebuild_plan_assessment import assess_rebuild_proposal
+from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
-from integration.rebuild_plan_fixture import rebuild_proposal
+from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
 
 
 class RebuildBoundSchemaCases(TestCase):
@@ -80,3 +80,19 @@ class RebuildBoundSchemaCases(TestCase):
         items = [item for group in prompt["original"]["groups"] for item in group["items"]]
         self.assertEqual([item["position_index"] for item in items], list(range(33)))
         self.assertEqual(context, before)
+
+    def test_complete_long_passages_survive_and_clipped_legacy_prose_prevents_approval(self):
+        context = self.context()
+        proposal = rebuild_proposal(context)
+        sentence = "Alle gerichteten Übergänge im Panorama einschließlich der eigenen Rückwege erhalten. "
+        proposal["layout"] = (sentence * 23).strip()
+        self.assertGreater(len(proposal["layout"]), 1600)
+        with patch("app.rebuild_plan_assessment.assess_source_functions", return_value=proposal) as model:
+            self.assertEqual(assess_rebuild_proposal(context)["layout"], proposal["layout"])
+        self.assertNotIn("maxLength", model.call_args.args[1]["properties"]["layout"])
+        with patch("app.rebuild_plan_assessment.assess_source_functions", return_value=rebuild_review()):
+            self.assertFalse(assess_rebuild_review(context, proposal)["findings"])
+            proposal["layout"] = proposal["layout"][:1599] + "\u00ad"
+            review = assess_rebuild_review(context, proposal)
+        self.assertTrue(review["uncertain"])
+        self.assertEqual([item["subject"] for item in review["findings"]], ["plan.layout"])

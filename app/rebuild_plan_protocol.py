@@ -10,7 +10,7 @@ visible_kinds = {"TEXT", "LINK", "MEDIA", "RENDERED_MEDIA", "FORM", "CATALOG_STA
 visible_kinds.add("MAP_ASSET")
 
 
-def plan_text(value, maximum=1600):
+def plan_text(value, maximum=262144):
     return isinstance(value, str) and 0 < len(value.strip()) <= maximum and "\x00" not in value
 
 

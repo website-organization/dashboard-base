@@ -5,7 +5,7 @@ finding_resolutions = ["PRESERVE_ADDITION", "REIMPLEMENT_FUNCTION", "ORIGINAL_DE
 
 
 def rebuild_plan_schema():
-    text = {"type": "string", "minLength": 1, "maxLength": 1600}
+    text = {"type": "string", "minLength": 1}
     identifier = {"type": "string", "minLength": 1, "maxLength": 160}
     evidence = {"type": "array", "minItems": 1, "maxItems": 64, "items": identifier}
     action = {
@@ -46,7 +46,7 @@ def rebuild_plan_schema():
 
 
 def rebuild_review_schema():
-    text = {"type": "string", "minLength": 1, "maxLength": 1600}
+    text = {"type": "string", "minLength": 1}
     return strict_object(
         {
             "coverage_complete": {"type": "boolean"},

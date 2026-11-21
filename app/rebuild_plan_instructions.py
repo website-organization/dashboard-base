@@ -84,7 +84,8 @@ rebuild_instructions = (
     "planen. Für diesen belegten Textnachbau ist keine Bitmap-Neugenerierung erforderlich; alle Angaben und Besucherfunktionen bleiben Pflicht. "
     "Panoramen benötigen alle ursprünglichen Szenen, Ansichten, Hotspots und Bedienungen; ein Bild ersetzt keinen Rundgang. "
     "Eingebettete Karten benötigen alle ursprünglichen Standorte, Kontaktdaten und vorhandenen Besucherfunktionen. "
-    "Nenne konkrete Verbesserungen gegenüber dem Original. Keine unbelegten pauschalen Vollständigkeits- oder Qualitätszusagen. "
+    "Nenne konkrete Verbesserungen gegenüber dem Original. Formuliere jede Entscheidung einschließlich des letzten Satzes vollständig. "
+    "Budget durch kompakte Formulierungen einhalten. Belege und Code vollständig erhalten. Keine pauschalen Qualitätszusagen. "
     "Jede Unsicherheit muss als blocker mit Ursache und nächstem Arbeitsschritt sichtbar bleiben. Antworte nur im geforderten JSON-Schema."
 )
 
@@ -141,6 +142,7 @@ rebuild_review_instructions = (
     "Unbekannte Sitzungs-, Backend- oder externe Funktionen dürfen nicht als machbar oder unwichtig geraten werden. "
     "Eine technische Replay-Grenze wie fehlende alte HTTP-Header allein belegt keine verlorene Funktion; nenne die betroffene Besucherfunktion. "
     "Bei Informationsgrafiken, Fotos, Panoramen und Karten genügt kein allgemeines Versprechen der Schärfe oder Gleichwertigkeit. "
+    "Prüfe den tatsächlichen Abschluss jeder Planangabe. Abgeschnittene Sätze, Pfade, Beschriftungen oder Codefragmente sind offene Befunde. "
     "Wenn ein Kriterium unbewiesen ist, setze dessen Wert auf false; bei jeder Unsicherheit uncertain=true. "
     "findings enthält ausschließlich konkrete offene, blockierende Punkte mit Ursache und nächstem Arbeitsschritt. "
     "Positive Feststellungen oder die regulär folgende Website-Abnahme gehören nicht hinein; ohne offene Punkte findings=[]. "
