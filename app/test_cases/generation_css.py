@@ -12,12 +12,22 @@ class GenerationCssCases(TestCase):
             "a { /* unmatched characters } ' ] */ --own: [1 2]; color: red; }",
             ".own\\{name { background: url(assets/own\\(1\\).png); }",
             '@import url("styles.css"); a { color: red; }',
+            "@media (width < 600px) { a { --own: { x y }; &:hover { color: blue; } } }",
         ]:
             with self.subTest(content=content):
                 self.assertIsNone(css_syntax_issue(content))
 
     def test_cut_off_blocks_comments_strings_and_mismatched_delimiters_report_actual_source_location(self):
-        for content in ["a { color: red;", "a { /* incomplete", "/*/", 'a { content: "incomplete', "a { width: calc(100% ]; }", "a { color:red; }}"]:
+        for content in [
+            "a { color: red;",
+            "a { /* incomplete",
+            "/*/",
+            'a { content: "incomplete',
+            "a { width: calc(100% ]; }",
+            "a { color:red; }}",
+            "a { color: red; } ra異",
+            "@media (width < 600px) { a { color: red; } ra異 }",
+        ]:
             with self.subTest(content=content):
                 issue = css_syntax_issue("\n" + content)
                 self.assertIsNotNone(issue)

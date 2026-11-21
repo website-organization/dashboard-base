@@ -1,3 +1,4 @@
+from app.generation_css_grammar import css_grammar_issue
 from app.website_validation import SiteValidationError
 
 
@@ -36,7 +37,7 @@ def css_syntax_issue(content):
         return css_location(content, comment, "Unclosed comment")
     if stack:
         return css_location(content, stack[-1][1], "Unclosed block or function")
-    return None
+    return css_grammar_issue(content)
 
 
 def css_location(content, index, message):
