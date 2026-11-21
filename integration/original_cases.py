@@ -30,6 +30,7 @@ catalog = [
     "integration.presentation_reviews",
     "integration.rebuild_prepared_sources",
     "integration.rebuild_planning",
+    "integration.rebuild_candidates",
     "integration.rebuild_refinement",
     "integration.rebuild_dependencies",
     "integration.rebuild_bound_schema",

@@ -3,6 +3,7 @@ from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_schema_policy
+from app.rebuild_plan_candidates import load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
@@ -53,6 +54,7 @@ def run_rebuild_plans(progress, workspace, components):
         "pages": dict(prior.get("pages", {})) if compatible else {},
         "materials": materials,
         "pending_dependencies": [],
+        "proposal_candidates": dict(prior.get("proposal_candidates", {})),
     }
     state.update(
         projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
@@ -67,11 +69,14 @@ def run_rebuild_plans(progress, workspace, components):
             progress.save("REBUILD_PLANNING", rebuild_plan=state)
             continue
         context = contexts.page(page_index)
+        state["proposal_candidates"][key] = rebuild_candidate_reference(context)
         expected = state["pages"].get(key)
         record = load_rebuild_record(progress.build_id, context, expected)
         if record is None:
             progress.verify()
-            plan = assess_rebuild_proposal(context, rebuild_visual_inputs(progress.build_id, context))
+            plan = load_rebuild_candidate(progress.build_id, context, prior)
+            if plan is None:
+                plan = assess_rebuild_proposal(context, rebuild_visual_inputs(progress.build_id, context))
             record = rebuild_record(plan, context)
             state["pages"][key] = store_rebuild_record(progress, context, record)
             progress.save("REBUILD_PLANNING", rebuild_plan=state)

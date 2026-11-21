@@ -1,0 +1,88 @@
+from copy import deepcopy
+from unittest.mock import patch
+
+from app.agent_workspace import AgentWorkspace
+from app.database import database
+from app.job_deferred import JobDeferred
+from app.models import WebsiteRebuildPlan
+from app.original_catalogue_storage import prepare_original_catalogue
+from app.rebuild_plan_candidates import load_rebuild_candidate, rebuild_candidate_reference
+from app.rebuild_plan_execution import current_rebuild_contexts, prepare_rebuild_plans
+from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
+from app.source_audit_execution import prepare_original_audit
+from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
+from integration.support import IntegrationCase
+
+
+class RebuildCandidateCases(IntegrationCase):
+    def setUp(self):
+        super().setUp()
+        context = self.application.app_context()
+        context.push()
+        self.addCleanup(context.pop)
+        capture = patch("app.source_capture_archive.capture", None)
+        capture.start()
+        self.addCleanup(capture.stop)
+        self.build, self.progress, _, self.responses = original_audit_fixture(self)
+        with self.assertRaises(JobDeferred):
+            prepare_original_audit(self.progress)
+        publish_original_audit_proof(self.progress, self.responses, original_audit_proof(self.progress, self.responses))
+        prepare_original_audit(self.progress)
+        self.catalogue = prepare_original_catalogue(self.progress)
+        self.workspace = AgentWorkspace(self.directory / "workspace", "own-source")
+
+    def test_changed_prepared_components_reuse_proposals_but_require_fresh_independent_reviews(self):
+        with (
+            patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal) as proposals,
+            patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=lambda *arguments: rebuild_review()) as reviews,
+        ):
+            first = prepare_rebuild_plans(self.progress, self.workspace, [])
+            originals = {row.input_sha256: deepcopy(row.record) for row in database.session.query(WebsiteRebuildPlan).all()}
+            self.assertEqual((proposals.call_count, reviews.call_count), (2, 2))
+            proposals.side_effect = AssertionError("A new complete proposal must not replace the own compatible candidate")
+            second = prepare_rebuild_plans(self.progress, self.workspace, [{"path": "shared/own.ts", "content": "export const own = true;"}])
+            self.assertEqual((second["status"], proposals.call_count, reviews.call_count), ("APPROVED", 2, 4))
+            self.assertNotEqual(first["materials_sha256"], second["materials_sha256"])
+            rows = database.session.query(WebsiteRebuildPlan).all()
+            self.assertEqual(len(rows), 4)
+            for row in rows:
+                if row.input_sha256 in originals:
+                    self.assertEqual(row.record, originals[row.input_sha256])
+            self.assertNotEqual(first["pages"]["0"]["input_sha256"], second["pages"]["0"]["input_sha256"])
+
+    def test_changed_original_identity_foreign_build_and_changed_stored_proposal_cannot_be_reused(self):
+        context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
+        record = rebuild_record(rebuild_proposal(context), context)
+        store_rebuild_record(self.progress, context, record)
+        database.session.commit()
+        previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
+        for field, value in [("source_sha256", "b" * 64), ("coverage_sha256", "c" * 64), ("text_delivery", [{"changed": True}])]:
+            with self.subTest(field=field):
+                self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, field: value}, previous))
+        with self.assertRaisesRegex(ValueError, "fehlt"):
+            load_rebuild_candidate(self.build.id + 1, context, previous)
+        row = database.session.query(WebsiteRebuildPlan).one()
+        changed = deepcopy(row.record)
+        changed["plan"]["overview"] = "Unrecorded change"
+        row.record = changed
+        database.session.commit()
+        with self.assertRaisesRegex(ValueError, "verändert"):
+            load_rebuild_candidate(self.build.id, context, previous)
+
+    def test_prior_blocked_proposal_retains_its_blockers_and_cannot_transfer_approval(self):
+        context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
+        plan = rebuild_proposal(context)
+        plan["blockers"] = [{"subject": "own-image", "reason": "Original image evidence missing", "next_action": "Provide own image evidence"}]
+        original = rebuild_record(plan, context, rebuild_review())
+        self.assertEqual(original["status"], "BLOCKED")
+        store_rebuild_record(self.progress, context, original)
+        database.session.commit()
+        previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
+        current = {**context, "prepared_materials": {"new_own_image_evidence": "present"}}
+        candidate = load_rebuild_candidate(self.build.id, current, previous)
+        rebuilt = rebuild_record(candidate, current)
+        self.assertEqual((rebuilt["status"], rebuilt["review"]), ("PROPOSED", None))
+        self.assertEqual(candidate["blockers"], plan["blockers"])
+        candidate["blockers"].clear()
+        self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, original)
