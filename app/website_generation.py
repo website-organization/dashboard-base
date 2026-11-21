@@ -39,9 +39,9 @@ def request_generation(progress, workspace, feedback=None):
     if pending_generation(progress.state):
         generate_batches(progress, workspace, saved_response, feedback)
         return
+    source = transferred_source(progress)
     brief = {
         **progress.brief,
-        "original_website": compact_source(transferred_source(progress)),
         "page_routes": page_routes(progress.state["source"]),
         "media_plan": progress.state.get("media_plan", []),
         "media_library": progress.state.get("media_library", []),
@@ -49,12 +49,12 @@ def request_generation(progress, workspace, feedback=None):
         "text_section_policy": progress.state.get("text_section_policy"),
     }
     if feedback:
-        brief["original_website"] = repair_source(transferred_source(progress), feedback, progress.state.get("media_plan", []))
+        source = repair_source(source, feedback, progress.state.get("media_plan", []))
         brief["validation_feedback"] = feedback
         brief["task"] = "Behebe die gemeldeten Prüfungsfehler ausschließlich in den zugeordneten Website-Dateien. Erhalte Texte und Funktionen."
-    original = expanded_source(brief["original_website"])
-    pages = [generation_text_hints(progress.state, page, page.get("source_page_index", index)) for index, page in enumerate(original["pages"])]
-    brief["original_website"] = compact_source({**original, "pages": pages})
+    source = expanded_source(source)
+    pages = [generation_text_hints(progress.state, page, page.get("source_page_index", index)) for index, page in enumerate(source["pages"])]
+    brief["original_website"] = compact_source({**source, "pages": pages})
     response = requested_changes(progress, workspace, brief, feedback)
     plan = apply_repair_response(progress, workspace, response)
     progress.save(

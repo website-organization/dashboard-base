@@ -3,6 +3,11 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    if brief.get("placement_page_ranges_format"):
+        instructions += (
+            " original_display.placement_page_ranges gibt dieselben Originalmaße für jede Seite von first_page bis einschließlich last_page an. "
+            "Wende auf der jeweiligen Quellseite die zu viewport und Bildposition passende Obergrenze aus measurements an. "
+        )
     if brief.get("website_rebuild_plan"):
         instructions += (
             " Setze die freigegebenen seitenübergreifenden Entscheidungen aus website_rebuild_plan in jedem Erstellungsabschnitt um. "

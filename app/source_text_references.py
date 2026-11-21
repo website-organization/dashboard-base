@@ -4,6 +4,7 @@ import textwrap
 from pathlib import PurePosixPath
 
 from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters, website_text
+from app.source_page_scope import original_page_path
 from app.source_text_wrappers import expand_source_wrapper, match_source_wrapper
 
 source_text_marker = re.compile(r"\s*\{\{text:([0-9]{1,3}):([0-9]{1,5})\}\}\s*")
@@ -69,13 +70,12 @@ def source_text_sections(
 
 
 def own_source_page(path, source, routes):
+    owner = original_page_path(path)
     for index, page in enumerate(source.get("pages", [])):
         route = routes.get(page.get("url"))
         if not isinstance(route, str):
             continue
-        base = PurePosixPath(route)
-        sections = re.escape(str(base.with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html"
-        if path == route or re.fullmatch(sections, path):
+        if route in (path, owner):
             return page.get("source_page_index", index), page
     raise AgentFileError("Quelltextreferenzen benötigen ihre zugehörige Seite oder deren benannten Abschnitt", path)
 

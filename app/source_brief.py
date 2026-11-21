@@ -1,6 +1,7 @@
 import json
 from collections import Counter
 
+from app.source_page_scope import original_page_path
 from app.source_routes import page_routes
 
 shared_fields = ("links", "media", "forms", "interactive_elements", "scripts")
@@ -40,9 +41,10 @@ def repair_source(source, feedback, media_plan=()):
     if len(source["pages"]) <= 12:
         return compact_source(source)
     routes = page_routes(source)
-    paths = {issue.get("path") for issue in feedback.get("issues", [])}
+    paths = {issue["path"] for issue in feedback.get("issues", []) if isinstance(issue.get("path"), str)}
+    page_paths = {original_page_path(path) for path in paths}
     indices = {issue["source_page"] for issue in feedback.get("issues", []) if type(issue.get("source_page")) is int}
-    indices.update(index for index, page in enumerate(source["pages"]) if routes[page["url"]] in paths)
+    indices.update(index for index, page in enumerate(source["pages"]) if routes[page["url"]] in page_paths)
     media = {entry["url"] for entry in media_plan if entry["path"] in paths}
     related = [
         index

@@ -3,6 +3,10 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 
+def original_page_path(path):
+    return re.sub(r"-(?:part|abschnitt)-[1-9][0-9]*\.html\Z", ".html", path)
+
+
 def source_page_documents(path, documents):
     base = PurePosixPath(path)
     section = re.compile(re.escape(str(base.with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html")

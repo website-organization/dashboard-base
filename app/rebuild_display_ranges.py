@@ -30,15 +30,15 @@ def compact_original_display(asset):
     return {**asset, "original_display": {**packed, "placement_page_ranges": ranges}}
 
 
-def compact_display_materials(materials):
-    if not isinstance(materials.get("media"), list):
+def compact_display_materials(materials, media_key="media"):
+    if not isinstance(materials.get(media_key), list):
         return materials
-    media = [compact_original_display(asset) for asset in materials["media"]]
-    if all(original is packed for original, packed in zip(materials["media"], media, strict=True)):
+    media = [compact_original_display(asset) for asset in materials[media_key]]
+    if all(original is packed for original, packed in zip(materials[media_key], media, strict=True)):
         return materials
     return {
         **materials,
-        "media": media,
+        media_key: media,
         "placement_page_ranges_format": "For each page from first_page through last_page inclusive, apply every measurement in order. "
         "Each measurement preserves its own original position, viewport and displayed size.",
     }

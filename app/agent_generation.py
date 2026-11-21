@@ -4,6 +4,7 @@ from app.agent_cli import generate_changes
 from app.agent_files import AgentFileLimitError, AgentResponseError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters
 from app.agent_invalid_candidate import candidate_feedback
 from app.generation_component_contracts import generation_component_contracts
+from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.website_validation import SiteValidationError
 
@@ -19,6 +20,7 @@ def requested_changes(progress, workspace, brief, feedback):
         "shared_component_contracts": generation_component_contracts(progress.state),
     }
     if "original_website" in brief:
+        brief = compact_display_materials(brief, "media_library")
         brief["website_rebuild_plan"] = rebuild_generation_plan(progress.state, None)
     if feedback:
         if progress.state.get("repair_round", 0) >= 2:

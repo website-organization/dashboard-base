@@ -120,6 +120,8 @@ class GenerationBatchCases(WorkspaceCase):
         original = deepcopy(source)
         result = repair_source(source, {"issues": [{"source_page": 23}, {"path": "pages/page-15.html"}]})
         self.assertEqual([page["source_page_index"] for page in result["pages"]], [14, 23])
+        result = repair_source(source, {"issues": [{"path": "pages/page-19-abschnitt-2.html"}, {"path": "pages/page-25-part-12.html"}]})
+        self.assertEqual([page["source_page_index"] for page in result["pages"]], [18, 24])
         self.assertEqual(source, original)
         small = self.source(3)
         self.assertEqual(repair_source(small, {"issues": [{"source_page": 2}]}), small)
