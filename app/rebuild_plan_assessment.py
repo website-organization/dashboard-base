@@ -10,6 +10,7 @@ from app.rebuild_plan_schema import rebuild_review_schema
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
+from app.rebuild_review_delivery import review_delivery_instructions
 from app.rebuild_scope_policy import bound_scope_instructions
 from app.shared_file_prompt import reviewed_file_prompt
 
@@ -80,14 +81,15 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
     raise ValueError("Vollständiger konkreter Nachbauplan fehlt")
 
 
-def assess_rebuild_review(context, plan, images=(), *, original_readings=None):
+def assess_rebuild_review(context, plan, images=(), *, original_readings=None, incomplete_reading=None):
     validate_rebuild_visual_arguments(context, images)
     readings = assessment_image_words(context, images, original_readings)
     original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
     prompt = {
-        "instructions": rebuild_review_instructions + bound_scope_instructions(context),
+        "instructions": rebuild_review_instructions + bound_scope_instructions(context) + review_delivery_instructions,
         "original": original,
         "proposed_plan": plan,
+        **({"previous_incomplete_reading": incomplete_reading} if incomplete_reading else {}),
         "required_image_inspection": bool(images),
         **({"independent_original_image_readings": readings} if readings else {}),
     }

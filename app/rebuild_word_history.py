@@ -1,4 +1,5 @@
 from app.rebuild_image_reading import original_word_findings, slideshow_image_targets
+from app.rebuild_review_delivery import only_incomplete_reading
 from app.rebuild_word_normalization import missing_original_word_reason, original_word_subject
 
 
@@ -17,6 +18,8 @@ def has_new_review_evidence(record, context):
     earlier = previous[0]
     review = record.get("review") or {}
     earlier_review = earlier.get("review") or {}
+    if record.get("plan_sha256") == earlier.get("plan_sha256") and only_incomplete_reading(earlier_review):
+        return any(finding["subject"] != earlier_review["findings"][0]["subject"] for finding in review.get("findings", []))
     criteria = ("coverage_complete", "information_preserved", "functions_feasible", "media_sharpness_evidenced", "improvement_explained")
     if review.get("findings") and record.get("plan_sha256") != earlier.get("plan_sha256"):
         resolved = any(earlier_review.get(key) is False and review.get(key) is True for key in criteria)

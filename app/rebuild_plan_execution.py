@@ -14,6 +14,7 @@ from app.rebuild_plan_refinement import refine_rebuild_record
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
+from app.rebuild_review_delivery import incomplete_reading_feedback
 from app.rebuild_static_aliases import static_alias_planning_policy
 from app.shared_file_materials import build_file_reviews
 from app.source_function_inventory import inventory_digest
@@ -60,7 +61,7 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
     if record["review"] is None:
         progress.verify()
-        independent = assess_rebuild_review(context, record["plan"], images, **image_evidence)
+        independent = assess_rebuild_review(context, record["plan"], images, **image_evidence, **incomplete_reading_feedback(record))
         record = rebuild_record(record["plan"], context, independent, record.get("previous_attempts", ()))
         state["pages"][key] = store_rebuild_record(progress, context, record)
         progress.save("REBUILD_PLANNING", rebuild_plan=state)

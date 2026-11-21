@@ -28,6 +28,11 @@ flowchart TD
   W --> L
   class W optional
   K --> L["Seitenplan unabhängig mit Aufnahmen, Quelldaten und verfügbaren Bausteinen abgleichen"]
+  L -->|"Nur Belege unvollständig gelesen"| R1["Denselben Plan einmal vollständig gegenlesen. Ersten Befund aufbewahren."]
+  R1 -->|"Erneut unvollständig"| R2["Prüfung bleibt offen. Grund im Auftrag anzeigen."]
+  R1 -->|"Konkreter Planmangel"| M
+  R1 -->|"Dieser Teilplan bestätigt"| K1["Teilplan speichern. Weitere Teilpläne und Gesamtfreigabe prüfen."]
+  K1 --> L
   L -->|"Lücke"| M["Befund mit Grund im Auftrag anzeigen und betroffenen Plan korrigieren"]
   M --> J
   M -.-> T["Unabhängige Seiten weiterprüfen. Abhängige Seiten und Gesamtfreigabe warten auf die Korrektur."]
