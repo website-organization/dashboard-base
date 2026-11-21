@@ -10,11 +10,24 @@ def original_address(value, base):
     return quote(urldefrag(urljoin(base, value))[0], safe=":/?[]@!$&'()*+,;=%")
 
 
-def control_signature(element, base):
+def observed_anchor_targets(document):
+    anchors = [
+        (index, entry)
+        for index, entry in enumerate(document["controls"])
+        if isinstance(entry, dict) and entry.get("tag") == "a" and isinstance(entry.get("attributes"), dict) and "href" in entry["attributes"]
+    ]
+    links = document["links"]
+    if len(anchors) != len(links) or any(anchor.get("text") != link["text"] for (_, anchor), link in zip(anchors, links, strict=True)):
+        return {}
+    return {index: link["url"] for (index, _), link in zip(anchors, links, strict=True) if urlsplit(link["url"]).scheme in {"http", "https"}}
+
+
+def control_signature(element, base, observed_href=None):
     names = {"id", "name", "type", "href", "src", "action", "method", "role", "controls", "data"}
     attributes = {key: value for key, value in element["attributes"].items() if key in names or key.startswith(("on", "aria-"))}
     for name in {"href", "src", "action", "data"} & set(attributes):
-        attributes[name] = original_address(attributes[name], base)
+        value = observed_href if name == "href" and observed_href is not None else attributes[name]
+        attributes[name] = quote(urljoin(base, value), safe=":/?#[]@!$&'()*+,;=%")
     return inventory_digest({"tag": element["tag"], "attributes": attributes})
 
 
@@ -65,12 +78,13 @@ def reconcile_original_view(page, view):
     for address in sorted(expected_links - actual_links):
         finding("CAPTURED_LINK_NOT_RENDERED", address)
     expected_controls = Counter(control_signature(entry, page["url"]) for entry in page.get("interactive_elements", []))
-    for entry in document["controls"]:
+    targets = observed_anchor_targets(document)
+    for index, entry in enumerate(document["controls"]):
         if not isinstance(entry, dict) or set(entry) != {"tag", "attributes", "text"} or not isinstance(entry["attributes"], dict):
             raise ValueError("Originalbrowser benötigt vollständige tatsächliche Bedienelemente")
         if len(entry["attributes"]) > 128 or any(not isinstance(value, str) or len(value) > 8192 for value in entry["attributes"].values()):
             raise ValueError("Gerendertes Originalbedienelement überschreitet seine Attributgrenzen")
-        signature = control_signature(entry, page["url"])
+        signature = control_signature(entry, page["url"], targets.get(index))
         if expected_controls[signature]:
             expected_controls[signature] -= 1
         else:
