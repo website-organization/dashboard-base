@@ -62,6 +62,7 @@ def main():
         "integration.agent_processes",
         "integration.agent_protocol_processes",
         "integration.generation_document_input",
+        "integration.image_inspection_processes",
         "integration.measurement_processes",
         "integration.website_probe_processes",
         "integration.website_publish_processes",

@@ -15,14 +15,16 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
     prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
     if previous_attempt is not None:
         prompt["previous_attempt"] = previous_attempt
+        prompt["required_image_inspection"] = bool(images)
         prompt["revision_instructions"] = (
             "Überarbeite den vollständigen Vorschlag anhand seiner unabhängigen Prüfung. Prüfe jeden Widerspruch gegen Original und Code. "
             "Entferne nur nachweislich unbegründete Sperren; echte fehlende Funktionen und Unsicherheiten bleiben blockierend. "
             "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft."
         )
     for attempt in range(2):
-        candidate = assess_source_functions(prompt, bound_rebuild_plan_schema(context), images)
+        candidate = None
         try:
+            candidate = assess_source_functions(prompt, bound_rebuild_plan_schema(context), images)
             return validate_rebuild_plan(candidate, context)["plan"]
         except ValueError as error:
             if attempt:
@@ -37,10 +39,12 @@ def assess_rebuild_review(context, plan, images=()):
         "instructions": rebuild_review_instructions + bound_scope_instructions(context),
         "original": compact_rebuild_context(context),
         "proposed_plan": plan,
+        "required_image_inspection": bool(images),
     }
     for attempt in range(2):
-        candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
+        candidate = None
         try:
+            candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
             return validate_rebuild_review(candidate)
         except ValueError as error:
             if attempt:

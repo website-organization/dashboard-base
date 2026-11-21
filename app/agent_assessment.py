@@ -13,6 +13,7 @@ from flask import current_app
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
 from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
+from app.assessment_images import verify_assessment_images
 from app.media_formats import verified_image
 
 
@@ -40,8 +41,8 @@ def assess_source_functions(prompt, schema, images=(), document_input=False):
             references.append(path)
         command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, references)
         bundle = None
-        if document_input or len(encoded) > 1048576:
-            encoded, command, bundle = prepare_assessment_documents(root, prompt, command)
+        if document_input or prompt.get("required_image_inspection") is True or len(encoded) > 1048576:
+            encoded, command, bundle = prepare_assessment_documents(root, prompt, command, references)
         with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,
@@ -69,6 +70,7 @@ def assess_source_functions(prompt, schema, images=(), document_input=False):
             raise CodexExecutionError("Begrenztes eigenes Originalfunktions-Prüfprogramm fehlt")
         if bundle is not None:
             bundle.verify_delivery(prompt)
+            verify_assessment_images(bundle, prompt.get("required_image_inspection") is True)
         try:
             return json.loads(output.read_text())
         except (ValueError, UnicodeError):

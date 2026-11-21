@@ -1,0 +1,26 @@
+from app.assessment_document_bundle import document_json
+from app.source_image_data import source_image_entry
+from app.source_image_server import SourceImageReader
+
+
+class MissingImageInspection(ValueError):
+    pass
+
+
+def bind_assessment_images(bundle, images):
+    if not images:
+        return
+    if len(images) > 8:
+        raise ValueError("Originalbildprüfung benötigt höchstens acht eigene Bildreferenzen")
+    entries = [source_image_entry(index, path, bundle.root) for index, path in enumerate(images)]
+    if sum(entry["bytes"] for entry in entries) > 8 * 1024 * 1024:
+        raise ValueError("Originalbildprüfung überschreitet ihre Eingabegrenze")
+    bundle.manifest["images"] = entries
+    bundle.manifest_path.write_bytes(document_json(bundle.manifest))
+
+
+def verify_assessment_images(bundle, required):
+    try:
+        SourceImageReader(bundle.manifest_path).verify_inspections(required)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        raise MissingImageInspection("Erforderliche gezielte Originalbildprüfung fehlt oder wurde verändert") from error

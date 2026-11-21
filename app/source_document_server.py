@@ -8,6 +8,7 @@ from pathlib import Path
 from runpy import run_path
 
 private_document_bytes = run_path(str(Path(__file__).with_name("assessment_document_files.py")))["private_document_bytes"]
+SourceImageReader = run_path(str(Path(__file__).with_name("source_image_server.py")))["SourceImageReader"]
 maximum_read_characters = 131072
 
 
@@ -74,6 +75,7 @@ class SourceDocumentReader:
 
 def serve_source_documents(manifest_path):
     reader = SourceDocumentReader(manifest_path)
+    images = SourceImageReader(manifest_path)
     request_schema = {"type": "object", "properties": {"id": {"type": "string"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}}
     request_schema["properties"]["offset"]["minimum"] = 0
     request_schema["properties"]["limit"].update(minimum=1, maximum=maximum_read_characters, default=maximum_read_characters)
@@ -103,10 +105,12 @@ def serve_source_documents(manifest_path):
                     "inputSchema": schema,
                 }
                 tool["annotations"] = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}
-                result = {"tools": [tool]}
+                result = {"tools": [tool, *images.tools()]}
             elif method == "tools/call" and request.get("params", {}).get("name") == "read_source_documents":
                 content = json.dumps(reader.read(request["params"].get("arguments")), ensure_ascii=True)
                 result = {"content": [{"type": "text", "text": content}]}
+            elif method == "tools/call" and request.get("params", {}).get("name") == "inspect_source_image":
+                result = {"content": images.inspect(request["params"].get("arguments"))}
             else:
                 raise ValueError("Unbekannte Originaldokument-Anfrage")
             response = {"jsonrpc": "2.0", "id": request["id"], "result": result}

@@ -25,6 +25,7 @@ from app.test_cases.source_function_libraries import SourceFunctionLibraryCases
 from app.test_cases.source_function_plan import SourceFunctionPlanCases
 from app.test_cases.source_function_release import SourceFunctionReleaseCases
 from app.test_cases.source_function_review import SourceFunctionReviewCases
+from app.test_cases.source_images import SourceImageCases
 from app.test_cases.source_link_corrections import SourceLinkCorrectionCases
 from app.test_cases.source_link_references import SourceLinkReferenceCases
 from app.test_cases.source_map_bindings import SourceMapBindingCases
@@ -74,6 +75,7 @@ source_groups = [
             PresentationPanoramaPathCases,
             PresentationPartitionCases,
             AssessmentDocumentCases,
+            SourceImageCases,
             RebuildModuleImportCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,
