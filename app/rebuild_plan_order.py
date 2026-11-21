@@ -1,6 +1,5 @@
 from copy import deepcopy
 
-from app.rebuild_plan_dependencies import related_original_pages
 from app.rebuild_plan_storage import validated_rebuild_record
 from app.source_function_inventory import inventory_digest
 
@@ -13,7 +12,16 @@ def required_rebuild_pages(contexts, page_index):
     capabilities = contexts.inventory["pages"][page_index]["capabilities"]
     if any(entry["source"].get("embedded_path") == path for entry in capabilities):
         raise ValueError(f"Originalseite {page_index} bettet sich selbst ein; einen endlichen gleichwertigen Nachbauplan festlegen")
-    return [entry["page_index"] for entry in related_original_pages(contexts, original) if entry["embedded"]]
+    paths = {
+        entry["source"]["embedded_path"]
+        for page in contexts.inventory["pages"]
+        if page["source_page"] == page_index
+        for entry in page["capabilities"]
+        if entry["source"].get("embedded_path")
+    }
+    if not paths:
+        return []
+    return [index for index, page in enumerate(contexts.source["pages"]) if index != page_index and contexts.routes[page["url"]] in paths]
 
 
 def rebuild_scope_order(contexts):
