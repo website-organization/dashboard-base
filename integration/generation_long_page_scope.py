@@ -1,7 +1,13 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from app.generation_batches import source_batch
+from app.generation_capacity import generation_capacity
 from app.generation_scope import batch_context, generation_paths
 from app.rebuild_scope_policy import rebuild_scope_instructions
+from app.rebuild_source_projection import apply_original_projection
+from app.source_function_inventory import inventory_digest
 from app.source_generation_instructions import source_generation_instructions
 from app.test_cases.source_fixtures import source_page
 
@@ -29,6 +35,28 @@ class GenerationLongPageScopeCases(unittest.TestCase):
         self.assertEqual(context["paths"], generation_paths(own, 1, 2))
         self.assertGreater(len(context["paths"]), 1)
         self.assertEqual(batch_context({**state, "generation_next_page": 2})["end"], 3)
+
+    def test_text_only_visible_in_browser_creates_the_same_sections_in_capacity_batch_and_generator(self):
+        state = self.fixture()
+        original = state["source"]
+        additions = {str(i): {"kind": "TEXT", "source": f"Browsertext {i} " + "Inhalt " * 60} for i in range(40)}
+        pages = {str(i): {"text": list(additions) if i == 0 else [], "links": [], "media": [], "interactive_elements": []} for i in range(3)}
+        projection = {"values": additions, "pages": pages, "source_sha256": inventory_digest(original)}
+        projected = apply_original_projection(original, projection)
+        state["rebuild_plan"] = {
+            "status": "APPROVED",
+            "projection": projection,
+            "projection_sha256": inventory_digest(projection),
+            "generation_source_sha256": inventory_digest(projected),
+        }
+        with patch("app.source_generation_hints.rebuild_generation_plan", return_value=None):
+            batch = batch_context(state)
+            brief = source_batch(SimpleNamespace(state=state, brief={}), batch["start"], batch["end"])
+        paths = [s["path"] for s in brief["original_website"]["pages"][0]["text_sections"]]
+        self.assertGreater(len(paths), 1)
+        self.assertEqual(batch["paths"], paths)
+        self.assertEqual(brief["generation_batch"]["paths"], paths)
+        self.assertEqual(generation_capacity(state, {})["required_html_files"], len(paths) + len(generation_paths(state, 1, 3)))
 
     def test_legacy_batch_policy_remains_unchanged_and_the_toc_contract_preserves_navigation_and_frame(self):
         state = self.fixture()

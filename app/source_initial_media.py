@@ -1,6 +1,7 @@
 from app.database import database
 from app.generation_capacity import prepare_generation_capacity
 from app.original_catalogue_storage import prepare_original_catalogue
+from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_audit_execution import prepare_original_audit
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
@@ -24,7 +25,7 @@ def prepare_initial_media(progress, workspace, repository=None):
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_resources")
         raise SourceFunctionUnavailable("Originaldateisicherung benötigt eine Klärung: " + str(error)) from error
     prepare_original_audit(progress)
-    prepare_original_catalogue(progress)
+    catalogue = prepare_original_catalogue(progress)
     try:
         check_source_functions(transferred_source(progress))
     except SourceFunctionUnavailable as error:
@@ -38,4 +39,5 @@ def prepare_initial_media(progress, workspace, repository=None):
     prepare_catalog_bindings(progress, workspace, repository)
     prepare_map_bindings(progress, workspace, repository)
     prepare_interaction_bindings(progress, workspace, repository)
-    prepare_generation_capacity(progress, workspace)
+    source = progress.state["source"]
+    prepare_generation_capacity(progress, workspace, apply_original_projection(source, native_original_projection(source, catalogue)))

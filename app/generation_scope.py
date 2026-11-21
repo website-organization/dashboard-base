@@ -1,6 +1,7 @@
 import json
 
 from app.probe_protocol import source_result
+from app.rebuild_source_projection import planned_original_source
 from app.source_brief import compact_source
 from app.source_generation_hints import generation_text_hints, source_text_options
 from app.source_http import SourceUnavailable
@@ -21,10 +22,10 @@ def pending_generation(state):
     return isinstance(pages, list) and minimum < len(pages) <= maximum_source_pages and type(start) is int and 0 <= start < len(pages)
 
 
-def batch_context(state):
+def batch_context(state, source=None):
     if not pending_generation(state):
         raise ValueError("Offener Website-Abschnitt erforderlich")
-    source = state["source"]
+    source = planned_original_source(state) if source is None else source
     start = state.get("generation_next_page") or 0
     limit = state.get("generation_batch_limit", generation_batch_size)
     if type(limit) is not int or not 1 <= limit <= generation_batch_size:
@@ -34,7 +35,7 @@ def batch_context(state):
         raise ValueError("Unbekannte Website-Abschnittsplanung")
     end, size = start, 0
     for page in source["pages"][start : start + limit]:
-        multiple_files = policy == 2 and len(generation_paths(state, end, end + 1)) > 1
+        multiple_files = policy == 2 and len(generation_paths(state, end, end + 1, source)) > 1
         if end > start and multiple_files:
             break
         weight = size + len(json.dumps(page, ensure_ascii=True).encode())
@@ -46,20 +47,21 @@ def batch_context(state):
         end, size = end + 1, weight
         if multiple_files:
             break
-    return {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(state, start, end)}
+    return {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(state, start, end, source)}
 
 
-def generation_paths(state, start, end):
+def generation_paths(state, start, end, source=None):
+    source = planned_original_source(state) if source is None else source
     policy = state.get("text_section_policy")
     if policy is None:
-        routes = page_routes(state["source"])
-        return [routes[page["url"]] for page in state["source"]["pages"][start:end]]
+        routes = page_routes(source)
+        return [routes[page["url"]] for page in source["pages"][start:end]]
     if type(policy) is not int or policy not in {1, 2, 3}:
         raise ValueError("Unbekannte Abschnittsversion für Originaltexte")
     catalog = {binding["source_page"]: binding["page"] for binding in state.get("catalog_bindings", [])}
     return [
         section["path"]
-        for index, page in enumerate(state["source"]["pages"][start:end], start)
+        for index, page in enumerate(source["pages"][start:end], start)
         for section in ([{"path": catalog[index]}] if index in catalog else source_text_sections(page, index, **source_text_options(state, page)))
     ]
 

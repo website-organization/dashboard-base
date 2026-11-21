@@ -5,13 +5,12 @@ from app.source_text_structure_storage import prepare_original_text_structure
 from app.website_limits import maximum_website_files
 
 
-def generation_capacity(review, inventory):
-    source = review["source"]
-    required = set(generation_paths(review, 0, len(source["pages"])))
+def generation_capacity(review, inventory, source=None):
+    required = set(generation_paths(review, 0, len(review["source"]["pages"]), source))
     minimum = len(set(inventory) | required)
     return {
         "policy": 1,
-        "source_sha256": inventory_digest(source),
+        "source_sha256": inventory_digest(review["source"]),
         "status": "MINIMUM_FITS" if minimum <= maximum_website_files else "EXCEEDED",
         "maximum_website_files": maximum_website_files,
         "existing_files": len(inventory),
@@ -22,9 +21,9 @@ def generation_capacity(review, inventory):
     }
 
 
-def prepare_generation_capacity(progress, workspace):
+def prepare_generation_capacity(progress, workspace, source=None):
     prepare_original_text_structure(progress)
-    capacity = generation_capacity(progress.state, workspace.inventory())
+    capacity = generation_capacity(progress.state, workspace.inventory(), source)
     if capacity["status"] == "EXCEEDED":
         reason = (
             f"Der Nachbau benötigt mindestens {capacity['minimum_required_files']} Dateien; "

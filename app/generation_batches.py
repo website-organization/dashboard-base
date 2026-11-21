@@ -15,10 +15,11 @@ from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
 
-def source_batch(progress, start, end):
-    source = transferred_source(progress)
+def source_batch(progress, start, end, source=None):
+    source = transferred_source(progress) if source is None else source
     routes = page_routes(source)
     selected = [generation_text_hints(progress.state, page, index) for index, page in enumerate(source["pages"][start:end], start)]
+    paths = generation_paths(progress.state, start, end, source)
     return {
         **progress.brief,
         "original_website": compact_source({**source, "pages": selected}),
@@ -27,7 +28,7 @@ def source_batch(progress, start, end):
         "media_library": progress.state.get("media_library", []),
         "source_downloads": generation_downloads(progress.state, selected),
         "text_section_policy": progress.state.get("text_section_policy"),
-        "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": generation_paths(progress.state, start, end)},
+        "generation_batch": {"start": start, "end": end, "total": len(source["pages"]), "paths": paths},
         "task": "Erstelle nur die HTML-Seiten dieses Abschnitts und gemeinsame CSS-/TypeScript-Dateien. "
         "Erhalte alle vorhandenen Seiten und Medienpläne. Verwende das bestehende Design, sobald Dateien vorhanden sind. "
         "Weitere Seiten aus page_routes folgen in eigenen Abschnitten. Entferne keine noch nicht bearbeiteten Linkziele.",
@@ -54,17 +55,17 @@ def batch_error(progress, context, error, response):
 
 
 def generate_batches(progress, workspace, snapshot, feedback=None):
-    source = progress.state["source"]
-    total = len(source["pages"])
+    total = len(progress.state["source"]["pages"])
     if feedback and not progress.state.get("generation_feedback"):
         progress.save("GENERATING", generation_feedback=feedback)
     while pending_generation(progress.state):
-        context = batch_context(progress.state)
+        source = transferred_source(progress)
+        context = batch_context(progress.state, source)
         start, end = context["start"], context["end"]
         progress.verify()
         if progress.state.get("generation_repair_round", 0) >= 2 and progress.state.get("repair_round", 0) >= 2:
             raise SiteValidationError(progress.state["generation_feedback"])
-        brief = source_batch(progress, start, end)
+        brief = source_batch(progress, start, end, source)
         if progress.state.get("generation_feedback"):
             previous = progress.state["generation_feedback"]
             previous_paths = previous.get("generation_batch", {}).get("paths", [])
