@@ -59,11 +59,12 @@ def validate_rebuild_plan(value, context):
         raise ValueError("Nachbauplan überschreibt eine nicht erfasste Originalposition")
     candidates = context.get("removable_empty_links", [])
     removable = {identifier for candidate in candidates for identifier in candidate["link_positions"]}
+    removable.update(identifier for image in context.get("removable_failed_images", []) for identifier in image["empty_positions"])
     invalid = []
     for item in items.values():
         decision = overrides.get(item["id"], groups[item["kind"]])
         try:
-            validate_plan_action(decision, item["kind"], item["kind"] == "LINK" and item["id"] in removable)
+            validate_plan_action(decision, item["kind"], item["id"] in removable and (item["kind"] == "LINK" or item["id"] in overrides))
         except ValueError as error:
             invalid.append(f"{item['id']} ({item['kind']}, {decision.get('action')}): {error}")
     if invalid:

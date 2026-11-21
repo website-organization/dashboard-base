@@ -1,6 +1,7 @@
 import re
 from collections import defaultdict
 
+from app.rebuild_missing_images import missing_image_decisions
 from app.rebuild_panorama_facts import original_panorama_facts
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
@@ -12,6 +13,7 @@ from app.source_empty_links import removable_empty_links
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_link_corrections import original_link_corrections
+from app.source_missing_images import missing_image_urls
 from app.source_panorama_localization import panorama_loading_localizations
 from app.source_routes import page_routes
 from app.source_text_delivery_positions import bind_delivery_text_positions
@@ -54,6 +56,7 @@ def original_capability_references(capability, items, original):
 
 class RebuildContexts:
     def __init__(self, review, catalogue, materials=None):
+        self.failed_images = {url: review["source_image_unavailable"][url] for url in missing_image_urls(review)}
         self.review = review
         self.projection = native_original_projection(review["source"], catalogue)
         self.source = apply_original_projection(review["source"], self.projection)
@@ -126,6 +129,8 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        if original and (failed := missing_image_decisions(original, items, self.failed_images)):
+            context["removable_failed_images"] = failed
         if page_index in self.static_aliases:
             context["static_alias_entries"] = self.static_aliases[page_index]
         if original and (empty := removable_empty_links(self.review["source"]["pages"][page_index], page_index, items)):

@@ -11,7 +11,7 @@ class StructuredSourceDocument(SourceDocument):
 
     def handle_starttag(self, tag, attributes):
         super().handle_starttag(tag, attributes)
-        if self.visibility.data() and tag in {"p", "form", "ul", "ol", "li", "dl", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6"}:
+        if self.visibility.data() and tag in {"p", "form", "tr", "ul", "ol", "li", "dl", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6"}:
             self.open_text_groups.append({"tag": tag, "start": len(self.text), "indent": None})
 
     def handle_data(self, content):

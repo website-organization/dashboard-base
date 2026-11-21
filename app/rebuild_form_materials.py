@@ -54,4 +54,9 @@ def scope_form_materials(selected, original, page_index):
             "success": "Nachricht speichern, Zustellung an den eingerichteten Vorschauempfänger einreihen und mit HTTP 303 zur Quittung leiten.",
             "receipt": "GET auf das Ziel der 303-Antwort liefert die lokalisierte Bestätigung. Die Quittung bestätigt die Entgegennahme.",
             "delivery_scope": delivery_scope,
+            "preview_acceptance": (
+                "Prüfe die vollständige Besucherfunktion mit dem freigegebenen Vorschauempfänger. "
+                "Die spätere Live-Empfängerfreigabe als Veröffentlichungsvoraussetzung dokumentieren. "
+                "In blockers gehören nur fehlende Voraussetzungen dieser Vorschau."
+            ),
         }
