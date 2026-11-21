@@ -1,3 +1,5 @@
+from collections import Counter
+
 from app.build_steps import steps
 from app.job_descriptions import failure_description
 from app.media_process import MediaUnavailable
@@ -23,7 +25,7 @@ def step_counts(review):
     original_audit = review.get("original_audit", {})
     catalogue = review.get("original_catalogue", {})
     rebuild = review.get("rebuild_plan", {})
-    planned = list(rebuild.get("pages", {}).values())
+    plan_counts = Counter(entry["status"] for entry in rebuild.get("pages", {}).values())
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
@@ -48,10 +50,10 @@ def step_counts(review):
         ),
         "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
         "rebuild_plan": (
-            sum(entry["status"] != "PROPOSED" for entry in planned),
+            plan_counts["READY"],
             rebuild.get("total_scopes"),
-            f"Nachbaubereiche unabhängig geprüft; {sum(entry['status'] == 'BLOCKED' for entry in planned)} ungeklärt; "
-            f"{len(rebuild.get('pending_dependencies', []))} warten auf Teilpläne",
+            f"Nachbaupläne freigegeben · {plan_counts['PROPOSED']} zur unabhängigen Prüfung · "
+            f"{plan_counts['BLOCKED']} ungeklärt · {len(rebuild.get('pending_dependencies', []))} abhängig von Teilplänen",
         ),
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
         "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
