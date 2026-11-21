@@ -16,10 +16,12 @@ from app.assessment_documents import prepare_assessment_documents, timeout_deliv
 from app.assessment_images import verify_assessment_images
 from app.media_formats import verified_image
 
+maximum_assessment_bytes = 64 * 1024 * 1024
+
 
 def assess_source_functions(prompt, schema, images=(), document_input=False):
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
-    if len(encoded) > 64 * 1024 * 1024:
+    if len(encoded) > maximum_assessment_bytes:
         raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")
     if len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024:
         raise CodexExecutionError("Originalfunktionsprüfung überschreitet acht Bildreferenzen oder 8 MiB")

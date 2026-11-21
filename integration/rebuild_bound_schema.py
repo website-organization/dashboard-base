@@ -57,3 +57,26 @@ class RebuildBoundSchemaCases(TestCase):
         context["capabilities"] = [{"id": f"p0:control{index}"} for index in range(601)]
         with self.assertRaisesRegex(ValueError, "überschreitet"):
             bound_rebuild_plan_schema(context)
+
+    def test_large_proposal_resolves_numbered_findings_and_preserves_its_original_context(self):
+        context = self.context()
+        findings = [{"id": f"finding-{index:064x}", "kind": "FINDING", "source": "Befund"} for index in range(32)]
+        context["groups"].append({"kind": "FINDING", "items": findings})
+        before = deepcopy(context)
+        canonical = rebuild_proposal(context)
+        canonical["overrides"] = [{"id": "original-text", **{k: v for k, v in canonical["groups"][0].items() if k != "kind"}}]
+        wire = deepcopy(canonical)
+        wire["overrides"][0]["id"] = 0
+        for index, entry in enumerate(wire["findings"], 1):
+            entry.update(id=index, evidence=[0, index])
+            canonical["findings"][index - 1]["evidence"] = ["original-text", findings[index - 1]["id"]]
+        invalid = deepcopy(wire)
+        invalid["findings"][0]["evidence"] = [False]
+        with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=[invalid, wire]) as model:
+            self.assertEqual(assess_rebuild_proposal(context), canonical)
+        prompt, schema, _ = model.call_args.args
+        self.assertEqual(prompt["validation_feedback"]["previous_response"], invalid)
+        self.assertEqual(schema["properties"]["findings"]["items"]["properties"]["id"]["enum"], list(range(1, 33)))
+        items = [item for group in prompt["original"]["groups"] for item in group["items"]]
+        self.assertEqual([item["position_index"] for item in items], list(range(33)))
+        self.assertEqual(context, before)

@@ -9,6 +9,7 @@ from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_schema import rebuild_review_schema
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_prompt import compact_rebuild_context
+from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_scope_policy import bound_scope_instructions
 
 
@@ -23,18 +24,25 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
             "Entferne nur nachweislich unbegründete Sperren; echte fehlende Funktionen und Unsicherheiten bleiben blockierend. "
             "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft. "
         ) + delta_instructions
-    schema = rebuild_delta_schema(context, previous_attempt) if previous_attempt is not None else bound_rebuild_plan_schema(context)
+    positions = ()
+    if previous_attempt is None:
+        schema = bound_rebuild_plan_schema(context)
+        prompt, positions = index_proposal_positions(prompt, schema)
+    else:
+        schema = rebuild_delta_schema(context, previous_attempt)
     for attempt in range(2):
-        candidate = None
+        response = candidate = None
         try:
-            candidate = assess_source_functions(prompt, schema, images)
+            response = candidate = assess_source_functions(prompt, schema, images)
             if previous_attempt is not None:
                 return apply_rebuild_delta(context, previous_attempt, candidate)
+            if positions:
+                candidate = expand_proposal_positions(response, positions)
             return validate_rebuild_plan(candidate, context)["plan"]
         except ValueError as error:
             if attempt:
                 raise InvalidRebuildAssessment(error, context, candidate, "PROPOSAL") from error
-            prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": candidate}}
+            prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": response}}
     raise ValueError("Vollständiger konkreter Nachbauplan fehlt")
 
 
