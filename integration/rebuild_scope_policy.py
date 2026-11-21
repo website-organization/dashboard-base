@@ -3,13 +3,38 @@ from copy import deepcopy
 from unittest import TestCase
 from unittest.mock import patch
 
-from app.rebuild_image_reading import read_original_image_words, validate_image_readings
+from app.rebuild_image_reading import normalized_original_words, original_word_findings, read_original_image_words, validate_image_readings
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_scope_policy import bound_scope_instructions, rebuild_scope_instructions
 from app.source_function_inventory import inventory_digest
 
 
 class RebuildScopePolicyCases(TestCase):
+    def test_source_ambiguity_requires_original_pixel_proof_and_never_excuses_missing_confirmed_wording(self):
+        context, _, reading = self.image_case()
+        context.update(source_sha256="c" * 64, original_catalogue_sha256="d" * 64)
+        asset = context["prepared_materials"]["media"][0]
+        asset.update(quality="ORIGINAL_SIZE", width=4, height=3)
+        asset["original_display"] = {
+            "policy": 1,
+            "source_sha256": "c" * 64,
+            "catalogue_sha256": "d" * 64,
+            "source_content_sha256": asset["sha256"],
+            "content_sha256": asset["sha256"],
+            "pixels": [4, 3],
+        }
+        reading["readings"][0]["uncertain"] = True
+        plan = {"groups": [{"kind": "MEDIA", "implementation": "Literal Company"}], "overrides": []}
+        for change in [{}, {"source_sha256": "e" * 64}, {"catalogue_sha256": "e" * 64}, {"content_sha256": "e" * 64}, {"pixels": [8, 6]}]:
+            changed = deepcopy(context)
+            changed["prepared_materials"]["media"][0]["original_display"].update(change)
+            with self.subTest(change=change):
+                self.assertEqual(bool(original_word_findings(changed, plan, reading["readings"])), bool(change))
+        plan["groups"][0]["implementation"] = "Literal-Company"
+        self.assertTrue(original_word_findings(context, plan, reading["readings"]))
+        self.assertEqual(normalized_original_words("MKA 120"), normalized_original_words("MKA120"))
+        self.assertNotEqual(normalized_original_words("MKA120"), normalized_original_words("MKA121"))
+
     def image_case(self):
         image = b"own bound original image"
         asset = {"path": "assets/own.png", "sha256": "a" * 64, "url": "https://source.invalid/own.png"}

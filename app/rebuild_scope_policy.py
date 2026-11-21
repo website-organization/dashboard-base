@@ -1,3 +1,4 @@
+from app.rebuild_image_reading import original_word_reading_policy
 from app.source_function_inventory import inventory_digest
 from app.source_map_instructions import map_planning_instructions
 
@@ -15,6 +16,8 @@ def rebuild_scope_instructions(context):
             "Lies dafür sämtliche eigenen Originalbildreferenzen; bloße Zusagen späterer Beschreibungen sind nicht vollständig. "
             "Erhalte alle gut lesbaren Besucherbotschaften, Namen, Jahreszahlen und Leistungslisten in der ursprünglichen Sprache. "
             "Die unabhängige Prüfung liest die Bilder zunächst blind ohne Nachbauvorschlag und gleicht diese Originalwörter anschließend ab. "
+            f"Originalwort-Prüfpolitik{original_word_reading_policy}: Lesungsunsicherheit allein ist bei quell-, katalog- und bytegebunden "
+            "unverändert erhaltenen Originalpixeln kein Informationsverlust; die unabhängige Umsetzungsprüfung bleibt erforderlich. "
             "Bewahre dabei Wortabstände und Satzzeichen, statt Namen oder Beschriftungen sprachlich zu normalisieren. "
             "Transkribiere ausschließlich vollständig erkennbare Originalwörter; ergänze angeschnittene Wörter nicht. "
             "Dokumentiere angeschnittene oder durch Vordergrund überlagerte Textreste sachlich als Fragmente ohne geratenen Wortlaut. "
