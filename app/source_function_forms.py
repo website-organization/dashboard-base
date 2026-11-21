@@ -35,6 +35,26 @@ def approved_form_challenge_media(review, page):
     return urls
 
 
+def approved_form_fields(review, backend, form):
+    key = form_key(form)
+    approved = backend.contracts.get(key)
+    if not isinstance(approved, dict) or approved.get("form") != form:
+        raise ValueError("Formularprüfung besitzt keinen genau passenden freigegebenen Originalvertrag")
+    language = supported_form_language(approved.get("language")) or original_form_language(review["source"], form)
+    if language not in messages or not isinstance(form.get("fields"), list) or not 1 <= len(form["fields"]) <= 128:
+        raise ValueError("Formularprüfung benötigt eine bekannte Originalsprache und begrenzte Originalfelder")
+    return {
+        "build_id": backend.build_id,
+        "backend_version": backend.version,
+        "source_sha256": backend.source_sha256,
+        "path": form_path(backend.build_id, key),
+        "key": key,
+        "fields": form["fields"],
+        "language": language,
+        "receipt_text": messages[language][1],
+    }
+
+
 def source_function_forms(review, plan, page):
     required = requested_function_forms(plan, page)
     if not required:
@@ -45,24 +65,6 @@ def source_function_forms(review, plan, page):
     result = []
     for identifier, selection in required.items():
         form = selection["source"]
-        key = form_key(form)
-        approved = backend.contracts.get(key)
-        if not isinstance(approved, dict) or approved.get("form") != form:
-            raise ValueError("Formularprüfung besitzt keinen genau passenden freigegebenen Originalvertrag")
-        language = supported_form_language(approved.get("language")) or original_form_language(review["source"], form)
-        if language not in messages or not isinstance(form.get("fields"), list) or not 1 <= len(form["fields"]) <= 128:
-            raise ValueError("Formularprüfung benötigt eine bekannte Originalsprache und begrenzte Originalfelder")
-        contract = {
-            "id": identifier,
-            "case_id": selection["case_id"],
-            "build_id": backend.build_id,
-            "backend_version": backend.version,
-            "source_sha256": backend.source_sha256,
-            "path": form_path(backend.build_id, key),
-            "key": key,
-            "fields": form["fields"],
-            "language": language,
-            "receipt_text": messages[language][1],
-        }
+        contract = {"id": identifier, "case_id": selection["case_id"], **approved_form_fields(review, backend, form)}
         result.append({**contract, "contract_sha256": inventory_digest(contract)})
     return result

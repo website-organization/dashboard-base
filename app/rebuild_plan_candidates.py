@@ -14,6 +14,8 @@ def rebuild_candidate_reference(context):
     original.update({key: inventory_digest(context.get(key)) for key in ["groups", "capabilities", "text_delivery"]})
     if context.get("static_alias_entries"):
         original["static_alias_entries"] = inventory_digest(context["static_alias_entries"])
+    if service := (context.get("prepared_materials") or {}).get("preview_form_service"):
+        original["preview_form_service"] = inventory_digest(service)
     return {"input_sha256": inventory_digest(context), "original_identity": original}
 
 

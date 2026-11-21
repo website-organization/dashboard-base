@@ -1,4 +1,5 @@
 from app.original_catalogue_storage import load_original_catalogue
+from app.rebuild_form_materials import planning_form_materials
 from app.rebuild_plan_execution import current_rebuild_contexts
 from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan
 from app.rebuild_plan_storage import load_rebuild_record
@@ -17,6 +18,10 @@ def validate_completed_rebuild_plan(review, build_id, materials=None):
         raise ValueError("Tatsächliche vorbereitete Medien oder Funktionsbausteine stimmen nicht mehr mit dem Nachbauplan überein")
     if saved_materials["form_backend"] != function_form_identity(review):
         raise ValueError("Freigegebener Formularserver wurde seit der Nachbauplanung verändert")
+    if "preview_form_contracts" in saved_materials:
+        current = planning_form_materials(review)
+        if saved_materials["preview_form_contracts"] != current.get("preview_form_contracts"):
+            raise ValueError("Der öffentliche Vorschau-Formularvertrag wurde seit der Nachbauplanung verändert")
     catalogue = load_original_catalogue(review, build_id)
     contexts = current_rebuild_contexts(review, catalogue, saved_materials)
     if any(state.get(key) != value for key, value in contexts.identity.items()):

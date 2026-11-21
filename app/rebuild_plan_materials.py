@@ -9,6 +9,7 @@ from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.prepared_text_cache import prepared_format_metadata, verify_prepared_text_files
+from app.rebuild_form_materials import planning_form_materials, scope_form_materials
 from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
@@ -21,7 +22,6 @@ from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.rebuild_prepared_visuals import prepared_visual_metadata
 from app.resource_bitmap_visuals import original_resource_visual_metadata
 from app.source_function_components import function_component_brief
-from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
 from app.source_image_information import source_information_policy, source_information_ready
 from app.source_image_variant_evidence import prepared_variant_evidence
@@ -97,7 +97,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "location_collections": review.get("map_bindings", []),
         "interactions": review.get("interaction_bindings", []),
         "downloads": review.get("source_downloads", []),
-        "form_backend": function_form_identity(review),
+        **planning_form_materials(review),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
         "original_resource_texts": rebuild_resource_texts(review, progress.build_id, catalogue),
     }
@@ -111,7 +111,7 @@ def scope_rebuild_materials(materials, original, page_index):
     ]
     for field in ["panoramas", "catalogs", "location_collections", "interactions"]:
         selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
-    selected["form_backend"] = materials["form_backend"] if page_index is None or original.get("forms") else None
+    scope_form_materials(selected, original, page_index)
     if page_index is not None:
         scope_prepared_files(materials, original, selected)
         paths = {entry["path"] for entry in selected["media"]}
