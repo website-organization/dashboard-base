@@ -18,6 +18,7 @@ def rebuild_scope_instructions(context):
             "Die unabhängige Prüfung liest die Bilder zunächst blind ohne Nachbauvorschlag und gleicht diese Originalwörter anschließend ab. "
             f"Originalwort-Prüfpolitik{original_word_reading_policy}: Lesungsunsicherheit allein ist bei quell-, katalog- und bytegebunden "
             "unverändert erhaltenen Originalpixeln kein Informationsverlust; die unabhängige Umsetzungsprüfung bleibt erforderlich. "
+            "Bloße Ziffernabstände und gleichwertige Striche in Jahresbereichen verändern keine Jahreszahlen oder Originalinformationen. "
             "Bewahre dabei Wortabstände und Satzzeichen, statt Namen oder Beschriftungen sprachlich zu normalisieren. "
             "Transkribiere ausschließlich vollständig erkennbare Originalwörter; ergänze angeschnittene Wörter nicht. "
             "Dokumentiere angeschnittene oder durch Vordergrund überlagerte Textreste sachlich als Fragmente ohne geratenen Wortlaut. "

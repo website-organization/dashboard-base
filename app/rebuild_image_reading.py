@@ -1,9 +1,7 @@
-import re
-import unicodedata
-
 from app.agent_assessment import assess_source_functions
+from app.rebuild_word_normalization import normalized_original_words
 
-original_word_reading_policy = 2
+original_word_reading_policy = 3
 
 
 def retained_original_pixels(context, asset):
@@ -109,10 +107,6 @@ def read_original_image_words(context, images):
                 raise
             prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": response}}
     raise ValueError("Vollständige blinde Originalbildlesung fehlt")
-
-
-def normalized_original_words(text):
-    return re.sub(r"\b([A-Z][A-Z0-9]{1,15})\s+(?=\d)", r"\1", " ".join(unicodedata.normalize("NFKC", text).split())).casefold()
 
 
 def original_word_findings(context, plan, readings):

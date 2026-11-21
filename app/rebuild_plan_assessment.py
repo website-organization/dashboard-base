@@ -2,6 +2,7 @@ from app.agent_assessment import assess_source_functions
 from app.rebuild_image_reading import original_word_findings, read_original_image_words
 from app.rebuild_plan_blockers import validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
+from app.rebuild_plan_delta import apply_rebuild_delta, delta_instructions, rebuild_delta_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_protocol import validate_rebuild_plan
@@ -20,12 +21,15 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
         prompt["revision_instructions"] = (
             "Überarbeite den vollständigen Vorschlag anhand seiner unabhängigen Prüfung. Prüfe jeden Widerspruch gegen Original und Code. "
             "Entferne nur nachweislich unbegründete Sperren; echte fehlende Funktionen und Unsicherheiten bleiben blockierend. "
-            "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft."
-        )
+            "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft. "
+        ) + delta_instructions
+    schema = rebuild_delta_schema(context, previous_attempt) if previous_attempt is not None else bound_rebuild_plan_schema(context)
     for attempt in range(2):
         candidate = None
         try:
-            candidate = assess_source_functions(prompt, bound_rebuild_plan_schema(context), images)
+            candidate = assess_source_functions(prompt, schema, images)
+            if previous_attempt is not None:
+                return apply_rebuild_delta(context, previous_attempt, candidate)
             return validate_rebuild_plan(candidate, context)["plan"]
         except ValueError as error:
             if attempt:
