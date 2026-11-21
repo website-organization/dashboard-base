@@ -32,6 +32,8 @@ class RebuildScopePolicyCases(TestCase):
                 self.assertEqual(bool(original_word_findings(changed, plan, reading["readings"])), bool(change))
         plan["groups"][0]["implementation"] = "Literal-Company"
         self.assertTrue(original_word_findings(context, plan, reading["readings"]))
+        self.assertEqual(normalized_original_words("Capteurs d’humidité"), normalized_original_words("Capteurs d'humidité"))
+        self.assertNotEqual(normalized_original_words("5′"), normalized_original_words("5'"))
         self.assertEqual(normalized_original_words("MKA 120"), normalized_original_words("MKA120"))
         self.assertNotEqual(normalized_original_words("MKA120"), normalized_original_words("MKA121"))
 

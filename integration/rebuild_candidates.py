@@ -53,6 +53,18 @@ class RebuildCandidateCases(IntegrationCase):
                     self.assertEqual(row.record, originals[row.input_sha256])
             self.assertNotEqual(first["pages"]["0"]["input_sha256"], second["pages"]["0"]["input_sha256"])
 
+    def test_new_original_entry_routes_require_a_fresh_proposal_and_preserve_the_earlier_blockers(self):
+        context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
+        plan = rebuild_proposal(context)
+        plan["blockers"] = [{"subject": "Funktion", "reason": "Früheres Modul ungeprüft", "next_action": "Aktuellen Modulstand prüfen"}]
+        record = rebuild_record(plan, context, rebuild_review())
+        store_rebuild_record(self.progress, context, record)
+        database.session.commit()
+        previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
+        self.assertEqual(load_rebuild_candidate(self.build.id, context, previous), plan)
+        self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, "static_alias_entries": {"canonical_file": "index.html"}}, previous))
+        self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, record)
+
     def test_restart_after_saved_global_proposal_only_repeats_its_interrupted_review(self):
         with (
             patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal) as proposals,

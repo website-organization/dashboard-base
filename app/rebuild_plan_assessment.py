@@ -24,6 +24,11 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
             "Entferne nur nachweislich unbegründete Sperren; echte fehlende Funktionen und Unsicherheiten bleiben blockierend. "
             "Der vorherige Versuch bleibt vollständig erhalten. Der neue Vorschlag wird anschließend erneut unabhängig geprüft. "
         ) + delta_instructions
+        if previous_attempt["plan"]["blockers"]:
+            prompt["revision_instructions"] += (
+                " Prüfe auch die Sperren im Vorschlag selbst anhand der zugehörigen Originalbelege und der jüngsten Prüfung. "
+                "Benenne bei fortbestehenden Sperren den konkreten offenen Nachweis. Wenn alle nachweislich behoben sind, setze blockers auf []."
+            )
     positions = ()
     if previous_attempt is None:
         schema = bound_rebuild_plan_schema(context)
