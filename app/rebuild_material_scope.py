@@ -4,6 +4,7 @@ import posixpath
 import re
 from urllib.parse import urldefrag
 
+from app.rebuild_module_imports import module_candidates, prepared_relative_imports
 from app.source_function_inventory import inventory_digest
 from app.source_maps import original_maps
 
@@ -39,8 +40,7 @@ def component_dependency_paths(components, roots):
         for reference in references:
             if reference.startswith("."):
                 path = posixpath.normpath(posixpath.join(posixpath.dirname(name), reference))
-                candidates = [path, path + ".ts", path + ".tsx", path + "/index.ts"]
-                matching = [path for path in candidates if path in entries]
+                matching = [candidate for candidate in module_candidates(path) if candidate in entries]
                 if len(matching) != 1:
                     return set(entries)
                 pending.extend(matching)
@@ -73,6 +73,9 @@ def scoped_component_evidence(materials, original, selected):
         roots.append("shared/location-map.ts")
     if selected["form_backend"]:
         return materials["components"]
+    available = {entry["path"] for entry in materials["components"]}
+    for _, _, target in prepared_relative_imports(selected):
+        roots.extend(path for path in module_candidates(target) if path in available)
     paths = component_dependency_paths(materials["components"], roots)
     return [entry if entry["path"] in paths else component_file_identity(entry) for entry in materials["components"]]
 
