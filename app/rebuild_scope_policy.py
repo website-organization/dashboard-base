@@ -39,6 +39,14 @@ def rebuild_scope_instructions(context):
             "Ein gerichteter Übergang ist genau ein Hotspot mit Szenenziel, keine automatisch ergänzte Rückverbindung. "
             "Verwende ausschließlich diese Zahlen für die zugeordnete Tour oder ausdrücklich die Summe mehrerer Touren. "
             "Widersprechende Mengenangaben in alten Teilplänen sind kein Originalnachweis; korrigiere sie anhand von panorama_facts. "
+            "Unterscheide unvergrößerte ORIGINAL_SIZE-Bilder von interaktiven Rundgängen und ihren Einbettungsrahmen. "
+            "Bildobergrenzen gelten nicht pauschal für Rundgangsrahmen; deren Flächen besitzen eigene vollständige Medienqualitätsbelege. "
+            "Plane Rahmen und eingebetteten Teilplan zusammen anhand der tatsächlichen Komponenten-CSS und Höhenanpassung. "
+            "Ein automatisch für Bild und vollständige Bedienung wachsender Rahmen darf nicht zugleich eine widersprechende starre "
+            "historische Maximalhöhe erhalten. Prüfe dies ausdrücklich auch bei Ein-Szenen-Rundgängen ohne Hotspot-Übergänge. "
+            "Begründe eine größere responsive Einbettung als REVISE oder eine tatsächlich umsetzbare kompakte Ersatzbedienung als REPLACE. "
+            "Alle ursprünglichen Besucheraufgaben bleiben erreichbar; wichtige Bedienelemente dürfen nicht durch Abschneiden oder "
+            "versteckte innere Scrollbereiche verloren gehen. Prüfe kleine Hoch- und Querformate sowie den separat geöffneten Rundgang. "
         )
     if context.get("text_delivery"):
         instructions += (

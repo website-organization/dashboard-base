@@ -24,7 +24,7 @@ def original_panorama_facts(source, routes, page_index, related):
                     "directed_scene_transitions": sum(hotspot.get("scene") is not None for scene in scenes for hotspot in scene.get("hotspots", [])),
                 }
             )
-    return facts if any(entry["directed_scene_transitions"] for entry in facts) else []
+    return facts
 
 
 def validate_transition_claims(texts, facts):

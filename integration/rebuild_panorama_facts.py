@@ -79,3 +79,20 @@ class RebuildPanoramaFactCases(TestCase):
         self.assertEqual(bound_scope_instructions(context), instructions)
         without = {key: value for key, value in context.items() if key not in {"panorama_facts", "scope_policy_sha256"}}
         self.assertEqual(rebuild_scope_instructions(without), "")
+
+    def test_single_scene_without_transitions_still_requires_bound_consistent_frame_and_viewer_planning(self):
+        source = self.source()
+        source["pages"][1]["panoramas"][0]["scenes"] = [{"faces": [str(index) for index in range(6)], "hotspots": []}]
+        routes = {page["url"]: str(index) for index, page in enumerate(source["pages"])}
+        facts = original_panorama_facts(source, routes, 0, [{"page_index": 1, "embedded": True}])
+        self.assertEqual((facts[0]["scenes"], facts[0]["cube_faces"], facts[0]["directed_scene_transitions"]), (1, 6, 0))
+        context = {**self.context(), "panorama_facts": facts}
+        rules = rebuild_scope_instructions(context)
+        self.assertIn("widersprechende starre", rules)
+        self.assertIn("eigene vollständige Medienqualitätsbelege", rules)
+        context["scope_policy_sha256"] = inventory_digest(rules)
+        self.assertEqual(bound_scope_instructions(context), rules)
+        changed = deepcopy(context)
+        changed.pop("panorama_facts")
+        with self.assertRaises(ValueError):
+            bound_scope_instructions(changed)
