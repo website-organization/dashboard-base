@@ -7,6 +7,7 @@ import type { SourceFunctionTask } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { PresentationPage } from "./presentation-types.js";
 import { PresentationCaptureFailure } from "./presentation-failure.js";
+import { waitPresentationReady } from "./presentation-ready.js";
 
 export function presentationIdentifier(identifier: string): string {
   return createHash("sha256")
@@ -33,6 +34,7 @@ export async function capturePresentation(
     }
     scrollTo(0, 0);
   });
+  await waitPresentationReady(page);
   const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: innerHeight, width: innerWidth }));
   if (geometry.width !== width || geometry.viewport !== 1000 || geometry.height < 1000 || geometry.height > 24000)
     throw new Error("FUNCTION_PRESENTATION_GEOMETRY");
