@@ -14,6 +14,7 @@ from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_link_corrections import original_link_corrections
 from app.source_missing_images import missing_image_urls
+from app.source_model_archive import include_model_viewer_evidence
 from app.source_panorama_localization import panorama_loading_localizations
 from app.source_routes import page_routes
 from app.source_text_delivery_positions import bind_delivery_text_positions
@@ -56,8 +57,8 @@ def original_capability_references(capability, items, original):
 
 class RebuildContexts:
     def __init__(self, review, catalogue, materials=None):
-        self.failed_images = {url: review["source_image_unavailable"][url] for url in missing_image_urls(review)}
         self.review = review
+        self.failed_images = {url: review["source_image_unavailable"][url] for url in missing_image_urls(review)}
         self.projection = native_original_projection(review["source"], catalogue)
         self.source = apply_original_projection(review["source"], self.projection)
         self.inventory = source_function_inventory(self.source)
@@ -75,10 +76,8 @@ class RebuildContexts:
             or catalogue.get("audit_sha256") != self.identity["original_audit_sha256"]
         ):
             raise ValueError("Nachbauplan benötigt den unveränderten Originalpositionsbestand des aktuellen Browserabgleichs")
-        self.limitations = catalogue["limitations"]
-        self.materials = materials
-        self.verified_plans, self.form_variants = {}, {}
-        self.positions = defaultdict(list)
+        self.limitations, self.materials = catalogue["limitations"], materials
+        self.positions, self.verified_plans, self.form_variants = defaultdict(list), {}, {}
         for item in catalogue["items"]:
             origins = defaultdict(list)
             for origin in item["origins"]:
@@ -129,6 +128,7 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        include_model_viewer_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):
             context["removable_failed_images"] = failed
         if page_index in self.static_aliases:

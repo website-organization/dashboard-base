@@ -31,6 +31,13 @@ def step_counts(review):
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
+    viewer_docs = review.get("linked_model_documents", {}).get("documents", {})
+    models = review.get("linked_model_assets", {}).get("resources", {})
+    viewers = ""
+    if viewer_docs:
+        captured = sum("document_sha256" in entry for entry in viewer_docs.values())
+        inspected = sum(entry.get("status") == "GLB_INSPECTED" for entry in models.values())
+        viewers = f" · {captured} verlinkte 3D-Ansichten gesichert · {inspected} Modelldateien geometrisch geprüft"
     panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (
@@ -41,7 +48,7 @@ def step_counts(review):
         "original_resources": (
             len(resources.get("responses", {})),
             len(resources.get("index", [])),
-            f"Dateireferenzen abgeglichen; {missing} nicht erreichbar",
+            f"Dateireferenzen abgeglichen; {missing} nicht erreichbar{viewers}",
         ),
         "original_images": (review.get("source_images_collected", 0), review.get("source_images_total"), "Originalbilder gesichert"),
         "original_variants": (len(review.get("source_image_variants", {}).get("records", {})), None, "Originalvarianten verglichen"),
