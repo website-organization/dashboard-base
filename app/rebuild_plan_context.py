@@ -77,7 +77,7 @@ class RebuildContexts:
             raise ValueError("Nachbauplan benötigt den unveränderten Originalpositionsbestand des aktuellen Browserabgleichs")
         self.limitations = catalogue["limitations"]
         self.materials = materials
-        self.verified_plans = {}
+        self.verified_plans, self.form_variants = {}, {}
         self.positions = defaultdict(list)
         for item in catalogue["items"]:
             origins = defaultdict(list)

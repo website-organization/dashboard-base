@@ -1,6 +1,7 @@
 from app.assessment_documents import assessment_document_policy
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
+from app.rebuild_form_templates import form_plan_candidate
 from app.rebuild_image_reading import read_original_image_words
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_schema_policy
@@ -51,7 +52,7 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     image_evidence = {}
     if record is None:
         progress.verify()
-        plan = load_rebuild_candidate(progress.build_id, context, prior)
+        plan = load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context)
         if plan is None:
             if words := read_original_image_words(context, images):
                 image_evidence["original_readings"] = words
