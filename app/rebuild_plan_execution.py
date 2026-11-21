@@ -3,7 +3,7 @@ from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_schema_policy
-from app.rebuild_plan_candidates import load_rebuild_candidate, rebuild_candidate_reference
+from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
@@ -70,7 +70,7 @@ def run_rebuild_plans(progress, workspace, components):
             continue
         context = contexts.page(page_index)
         state["proposal_candidates"][key] = rebuild_candidate_reference(context)
-        expected = state["pages"].get(key)
+        expected = current_rebuild_summary(progress.build_id, page_index, state["proposal_candidates"][key], state["pages"].get(key))
         record = load_rebuild_record(progress.build_id, context, expected)
         if record is None:
             progress.verify()

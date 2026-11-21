@@ -6,7 +6,7 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
-from app.rebuild_plan_candidates import load_rebuild_candidate, rebuild_candidate_reference
+from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_execution import current_rebuild_contexts, prepare_rebuild_plans
 from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
 from app.source_audit_execution import prepare_original_audit
@@ -86,3 +86,15 @@ class RebuildCandidateCases(IntegrationCase):
         self.assertEqual(candidate["blockers"], plan["blockers"])
         candidate["blockers"].clear()
         self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, original)
+
+    def test_changed_context_requires_an_intact_previous_receipt_from_the_same_build_and_page(self):
+        context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
+        record = rebuild_record(rebuild_proposal(context), context, rebuild_review())
+        summary = store_rebuild_record(self.progress, context, record)
+        database.session.commit()
+        changed = rebuild_candidate_reference({**context, "scope_policy_sha256": "b" * 64})
+        self.assertIsNone(current_rebuild_summary(self.build.id, 0, changed, summary))
+        cases = [(self.build.id + 1, 0, summary), (self.build.id, 1, summary), (self.build.id, 0, {**summary, "record_sha256": ""})]
+        for build_id, index, receipt in cases:
+            with self.subTest(build_id=build_id, index=index, receipt=receipt), self.assertRaisesRegex(ValueError, "fehlt oder wurde verändert"):
+                current_rebuild_summary(build_id, index, changed, receipt)

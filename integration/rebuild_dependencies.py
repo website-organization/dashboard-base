@@ -8,6 +8,7 @@ from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.rebuild_plan_order import rebuild_scope_order
 from app.rebuild_plan_validation import validate_completed_rebuild_plan
 from app.rebuild_prompt import compact_rebuild_context
+from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from integration.rebuild_dependency_fixture import dependency_fixture, dependency_proposal, dependency_review
@@ -106,6 +107,27 @@ class RebuildDependencyCases(IntegrationCase):
         self.assertEqual(rebuild_scope_order(contexts), [0, 1, None])
         self.assertEqual(prepare_rebuild_plans(progress, None, [])["status"], "APPROVED")
         self.assertTrue(all(not call.args[0]["verified_dependency_plans"] for call in self.proposals.call_args_list[:2]))
+
+    def test_changed_page_policy_resumes_only_its_own_plan_and_verified_dependents(self):
+        build, progress, _ = dependency_fixture(self, [[1], [], []])
+        first = prepare_rebuild_plans(progress, None, [])
+        self.reviews.reset_mock()
+        self.proposals.reset_mock()
+
+        def scoped_policy(context):
+            return rebuild_scope_instructions(context) + (" Neue Bildsprache" if context["page_index"] == 1 else "")
+
+        with patch("app.rebuild_plan_context.rebuild_scope_instructions", side_effect=scoped_policy):
+            second = prepare_rebuild_plans(BuildProgress({"build_id": build.id}), None, [])
+            self.assertEqual(second["status"], "APPROVED")
+            self.assertEqual([call.args[0]["page_index"] for call in self.reviews.call_args_list], [1, 0, None])
+            self.assertEqual(first["pages"]["2"], second["pages"]["2"])
+            self.assertNotEqual(first["pages"]["1"], second["pages"]["1"])
+            self.proposals.assert_not_called()
+            restarted = BuildProgress({"build_id": build.id})
+            validate_completed_rebuild_plan(restarted.state, build.id)
+            self.assertEqual(prepare_rebuild_plans(restarted, None, []), second)
+            self.assertEqual(self.reviews.call_count, 3)
 
     def test_self_embedding_stops_before_any_model_call(self):
         _, progress, _ = dependency_fixture(self, [[0], []])

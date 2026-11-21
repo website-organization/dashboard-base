@@ -15,6 +15,21 @@ def rebuild_candidate_reference(context):
     return {"input_sha256": inventory_digest(context), "original_identity": original}
 
 
+def current_rebuild_summary(build_id, page_index, reference, expected):
+    if expected is None or expected["input_sha256"] == reference["input_sha256"]:
+        return expected
+    row = database.session.scalar(
+        select(WebsiteRebuildPlan).where(
+            WebsiteRebuildPlan.build_id == build_id,
+            WebsiteRebuildPlan.page_index == (-1 if page_index is None else page_index),
+            WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
+        )
+    )
+    if row is None or row.record_sha256 != expected["record_sha256"] or inventory_digest(row.record) != row.record_sha256:
+        raise ValueError("Früherer Nachbauplan des geänderten Originalbereichs fehlt oder wurde verändert")
+    return None
+
+
 def load_rebuild_candidate(build_id, context, previous):
     key = "global" if context["page_index"] is None else str(context["page_index"])
     reference = previous.get("proposal_candidates", {}).get(key)
