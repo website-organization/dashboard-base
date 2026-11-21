@@ -6,15 +6,18 @@ from app.database import database
 from app.models import WebsiteRebuildPlan
 from app.rebuild_plan_blockers import rebuild_review_blockers, rebuild_scope_blockers, validate_rebuild_review
 from app.rebuild_plan_protocol import validate_rebuild_plan
+from app.rebuild_word_history import has_new_original_word_finding, previous_original_word_blockers
 from app.source_function_inventory import inventory_digest
 
 
 def rebuild_record(plan, context, review=None, previous_attempts=()):
     if not isinstance(previous_attempts, (list, tuple)) or len(previous_attempts) > 1:
-        raise ValueError("Nachbauplanung erlaubt genau einen nachvollziehbaren Überarbeitungsversuch")
+        raise ValueError("Eine Planüberarbeitung benötigt ihren eindeutigen unmittelbaren Vorgänger")
     for previous in previous_attempts:
-        if not isinstance(previous, dict) or previous.get("previous_attempts") or previous.get("status") != "BLOCKED":
+        if not isinstance(previous, dict) or previous.get("status") != "BLOCKED":
             raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
+        if previous.get("previous_attempts") and not has_new_original_word_finding(previous, context):
+            raise ValueError("Weitere Planüberarbeitung benötigt einen neu belegten fehlenden Originalwortlaut")
         if validated_rebuild_record(previous, context) != previous:
             raise ValueError("Planüberarbeitung benötigt den unveränderten gesperrten ersten Versuch")
     proposal = validate_rebuild_plan(plan, context)
@@ -25,6 +28,7 @@ def rebuild_record(plan, context, review=None, previous_attempts=()):
     if review is not None:
         validate_rebuild_review(review)
         blockers.extend(rebuild_review_blockers(review))
+        blockers.extend(item for item in previous_original_word_blockers(context, plan, previous_attempts) if item not in blockers)
     return {
         **proposal,
         "policy": 1,
@@ -87,12 +91,7 @@ def store_rebuild_record(progress, context, record):
     else:
         if inventory_digest(row.record) != row.record_sha256 or validated_rebuild_record(row.record, context) != row.record:
             raise ValueError("Bereits gesicherter Nachbauplan wurde verändert")
-        refinement = (
-            row.record["status"] == "BLOCKED"
-            and not row.record.get("previous_attempts")
-            and record.get("previous_attempts") == [row.record]
-            and record["review"] is None
-        )
+        refinement = row.record["status"] == "BLOCKED" and record.get("previous_attempts") == [row.record] and record["review"] is None
         if not refinement and (
             row.record["plan_sha256"] != record["plan_sha256"] or row.record.get("previous_attempts", []) != record.get("previous_attempts", [])
         ):

@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_delta import apply_rebuild_delta, rebuild_delta_schema
+from app.rebuild_plan_refinement import can_refine_rebuild_record
 from app.rebuild_plan_storage import rebuild_record
 from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
 
@@ -93,6 +94,33 @@ class RebuildPlanDeltaCases(TestCase):
         for key in ["groups", "capabilities", "findings", "blockers"]:
             self.assertEqual(result[key], self.previous["plan"][key])
         self.assertTrue(rebuild_record(result, self.context)["blockers"])
+
+    def test_new_bound_word_allows_one_more_repair_and_remains_required_even_if_the_next_review_misses_it(self):
+        image = {"url": "https://source.invalid/image", "path": "assets/own.jpg", "sha256": "a" * 64}
+        binding = {"image_alternatives": [{"path": image["path"], "file_sha256": image["sha256"]}]}
+        context = {**self.context, "prepared_materials": {"media": [image], "interactions": [binding]}}
+        plan = self.previous["plan"]
+        first = rebuild_record(plan, context, rebuild_review())
+        finding = {
+            "subject": "Unabhängiger Originalwortlaut: assets/own.jpg",
+            "reason": "Vollständig lesbarer Originaltext fehlt in der eigenen Medienentscheidung: VN",
+            "next_action": "Aufschrift im Gerätebild prüfen",
+        }
+        negative = {**rebuild_review(), "findings": [finding]}
+        second = rebuild_record(plan, context, negative, [first])
+        self.assertTrue(can_refine_rebuild_record(second, context))
+        self.assertEqual(apply_rebuild_delta(context, second, self.delta), plan)
+        missing = rebuild_record(plan, context, rebuild_review(), [second])
+        self.assertTrue(any(item["reason"] == finding["reason"] for item in missing["blockers"]))
+        self.assertFalse(can_refine_rebuild_record(missing, context))
+        edit = deepcopy(plan["overrides"][0])
+        edit["implementation"] += " Beide Monitore tragen die Aufschrift VN."
+        updated = apply_rebuild_delta(context, second, {**self.delta, "overrides": [edit]})
+        final = rebuild_record(updated, context, rebuild_review(), [second])
+        self.assertFalse(any(item["reason"] == finding["reason"] for item in final["blockers"]))
+        self.assertEqual(final["previous_attempts"], [second])
+        repeated = rebuild_record(plan, context, negative, [rebuild_record(plan, context, negative)])
+        self.assertFalse(can_refine_rebuild_record(repeated, context))
 
     def test_actual_assessment_uses_delta_contract_and_bounded_feedback_but_returns_a_complete_plan(self):
         changed = {**self.delta, "overview": "Gezielt berichtigter vollständiger Nachbauplan."}

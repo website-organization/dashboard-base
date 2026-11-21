@@ -1,6 +1,9 @@
 import re
 import unicodedata
 
+original_word_subject = "Unabhängiger Originalwortlaut: "
+missing_original_word_reason = "Vollständig lesbarer Originaltext fehlt in der eigenen Medienentscheidung: "
+
 
 def compact_year_range(match):
     return re.sub(r"\s+", "", match[0]).translate(str.maketrans("–−‐‑", "----"))

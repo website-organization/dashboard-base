@@ -1,5 +1,5 @@
 from app.agent_assessment import assess_source_functions
-from app.rebuild_word_normalization import normalized_original_words
+from app.rebuild_word_normalization import missing_original_word_reason, normalized_original_words, original_word_subject
 
 original_word_reading_policy = 3
 
@@ -132,11 +132,11 @@ def original_word_findings(context, plan, readings):
         missing = [text for text in reading["texts"] if normalized_original_words(text) not in implementation]
         uncertain = reading["uncertain"] and not retained_original_pixels(context, asset)
         reasons = ["Die Originalbildlesung ist unsicher; die unveränderten Originalpixel sind nicht belegt."] if uncertain else []
-        reasons.extend("Vollständig lesbarer Originaltext fehlt in der eigenen Medienentscheidung: " + text for text in missing)
+        reasons.extend(missing_original_word_reason + text for text in missing)
         for reason in reasons:
             findings.append(
                 {
-                    "subject": "Unabhängiger Originalwortlaut: " + reading["path"],
+                    "subject": original_word_subject + reading["path"],
                     "reason": reason,
                     "next_action": "Originalausschnitte gegen diese blinde Lesung prüfen und nur belegten vollständigen Wortlaut übernehmen.",
                 }

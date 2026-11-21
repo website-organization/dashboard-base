@@ -17,7 +17,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
     validate_rebuild_visual_arguments(context, images)
     prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
     if previous_attempt is not None:
-        prompt["previous_attempt"] = previous_attempt
+        prompt["previous_attempt"] = {key: value for key, value in previous_attempt.items() if key != "previous_attempts"}
         prompt["required_image_inspection"] = bool(images)
         prompt["revision_instructions"] = (
             "Überarbeite den vollständigen Vorschlag anhand seiner unabhängigen Prüfung. Prüfe jeden Widerspruch gegen Original und Code. "
