@@ -1,0 +1,88 @@
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
+from app.shared_file_materials import build_file_reviews
+from app.shared_file_prompt import reviewed_file_prompt
+from app.shared_file_review import shared_file_identity, verify_file_coverage
+from app.source_document_server import SourceDocumentReader
+
+
+class SharedFileReviewCases(TestCase):
+    def setUp(self):
+        self.url = "https://original.example.invalid/site.css"
+        self.text = "p{color:red}"
+        self.file = {"url": self.url, "final_url": self.url, "text": self.text, "sha256": "a" * 64, "content_type": "text/css", "pages": [0, 1]}
+        self.group = {"ranges": [{"first": 0, "last": 0}], "effects": "Rote Absätze", "page_checks": "Lesbarkeit der konkreten Absätze prüfen"}
+        self.state = {"stage": "REBUILD_PLANNING", "source": {"pages": []}}
+
+    def verify(self):
+        pass
+
+    def save(self, stage, **changes):
+        self.assertEqual(stage, self.state["stage"])
+        self.state.update(changes)
+
+    def assess(self, file):
+        return {
+            "identity": shared_file_identity(file),
+            "analysis": {"groups": [self.group]},
+            "rules": 1,
+            "review": {"complete": True, "findings": []},
+        }
+
+    def run_scope(self, file, page):
+        context = {"prepared_materials": {"original_resource_texts": [file]}, "page_index": page, "page_content": f"Originalseite {page}"}
+        with build_file_reviews(self):
+            return reviewed_file_prompt(context, context)
+
+    def test_exact_file_review_survives_restart_each_page_keeps_its_content_and_changed_bytes_require_another_review(self):
+        with patch("app.shared_file_materials.assess_shared_file", side_effect=self.assess) as assess:
+            first, documents = self.run_scope(self.file, 0)
+            second, same = self.run_scope(self.file, 1)
+            self.assertEqual(assess.call_count, 1)
+            self.assertEqual(documents, same)
+            self.assertNotEqual(first["page_content"], second["page_content"])
+            self.assertEqual(first["shared_file_reviews"], second["shared_file_reviews"])
+            self.assertEqual(first["prepared_materials"]["original_resource_texts"][0]["text"], {"reviewed_file": shared_file_identity(self.file)})
+            self.run_scope({**self.file, "sha256": "b" * 64}, 1)
+            self.assertEqual(assess.call_count, 2)
+            self.run_scope({**self.file, "final_url": self.url + "?v=2"}, 1)
+            self.assertEqual(assess.call_count, 3)
+
+    def test_no_reuse_of_incomplete_analysis_and_original_remains_required(self):
+        record = {**self.assess(self.file), "review": {"complete": False, "findings": ["Originalwirkung offen"]}}
+        with patch("app.shared_file_materials.assess_shared_file", return_value=record) as assess:
+            for i in (0, 1):
+                prompt, docs = self.run_scope(self.file, i)
+                self.assertEqual(docs, {})
+                self.assertEqual(prompt["prepared_materials"]["original_resource_texts"][0]["text"], self.text)
+            self.assertEqual(assess.call_count, 1)
+        with self.assertRaisesRegex(ValueError, "nicht alle"):
+            verify_file_coverage({"groups": [self.group]}, 2)
+        with self.assertRaisesRegex(ValueError, "mehrfach"):
+            verify_file_coverage({"groups": [self.group, self.group]}, 1)
+
+    def test_optional_original_is_available_and_does_not_replace_mandatory_page_evidence(self):
+        with TemporaryDirectory() as directory:
+            prompt = {"original": "konkrete Seiteninhalte"}
+            bundle = AssessmentDocumentBundle(Path(directory), prompt)
+            key = hashlib.sha256(document_json({"literal": self.text})).hexdigest()
+            bundle.bind_optional({key: self.text})
+            reader = SourceDocumentReader(bundle.manifest_path)
+
+            def query(ident):
+                return reader.read({"requests": [{"id": ident, "offset": 0, "limit": 4096}]})[0]["content"]
+
+            self.assertEqual(json.loads(query(key)), {"literal": self.text})
+            with self.assertRaisesRegex(ValueError, "nicht vollständig"):
+                bundle.verify_delivery(prompt)
+            query(bundle.node["document"])
+            bundle.verify_delivery(prompt)
+            (bundle.directory / (key + ".json")).write_text("changed")
+            with self.assertRaises(ValueError):
+                bundle.verify_delivery(prompt)

@@ -31,10 +31,17 @@ image_instructions = (
 )
 
 
-def prepare_assessment_documents(root, prompt, command, images=()):
+def prepare_assessment_documents(root, prompt, command, images=(), *, optional_documents=None):
     bundle = AssessmentDocumentBundle(root, prompt)
+    if optional_documents:
+        bundle.bind_optional(optional_documents)
     bind_assessment_images(bundle, images)
     instructions = document_instructions + (image_instructions if images else "")
+    if optional_documents:
+        instructions += (
+            "Ausnahme für die Kennungen unter optional_documents: Diese exakten Originaldateien wurden bereits vollständig separat "
+            "ausgewertet und unabhängig bestätigt. Ihr vollständiger Wortlaut ist bei Bedarf lesbar. Alle anderen Dokumente vollständig lesen."
+        )
     encoded = document_json({"document_policy": assessment_document_policy, "instructions": instructions, "manifest": bundle.manifest})
     if len(encoded) > 1048576:
         raise ValueError("Dokumentmanifest benötigt getrennte vollständige Planungsbereiche")

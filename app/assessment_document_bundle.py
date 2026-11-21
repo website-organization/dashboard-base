@@ -12,6 +12,7 @@ def document_json(value):
 class AssessmentDocumentBundle:
     def __init__(self, root, prompt):
         self.root, self.documents = root, {}
+        self.optional = set()
         self.directory = root / "source-documents"
         self.directory.mkdir(mode=0o700)
         self.node = self.store(self.encode(prompt, ""), "")
@@ -21,6 +22,17 @@ class AssessmentDocumentBundle:
         self.manifest_path.chmod(0o600)
         if self.restore(self.node) != prompt:
             raise ValueError("Dateiverweise erhalten nicht den vollständigen unveränderten Prüfauftrag")
+
+    def bind_optional(self, documents):
+        required = set(self.documents)
+        for key, text in documents.items():
+            ref = self.store({"literal": text}, "/shared_file_reviews/" + key)
+            if ref["document"] != key:
+                raise ValueError("Originaldatei für eine optionale Gegenprüfung hat sich geändert")
+            if key not in required:
+                self.optional.add(key)
+        self.manifest.update(documents=list(self.documents.values()), optional_documents=sorted(self.optional))
+        self.manifest_path.write_bytes(document_json(self.manifest))
 
     def store(self, node, pointer):
         content = document_json(node)
@@ -89,13 +101,15 @@ class AssessmentDocumentBundle:
     def delivery_progress(self):
         ranges = self.delivered_ranges()
         progress = {
-            "documents": len(self.documents),
+            "documents": len(self.documents) - len(self.optional),
             "completed_documents": 0,
             "contiguous_characters": 0,
-            "total_characters": sum(entry["characters"] for entry in self.documents.values()),
+            "total_characters": sum(entry["characters"] for key, entry in self.documents.items() if key not in self.optional),
             "read_ranges": sum(len(entries) for entries in ranges.values()),
         }
         for identifier, entries in ranges.items():
+            if identifier in self.optional:
+                continue
             covered = 0
             for start, end in sorted(entries):
                 if start > covered:
@@ -108,6 +122,8 @@ class AssessmentDocumentBundle:
     def verify_delivery(self, prompt):
         if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or self.restore(self.node) != prompt:
             raise ValueError("Dateibasierter Prüfauftrag wurde während der Prüfung verändert")
+        for key in self.optional:
+            self.restore({"document": key})
         progress = self.delivery_progress()
         if progress["completed_documents"] != progress["documents"]:
             raise ValueError("Prüfdokument wurde nicht vollständig ausgeliefert")

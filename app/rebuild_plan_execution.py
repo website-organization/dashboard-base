@@ -15,6 +15,7 @@ from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
 from app.rebuild_static_aliases import static_alias_planning_policy
+from app.shared_file_materials import build_file_reviews
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
@@ -115,7 +116,8 @@ def run_rebuild_plans(progress, workspace, components):
 
 def prepare_rebuild_plans(progress, workspace, components):
     try:
-        return run_rebuild_plans(progress, workspace, components)
+        with build_file_reviews(progress):
+            return run_rebuild_plans(progress, workspace, components)
     except (ValueError, TypeError, KeyError, OSError) as error:
         database.session.rollback()
         state = dict(progress.state.get("rebuild_plan", {}))

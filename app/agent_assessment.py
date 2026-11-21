@@ -19,7 +19,7 @@ from app.media_formats import verified_image
 maximum_assessment_bytes = 64 * 1024 * 1024
 
 
-def assess_source_functions(prompt, schema, images=(), document_input=False):
+def assess_source_functions(prompt, schema, images=(), document_input=False, *, optional_documents=None):
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > maximum_assessment_bytes:
         raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")
@@ -43,8 +43,8 @@ def assess_source_functions(prompt, schema, images=(), document_input=False):
             references.append(path)
         command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, references)
         bundle = None
-        if document_input or prompt.get("required_image_inspection") is True or len(encoded) > 1048576:
-            encoded, command, bundle = prepare_assessment_documents(root, prompt, command, references)
+        if document_input or optional_documents or prompt.get("required_image_inspection") is True or len(encoded) > 1048576:
+            encoded, command, bundle = prepare_assessment_documents(root, prompt, command, references, optional_documents=optional_documents)
         with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,

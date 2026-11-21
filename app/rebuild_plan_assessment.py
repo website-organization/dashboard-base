@@ -11,6 +11,7 @@ from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_scope_policy import bound_scope_instructions
+from app.shared_file_prompt import reviewed_file_prompt
 
 
 def assessment_image_words(context, images, original_readings):
@@ -21,7 +22,8 @@ def assessment_image_words(context, images, original_readings):
 
 def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, original_readings=None):
     validate_rebuild_visual_arguments(context, images)
-    prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": compact_rebuild_context(context)}
+    original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
+    prompt = {"instructions": rebuild_instructions + bound_scope_instructions(context), "original": original}
     if previous_attempt is None and (words := assessment_image_words(context, images, original_readings)):
         prompt["independent_original_image_readings"] = words
         prompt["required_image_inspection"] = True
@@ -51,7 +53,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
     for attempt in range(2):
         response = candidate = None
         try:
-            response = candidate = assess_source_functions(prompt, schema, images)
+            response = candidate = assess_source_functions(prompt, schema, images, **({"optional_documents": documents} if documents else {}))
             if previous_attempt is not None:
                 return apply_rebuild_delta(context, previous_attempt, candidate)
             if positions:
@@ -67,9 +69,10 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
 def assess_rebuild_review(context, plan, images=(), *, original_readings=None):
     validate_rebuild_visual_arguments(context, images)
     readings = assessment_image_words(context, images, original_readings)
+    original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
     prompt = {
         "instructions": rebuild_review_instructions + bound_scope_instructions(context),
-        "original": compact_rebuild_context(context),
+        "original": original,
         "proposed_plan": plan,
         "required_image_inspection": bool(images),
         **({"independent_original_image_readings": readings} if readings else {}),
@@ -77,7 +80,7 @@ def assess_rebuild_review(context, plan, images=(), *, original_readings=None):
     for attempt in range(2):
         candidate = None
         try:
-            candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
+            candidate = assess_source_functions(prompt, rebuild_review_schema(), images, **({"optional_documents": documents} if documents else {}))
             review = validate_rebuild_review(candidate)
             if findings := original_word_findings(context, plan, readings) + incomplete_plan_endings(plan):
                 review = {**review, "information_preserved": False, "uncertain": True, "findings": [*review["findings"], *findings]}
