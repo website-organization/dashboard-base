@@ -7,6 +7,7 @@ from app.database import database
 from app.models import WebsiteSourceResource
 from app.prepared_text_cache import prepare_canonical_text
 from app.source_catalog_bindings import catalog_binding_files
+from app.source_catalog_display import load_catalog_display_positions
 from app.source_function_inventory import inventory_digest
 from app.website_limits import maximum_website_bytes, maximum_website_files
 
@@ -72,12 +73,13 @@ def write_catalog_modules(workspace, files, bindings):
         target.chmod(0o600)
 
 
-def prepare_catalog_bindings(progress, workspace, repository=None):
+def prepare_catalog_bindings(progress, workspace, repository=None, catalogue=None):
     originals = catalog_original_responses(progress)
     if not originals:
         return
     progress.verify()
-    files, bindings = catalog_binding_files(progress.state["source"], originals, progress.state.get("media_library", []))
+    positions = load_catalog_display_positions(progress.state, progress.build_id, catalogue)
+    files, bindings = catalog_binding_files(progress.state["source"], originals, progress.state.get("media_library", []), positions)
     files = prepare_canonical_text(progress, workspace, files, repository)
     write_catalog_modules(workspace, files, bindings)
     if progress.state.get("catalog_bindings") != bindings:

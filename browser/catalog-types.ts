@@ -3,7 +3,7 @@ export interface CatalogProductContract {
   description: string;
   action: string;
   path: string;
-  image: { sha256: string; width: number; height: number; alt: string };
+  image: { sha256: string; width: number; height: number; alt: string; viewport_limits?: Record<string, [number, number]> };
 }
 
 export interface CatalogEntryContract {

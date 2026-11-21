@@ -4,9 +4,9 @@ from email.message import Message
 from app.agent_files import website_path
 from app.source_catalog_anchors import catalog_original_anchors
 from app.source_catalog_contract import catalog_states_valid
+from app.source_catalog_display import catalog_image_bounds
 from app.source_catalog_products import catalog_group, catalog_products
 from app.source_errors import SourceUnavailable
-from app.source_original_display import original_placement_bounds
 from app.source_routes import page_routes
 from app.source_scripts import script_text
 
@@ -25,7 +25,7 @@ def catalog_media_library(media_library):
     return result
 
 
-def source_catalog_data(source, page, originals, media_library):
+def source_catalog_data(source, page, originals, media_library, display_positions=None):
     if not page.get("catalog_states") or not catalog_states_valid(page):
         raise SourceUnavailable("Produktkatalog benötigt vollständig gebundene Originalzustände")
     routes, library = page_routes(source), catalog_media_library(media_library)
@@ -42,7 +42,7 @@ def source_catalog_data(source, page, originals, media_library):
         content = script_text(original["content"], message)
         products = catalog_products(content, state["url"])
         prepared = []
-        for product in products:
+        for index, product in enumerate(products):
             asset = library.get(product["image"]["url"])
             if not asset or product["url"] not in routes:
                 raise SourceUnavailable("Originalprodukt benötigt sein vollständig erfasstes Ziel und vorbereitetes Bild")
@@ -55,8 +55,7 @@ def source_catalog_data(source, page, originals, media_library):
                 pages = [index for index, candidate in enumerate(source["pages"]) if candidate.get("url") == page["url"]]
                 if len(pages) != 1:
                     raise SourceUnavailable("Produktbild benötigt eine eindeutige gesicherte Originalseite")
-                width, height = original_placement_bounds(asset.get("original_display"), pages[0])
-                image.update(maxWidth=width, maxHeight=height)
+                image.update(catalog_image_bounds(asset, pages[0], state, index, product["image"]["url"], display_positions))
             prepared.append(
                 {
                     "href": routes[product["url"]],

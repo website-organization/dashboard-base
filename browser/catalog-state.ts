@@ -47,6 +47,7 @@ export async function checkCatalogState(
   if (JSON.stringify(links) !== JSON.stringify(paths.map((path) => new URL(path, origin + "/").href)))
     throw new Error("FUNCTION_CATALOG_ASSIGNMENTS_CHANGED");
   if ((await panel.locator("img").count()) !== entry.products.length) throw new Error("FUNCTION_CATALOG_IMAGES_MISSING");
+  const viewport = await page.evaluate(() => window.innerWidth);
   for (const [index, product] of entry.products.entries()) {
     const image = panel.locator("img").nth(index);
     await image.scrollIntoViewIfNeeded();
@@ -57,6 +58,12 @@ export async function checkCatalogState(
     });
     if (images.get(actual.src) !== product.image.sha256 || (await image.getAttribute("alt")) !== product.image.alt)
       throw new Error("FUNCTION_CATALOG_IMAGE_CHANGED");
+    const limits = product.image.viewport_limits;
+    if (limits) {
+      const measured = limits[String(viewport)];
+      if (!measured || actual.width > measured[0] + 1 || actual.height > measured[1] + 1)
+        throw new Error("FUNCTION_CATALOG_ORIGINAL_DISPLAY_EXCEEDED");
+    }
     if (
       actual.naturalWidth !== product.image.width ||
       actual.naturalHeight !== product.image.height ||

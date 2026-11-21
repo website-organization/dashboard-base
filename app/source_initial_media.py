@@ -36,7 +36,7 @@ def prepare_initial_media(progress, workspace, repository=None):
     prepare_panorama_media(progress, workspace)
     prepare_panorama_quality(progress, workspace)
     prepare_panorama_bindings(progress, workspace, repository)
-    prepare_catalog_bindings(progress, workspace, repository)
+    prepare_catalog_bindings(progress, workspace, repository, catalogue)
     prepare_map_bindings(progress, workspace, repository)
     prepare_interaction_bindings(progress, workspace, repository)
     source = progress.state["source"]

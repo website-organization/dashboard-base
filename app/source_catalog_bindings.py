@@ -15,6 +15,7 @@ def product_module(product):
     original = {key: product[key] for key in ["title", "description", "action"]}
     original["alt"] = product["image"]["alt"]
     lines = ['import type { CatalogProduct } from "../../../shared/catalog-types";', *panorama_binding_data(original)]
+    bounds = {key: product["image"][key] for key in ("maxWidth", "maxHeight", "mobileSize") if key in product["image"]}
     lines.extend(
         [
             "const original = JSON.parse(data) as { title: string; description: string; action: string; alt: string };",
@@ -22,7 +23,7 @@ def product_module(product):
             "  title: original.title, description: original.description, action: original.action,",
             "  href: " + quoted(product["href"]) + ",",
             "  image: { alt: original.alt, src: new URL(" + quoted("../" + product["image"]["src"]) + ", import.meta.url).href,",
-            *("    " + key + ": " + quoted(product["image"][key]) + "," for key in ["maxWidth", "maxHeight"] if key in product["image"]),
+            *("    " + key + ": " + quoted(value) + "," for key, value in bounds.items()),
             "  },",
             "};",
         ]
@@ -61,13 +62,13 @@ def group_module(group, product_names):
     return "\n".join(lines) + "\n"
 
 
-def catalog_binding_files(source, originals, media_library):
+def catalog_binding_files(source, originals, media_library, display_positions=None):
     files, bindings = {}, []
     routes = page_routes(source)
     for index, page in enumerate(source["pages"]):
         if not page.get("catalog_states"):
             continue
-        catalog, evidence = source_catalog_data(source, page, originals, media_library)
+        catalog, evidence = source_catalog_data(source, page, originals, media_library, display_positions)
         identity = inventory_digest({"policy": 1, "states": page["catalog_states"], "catalog": catalog})
         prefix = "source-catalog-" + identity[:16]
         products = {inventory_digest(product): product for group in catalog["groups"] for entry in group["entries"] for product in entry["products"]}
