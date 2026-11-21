@@ -2,6 +2,7 @@ import re
 from urllib.parse import urlsplit
 
 catalog_script_sha256 = "144b86ccb248aa9f2424382ac3bcc05c725e14b3579ae1f68a71a9a7c9af4d76"
+catalog_script_response_sha256 = "e53573b30fd4ebe5586b9541f3ada02ae684d1a200b2cf985494b9f3a3aa355a"
 catalog_trigger = re.compile(r"(?i:javascript):anw\(([1-9][0-9]{0,5}),'([a-z]{2,8})'\)")
 
 

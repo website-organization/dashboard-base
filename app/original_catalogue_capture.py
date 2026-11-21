@@ -3,10 +3,13 @@ from sqlalchemy.orm import defer
 
 from app.database import database
 from app.models import WebsiteOriginalView
+from app.original_catalogue_catalogs import catalogue_catalog_states
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_lightboxes import catalogue_lightbox_states
 from app.original_catalogue_resources import catalogue_archived_responses
 from app.original_catalogue_sliders import catalogue_slider_states
+from app.source_catalog_contract import catalog_controls
+from app.source_catalog_observations import catalog_observation_policy
 from app.source_function_inventory import inventory_digest
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_preparation import captured_original_resources
@@ -57,6 +60,8 @@ def capture_original_catalogue(review, build_id):
             .order_by(WebsiteOriginalView.width.desc())
         ).all()
         summary = audit["pages"][str(index)]
+        if catalog_controls(page) and summary.get("catalog_policy") != catalog_observation_policy:
+            raise ValueError("Originalpositionsbestand benötigt tatsächlich aufgeklappte vollständige Produktzustände")
         if [row.width for row in rows] != [1440, 390] or inventory_digest([row.proof for row in rows]) != summary.get("evidence_sha256"):
             raise ValueError("Originalpositionsbestand benötigt unveränderte eigene Desktop- und Mobilnachweise")
         for row in rows:
@@ -67,6 +72,7 @@ def capture_original_catalogue(review, build_id):
             catalogue.rendered_view(index, row.width, row.proof["view"]["document"])
             catalogue_slider_states(catalogue, index, row.width, row.proof["view"])
             catalogue_lightbox_states(catalogue, index, row.width, row.proof["view"])
+            catalogue_catalog_states(catalogue, index, row.width, row.proof["view"])
         for position, value in enumerate(summary["findings"]):
             catalogue.finding(index, position, value)
     for entry in resources.get("index", []):

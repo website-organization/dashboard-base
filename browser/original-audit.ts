@@ -8,6 +8,7 @@ import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
 import { originalSlider } from "./original-slider.js";
 import { originalLightbox } from "./original-lightbox.js";
+import { originalCatalog } from "./original-catalog.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { OriginalAuditPayload, OriginalAuditProof, OriginalAuditTask, OriginalAuditView } from "./original-types.js";
 
@@ -76,6 +77,7 @@ export async function executeOriginalAudit(
         const panorama = await originalPanorama(page, width);
         const slider = await originalSlider(page, requests);
         const lightbox = await originalLightbox(page, requests);
+        const catalog = await originalCatalog(page, payload, requests);
         proof.views.push({
           width,
           document: capturedDocument,
@@ -85,6 +87,7 @@ export async function executeOriginalAudit(
           ...(panorama ? { panorama } : {}),
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),
+          ...(catalog ? { catalog } : {}),
         });
       } finally {
         await context.close();

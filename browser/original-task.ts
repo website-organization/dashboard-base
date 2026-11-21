@@ -3,6 +3,7 @@ import { open } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { digest, record, string } from "./function-values.js";
+import { originalCatalogTargets } from "./original-catalog-payload.js";
 import type { OriginalAuditPayload, OriginalAuditTask, OriginalResource } from "./original-types.js";
 
 export function originalAuditTask(value: unknown, id: string): OriginalAuditTask {
@@ -42,7 +43,12 @@ function publicAddress(value: unknown): value is string {
 export async function originalPayload(directory: string, task: OriginalAuditTask, owner: number): Promise<OriginalAuditPayload> {
   const content = await originalFile(join(directory, task.id + ".functions"), owner, 1_048_576, task.payload_sha256);
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
-  if (Object.keys(payload).sort().join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url")
+  if (
+    Object.keys(payload)
+      .filter((key) => key !== "catalogs")
+      .sort()
+      .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
+  )
     throw new Error("ORIGINAL_PAYLOAD_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.document_sha256) || !digest(payload.manifest_sha256))
     throw new Error("ORIGINAL_PAYLOAD_DIGEST");
@@ -50,6 +56,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
     throw new Error("ORIGINAL_PAYLOAD_SCOPE");
   if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
     throw new Error("ORIGINAL_PAYLOAD_ALIASES");
+  if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
   return payload as unknown as OriginalAuditPayload;
 }
 

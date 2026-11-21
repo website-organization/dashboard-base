@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { catalogBody } from "./original-catalog-payload.js";
 import type { BrowserContext } from "playwright";
 import { originalFile } from "./original-task.js";
 import type { OriginalAuditPayload, OriginalAuditView, OriginalResource } from "./original-types.js";
@@ -28,11 +30,19 @@ export async function originalNetwork(
       return;
     }
     requests.push(observed);
-    if (!["GET", "HEAD"].includes(request.method()) || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    const catalog =
+      request.method() === "POST" && request.resourceType() === "xhr"
+        ? payload.catalogs?.find((target) => target.url === url.href && catalogBody(target) === request.postData())
+        : undefined;
+    if ((!["GET", "HEAD"].includes(request.method()) && !catalog) || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
       await route.abort("blockedbyclient");
       return;
     }
     let candidates = resources.filter((entry) => new URL(entry.url).href === url.href || new URL(entry.final_url).href === url.href);
+    if (catalog) {
+      candidates = candidates.filter((entry) => entry.sha256 === catalog.response_sha256);
+      observed.request_body_sha256 = createHash("sha256").update(catalogBody(catalog)).digest("hex");
+    }
     if (request.isNavigationRequest() && new URL(payload.url).href === url.href) {
       const aliases = new Set([payload.url, ...payload.aliases].map((address) => new URL(address).href));
       candidates = resources.filter(

@@ -14,6 +14,7 @@ export interface OriginalAuditPayload {
   url: string;
   aliases: string[];
   document_sha256: string;
+  catalogs?: OriginalCatalogTarget[];
 }
 
 export interface OriginalResource {
@@ -39,6 +40,7 @@ export interface OriginalAuditView {
   panorama?: OriginalPanoramaObservation;
   slider?: OriginalSliderObservation;
   lightbox?: OriginalLightboxObservation;
+  catalog?: OriginalCatalogObservation;
   document: OriginalDom;
   requests: {
     url: string;
@@ -46,6 +48,7 @@ export interface OriginalAuditView {
     resource_type: string;
     status: "ARCHIVED" | "MISSING" | "AMBIGUOUS" | "BLOCKED";
     sha256: string | null;
+    request_body_sha256?: string;
   }[];
   errors: string[];
   screenshot: { file: string; sha256: string; bytes: number };
@@ -67,3 +70,4 @@ export interface OriginalAuditProof {
 import type { OriginalPanoramaObservation } from "./original-panorama-types.js";
 import type { OriginalSliderObservation } from "./original-slider-types.js";
 import type { OriginalLightboxObservation } from "./original-lightbox-types.js";
+import type { OriginalCatalogObservation, OriginalCatalogTarget } from "./original-catalog-types.js";

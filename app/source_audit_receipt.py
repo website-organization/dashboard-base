@@ -8,6 +8,8 @@ from io import BytesIO
 from flask import current_app
 from PIL import Image
 
+from app.source_catalog_contract import catalog_controls
+from app.source_catalog_observations import validate_original_catalog_observation
 from app.source_lightbox_observations import original_lightbox_controls, validate_original_lightbox_observation
 from app.source_panorama_observations import validate_original_panorama_observation
 from app.source_slider_observations import requires_slider_observation, validate_original_slider_observation
@@ -87,10 +89,21 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        if not isinstance(view, dict) or not required <= set(view) <= required | {"panorama", "slider", "lightbox"} or type(view["width"]) is not int:
+        if (
+            not isinstance(view, dict)
+            or not required <= set(view) <= required | {"panorama", "slider", "lightbox", "catalog"}
+            or type(view["width"]) is not int
+        ):
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
+        if (
+            catalog_controls(page)
+            or "catalog" in view
+            or any(entry.get("method") == "POST" and entry.get("status") == "ARCHIVED" for entry in view["requests"])
+        ):
+            start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
+            validate_original_catalog_observation(view.get("catalog"), view["requests"], page, start, int(checked_at.timestamp() * 1000))
         if requires_slider_observation(page) or "slider" in view:
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             validate_original_slider_observation(view.get("slider"), view["requests"], start, int(checked_at.timestamp() * 1000))

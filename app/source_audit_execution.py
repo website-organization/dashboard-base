@@ -11,6 +11,7 @@ from app.source_audit_archive import owned_audit_directory, publish_original_arc
 from app.source_audit_dependencies import prepare_original_dependencies
 from app.source_audit_receipt import original_audit_receipt
 from app.source_audit_storage import store_original_audit, stored_original_audit
+from app.source_catalog_observations import original_catalog_targets
 from app.source_errors import SourceUnavailable
 from app.source_function_execution import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
@@ -100,6 +101,7 @@ def run_original_audit(progress):
             "url": page["url"],
             "aliases": page.get("aliases", []),
             "document_sha256": page["document_sha256"],
+            **({"catalogs": original_catalog_targets(page)} if page.get("catalog_states") else {}),
         }
         if current is None:
             attempts = state["attempts"].get(key, 0)
