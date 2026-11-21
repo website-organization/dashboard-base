@@ -8,6 +8,10 @@ def rebuild_scope_instructions(context):
         instructions += (
             " image_alternatives bindet die eigenen Bilder der vorbereiteten Bilderfolge an Pfad und tatsächliche Dateiprüfsumme. "
             "Plane für jeden dieser Pfade eine kurze Bildbeschreibung und sämtliche Bildinformationen wörtlich in implementation. "
+            "Jedes implementation-Feld bleibt auf1600Zeichen begrenzt. Halte Gruppenentscheidungen kompakt und verwende für vollständige "
+            "Bildbeschreibungen overrides der jeweiligen echten Originalpositionen statt sämtliche Texte in eine Gruppe zu drücken. "
+            "Verweise zwischen Gruppen und diesen Einzelentscheidungen sind erlaubt; keine Wörter, Sätze oder Dateipfade abschneiden. "
+            "Erforderliche Inhalte gehören vollständig in implementation, nicht nur in Abnahmekriterien oder künftige Korrekturaufträge. "
             "Lies dafür sämtliche eigenen Originalbildreferenzen; bloße Zusagen späterer Beschreibungen sind nicht vollständig. "
             "Erhalte alle gut lesbaren Besucherbotschaften, Namen, Jahreszahlen und Leistungslisten in der ursprünglichen Sprache. "
             "Beschreibe wesentliche Bildinhalte sachlich. Unlesbare Miniaturanzeigen innerhalb fotografierter Geräte nicht erfinden; "
