@@ -69,6 +69,9 @@ def apply_rebuild_delta(context, previous, delta):
 
 delta_instructions = (
     "Gib ausschließlich die notwendigen Änderungen am vorherigen Nachbauplan im Änderungs-Schema zurück. "
+    "Beschränke jede Ersetzung auf die konkret beanstandeten Angaben; übernimm nicht beanstandete Textstellen wortgetreu. "
+    "Ergänze bei einer Bildtextkorrektur keine weiteren, im Befund nicht verlangten Beschriftungen oder Bestätigungsbehauptungen. "
+    "Unlesbare Hintergrundfragmente bleiben ohne ergänzten Wortlaut in den erhaltenen Originalpixeln. "
     "Unveränderte overview,layout,improvements,blockers sind null; unveränderte Entscheidungslisten sind []. "
     "groups,overrides,capabilities,findings enthalten nur vollständig ersetzte oder neue eigene Entscheidungen. "
     "Neue Einträge sind ausschließlich bei overrides zulässig und müssen echte Originalpositionen benennen. "
