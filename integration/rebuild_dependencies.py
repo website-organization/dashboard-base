@@ -1,6 +1,7 @@
 from copy import deepcopy
 from unittest.mock import patch
 
+from app.agent_generation import requested_changes
 from app.build_progress import BuildProgress
 from app.database import database
 from app.models import WebsiteBuild, WebsiteRebuildPlan
@@ -22,11 +23,8 @@ class RebuildDependencyCases(IntegrationCase):
         context = self.application.app_context()
         context.push()
         self.addCleanup(context.pop)
-        self.proposer = patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=dependency_proposal)
-        self.reviewer = patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=dependency_review)
-        self.proposals, self.reviews = self.proposer.start(), self.reviewer.start()
-        self.addCleanup(self.proposer.stop)
-        self.addCleanup(self.reviewer.stop)
+        self.proposals = self.enterContext(patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=dependency_proposal))
+        self.reviews = self.enterContext(patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=dependency_review))
 
     def test_nested_embeddings_are_reviewed_before_parents_and_global_with_exact_persistent_child_decisions(self):
         build, progress, contexts = dependency_fixture(self, [[1], [2], []])
@@ -107,6 +105,20 @@ class RebuildDependencyCases(IntegrationCase):
         self.assertEqual(rebuild_scope_order(contexts), [0, 1, None])
         self.assertEqual(prepare_rebuild_plans(progress, None, [])["status"], "APPROVED")
         self.assertTrue(all(not call.args[0]["verified_dependency_plans"] for call in self.proposals.call_args_list[:2]))
+
+    def test_creation_and_repair_receive_the_approved_global_plan_and_reject_modified_storage(self):
+        _, progress, _ = dependency_fixture(self, [[], []])
+        prepare_rebuild_plans(progress, None, [])
+        with patch("app.agent_generation.generate_changes") as model:
+            row = database.session.query(WebsiteRebuildPlan).filter_by(build_id=progress.build_id, page_index=-1).one()
+            for feedback in (None, {"issues": []}):
+                requested_changes(progress, None, {"original_website": {}}, feedback)
+                self.assertEqual(model.call_args.args[1]["website_rebuild_plan"]["plan"], row.record["plan"])
+            row.record = {**row.record, "status": "BLOCKED"}
+            database.session.commit()
+            with self.assertRaisesRegex(ValueError, "verändert"):
+                requested_changes(progress, None, {"original_website": {}}, None)
+            self.assertEqual(model.call_count, 2)
 
     def test_changed_page_policy_resumes_only_its_own_plan_and_verified_dependents(self):
         build, progress, _ = dependency_fixture(self, [[1], [], []])

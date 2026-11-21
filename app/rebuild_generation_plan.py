@@ -9,13 +9,13 @@ def rebuild_generation_plan(review, page_index):
     state = review.get("rebuild_plan", {})
     if state.get("status") != "APPROVED":
         return None
-    expected = state.get("pages", {}).get(str(page_index))
+    expected = state.get("pages", {}).get("global" if page_index is None else str(page_index))
     if not isinstance(expected, dict) or state.get("source_sha256") != inventory_digest(review["source"]):
         raise ValueError("Generierung benötigt den aktuellen freigegebenen Nachbauplan ihrer Originalseite")
     row = database.session.scalar(
         select(WebsiteRebuildPlan).where(
             WebsiteRebuildPlan.build_id == state["build_id"],
-            WebsiteRebuildPlan.page_index == page_index,
+            WebsiteRebuildPlan.page_index == (-1 if page_index is None else page_index),
             WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
         )
     )

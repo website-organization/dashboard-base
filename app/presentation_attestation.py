@@ -35,6 +35,7 @@ def validate_presentation_records(build_id, review, page, views):
                 or context["target"] != bounded
                 or context["publication"] != review["function_execution"]["identity"]
                 or context["rebuild_record_sha256"] != review["rebuild_plan"]["pages"][str(page["source_page"])]["record_sha256"]
+                or context.get("website_rebuild_record_sha256") != review["rebuild_plan"]["pages"]["global"]["record_sha256"]
                 or context["assessment_program_sha256"] != presentation_program_sha256()
             ):
                 raise ValueError("Visuelle Darstellungsprüfung gehört zu einer anderen Seite, Veröffentlichung oder Prüfversion")

@@ -3,6 +3,11 @@ from app.source_catalog_instructions import catalog_generation_instructions
 
 def source_generation_instructions(brief):
     instructions = catalog_generation_instructions(brief)
+    if brief.get("website_rebuild_plan"):
+        instructions += (
+            " Setze die freigegebenen seitenübergreifenden Entscheidungen aus website_rebuild_plan in jedem Erstellungsabschnitt um. "
+            "Kombiniere sie mit dem jeweiligen Seitenplan für lokale Inhalte, Sprache, Funktionen und Medien. "
+        )
     if brief.get("interaction_bindings"):
         instructions += (
             " interaction_bindings enthält konkrete vorbereitete Originalnavigationen und Bilderfolgen mit ihren tatsächlichen Dateien. "

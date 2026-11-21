@@ -32,6 +32,7 @@ presentation_instructions = (
     "layout_readable verlangt lesbare Schriften, sinnvolle Abstände, erreichbare Navigation und keine verdeckten oder abgeschnittenen Inhalte. "
     "media_usable verlangt sichtbar geeignete scharfe Medien, intakte Proportionen und keine verlorenen oder abgeschnittenen Bildinformationen. "
     "plan_followed verlangt eine konkrete Umsetzung der diesem Zielpfad zugeordneten Layout- und Funktionsintegration aus dem Plan. "
+    "Prüfe dabei die für diesen Pfad geltenden Entscheidungen aus dem Seitenplan rebuild_plan und dem Gesamtplan website_rebuild_plan. "
     "Interaktionen sind aus Bildern allein nicht beweisbar und werden separat ausgeführt; verlange dafür hier keinen zweiten Bedienbericht. "
     "improvement_visible verlangt eine tatsächlich erkennbare Verbesserung oder mindestens gleichwertige Darstellung gegenüber dem Original, "
     "passend zu den konkreten geplanten Verbesserungen. Bewerte alle Zielabschnitte, nicht nur den Kopfbereich. "

@@ -43,8 +43,9 @@ def original_presentation_context(build, page, width, target):
     if hashlib.sha256(original.screenshot).hexdigest() != original.screenshot_sha256:
         raise ValueError("Originalansicht der visuellen Endprüfung wurde verändert")
     plan = recorded_scope_plan(build, review["rebuild_plan"], str(page["source_page"]))
-    if plan is None or plan["status"] != "READY":
-        raise ValueError("Visuelle Endprüfung benötigt den unabhängig freigegebenen eigenen Nachbauplan")
+    shared = recorded_scope_plan(build, review["rebuild_plan"], "global")
+    if any(record is None or record["status"] != "READY" for record in (plan, shared)):
+        raise ValueError("Visuelle Endprüfung benötigt die unabhängig freigegebenen Seiten- und Gesamtpläne")
     publication = review["function_execution"]["identity"]
     context = {
         "policy": 1,
@@ -56,6 +57,8 @@ def original_presentation_context(build, page, width, target):
         "original_screenshot_sha256": original.screenshot_sha256,
         "rebuild_record_sha256": inventory_digest(plan),
         "rebuild_plan": plan["plan"],
+        "website_rebuild_record_sha256": inventory_digest(shared),
+        "website_rebuild_plan": shared["plan"],
         "target": target,
         "sibling_paths": presentation_paths(review, page),
     }

@@ -30,6 +30,11 @@ class PresentationReviewCases(IntegrationCase):
             attest_presentation_results(received, self.current, self.build, self.page, self.checked)
             self.assertEqual(model.call_count, 2)
             self.assertEqual([len(call.args[2]) for call in model.call_args_list], [3, 3])
+            for call in model.call_args_list:
+                context = call.args[0]["original_and_target"]
+                self.assertIsNone(context["website_rebuild_plan"]["page_index"])
+                self.assertEqual(context["rebuild_plan"]["page_index"], self.page["source_page"])
+                self.assertEqual(context["website_rebuild_record_sha256"], self.build.review["rebuild_plan"]["pages"]["global"]["record_sha256"])
             self.assertEqual(database.session.query(WebsitePresentationView).count(), 4)
             self.assertEqual(len(self.build.review["presentation_review"]["pages"]), 2)
             for view in received["views"]:
@@ -39,6 +44,10 @@ class PresentationReviewCases(IntegrationCase):
             attest_presentation_results(again, self.current, self.build, self.page, self.checked)
             self.assertEqual(received, again)
             self.assertEqual(model.call_count, 2)
+        changed = deepcopy(self.build.review)
+        changed["rebuild_plan"]["pages"]["global"]["record_sha256"] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "anderen Seite, Veröffentlichung"):
+            validate_presentation_records(self.build.id, changed, self.page, received["views"])
         changed = deepcopy(self.build.review)
         changed["function_execution"]["identity"]["sequence"] += 1
         with self.assertRaisesRegex(ValueError, "anderen Seite, Veröffentlichung"):
