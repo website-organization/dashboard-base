@@ -9,15 +9,23 @@ from app.source_function_inventory import inventory_digest
 
 class RebuildScopePolicyCases(TestCase):
     def test_scoped_rules_reach_both_models_and_changed_or_removed_rule_identity_prevents_model_execution(self):
+        for materials, expected in [
+            ({"map_replacements": [{"original_runtime": "UNVERIFIED_CONFIGURATION_ONLY"}]}, "fachliche Ersetzungsentscheidung"),
+            ({"interactions": [{"image_alternatives": [{"path": "assets/own.png"}]}]}, "ergänze angeschnittene Wörter nicht"),
+        ]:
+            with self.subTest(materials=materials):
+                self.assert_scope_binding(materials, expected)
+
+    def assert_scope_binding(self, materials, expected):
         context = {
             "page_index": 0,
             "groups": [],
             "capabilities": [],
-            "prepared_materials": {"map_replacements": [{"original_runtime": "UNVERIFIED_CONFIGURATION_ONLY"}]},
+            "prepared_materials": materials,
         }
         instructions = rebuild_scope_instructions(context)
         context["scope_policy_sha256"] = inventory_digest(instructions)
-        self.assertIn("fachliche Ersetzungsentscheidung", instructions)
+        self.assertIn(expected, instructions)
         self.assertEqual(bound_scope_instructions(context), instructions)
         for invoke in [lambda value: assess_rebuild_proposal(value), lambda value: assess_rebuild_review(value, {})]:
             with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=RuntimeError("own model boundary")) as model:
