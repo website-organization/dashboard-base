@@ -36,6 +36,7 @@ catalog = [
     "integration.rebuild_refinement",
     "integration.rebuild_plan_delta",
     "integration.rebuild_dependencies",
+    "integration.rebuild_scope_failures",
     "integration.rebuild_bound_schema",
     "integration.rebuild_prepared_visuals",
     "integration.resource_bitmap_visuals",

@@ -31,6 +31,8 @@ def validate_completed_rebuild_plan(review, build_id, materials=None):
     expected = {"global", *(str(index) for index in range(len(contexts.source["pages"])))}
     if set(state.get("pages", {})) != expected or state.get("blocked_scopes") != 0 or state.get("total_scopes") != len(expected):
         raise ValueError("Nachbauplan enthält fehlende, fremde oder ungeklärte Originalbereiche")
+    if state.get("failed_attempts"):
+        raise ValueError("Nachbauplan enthält abgewiesene Teilprüfungen")
     if state.get("pending_dependencies"):
         raise ValueError("Nachbauplan wartet noch auf ungeprüfte abhängige Originalbereiche")
     for page_index in rebuild_scope_order(contexts):

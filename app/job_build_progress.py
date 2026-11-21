@@ -25,7 +25,9 @@ def step_counts(review):
     original_audit = review.get("original_audit", {})
     catalogue = review.get("original_catalogue", {})
     rebuild = review.get("rebuild_plan", {})
-    plan_counts = Counter(entry["status"] for entry in rebuild.get("pages", {}).values())
+    failed_plans = rebuild.get("failed_attempts", {})
+    plan_counts = Counter(entry["status"] for key, entry in rebuild.get("pages", {}).items() if key not in failed_plans)
+    plan_counts["BLOCKED"] += len(failed_plans)
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))

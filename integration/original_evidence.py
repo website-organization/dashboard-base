@@ -97,7 +97,9 @@ class OriginalEvidenceCases(IntegrationCase):
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)
 
-    def test_page_plan_and_global_blockers_are_visible_only_with_current_original_evidence(self):
+    @patch("app.rebuild_plan_refinement.assess_rebuild_proposal", side_effect=lambda context, images, previous_attempt: rebuild_proposal(context))
+    @patch("app.rebuild_plan_refinement.assess_rebuild_review", return_value={**rebuild_review(), "uncertain": True})
+    def test_page_plan_and_global_blockers_are_visible_only_with_current_original_evidence(self, reviewer, proposer):
         self.assertIsNone(self.admin.get(self.path + "/0").json["rebuild_plan"])
         prepare_original_catalogue(self.progress)
         workspace = AgentWorkspace(self.directory / "workspace", "own-source")
@@ -110,6 +112,7 @@ class OriginalEvidenceCases(IntegrationCase):
             self.assertRaises(SourceFunctionUnavailable),
         ):
             prepare_rebuild_plans(self.progress, workspace, [])
+        self.assertEqual((proposer.call_count, reviewer.call_count), (1, 1))
         detail = self.admin.get(self.path + "/0")
         self.assertEqual(detail.status_code, 200)
         plan = detail.json["rebuild_plan"]
@@ -138,7 +141,7 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertEqual((plan["scope_status"], plan["overall_status"]), ("BLOCKED", "BLOCKED"))
         self.assertIn("text-fixture", plan["blockers"][0]["reason"])
         state = self.build.review["rebuild_plan"]
-        changed = {**state, "failed_attempt": {**state["failed_attempt"], "candidate_json": "changed"}}
+        changed = {**state, "failed_attempts": {"0": {**state["failed_attempts"]["0"], "candidate_json": "changed"}}}
         self.build.review = {**self.build.review, "rebuild_plan": changed}
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)

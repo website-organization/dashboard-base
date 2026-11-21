@@ -49,6 +49,9 @@ def load_rebuild_candidate(build_id, context, previous):
             WebsiteRebuildPlan.input_sha256 == reference.get("input_sha256"),
         )
     )
+    legacy = previous.get("failed_attempt") or {}
+    if row is None and legacy.get("phase") == "PROPOSAL" and legacy.get("input_sha256") == reference.get("input_sha256"):
+        return None
     if row is None or row.record_sha256 != inventory_digest(row.record):
         raise ValueError("Früherer eigener Nachbauvorschlag fehlt oder wurde verändert")
     if row.record.get("input_sha256") != row.input_sha256:

@@ -138,7 +138,12 @@ class RebuildPlanningCases(IntegrationCase):
         with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=answer), self.assertRaises(SourceFunctionUnavailable):
             prepare_rebuild_plans(self.progress, self.workspace, [])
         saved = BuildProgress({"build_id": self.build.id}).state
-        failure = saved["rebuild_plan"]["failed_attempt"]
+        failure = saved["rebuild_plan"]["failed_attempts"]["0"]
         self.assertEqual((saved["rebuild_plan"]["status"], failure["phase"], failure["page_index"]), ("BLOCKED", "PROPOSAL", 0))
         self.assertIn("(TEXT, OMIT)", failure["validation_error"])
         self.assertIn('"action":"OMIT"', failure["candidate_json"])
+        self.assertEqual(saved["rebuild_plan"]["pending_dependencies"], [{"page_index": None, "waiting_for_pages": [0]}])
+        self.proposals.side_effect = rebuild_proposal
+        result = prepare_rebuild_plans(BuildProgress({"build_id": self.build.id}), self.workspace, [])
+        self.assertEqual(result["status"], "APPROVED")
+        self.assertNotIn("failed_attempts", result)

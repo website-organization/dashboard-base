@@ -44,7 +44,8 @@ def rebuild_plan_evidence(build, page_index):
     page, shared = recorded_scope_plan(build, state, str(page_index)), recorded_scope_plan(build, state, "global")
     plan = page["plan"] if page else {}
     blockers = [entry for record in [page, shared] if record for entry in record["blockers"]]
-    failure = state.get("failed_attempt")
+    failures = state.get("failed_attempts", {})
+    failure = failures.get(str(page_index)) or failures.get("global") or state.get("failed_attempt")
     if failure and failure["page_index"] not in {None, page_index}:
         failure = None
     if failure:
@@ -56,7 +57,7 @@ def rebuild_plan_evidence(build, page_index):
             {"subject": "invalid_proposal", "reason": failure["validation_error"], "next_action": "Benannte Originalentscheidungen korrigieren."}
         )
     return {
-        "scope_status": page["status"] if page else "BLOCKED" if failure else "PENDING",
+        "scope_status": "BLOCKED" if failure and failure["page_index"] == page_index else page["status"] if page else "PENDING",
         "overall_status": overall,
         "overview": plan.get("overview"),
         "layout": plan.get("layout"),

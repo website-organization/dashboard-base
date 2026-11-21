@@ -1,5 +1,6 @@
 flowchart TD
-  A["Original in allen Sprachen auf Desktop und Mobil erfassen"] --> B["Seiten, Texte, Medien, Downloads, Interaktionen und beobachtete Zustände sichern"]
+  A["Original in allen Sprachen auf Desktop und Mobil erfassen"]
+  A --> B["Seiten, Texte, Medien, Downloads, Interaktionen und beobachtete Zustände sichern"]
   B --> C{"Verwenden mehrere Seiten dasselbe externe Skript oder Stylesheet?"}
   C -->|Nein| D["Seitenprüfung erhält den vollständigen Originaltext"]
   C -->|Ja| E{"Dateiprüfung in diesem Build vorhanden?"}
@@ -17,12 +18,15 @@ flowchart TD
   K --> L["Seitenplan unabhängig mit Aufnahmen, Quelldaten und verfügbaren Bausteinen abgleichen"]
   L -->|"Lücke"| M["Befund mit Grund im Auftrag anzeigen und betroffenen Plan korrigieren"]
   M --> J
+  M -.-> T["Unabhängige Seiten weiterprüfen. Abhängige Seiten und Gesamtfreigabe warten auf die Korrektur."]
   L -->|"Alle Teilpläne bestätigt"| N["Gesamtplan prüfen und Vorschau generieren"]
   N --> O["Generierte Vorschau gegen Plan und Original auf Desktop und Mobil abnehmen"]
   O -->|"Abweichung"| P["Betroffene Seite korrigieren und erneut prüfen"]
   P --> O
   O -->|"Vollständig bestätigt"| Q["Vorschau zur Admin-Abnahme bereitstellen und vollständige Buildzeit messen"]
-  R["Direkte Modellübergabe bis 1 MiB. Für große Aufträge, Originaldateien zum Nachlesen oder Bildinspektion: Arbeitsordner mit Manifest."] -.-> J
+  R["Direkte Modellübergabe bis 1 MiB. Für große Aufträge, Originaldateien zum Nachlesen oder Bildinspektion: Arbeitsordner mit Manifest."]
+  R --> S["Ungelesene Pflichtbereiche gebündelt abrufen, bis die vollständige Auslieferung belegt ist"]
+  S -.-> J
   classDef optional fill:#eee0fa,stroke:#5e3984,color:#20172a
   classDef issue fill:#fbe0de,stroke:#914b47,color:#291819
   class I optional

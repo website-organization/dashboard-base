@@ -35,7 +35,7 @@ class AssessmentDocumentCases(unittest.TestCase):
             self.assertGreater(len(document_json(prompt)), 1048576)
             self.assertEqual(bundle.restore(bundle.node), prompt)
             self.assertTrue(any(len(entry["pointers"]) == 12 for entry in bundle.manifest["documents"]))
-            with self.assertRaises(OSError):
+            with self.assertRaisesRegex(ValueError, "nicht vollständig ausgeliefert [(]0/"):
                 bundle.verify_delivery(prompt)
             first = bundle.manifest["documents"][0]
             reader.read({"requests": [{"id": first["id"], "limit": 1}]})
@@ -57,6 +57,28 @@ class AssessmentDocumentCases(unittest.TestCase):
                 self.assertEqual(command[-1], "--ephemeral")
                 self.assertIn('mcp_servers.original_documents.enabled_tools=["read_source_documents"]', command)
                 self.assertEqual(json.loads(encoded)["manifest"]["root"], bundle.node)
+
+    def test_automatic_batches_fill_gaps_after_restart_and_skip_optional_files(self):
+        with TemporaryDirectory() as directory:
+            prompt = {"original": "x" * 290000}
+            bundle = AssessmentDocumentBundle(Path(directory), prompt)
+            optional = "separat geprüfte Datei"
+            key = hashlib.sha256(document_json({"literal": optional})).hexdigest()
+            bundle.bind_optional({key: optional})
+            reader = SourceDocumentReader(bundle.manifest_path)
+            identifier = max(bundle.documents, key=lambda item: bundle.documents[item]["characters"])
+            reader.read({"requests": [{"id": identifier, "offset": 12, "limit": 8}]})
+            partial = reader.read({"requests": []})
+            self.assertEqual([(part["offset"], part["end"]) for part in partial if part["id"] == identifier], [(0, 12), (20, 131080)])
+            reader = SourceDocumentReader(bundle.manifest_path)
+            for _ in range(4):
+                parts = reader.read({"requests": []})
+                if not parts:
+                    break
+                self.assertNotIn(key, [part["id"] for part in parts])
+                self.assertLessEqual(sum(len(part["content"]) for part in parts), 131072)
+            self.assertEqual(parts, [])
+            bundle.verify_delivery(prompt)
 
     def test_foreign_paths_invalid_ranges_changed_bytes_and_missing_read_ranges_cannot_pass(self):
         with TemporaryDirectory() as directory:

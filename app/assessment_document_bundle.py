@@ -2,7 +2,7 @@ import hashlib
 import json
 import os
 
-from app.assessment_document_files import private_document_bytes
+from app.assessment_document_files import private_document_bytes, unread_document_ranges
 
 
 def document_json(value):
@@ -84,40 +84,18 @@ class AssessmentDocumentBundle:
             return {key: self.restore(child) for key, child in node["object"].items()}
         raise ValueError("Prüfdokument enthält eine unbekannte vollständige Referenzart")
 
-    def delivered_ranges(self):
-        path = self.root / "source-document-reads.jsonl"
-        content = private_document_bytes(path, 4 * 1024 * 1024)
-        ranges = {identifier: [] for identifier in self.documents}
-        for line in content.splitlines():
-            record = json.loads(line)
-            if set(record) != {"id", "start", "end"} or record["id"] not in ranges:
-                raise ValueError("Dokumentauslieferung enthält fremde Lesebereiche")
-            start, end = record["start"], record["end"]
-            if type(start) is not int or type(end) is not int or not 0 <= start < end <= self.documents[record["id"]]["characters"]:
-                raise ValueError("Dokumentauslieferung enthält ungültige Lesebereiche")
-            ranges[record["id"]].append((start, end))
-        return ranges
-
     def delivery_progress(self):
-        ranges = self.delivered_ranges()
-        progress = {
-            "documents": len(self.documents) - len(self.optional),
-            "completed_documents": 0,
-            "contiguous_characters": 0,
-            "total_characters": sum(entry["characters"] for key, entry in self.documents.items() if key not in self.optional),
-            "read_ranges": sum(len(entries) for entries in ranges.values()),
+        lengths = {key: entry["characters"] for key, entry in self.documents.items()}
+        missing, read_ranges = unread_document_ranges(self.root / "source-document-reads.jsonl", lengths)
+        required = {key: length for key, length in lengths.items() if key not in self.optional}
+        pending = {key: gaps for key, gaps in missing.items() if key in required}
+        return {
+            "documents": len(required),
+            "completed_documents": len(required) - len(pending),
+            "contiguous_characters": sum(pending[key][0][0] if key in pending else size for key, size in required.items()),
+            "total_characters": sum(required.values()),
+            "read_ranges": read_ranges,
         }
-        for identifier, entries in ranges.items():
-            if identifier in self.optional:
-                continue
-            covered = 0
-            for start, end in sorted(entries):
-                if start > covered:
-                    break
-                covered = max(covered, end)
-            progress["contiguous_characters"] += covered
-            progress["completed_documents"] += covered == self.documents[identifier]["characters"]
-        return progress
 
     def verify_delivery(self, prompt):
         if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or self.restore(self.node) != prompt:
@@ -126,4 +104,7 @@ class AssessmentDocumentBundle:
             self.restore({"document": key})
         progress = self.delivery_progress()
         if progress["completed_documents"] != progress["documents"]:
-            raise ValueError("Prüfdokument wurde nicht vollständig ausgeliefert")
+            raise ValueError(
+                f"Prüfdokument wurde nicht vollständig ausgeliefert ({progress['completed_documents']}/{progress['documents']}). "
+                "Im neuen Prüfauftrag read_source_documents mit requests=[] wiederholen, bis die Antwort [] ist."
+            )

@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 from runpy import run_path
 
-private_document_bytes = run_path(str(Path(__file__).with_name("assessment_document_files.py")))["private_document_bytes"]
+document_files = run_path(str(Path(__file__).with_name("assessment_document_files.py")))
+private_document_bytes = document_files["private_document_bytes"]
+unread_document_ranges = document_files["unread_document_ranges"]
 SourceImageReader = run_path(str(Path(__file__).with_name("source_image_server.py")))["SourceImageReader"]
 maximum_read_characters = 131072
 
@@ -24,6 +26,7 @@ class SourceDocumentReader:
         if manifest.get("policy") != 1 or not isinstance(manifest.get("documents"), list) or not 1 <= len(manifest["documents"]) <= 4096:
             raise ValueError("Originaldokumente benötigen ihr vollständiges eigenes Manifest")
         self.documents, self.audit = {}, root / "source-document-reads.jsonl"
+        self.optional = set(manifest.get("optional_documents", []))
         for entry in manifest["documents"]:
             identifier = entry["id"]
             if not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{64}", identifier) or identifier in self.documents:
@@ -40,10 +43,28 @@ class SourceDocumentReader:
                 raise ValueError("Originaldokumente überschreiten ihren vollständig gebundenen Auftragsumfang")
             self.documents[identifier] = text
 
+    def next_requests(self):
+        missing, _ = unread_document_ranges(self.audit, {key: len(text) for key, text in self.documents.items()})
+        requests, remaining = [], maximum_read_characters
+        for identifier, gaps in missing.items():
+            if identifier in self.optional:
+                continue
+            for start, end in gaps:
+                limit = min(remaining, end - start)
+                requests.append({"id": identifier, "offset": start, "limit": limit})
+                remaining -= limit
+                if not remaining or len(requests) == 8:
+                    return requests
+        return requests
+
     def read(self, arguments):
         if not isinstance(arguments, dict) or set(arguments) != {"requests"}:
             raise ValueError("Originaldokumente benötigen eindeutige eigene Leseanfragen")
         requests = arguments["requests"]
+        if requests == []:
+            requests = self.next_requests()
+            if not requests:
+                return []
         if not isinstance(requests, list) or not 1 <= len(requests) <= 8:
             raise ValueError("Originaldokumente benötigen höchstens acht eigene Lesebereiche")
         result, audit, total = [], [], 0
@@ -80,7 +101,7 @@ def serve_source_documents(manifest_path):
     request_schema["properties"]["offset"]["minimum"] = 0
     request_schema["properties"]["limit"].update(minimum=1, maximum=maximum_read_characters, default=maximum_read_characters)
     request_schema.update(required=["id"], additionalProperties=False)
-    schema = {"type": "object", "properties": {"requests": {"type": "array", "minItems": 1, "maxItems": 8, "items": request_schema}}}
+    schema = {"type": "object", "properties": {"requests": {"type": "array", "minItems": 0, "maxItems": 8, "items": request_schema}}}
     schema.update(required=["requests"], additionalProperties=False)
     for line in sys.stdin:
         if len(line) > 1048576:
@@ -101,7 +122,7 @@ def serve_source_documents(manifest_path):
             elif method == "tools/list":
                 tool = {
                     "name": "read_source_documents",
-                    "description": "Read only the bound original request documents; all other paths and actions are unavailable.",
+                    "description": "Empty requests fetch unread required ranges. An empty result means required delivery is complete.",
                     "inputSchema": schema,
                 }
                 tool["annotations"] = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}

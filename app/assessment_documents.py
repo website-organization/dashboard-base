@@ -10,7 +10,8 @@ assessment_document_policy = 2
 document_instructions = (
     "Der vollständige unveränderte Prüfauftrag liegt als gebundene Originaldokumente im beigefügten Manifest vor. "
     "Lies sämtliche Dokumente vollständig über read_source_documents; id, offset und limit benennen ausschließlich eigene manifestierte Daten. "
-    f"Nutze offset=end bis characters erreicht ist. Bis zu8 Bereiche mit insgesamt{maximum_read_characters} Zeichen pro Aufruf. "
+    "Verwende requests=[] für die nächsten ungelesenen Pflichtbereiche. Wiederhole bis zur leeren Antwort [], auch nach gezielten Abrufen. "
+    f"Für gezielte Abfragen nutze bis zu acht Bereiche mit insgesamt {maximum_read_characters} Zeichen pro Aufruf. "
     "Lies größere zusammenhängende Abschnitte und bündele passende Dokumente innerhalb dieser Gesamtgrenze, statt vieler kleiner Abrufe. "
     "root ist eine verlustfreie Referenz: document verweist auf die entsprechende JSON-Datei; literal enthält einen unveränderten Wert, "
     "array und object enthalten rekursiv dieselben Referenzen. Rekonstruiere daraus den vollständigen ursprünglichen Auftrag. "
