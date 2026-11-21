@@ -1,4 +1,5 @@
 from app.agent_assessment import assess_source_functions
+from app.rebuild_image_reading import original_word_findings, read_original_image_words
 from app.rebuild_plan_blockers import validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
@@ -35,17 +36,22 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None):
 
 def assess_rebuild_review(context, plan, images=()):
     validate_rebuild_visual_arguments(context, images)
+    readings = read_original_image_words(context, images)
     prompt = {
         "instructions": rebuild_review_instructions + bound_scope_instructions(context),
         "original": compact_rebuild_context(context),
         "proposed_plan": plan,
         "required_image_inspection": bool(images),
+        **({"independent_original_image_readings": readings} if readings else {}),
     }
     for attempt in range(2):
         candidate = None
         try:
             candidate = assess_source_functions(prompt, rebuild_review_schema(), images)
-            return validate_rebuild_review(candidate)
+            review = validate_rebuild_review(candidate)
+            if findings := original_word_findings(context, plan, readings):
+                review = {**review, "information_preserved": False, "uncertain": True, "findings": [*review["findings"], *findings]}
+            return review
         except ValueError as error:
             if attempt:
                 raise InvalidRebuildAssessment(error, context, candidate, "REVIEW") from error

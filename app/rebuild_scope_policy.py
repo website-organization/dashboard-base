@@ -14,6 +14,8 @@ def rebuild_scope_instructions(context):
             "Erforderliche Inhalte gehören vollständig in implementation, nicht nur in Abnahmekriterien oder künftige Korrekturaufträge. "
             "Lies dafür sämtliche eigenen Originalbildreferenzen; bloße Zusagen späterer Beschreibungen sind nicht vollständig. "
             "Erhalte alle gut lesbaren Besucherbotschaften, Namen, Jahreszahlen und Leistungslisten in der ursprünglichen Sprache. "
+            "Die unabhängige Prüfung liest die Bilder zunächst blind ohne Nachbauvorschlag und gleicht diese Originalwörter anschließend ab. "
+            "Bewahre dabei Wortabstände und Satzzeichen, statt Namen oder Beschriftungen sprachlich zu normalisieren. "
             "Transkribiere ausschließlich vollständig erkennbare Originalwörter; ergänze angeschnittene Wörter nicht. "
             "Dokumentiere angeschnittene oder durch Vordergrund überlagerte Textreste sachlich als Fragmente ohne geratenen Wortlaut. "
             "Eine unveränderte, unbeschnittene Originalbitmap innerhalb der belegten Originaldarstellungsgröße erhält diese Fragmente. "
