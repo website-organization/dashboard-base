@@ -8,6 +8,7 @@ from pathlib import Path
 from runpy import run_path
 
 private_document_bytes = run_path(str(Path(__file__).with_name("assessment_document_files.py")))["private_document_bytes"]
+maximum_read_characters = 131072
 
 
 class SourceDocumentReader:
@@ -48,15 +49,15 @@ class SourceDocumentReader:
         for request in requests:
             if not isinstance(request, dict) or not {"id"} <= set(request) <= {"id", "offset", "limit"}:
                 raise ValueError("Originaldokument-Leseanfrage enthält fremde Felder")
-            identifier, start, limit = request["id"], request.get("offset", 0), request.get("limit", 4096)
+            identifier, start, limit = request["id"], request.get("offset", 0), request.get("limit", maximum_read_characters)
             if not isinstance(identifier, str) or identifier not in self.documents:
                 raise ValueError("Originaldokument gehört nicht zum eigenen Auftragsmanifest")
             content = self.documents[identifier]
-            if type(start) is not int or type(limit) is not int or not 0 <= start < len(content) or not 1 <= limit <= 32768:
+            if type(start) is not int or type(limit) is not int or not 0 <= start < len(content) or not 1 <= limit <= maximum_read_characters:
                 raise ValueError("Originaldokument-Lesebereich ist ungültig")
             end = min(start + limit, len(content))
             total += end - start
-            if total > 32768:
+            if total > maximum_read_characters:
                 raise ValueError("Originaldokument-Leseantwort überschreitet ihren begrenzten Gesamtumfang")
             result.append({"id": identifier, "offset": start, "end": end, "characters": len(content), "content": content[start:end]})
             audit.append({"id": identifier, "start": start, "end": end})
@@ -74,6 +75,8 @@ class SourceDocumentReader:
 def serve_source_documents(manifest_path):
     reader = SourceDocumentReader(manifest_path)
     request_schema = {"type": "object", "properties": {"id": {"type": "string"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}}
+    request_schema["properties"]["offset"]["minimum"] = 0
+    request_schema["properties"]["limit"].update(minimum=1, maximum=maximum_read_characters, default=maximum_read_characters)
     request_schema.update(required=["id"], additionalProperties=False)
     schema = {"type": "object", "properties": {"requests": {"type": "array", "minItems": 1, "maxItems": 8, "items": request_schema}}}
     schema.update(required=["requests"], additionalProperties=False)

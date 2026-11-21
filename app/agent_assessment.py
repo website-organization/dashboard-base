@@ -12,7 +12,7 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
-from app.assessment_documents import prepare_assessment_documents
+from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
 from app.media_formats import verified_image
 
 
@@ -59,7 +59,9 @@ def assess_source_functions(prompt, schema, images=(), document_input=False):
                     os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=5)
                 if isinstance(error, subprocess.TimeoutExpired):
-                    raise CodexTimeout("Unabhängige Originalfunktionsprüfung überschreitet das Zeitlimit") from None
+                    raise CodexTimeout(
+                        "Unabhängige Originalfunktionsprüfung überschreitet das Zeitlimit" + timeout_delivery_summary(bundle)
+                    ) from None
                 raise
             if process.returncode:
                 raise cli_failure(diagnostics)

@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
-from app.assessment_documents import prepare_assessment_documents
+from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
 from app.source_document_server import SourceDocumentReader
 
 
@@ -39,10 +39,18 @@ class AssessmentDocumentCases(unittest.TestCase):
                 bundle.verify_delivery(prompt)
             first = bundle.manifest["documents"][0]
             reader.read({"requests": [{"id": first["id"], "limit": 1}]})
+            self.assertEqual(bundle.delivery_progress()["contiguous_characters"], 1)
+            self.assertIn("Originaldokumente vollständig 0/", timeout_delivery_summary(bundle))
             with self.assertRaisesRegex(ValueError, "nicht vollständig"):
                 bundle.verify_delivery(prompt)
+            larger = reader.read({"requests": [{"id": first["id"]}]})[0]
+            self.assertGreater(len(larger["content"]), 32768)
+            self.assertLessEqual(len(larger["content"]), 131072)
             self.deliver(bundle, reader)
             bundle.verify_delivery(prompt)
+            progress = bundle.delivery_progress()
+            self.assertEqual(progress["completed_documents"], progress["documents"])
+            self.assertEqual(progress["contiguous_characters"], progress["total_characters"])
             with TemporaryDirectory() as other:
                 encoded, command, _ = prepare_assessment_documents(Path(other), prompt, ["codex", "exec", "--ephemeral"])
                 self.assertLess(len(encoded), 1048576)
@@ -60,8 +68,8 @@ class AssessmentDocumentCases(unittest.TestCase):
                 {"requests": [{"id": identifier, "path": "/auth/auth.json"}]},
                 {"requests": [{"id": identifier, "offset": True}]},
                 {"requests": [{"id": identifier, "offset": -1}]},
-                {"requests": [{"id": identifier, "limit": 32769}]},
-                {"requests": [{"id": identifier, "limit": 32768}] * 2},
+                {"requests": [{"id": identifier, "limit": 131073}]},
+                {"requests": [{"id": identifier, "limit": 131072}] * 2},
             ]
             for arguments in invalid:
                 with self.subTest(arguments=arguments), self.assertRaises(ValueError):

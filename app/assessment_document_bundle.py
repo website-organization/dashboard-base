@@ -72,9 +72,7 @@ class AssessmentDocumentBundle:
             return {key: self.restore(child) for key, child in node["object"].items()}
         raise ValueError("Prüfdokument enthält eine unbekannte vollständige Referenzart")
 
-    def verify_delivery(self, prompt):
-        if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or self.restore(self.node) != prompt:
-            raise ValueError("Dateibasierter Prüfauftrag wurde während der Prüfung verändert")
+    def delivered_ranges(self):
         path = self.root / "source-document-reads.jsonl"
         content = private_document_bytes(path, 4 * 1024 * 1024)
         ranges = {identifier: [] for identifier in self.documents}
@@ -86,11 +84,30 @@ class AssessmentDocumentBundle:
             if type(start) is not int or type(end) is not int or not 0 <= start < end <= self.documents[record["id"]]["characters"]:
                 raise ValueError("Dokumentauslieferung enthält ungültige Lesebereiche")
             ranges[record["id"]].append((start, end))
+        return ranges
+
+    def delivery_progress(self):
+        ranges = self.delivered_ranges()
+        progress = {
+            "documents": len(self.documents),
+            "completed_documents": 0,
+            "contiguous_characters": 0,
+            "total_characters": sum(entry["characters"] for entry in self.documents.values()),
+            "read_ranges": sum(len(entries) for entries in ranges.values()),
+        }
         for identifier, entries in ranges.items():
             covered = 0
             for start, end in sorted(entries):
                 if start > covered:
                     break
                 covered = max(covered, end)
-            if covered != self.documents[identifier]["characters"]:
-                raise ValueError("Prüfdokument wurde nicht vollständig ausgeliefert: " + identifier)
+            progress["contiguous_characters"] += covered
+            progress["completed_documents"] += covered == self.documents[identifier]["characters"]
+        return progress
+
+    def verify_delivery(self, prompt):
+        if private_document_bytes(self.manifest_path, 1048576) != document_json(self.manifest) or self.restore(self.node) != prompt:
+            raise ValueError("Dateibasierter Prüfauftrag wurde während der Prüfung verändert")
+        progress = self.delivery_progress()
+        if progress["completed_documents"] != progress["documents"]:
+            raise ValueError("Prüfdokument wurde nicht vollständig ausgeliefert")
