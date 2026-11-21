@@ -37,6 +37,16 @@ def rebuild_scope_instructions(context):
             "die in der Startansicht nicht gleichzeitig sichtbar sind. Die Übersicht ersetzt keinen Funktions- oder Schärfenachweis. "
             "ORIGINAL_SIZE darf in der belegten Originaldarstellungsgröße bleiben; größere Darstellung benötigt einen eigenen Qualitätsbeleg. "
         )
+    if any(entry.get("kind") == "ORIGINAL_RESOURCE_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
+        instructions += (
+            " ORIGINAL_RESOURCE_BITMAP_OVERVIEW zeigt zusätzlich sämtliche eigenen gesicherten technischen Rasterbilder, "
+            "die noch nicht durch die vorbereitete Medienbibliothek abgedeckt sind. Alle Bildzustände bleiben unverkleinert und unbeschnitten. "
+            "members bindet jede nummerierte Kachel an Originaladresse, Antwortprüfsumme und Ressourcenkennung. frame ist nullbasiert; "
+            "frame_count und duration_ms beschreiben sämtliche vollständig decodierten Animationszustände. Grauer Grund zeigt Transparenz. "
+            "Prüfe alle diese Originalbilder gemeinsam mit den eigenen MEDIA-/RESOURCE-Positionen und Stylesheets, nicht nur ihre Dateinamen. "
+            "Technische Grafiken dürfen durch konkret geplante native/CSS-Darstellungen gleichwertig ersetzt werden; ordne jede Position zu. "
+            "Erhalte alle Besucherinformationen und Funktionen. Schriftdateien sind keine Rasterbilder dieser Übersicht. "
+        )
     if context.get("archive_table_policy") == 1:
         instructions += (
             " Archiv-Feldtabellen sind vollständig verlustfrei: fields nennt die ursprünglichen Feldnamen, "

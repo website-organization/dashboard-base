@@ -33,6 +33,7 @@ catalog = [
     "integration.rebuild_dependencies",
     "integration.rebuild_bound_schema",
     "integration.rebuild_prepared_visuals",
+    "integration.resource_bitmap_visuals",
     "integration.small_visual_quality",
     "integration.panorama_information",
     "integration.panorama_attribution",

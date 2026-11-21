@@ -19,6 +19,7 @@ from app.rebuild_panorama_visuals import panorama_visual_metadata
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.rebuild_prepared_visuals import prepared_visual_metadata
+from app.resource_bitmap_visuals import original_resource_visual_metadata
 from app.source_function_components import function_component_brief
 from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
@@ -86,6 +87,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "media": media,
         "prepared_visuals": [
             *prepared_visual_metadata(media, inventory, source_hashes),
+            *original_resource_visual_metadata(progress.build_id, review, catalogue, media),
             *panorama_visual_metadata(media, review["source"], inventory, source_hashes, lambda path: (workspace.site / path).read_bytes()),
             *original_media_visual_metadata(review, catalogue, media, inventory, source_hashes, lambda path: (workspace.site / path).read_bytes()),
         ],
@@ -116,7 +118,10 @@ def scope_rebuild_materials(materials, original, page_index):
         selected["prepared_visuals"] = [
             entry
             for entry in materials.get("prepared_visuals", [])
-            if (entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW"} and entry["page_index"] == page_index)
+            if (
+                entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW", "ORIGINAL_RESOURCE_BITMAP_OVERVIEW"}
+                and entry["page_index"] == page_index
+            )
             or entry.get("path") in paths
         ]
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
