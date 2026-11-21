@@ -28,7 +28,7 @@ def model_asset_addresses(document):
     return result
 
 
-def glb_geometry(content):
+def glb_geometry(content, *, texture_images=None):
     if len(content) < 28 or struct.unpack_from("<4sII", content) != (b"glTF", 2, len(content)):
         raise ValueError("3D-Datei besitzt keinen vollständigen glTF-2.0-Container")
     length, kind = struct.unpack_from("<I4s", content, 12)
@@ -60,5 +60,8 @@ def glb_geometry(content):
         with Image.open(BytesIO(data)) as picture:
             width, height = picture.size
             picture.verify()
-        textures.append({"sha256": hashlib.sha256(data).hexdigest(), "width": width, "height": height})
+        digest = hashlib.sha256(data).hexdigest()
+        textures.append({"sha256": digest, "width": width, "height": height})
+        if texture_images is not None and digest not in texture_images:
+            texture_images[digest] = bytes(data)
     return {"meshes": len(source["meshes"]), "scenes": len(source["scenes"]), "nodes": len(source["nodes"]), "textures": textures}

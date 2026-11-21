@@ -1,6 +1,7 @@
 import json
 
 from app.rebuild_plan_protocol import plan_text
+from app.source_model_labels import model_identification_blockers
 
 
 def incomplete_plan_endings(plan):
@@ -28,7 +29,7 @@ def incomplete_plan_endings(plan):
 
 def rebuild_scope_blockers(record, context):
     plan = record["plan"]
-    blockers = list(plan["blockers"])
+    blockers = [*plan["blockers"], *model_identification_blockers(plan, context)]
     groups = {entry["kind"]: entry for entry in plan["groups"]}
     overrides = {entry["id"]: entry for entry in plan["overrides"]}
     unresolved = []

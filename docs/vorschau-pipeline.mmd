@@ -3,7 +3,10 @@ flowchart TD
   A --> B["Seiten, Texte, Medien, Downloads, Interaktionen und beobachtete Zustände sichern"]
   B --> C{"Verwenden mehrere Seiten dasselbe externe Skript oder Stylesheet?"}
   B -. "Verlinkte 3D-Ansicht" .-> V3["Zieldokument einmal sichern. Aktives Modell, Originalsprache und Produktangaben je Quelllink zuordnen."]
-  V3 --> J
+  V3 --> VM["Geometrie und Texturen im Originalarchiv prüfen. Modellaufdrucke pro Textur zweimal unabhängig lesen."]
+  VM --> VL["Abweichende Modellbezeichnungen im Nachbauplan benennen. Bedienung gesondert auf Desktop und Mobil prüfen."]
+  VL --> J
+  class VM,VL optional
   class V3 optional
   C -->|Nein| D["Seitenprüfung erhält den vollständigen Originaltext"]
   C -->|Ja| E{"Dateiprüfung in diesem Build vorhanden?"}

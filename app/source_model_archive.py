@@ -8,6 +8,7 @@ from app.models import WebsiteSourceResource
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
 from app.source_model_geometry import model_asset_addresses
+from app.source_model_labels import printed_model_evidence
 from app.source_model_viewers import document_model_facts, linked_model_viewers
 from app.source_resource_process import collect_public_resources
 from app.source_resource_storage import store_original_resource_batch
@@ -79,7 +80,9 @@ def include_model_viewer_evidence(context, review, page):
         document = documents.get(address, {"status": "MISSING_DOCUMENT"})
         assets = review.get("linked_model_assets", {}).get("resources", {})
         models = [{"url": url, **assets.get(url, {"status": "MISSING_MODEL"})} for url in model_asset_addresses(document)]
-        evidence.append({"url": address, "original_labels": labels, **document, "model_assets": models})
+        expected = document.get("model_information", {}).get("name")
+        printed = printed_model_evidence(models, review, expected)
+        evidence.append({"url": address, "original_labels": labels, **document, "model_assets": models, "printed_identification": printed})
         status = document["status"]
         size = document.get("declared_bytes")
         size_mismatch = status == "ACTIVE_MODEL_DECLARED" and (len(models) != 1 or size is not None and models[0].get("bytes") != size)
