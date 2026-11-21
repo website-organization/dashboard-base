@@ -5,6 +5,8 @@ from unittest import TestCase
 from app.rebuild_archive_tables import compact_archive_groups, record_table, restored_archive_groups, table_records
 from app.rebuild_catalog_comparison import catalog_content_comparison
 from app.rebuild_catalog_results import compact_catalog_results, restored_catalog_results
+from app.rebuild_display_ranges import compact_original_display
+from app.rebuild_measurement_columns import compact_measurement_columns, restored_measurements
 from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_scope_policy import bound_scope_instructions, rebuild_scope_instructions
 from app.source_function_inventory import inventory_digest
@@ -66,11 +68,23 @@ class RebuildArchiveTableCases(TestCase):
         materials = {"media": [{"path": "original.png", "original_display": {"policy": 1, "placements": rows}}]}
         context = {**self.fixture(), "prepared_materials": materials}
         original = deepcopy(context)
-        packed = compact_rebuild_context(context)["prepared_materials"]["media"][0]["original_display"]
+        packed = compact_original_display(materials["media"][0])["original_display"]
         ranges = packed["placement_page_ranges"]
         self.assertEqual([(item["first_page"], item["last_page"]) for item in ranges], [(0, 1), (3, 4), (5, 5), (6, 6)])
         self.assertEqual([r["measurements"] for r in ranges], [[desktop, mobile], [desktop, mobile], [mobile, desktop], [{**mobile, "width": 310}]])
         self.assertEqual(context, original)
+
+    def test_mixed_image_measurements_preserve_absent_state_and_distinct_sizes_without_reordering(self):
+        rows = [{"page": page, "viewport": 390, "width": 120 + page, "height": 190, "position": "rendered-media-" + "a" * 64} for page in range(60)]
+        rows[22]["state"] = "expanded"
+        rows[23]["state"] = None
+        rows[29]["width"] = 0
+        asset = {"path": "product.jpg", "original_display": {"placements": rows, "pixels": [600, 900]}}
+        result = compact_measurement_columns(asset)["original_display"]
+        self.assertEqual(restored_measurements(result["placement_columns"]), rows)
+        self.assertEqual(result["pixels"], [600, 900])
+        self.assertNotIn("placement_columns", asset["original_display"])
+        self.assertNotIn("placements", result)
 
     def fixture(self):
         responses = []

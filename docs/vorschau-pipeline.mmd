@@ -20,6 +20,9 @@ flowchart TD
   X1 --> X2["Gleiche Ergebnislisten einmal übergeben. Abweichungen mit Kategorie und Originalposition im Prüfauftrag zeigen."]
   X2 --> K
   class X1,X2 optional
+  J -. "Bild mehrfach angezeigt" .-> IMG["Alle Originalmaße je Seite, Zustand und Ansichtsbreite verlustfrei bündeln und rückprüfen"]
+  IMG --> K
+  class IMG optional
   J --> K["Sprache, Texte, Linkziele, Formulare, Mediengrößen, Navigation und Bedienzustände im Nachbauplan belegen"]
   K -. "Banner ohne Textbefund" .-> W["Originalausschnitt lesen. Titel, Marke und Leistungsangaben als zugänglichen Text planen."]
   W --> L
