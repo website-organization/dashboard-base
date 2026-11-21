@@ -9,6 +9,20 @@ from app.source_function_inventory import inventory_digest
 
 
 class RebuildArchiveTableCases(TestCase):
+    def test_responsive_measurements_repeat_only_on_consecutive_pages_with_identical_order_and_sizes(self):
+        desktop = {"viewport": 1440, "width": 800, "height": 400, "position": "desktop-" + "a" * 64}
+        mobile = {"viewport": 390, "width": 340, "height": 170, "position": "mobile-" + "b" * 64}
+        rows = [{"page": page, **size} for page in [0, 1, 3, 4] for size in [desktop, mobile]]
+        rows.extend([{"page": 5, **mobile}, {"page": 5, **desktop}, {"page": 6, **mobile, "width": 310}])
+        materials = {"media": [{"path": "original.png", "original_display": {"policy": 1, "placements": rows}}]}
+        context = {**self.fixture(), "prepared_materials": materials}
+        original = deepcopy(context)
+        packed = compact_rebuild_context(context)["prepared_materials"]["media"][0]["original_display"]
+        ranges = packed["placement_page_ranges"]
+        self.assertEqual([(item["first_page"], item["last_page"]) for item in ranges], [(0, 1), (3, 4), (5, 5), (6, 6)])
+        self.assertEqual([r["measurements"] for r in ranges], [[desktop, mobile], [desktop, mobile], [mobile, desktop], [{**mobile, "width": 310}]])
+        self.assertEqual(context, original)
+
     def fixture(self):
         responses = []
         assignments = []
