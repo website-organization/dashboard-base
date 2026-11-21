@@ -115,7 +115,7 @@ def expand_source_text(response, source=None, routes=None):
             elif "{{text:" in line:
                 raise AgentFileError(
                     f"Ungültige Quelltextreferenz in Zeile {line_number}: {line.strip()[:180]!r}. "
-                    "Erlaubte Text-Hüllen: p, h1-h6, li, span, strong, em; kompakt zusätzlich a. "
+                    "Erlaubte Text-Hüllen: p, h1-h6, li, span, strong, em; kompakt zusätzlich a, td, th. "
                     "In Tabellen td/th auf eigene Zeilen setzen und darin beispielsweise <span>{{text:0:0}}</span> verwenden.",
                     path,
                 )

@@ -34,3 +34,11 @@ class SourceReferenceDiagnosticCases(TestCase):
                 self.parse(prefix + "{{text:0:0}}")
             self.assertLess(len(str(failure.exception)), 500)
             self.assertIn("Zeile 1", str(failure.exception))
+
+    def test_compact_table_cells_keep_headers_and_escape_each_text_value_in_its_cell(self):
+        table = '<table>\n<tr>\n<th scope="row">{{text:0:0}}</th>\n<td>{{text:0:0}}</td>\n</tr>\n</table>'
+        expected = table.replace("{{text:0:0}}", "Original &amp; Text")
+        self.assertEqual(self.parse(table)["files"][0]["content"].strip(), expected)
+        for invalid in ['<td scope="col">{{text:0:0}}</td>', '<th scope="bad">{{text:0:0}}</th>', "<th>{{text:0:0}}</td>"]:
+            with self.subTest(invalid=invalid), self.assertRaises(AgentResponseError):
+                self.parse(invalid)

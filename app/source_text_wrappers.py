@@ -22,10 +22,20 @@ source_text_link_wrapper = re.compile(
     r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</a>\s*"
 )
 
+source_table_wrapper = re.compile(
+    r'\s*(?P<opening><(?P<tag>td|th)(?:\s+scope="(?:col|row|colgroup|rowgroup)")?>)'
+    r"\s*(?P<marker>\{\{text:[0-9]{1,3}:[0-9]{1,5}\}\})\s*</(?P=tag)>\s*"
+)
+
 
 def match_source_wrapper(line, compact):
     match = source_text_wrapper.fullmatch(line) or source_text_nested_wrapper.fullmatch(line)
-    return match or (source_text_link_wrapper.fullmatch(line) if compact else None)
+    if match or not compact:
+        return match
+    cell = source_table_wrapper.fullmatch(line)
+    if cell and (cell["tag"] == "th" or cell["opening"] == "<td>"):
+        return cell
+    return source_text_link_wrapper.fullmatch(line)
 
 
 def expand_source_wrapper(wrapper, lines, compact, path):
