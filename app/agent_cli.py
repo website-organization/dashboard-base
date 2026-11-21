@@ -13,6 +13,8 @@ from app.agent_images import image_inputs
 from app.agent_prompt import agent_instructions
 from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_protocol import parse_response, response_schema
+from app.assessment_documents import timeout_delivery_summary
+from app.generation_input import generation_input, verify_generation_delivery
 
 
 def codex_environment(authentication_directory=None):
@@ -65,18 +67,17 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     original = workspace.fingerprint()
     instructions = agent_instructions(brief)
     pages = tuple((brief.get("generation_batch") or {}).get("paths", []))
-    prompt = json.dumps({"instructions": instructions, "brief": brief, "website_files": prompt_snapshot(workspace, brief)}, ensure_ascii=True)
-    if len(prompt) > 1048576:
-        raise AgentFileError("Agent-Eingabe überschreitet die CLI-Grenze von 1048576 Zeichen")
+    payload = {"instructions": instructions, "brief": brief, "website_files": prompt_snapshot(workspace, brief)}
     schema, output = workspace.root / "agent-schema.json", workspace.root / "agent-result.json"
     if schema.is_symlink() or output.is_symlink():
         raise AgentFileError("Agent-Protokolldateien dürfen keine Verknüpfungen sein")
     output.unlink(missing_ok=True)
     schema.write_text(json.dumps(response_schema(bool(brief.get("portal_request")), pages)))
     schema.chmod(0o600)
-    with TemporaryFile() as diagnostics:
+    command = codex_command(executable, workspace, schema, output, image_inputs(workspace, brief))
+    with generation_input(workspace, payload, command) as (prompt, command, bundle), TemporaryFile() as diagnostics:
         process = subprocess.Popen(
-            codex_command(executable, workspace, schema, output, image_inputs(workspace, brief)),
+            command,
             env=environment,
             cwd=workspace.root,
             stdin=subprocess.PIPE,
@@ -85,18 +86,20 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
             start_new_session=True,
         )
         try:
-            process.communicate(prompt.encode(), timeout=timeout)
+            process.communicate(prompt, timeout=timeout)
         except subprocess.TimeoutExpired:
             with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait(timeout=5)
-            raise CodexTimeout("Agent-Zeitlimit überschritten") from None
+            raise CodexTimeout("Agent-Zeitlimit überschritten" + timeout_delivery_summary(bundle)) from None
         except BaseException:
             with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
             process.wait(timeout=5)
             raise
         failure = cli_failure(diagnostics) if process.returncode else None
+        if failure is None:
+            verify_generation_delivery(bundle, payload)
     if workspace.fingerprint() != original:
         raise AgentFileError("Agent hat Dateien außerhalb des Änderungsschemas verändert")
     if failure is not None:
