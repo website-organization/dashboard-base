@@ -1,3 +1,4 @@
+from app.source_audit_reconciliation import observed_anchor_targets
 from app.source_function_inventory import inventory_digest
 
 source_collections = {"text": "TEXT", "links": "LINK", "media": "MEDIA", "forms": "FORM", "interactive_elements": "ELEMENT", "scripts": "SCRIPT"}
@@ -69,8 +70,11 @@ class OriginalCatalogue:
             {"title": document["title"], "language": document["language"]},
             {"page": page, "collection": "rendered", "width": width, "field": "document"},
         )
+        targets = observed_anchor_targets(document)
         for field, kind in rendered_collections.items():
             for position, value in enumerate(document[field]):
+                if field == "controls" and position in targets and targets[position] != value["attributes"]["href"]:
+                    value = {**value, "original_href": value["attributes"]["href"], "attributes": {**value["attributes"], "href": targets[position]}}
                 self.add(kind, value, {"page": page, "collection": "rendered", "width": width, "field": field, "position": position})
 
     def finding(self, page, position, value):
