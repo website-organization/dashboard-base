@@ -11,7 +11,7 @@ document_instructions = (
     "Der vollständige unveränderte Prüfauftrag liegt als gebundene Originaldokumente im beigefügten Manifest vor. "
     "Lies sämtliche Dokumente vollständig über read_source_documents; id, offset und limit benennen ausschließlich eigene manifestierte Daten. "
     "Verwende requests=[] für die nächsten ungelesenen Pflichtbereiche. Wiederhole bis zur leeren Antwort [], auch nach gezielten Abrufen. "
-    f"Für gezielte Abfragen nutze bis zu acht Bereiche mit insgesamt {maximum_read_characters} Zeichen pro Aufruf. "
+    "Für gezielte Abfragen nutze bis zu acht Bereiche mit insgesamt {read_limit} Zeichen pro Aufruf. "
     "Lies größere zusammenhängende Abschnitte und bündele passende Dokumente innerhalb dieser Gesamtgrenze, statt vieler kleiner Abrufe. "
     "root ist eine verlustfreie Referenz: document verweist auf die entsprechende JSON-Datei; literal enthält einen unveränderten Wert, "
     "array und object enthalten rekursiv dieselben Referenzen. Rekonstruiere daraus den vollständigen ursprünglichen Auftrag. "
@@ -59,14 +59,18 @@ def prepare_assessment_documents(root, prompt, command, images=(), *, optional_d
     can_inline = allow_inline and (entries or not prompt.get("required_image_inspection"))
     direct = inline_assessment(prompt, optional_documents, entries) if can_inline else None
     original = prompt.get("original")
-    planning_pages = direct is None and isinstance(original, dict) and "planner_sha256" in original and bool(original.get("original_map_menus"))
+    planning_pages = (
+        direct is None
+        and isinstance(original, dict)
+        and "planner_sha256" in original
+        and (bool(original.get("original_map_menus")) or original.get("archive_table_policy") == 1)
+    )
     bundle = AssessmentDocumentBundle(root, prompt, inline=direct is not None, planning_pages=planning_pages)
     if optional_documents:
         bundle.bind_optional(optional_documents)
     bind_assessment_images(bundle, entries)
-    instructions = document_instructions + (image_instructions if images else "")
-    if planning_pages:
-        instructions += f" Für diesen Nachbauplan maximal {planning_read_characters} Zeichen pro gebündeltem Abruf verwenden."
+    read_limit = planning_read_characters if planning_pages else maximum_read_characters
+    instructions = document_instructions.format(read_limit=read_limit) + (image_instructions if images else "")
     if optional_documents:
         instructions += (
             "Ausnahme für die Kennungen unter optional_documents: Diese exakten Originaldateien wurden bereits vollständig separat "

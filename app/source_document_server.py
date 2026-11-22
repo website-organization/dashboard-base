@@ -81,11 +81,11 @@ class SourceDocumentReader:
             if not isinstance(identifier, str) or identifier not in self.documents:
                 raise ValueError("Originaldokument gehört nicht zum eigenen Auftragsmanifest")
             content = self.documents[identifier]
-            if type(start) is not int or type(limit) is not int or not 0 <= start < len(content) or not 1 <= limit <= maximum_read_characters:
+            if type(start) is not int or type(limit) is not int or not 0 <= start < len(content) or not 1 <= limit <= self.page_size:
                 raise ValueError("Originaldokument-Lesebereich ist ungültig")
             end = min(start + limit, len(content))
             total += end - start
-            if total > maximum_read_characters:
+            if total > self.page_size:
                 raise ValueError("Originaldokument-Leseantwort überschreitet ihren begrenzten Gesamtumfang")
             result.append({"id": identifier, "offset": start, "end": end, "characters": len(content), "content": content[start:end]})
             audit.append({"id": identifier, "start": start, "end": end})
@@ -105,7 +105,7 @@ def serve_source_documents(manifest_path):
     images = SourceImageReader(manifest_path)
     request_schema = {"type": "object", "properties": {"id": {"type": "string"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}}
     request_schema["properties"]["offset"]["minimum"] = 0
-    request_schema["properties"]["limit"].update(minimum=1, maximum=maximum_read_characters, default=maximum_read_characters)
+    request_schema["properties"]["limit"].update(minimum=1, maximum=reader.page_size, default=reader.page_size)
     request_schema.update(required=["id"], additionalProperties=False)
     schema = {"type": "object", "properties": {"requests": {"type": "array", "minItems": 0, "maxItems": 8, "items": request_schema}}}
     schema.update(required=["requests"], additionalProperties=False)
