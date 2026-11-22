@@ -1,5 +1,6 @@
 from app.agent_assessment import assess_source_functions
 from app.rebuild_asset_destinations import planning_asset_destinations
+from app.rebuild_delta_projection import compact_previous_findings
 from app.rebuild_global_documents import planning_evidence_prompt
 from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
@@ -95,10 +96,15 @@ def assess_rebuild_review(context, plan, images=(), *, original_readings=None, i
     validate_rebuild_visual_arguments(context, images)
     readings = assessment_image_words(context, images, original_readings)
     original, documents = planning_evidence_prompt(context)
+    delivery = compact_previous_findings({"plan": plan}, context["groups"])
+    proposed_plan = delivery.pop("plan")
+    if "plan_finding_row_format" in delivery:
+        delivery["plan_finding_row_format"] = delivery["plan_finding_row_format"].replace("plan.findings", "proposed_plan.findings")
     prompt = {
         "instructions": rebuild_review_instructions + bound_scope_instructions(context) + review_delivery_instructions,
         "original": original,
-        "proposed_plan": plan,
+        "proposed_plan": proposed_plan,
+        **delivery,
         **navigation_restoration_hints(context),
         **variant_comparison_regions(context),
         **planning_asset_destinations(context),
