@@ -23,15 +23,21 @@ def content_image_paths(nodes):
     return {path for node in nodes for path in ([node["url"]] if node["kind"] == "image" else content_image_paths(node.get("children", [])))}
 
 
+def image_module_lines(content):
+    lines = ["const images: Record<string, string> = {"]
+    for path in sorted(content_image_paths(content)):
+        path = website_path(path, media=True)
+        lines.extend(["  " + json.dumps(path) + ":", "    new URL(" + json.dumps("../" + path + "?no-inline") + ", import.meta.url).href,"])
+    return [*lines, "};"]
+
+
 def map_location_module(files, prefix, name, value):
     lines = ['import type { CollectionLocation } from "../../../shared/location-collection-types";']
     lines.append('import { resolveCollectionImages } from "../../../shared/location-collection-media";')
     lines.extend(map_data_module(files, prefix, name, value))
-    lines.extend(["const original = JSON.parse(data) as CollectionLocation;", "const images: Record<string, string> = {"])
-    for path in sorted(content_image_paths(value["content"])):
-        path = website_path(path, media=True)
-        lines.extend(["  " + json.dumps(path) + ":", "    new URL(" + json.dumps("../" + path) + ", import.meta.url).href,"])
-    lines.extend(["};", "export const location = { ...original, content: resolveCollectionImages(original.content, images) };"])
+    lines.append("const original = JSON.parse(data) as CollectionLocation;")
+    lines.extend(image_module_lines(value["content"]))
+    lines.append("export const location = { ...original, content: resolveCollectionImages(original.content, images) };")
     files[prefix + "/" + name + ".ts"] = "\n".join(lines) + "\n"
 
 
@@ -63,12 +69,21 @@ def map_collection_modules(files, prefix, collection):
         ['import type { LocationCollection } from "../../../shared/location-collection-types";', 'import { backgrounds } from "./backgrounds";']
     )
     lines.extend("import { locations as g" + str(index) + ' } from "./' + name + '";' for index, name in enumerate(groups))
+    info = header.get("information", [])
+    info_images = content_image_paths(info)
+    if info_images:
+        lines.append('import { resolveCollectionImages } from "../../../shared/location-collection-media";')
     lines.extend(map_data_module(files, prefix, "collection", header))
-    lines.extend(["const collection: LocationCollection = {", '  ...(JSON.parse(data) as Omit<LocationCollection, "locations" | "backgrounds">),'])
+    lines.append('const header = JSON.parse(data) as Omit<LocationCollection, "locations" | "backgrounds">;')
+    if info_images:
+        lines.extend(image_module_lines(info))
+        lines.append("header.information = resolveCollectionImages(header.information ?? [], images);")
+    lines.extend(["const collection: LocationCollection = {", "  ...header,"])
     lines.extend(["  backgrounds,", "  locations: [", *("    ...g" + str(index) + "," for index in range(len(groups))), "  ],", "};"])
     lines.extend(["export function mount(container: HTMLElement): () => void {", "  return mountLocationCollection(container, collection);", "}"])
     files[prefix + "/collection.ts"] = "\n".join(lines) + "\n"
+    texts = [text for point in collection["locations"] for text in [point["name"], map_content_text(point["content"])]]
     return {
-        "texts": [text for point in collection["locations"] for text in [point["name"], map_content_text(point["content"])]],
-        "images": sorted({path for point in collection["locations"] for path in content_image_paths(point["content"])}),
+        "texts": texts + ([map_content_text(info)] if info else []),
+        "images": sorted(info_images | {path for point in collection["locations"] for path in content_image_paths(point["content"])}),
     }

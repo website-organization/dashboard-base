@@ -20,6 +20,7 @@ def map_binding_files(source, media_library):
             if page.get("language_evidence"):
                 evidence["changes"].append({"kind": "ORIGINAL_LANGUAGE_METADATA_CORRECTED", "evidence": page["language_evidence"]})
             images = {path for point in collection["locations"] for path in content_image_paths(point["content"])}
+            images.update(content_image_paths(collection.get("information", [])))
             if any(path not in library or not library[path].get("sha256") for path in images):
                 raise ValueError("Originalkartenmodul benötigt seine vollständig vorbereiteten Bilder mit Prüfsumme")
             identity = inventory_digest(

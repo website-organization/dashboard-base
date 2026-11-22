@@ -3,6 +3,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from app.source_function_inventory import inventory_digest
 from app.source_map_markup import map_content_text, map_markup
+from app.source_map_presentation import collection_presentation
 from app.source_umap_document import umap_geometry_valid
 
 
@@ -129,6 +130,7 @@ def map_collection_data(value, media_library, language):
         "zoom": properties.get("zoom", 3),
         "locations": locations,
         "backgrounds": backgrounds,
+        **collection_presentation(value, media),
     }
     changes.extend(background_changes)
     changes.append({"kind": "SINGLE_ACCESSIBLE_DETAIL_PANEL", "reason": "Vollständige Standortansicht ohne überlappende alte Popups."})

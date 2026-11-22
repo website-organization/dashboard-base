@@ -52,9 +52,8 @@ class SourceMapBindingCases(TestCase):
         self.assertEqual(source, frozen)
         self.assertFalse(bindings[0]["complete_function_approval"])
         self.assertEqual(bindings[0]["locations"], 1)
-        self.assertIn(
-            'new URL("../assets/original.png", import.meta.url)', next(value for name, value in files.items() if name.endswith("location-0.ts"))
-        )
+        module_text = next(value for name, value in files.items() if name.endswith("location-0.ts"))
+        self.assertIn('new URL("../assets/original.png?no-inline", import.meta.url)', module_text)
         progress = SimpleNamespace(state={"stage": "SOURCE_MEDIA", "source": source, "media_library": [media]}, verify=lambda: None)
         saves = []
         progress.save = lambda stage, **values: (progress.state.update(stage=stage, **values), saves.append(stage))
