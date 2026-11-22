@@ -75,6 +75,10 @@ class RebuildContexts:
         prepared = {"available_methods": ["STATIC_NATIVE"]}
         if self.materials:
             prepared = scope_rebuild_materials(self.materials, original, page_index, self.component_history)
+        if prototypes := prepared.get("planning_prototypes"):
+            position_ids = {item["id"] for item in items}
+            if any(not set(entry["source_positions"]) <= position_ids for entry in prototypes):
+                raise ValueError("Nachbauentwurf verweist auf fremde Originalpositionen")
         related = related_original_pages(self, original)
         dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"]]
         embedded = embedded_original_evidence(self, related) if include_dependencies else []

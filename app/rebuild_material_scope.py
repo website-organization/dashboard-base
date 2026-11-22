@@ -4,8 +4,16 @@ import re
 from urllib.parse import urldefrag
 
 from app.rebuild_component_history import ComponentHistory
+from app.rebuild_map_handlers import scope_map_handlers
 from app.rebuild_module_imports import module_candidates, prepared_relative_imports
 from app.source_maps import original_maps
+
+
+def scope_planning_receipts(selected, page_index):
+    scope_map_handlers(selected, page_index)
+    prototypes = [entry for entry in selected.pop("planning_prototypes", []) if entry["source_page"] == page_index]
+    if prototypes:
+        selected["planning_prototypes"] = prototypes
 
 
 def original_material_values(value):

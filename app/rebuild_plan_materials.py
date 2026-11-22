@@ -10,8 +10,8 @@ from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.prepared_text_cache import prepared_format_metadata, verify_prepared_text_files
 from app.rebuild_form_materials import planning_form_materials, scope_form_materials
-from app.rebuild_map_handlers import planning_map_handlers, scope_map_handlers
-from app.rebuild_material_scope import scope_component_materials, scope_prepared_files
+from app.rebuild_map_handlers import planning_map_handlers
+from app.rebuild_material_scope import scope_component_materials, scope_planning_receipts, scope_prepared_files
 from app.rebuild_model_frames import stored_model_frame_visuals
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
@@ -107,7 +107,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
 
 def scope_rebuild_materials(materials, original, page_index, history=None):
     selected = {key: value for key, value in materials.items() if key != "model_frame_visuals"}
-    scope_map_handlers(selected, page_index)
+    scope_planning_receipts(selected, page_index)
     selected["original_views"] = materials["original_views"].get(str(page_index), [])
     selected["original_resource_texts"] = [
         entry for entry in materials["original_resource_texts"] if page_index is None or page_index in entry["pages"]
