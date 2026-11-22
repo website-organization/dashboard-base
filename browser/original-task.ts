@@ -3,6 +3,7 @@ import { open } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { digest, record, string } from "./function-values.js";
+import { bookletTargets } from "./original-booklet-targets.js";
 import { originalCatalogTargets } from "./original-catalog-payload.js";
 import type { OriginalAuditPayload, OriginalAuditTask, OriginalResource } from "./original-types.js";
 
@@ -45,7 +46,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
   if (
     Object.keys(payload)
-      .filter((key) => key !== "catalogs" && key !== "models")
+      .filter((key) => key !== "catalogs" && key !== "models" && key !== "booklet_pages" && key !== "booklet_actions")
       .sort()
       .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
   )
@@ -57,6 +58,16 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
     throw new Error("ORIGINAL_PAYLOAD_ALIASES");
   if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
+  if ("booklet_pages" in payload) {
+    const pages: unknown = payload.booklet_pages;
+    const origin = new URL(payload.url).origin;
+    const inScope = (url: unknown) => publicAddress(url) && new URL(url).origin === origin;
+    if (!Array.isArray(pages) || !pages.length || pages.length > 2048 || !pages.every(inScope)) throw new Error("ORIGINAL_BOOKLET_PAGES");
+  }
+  if ("booklet_actions" in payload) {
+    if (!Array.isArray(payload.booklet_pages)) throw new Error("ORIGINAL_BOOKLET_PAGES");
+    bookletTargets(payload.booklet_actions, payload.booklet_pages.length);
+  }
   if ("models" in payload) {
     if (!Array.isArray(payload.models) || !payload.models.length || payload.models.length > 32) throw new Error("ORIGINAL_MODEL_COUNT");
     for (const value of payload.models) {

@@ -1,4 +1,6 @@
 import type { ModelObservation } from "./original-model.js";
+import type { BookletTarget } from "./original-booklet-targets.js";
+import type { BookletObservation } from "./original-booklet.js";
 export interface OriginalAuditTask {
   kind: "original-audit";
   id: string;
@@ -16,6 +18,8 @@ export interface OriginalAuditPayload {
   aliases: string[];
   document_sha256: string;
   catalogs?: OriginalCatalogTarget[];
+  booklet_pages?: string[];
+  booklet_actions?: BookletTarget[];
   models?: { url: string; sha256: string }[];
 }
 
@@ -39,6 +43,7 @@ export interface OriginalDom {
 
 export interface OriginalAuditView {
   width: number;
+  booklet?: BookletObservation;
   model?: ModelObservation;
   panorama?: OriginalPanoramaObservation;
   slider?: OriginalSliderObservation;

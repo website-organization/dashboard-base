@@ -2,6 +2,7 @@ from collections import Counter
 
 from app.build_steps import steps
 from app.job_descriptions import failure_description
+from app.job_viewer_progress import source_viewer_progress
 from app.media_process import MediaUnavailable
 from app.source_catalog_contract import catalog_controls
 from app.source_download_urls import source_download_urls
@@ -31,27 +32,7 @@ def step_counts(review):
     maps = [value for page in pages for value in page.get("embedded_maps", [])]
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
-    viewer_docs = review.get("linked_model_documents", {}).get("documents", {})
-    models = review.get("linked_model_assets", {}).get("resources", {})
-    viewers = ""
-    if viewer_docs:
-        captured = sum("document_sha256" in entry for entry in viewer_docs.values())
-        inspected = sum(entry.get("status") == "GLB_INSPECTED" for entry in models.values())
-        viewers = f" · {captured} verlinkte 3D-Ansichten gesichert · {inspected} Modelldateien geometrisch geprüft"
-        browser = review.get("linked_model_browser", {})
-        if browser:
-            results = browser.get("pages", {})
-            observations = [row["model_responses"] for row in results.values()]
-            passed = sum(len(views) == 2 and all(v["controls_confirmed"] and v["models_loaded"] for v in views) for views in observations)
-            viewers += f" · {len(results)} Viewer im Browser geprüft, davon {passed} mit bestätigter Bedienung"
-            if browser.get("current"):
-                viewers += " · Aktuell: " + browser["address"]
-    booklets = review.get("linked_booklets", {})
-    if booklets:
-        documents = booklets["documents"].values()
-        pages_in_books = sum(document.get("pages", 0) for document in documents)
-        reached = sum(row["status"] == "CAPTURED" for row in booklets["resources"].values())
-        viewers += f" · Blätterbroschüren: {len(booklets['documents'])} Dokumente, {pages_in_books} konfigurierte Seiten, {reached} Dateien gesichert"
+    viewers = source_viewer_progress(review)
     panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (

@@ -9,6 +9,7 @@ from app.source_audit_archive import publish_audit_rows
 from app.source_audit_requests import original_audit_requests, runtime_resource_types
 from app.source_function_inventory import inventory_digest
 from app.source_model_geometry import model_asset_addresses
+from app.source_resource_preparation import captured_original_resources
 from app.source_resource_process import collect_public_resources
 from app.source_resource_storage import store_original_resource_batch
 from app.source_scripts import script_origin
@@ -58,7 +59,7 @@ def model_replay_archive(progress, directory, identifier, source, address, model
     return result
 
 
-def collect_viewer_dependencies(progress, address, views, directory, unavailable):
+def collect_viewer_dependencies(progress, address, views, directory, unavailable, *, runtime_identity=None, media_variants=()):
     requests = [entry for view, _ in views for entry in original_audit_requests(view["requests"])]
     extensions = (".js", ".mjs", ".css", ".wasm", ".json", ".hdr", ".ktx2", ".png", ".jpg", ".webp")
     origin = script_origin(address)
@@ -68,8 +69,13 @@ def collect_viewer_dependencies(progress, address, views, directory, unavailable
         if entry["method"] != "GET" or entry["status"] != "MISSING" or url in unavailable or script_origin(url) != origin:
             continue
         kind = entry["resource_type"]
-        if kind in runtime_resource_types or kind in {"fetch", "xhr"} and urlsplit(url).path.lower().endswith(extensions):
+        extra_media = runtime_identity is not None and kind == "media"
+        if kind in runtime_resource_types or extra_media or kind in {"fetch", "xhr"} and urlsplit(url).path.lower().endswith(extensions):
             pending.add(url)
+    if media_variants:
+        variants = {u for u in media_variants if script_origin(u) == origin and u not in unavailable}
+        captured = captured_original_resources(progress.build_id, runtime_identity, sorted(variants))
+        pending.update(variants - captured.keys())
     if len(pending) > 256:
         raise ValueError("Die offenen Originalviewer-Abhängigkeiten überschreiten den begrenzten Browserauftrag")
     urls = sorted(pending)
@@ -80,6 +86,6 @@ def collect_viewer_dependencies(progress, address, views, directory, unavailable
             captured = {entry["url"]: entry for entry in entries if entry["status"] == "CAPTURED"}
             progress.verify(lock=True)
             if captured:
-                store_original_resource_batch(progress.build_id, model_runtime_identity(progress, address), archive, captured)
+                store_original_resource_batch(progress.build_id, runtime_identity or model_runtime_identity(progress, address), archive, captured)
             unavailable.update({entry["url"]: entry["reason"] for entry in entries if entry["status"] == "UNAVAILABLE"})
     return bool(pending)

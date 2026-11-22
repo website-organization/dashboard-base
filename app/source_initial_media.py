@@ -4,6 +4,7 @@ from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_audit_execution import prepare_original_audit
 from app.source_booklet_archive import prepare_linked_booklets
+from app.source_booklet_browser import prepare_booklet_browser
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
 from app.source_errors import SourceUnavailable
@@ -27,6 +28,7 @@ def prepare_initial_media(progress, workspace, repository=None):
         prepare_source_resources(progress, workspace.root)
         resume_stage = progress.state.get("stage", "SOURCE_FILES_READY")
         prepare_linked_booklets(progress, workspace.root)
+        prepare_booklet_browser(progress, workspace.root)
         prepare_model_viewer_documents(progress, workspace.root)
         prepare_model_assets(progress)
         prepare_model_labels(progress)

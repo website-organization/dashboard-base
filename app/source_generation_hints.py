@@ -1,5 +1,6 @@
 from app.generation_forms import source_navigation_form_hints
 from app.rebuild_generation_plan import rebuild_generation_plan
+from app.source_booklet_evidence import generation_booklet_entries
 from app.source_catalog_content import catalog_runtime_texts
 from app.source_maps import original_maps
 from app.source_missing_images import missing_image_urls
@@ -14,6 +15,8 @@ def generation_text_hints(state, page, index):
         page = {**page, "rebuild_plan": rebuild}
     if title := navigation_title_binding(state.get("interaction_bindings", []), index):
         page = {**page, "original_navigation_title": title}
+    if entries := generation_booklet_entries(state, page):
+        page = {**page, "verified_original_booklet_links": entries}
     if navigation := source_navigation_form_hints(page):
         page = {**page, "navigation_form_hints": navigation}
     maps = original_maps(page)

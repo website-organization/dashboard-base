@@ -94,6 +94,8 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
         optional = {"panorama", "slider", "lightbox", "catalog"}
+        if page.get("booklet_viewer"):
+            optional.add("booklet")
         if page.get("model_viewer"):
             optional.add("model")
         if not isinstance(view, dict) or not required <= set(view) <= required | optional or type(view["width"]) is not int:

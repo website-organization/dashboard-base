@@ -1,4 +1,4 @@
-import { chromium, type Browser } from "playwright";
+import { chromium, devices, type Browser } from "playwright";
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { browserLaunchOptions } from "./launch.js";
@@ -6,6 +6,7 @@ import { originalFile, originalResources } from "./original-task.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
+import { originalBooklet } from "./original-booklet.js";
 import { originalModel } from "./original-model.js";
 import { originalSlider } from "./original-slider.js";
 import { originalLightbox } from "./original-lightbox.js";
@@ -38,7 +39,7 @@ export async function executeOriginalAudit(
     () => {
       void browser?.close();
     },
-    payload.models ? 210_000 : 120_000,
+    payload.booklet_pages ? 600_000 : payload.models ? 210_000 : 120_000,
   );
   try {
     const directory = join(requests, payload.archive_id + ".original");
@@ -57,6 +58,7 @@ export async function executeOriginalAudit(
         viewport: { width, height: 1000 },
         isMobile: width === 390,
         hasTouch: width === 390,
+        ...(payload.booklet_pages && width === 390 ? { userAgent: devices["Pixel 7"].userAgent } : {}),
         serviceWorkers: "block",
         acceptDownloads: false,
         proxy: { server: "http://127.0.0.1:9" },
@@ -80,12 +82,17 @@ export async function executeOriginalAudit(
         });
         const capturedDocument = await originalDom(page);
         const screenshot = async () => artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
-        const initial = payload.models ? null : await screenshot();
+        let initial = payload.models || payload.booklet_pages ? null : await screenshot();
         const panorama = await originalPanorama(page, width);
         const slider = await originalSlider(page, requests);
         const lightbox = await originalLightbox(page, requests);
         const catalog = await originalCatalog(page, payload, requests);
         const model = payload.models && (await originalModel(page, width, payload.models, requests, artifacts));
+        const booklet =
+          payload.booklet_pages &&
+          (await originalBooklet(page, width, payload.booklet_pages, payload.booklet_actions ?? [], async () => {
+            initial = await screenshot();
+          }));
         proof.views.push({
           width,
           document: capturedDocument,
@@ -96,6 +103,7 @@ export async function executeOriginalAudit(
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),
           ...(catalog ? { catalog } : {}),
+          ...(booklet ? { booklet } : {}),
           ...(model ? { model } : {}),
         });
       } finally {
