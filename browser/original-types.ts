@@ -1,4 +1,5 @@
 import type { ModelObservation } from "./original-model.js";
+import type { OriginalMapMenus } from "./original-map-menus.js";
 import type { BookletTarget } from "./original-booklet-targets.js";
 import type { BookletObservation } from "./original-booklet.js";
 export interface OriginalAuditTask {
@@ -18,6 +19,7 @@ export interface OriginalAuditPayload {
   aliases: string[];
   document_sha256: string;
   catalogs?: OriginalCatalogTarget[];
+  map_frame_url?: string;
   booklet_pages?: string[];
   booklet_actions?: BookletTarget[];
   models?: { url: string; sha256: string }[];
@@ -45,6 +47,7 @@ export interface OriginalAuditView {
   width: number;
   booklet?: BookletObservation;
   model?: ModelObservation;
+  map_menus?: OriginalMapMenus;
   panorama?: OriginalPanoramaObservation;
   slider?: OriginalSliderObservation;
   lightbox?: OriginalLightboxObservation;

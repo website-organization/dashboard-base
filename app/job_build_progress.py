@@ -33,6 +33,12 @@ def step_counts(review):
     locations = sum(len(layer["data"]["features"]) for value in maps for layer in value["layers"])
     missing = len(resources.get("unavailable", []))
     viewers = source_viewer_progress(review)
+    map_menus = review.get("map_menu_browser", {})
+    original_rendering = "Originalseiten auf Desktop und Mobil gerendert"
+    if map_menus:
+        original_rendering += f" · Kartenmenüs auf Desktop und Mobil geprüft: {len(map_menus.get('pages', {}))}/{map_menus.get('total', len(maps))}"
+        if map_menus.get("current"):
+            original_rendering += " · " + map_menus.get("address", "")
     panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (
@@ -50,7 +56,7 @@ def step_counts(review):
         "original_verification": (
             len(original_audit.get("pages", {})),
             len(pages) if pages else None,
-            "Originalseiten auf Desktop und Mobil gerendert",
+            original_rendering,
         ),
         "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
         "rebuild_plan": (

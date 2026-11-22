@@ -11,6 +11,7 @@ import { originalModel } from "./original-model.js";
 import { originalSlider } from "./original-slider.js";
 import { originalLightbox } from "./original-lightbox.js";
 import { originalCatalog } from "./original-catalog.js";
+import { originalMapMenus } from "./original-map-menus.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { OriginalAuditPayload, OriginalAuditProof, OriginalAuditTask, OriginalAuditView } from "./original-types.js";
 
@@ -69,7 +70,7 @@ export async function executeOriginalAudit(
         await originalNetwork(context, payload, resources, directory, owner, requests);
         const page = await context.newPage();
         page.on("pageerror", (error) => errors.push("ORIGINAL_SCRIPT_ERROR: " + error.message.slice(0, 400)));
-        await page.goto(payload.url, { waitUntil: "load", timeout: 30_000 });
+        await page.goto(payload.map_frame_url ?? payload.url, { waitUntil: "load", timeout: 30_000 });
         await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => errors.push("ORIGINAL_REQUESTS_NOT_SETTLED"));
         await page.evaluate(async () => {
           await document.fonts.ready;
@@ -103,6 +104,7 @@ export async function executeOriginalAudit(
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),
           ...(catalog ? { catalog } : {}),
+          ...(payload.map_frame_url ? { map_menus: await originalMapMenus(page) } : {}),
           ...(booklet ? { booklet } : {}),
           ...(model ? { model } : {}),
         });

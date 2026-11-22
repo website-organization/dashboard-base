@@ -9,6 +9,7 @@ from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
 from app.source_errors import SourceUnavailable
 from app.source_interaction_preparation import prepare_interaction_bindings
+from app.source_map_menu_browser import prepare_map_menu_browser
 from app.source_map_preparation import prepare_map_bindings
 from app.source_media_preparation import prepare_source_media
 from app.source_model_archive import prepare_model_viewer_documents
@@ -42,6 +43,12 @@ def prepare_initial_media(progress, workspace, repository=None):
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_resources")
         raise SourceFunctionUnavailable("Originaldateisicherung benötigt eine Klärung: " + str(error)) from error
     prepare_original_audit(progress)
+    try:
+        prepare_map_menu_browser(progress, workspace.root)
+    except (OSError, SourceUnavailable, ValueError) as error:
+        reason = "Bedienprüfung der ursprünglichen Kartenmenüs benötigt eine Klärung: " + str(error)
+        progress.save("SOURCE_REVIEW", source_review=reason[:2000], source_review_step="original_maps")
+        raise SourceFunctionUnavailable(reason) from error
     catalogue = prepare_original_catalogue(progress)
     try:
         check_source_functions(transferred_source(progress))

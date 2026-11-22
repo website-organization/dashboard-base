@@ -16,6 +16,7 @@ from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_image_recovery_evidence import include_image_recovery_evidence
 from app.source_link_corrections import original_link_corrections
+from app.source_map_menu_evidence import include_map_menu_evidence
 from app.source_missing_images import missing_image_urls
 from app.source_model_archive import include_model_viewer_evidence
 from app.source_panorama_localization import panorama_loading_localizations
@@ -100,6 +101,7 @@ class RebuildContexts:
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
         include_booklet_evidence(context, self.review, original)
+        include_map_menu_evidence(context, self.review, original)
         include_model_viewer_evidence(context, self.review, original)
         include_image_recovery_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):

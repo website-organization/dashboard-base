@@ -46,7 +46,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
   if (
     Object.keys(payload)
-      .filter((key) => key !== "catalogs" && key !== "models" && key !== "booklet_pages" && key !== "booklet_actions")
+      .filter((key) => !["catalogs", "models", "booklet_pages", "booklet_actions", "map_frame_url"].includes(key))
       .sort()
       .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
   )
@@ -58,6 +58,8 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
     throw new Error("ORIGINAL_PAYLOAD_ALIASES");
   if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
+  if ("map_frame_url" in payload && (!string(payload.map_frame_url, 4096) || payload.map_frame_url.split("#")[0] !== payload.url))
+    throw new Error("ORIGINAL_PAYLOAD_MAP_MENUS");
   if ("booklet_pages" in payload) {
     const pages: unknown = payload.booklet_pages;
     const origin = new URL(payload.url).origin;

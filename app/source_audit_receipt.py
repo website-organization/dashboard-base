@@ -98,6 +98,8 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
             optional.add("booklet")
         if page.get("model_viewer"):
             optional.add("model")
+        if page.get("map_viewer"):
+            optional.add("map_menus")
         if not isinstance(view, dict) or not required <= set(view) <= required | optional or type(view["width"]) is not int:
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
         if view["width"] != width:
