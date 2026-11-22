@@ -1,4 +1,5 @@
 from app.agent_assessment import assess_source_functions
+from app.rebuild_global_documents import planning_evidence_prompt
 from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
@@ -8,12 +9,10 @@ from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_i
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_schema import rebuild_review_schema
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
-from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_review_delivery import review_delivery_instructions
 from app.rebuild_scope_policy import bound_scope_instructions
 from app.rebuild_variant_sources import variant_comparison_regions
-from app.shared_file_prompt import reviewed_file_prompt
 from app.source_media_layout import original_bitmap_regions
 from app.source_navigation_title import navigation_restoration_hints
 
@@ -26,7 +25,7 @@ def assessment_image_words(context, images, original_readings):
 
 def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, original_readings=None):
     validate_rebuild_visual_arguments(context, images)
-    original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
+    original, documents = planning_evidence_prompt(context)
     prompt = {
         "instructions": rebuild_instructions + bound_scope_instructions(context),
         "original": original,
@@ -93,7 +92,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
 def assess_rebuild_review(context, plan, images=(), *, original_readings=None, incomplete_reading=None):
     validate_rebuild_visual_arguments(context, images)
     readings = assessment_image_words(context, images, original_readings)
-    original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
+    original, documents = planning_evidence_prompt(context)
     prompt = {
         "instructions": rebuild_review_instructions + bound_scope_instructions(context) + review_delivery_instructions,
         "original": original,

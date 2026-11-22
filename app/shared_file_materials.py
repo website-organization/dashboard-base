@@ -7,6 +7,7 @@ from app.shared_file_review import assess_shared_file, shared_file_identity, ver
 from app.source_function_inventory import inventory_digest
 
 current_file_reviews = ContextVar("current_file_reviews", default=None)
+verified_delivery_hashes = ContextVar("verified_delivery_hashes", default=None)
 
 
 @contextmanager
@@ -14,9 +15,11 @@ def build_file_reviews(progress):
     pages = progress.state.get("source", {}).get("pages", [])
     uses = Counter(url for page in pages for url in {script.get("url") for script in page.get("scripts", [])} if url)
     token = current_file_reviews.set((progress, uses, set()))
+    delivery_token = verified_delivery_hashes.set({})
     try:
         yield
     finally:
+        verified_delivery_hashes.reset(delivery_token)
         current_file_reviews.reset(token)
 
 
