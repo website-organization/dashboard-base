@@ -1,3 +1,4 @@
+import { checkNavigationTitle, type NavigationTitle } from "./navigation-title.js";
 import type { Page } from "playwright";
 import { inspectFunctionPage } from "./function-context.js";
 import { checkOriginalMedia, type FunctionMedia } from "./function-media.js";
@@ -6,6 +7,7 @@ import { originalVisibleText } from "./information-text.js";
 export interface FunctionInformation {
   paths: string[];
   aliases?: string[];
+  navigation_title?: NavigationTitle;
   texts: string[];
   media: FunctionMedia[];
 }
@@ -24,6 +26,7 @@ export async function checkOriginalInformation(
     if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_INFORMATION_PAGE_UNAVAILABLE");
     const checks = await inspectFunctionPage(page);
     if (Object.values(checks).some((status) => status !== "PASSED")) throw new Error("FUNCTION_INFORMATION_PRESENTATION_FAILED");
+    if (information.navigation_title?.path === path) await checkNavigationTitle(page, information.navigation_title);
     visible.push(await originalVisibleText(page));
     for (const digest of await checkOriginalMedia(page, information.media, images)) media.add(digest);
   }

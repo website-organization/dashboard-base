@@ -115,7 +115,9 @@ class RebuildContexts:
         if localizations := panorama_loading_localizations(self.source, page_index):
             context["panorama_loading_localizations"] = localizations
         if delivery := rebuild_text_delivery(self.review, self.source, page_index):
-            context["text_delivery"] = bind_delivery_text_positions(delivery, self.review["source"], self.source, self.positions, self.projection)
+            context["text_delivery"] = bind_delivery_text_positions(
+                delivery, self.review["source"], self.source, self.positions, self.projection, self.review.get("interaction_bindings", [])
+            )
         if original is None and len(items) > 256:
             context["archive_table_policy"] = 1
         if instructions := rebuild_scope_instructions(context):

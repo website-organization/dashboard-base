@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from app.source_navigation_title import bind_navigation_title, navigation_title_binding
 from app.source_text_normalization import normalized_text
 
 
@@ -71,11 +72,13 @@ def delivery_text_position_coverage(projected, positions, items):
     return result
 
 
-def bind_delivery_text_positions(delivery, original_source, projected_source, positions, projection):
+def bind_delivery_text_positions(delivery, original_source, projected_source, positions, projection, interactions=()):
     result = []
     for entry in delivery:
         index = entry["source_page"]
         page = projected_source["pages"][index]
         ordered = ordered_delivery_text_positions(original_source["pages"][index], page, index, positions[index], projection)
-        result.append({**entry, "ordered_positions": ordered, "position_coverage": delivery_text_position_coverage(page, ordered, positions[index])})
+        coverage = delivery_text_position_coverage(page, ordered, positions[index])
+        bind_navigation_title(coverage, positions[index], navigation_title_binding(interactions, index))
+        result.append({**entry, "ordered_positions": ordered, "position_coverage": coverage})
     return result

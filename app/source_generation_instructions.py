@@ -16,6 +16,8 @@ def source_generation_instructions(brief):
     if brief.get("interaction_bindings"):
         instructions += (
             " interaction_bindings enthält konkrete vorbereitete Originalnavigationen und Bilderfolgen mit ihren tatsächlichen Dateien. "
+            "Für original_navigation_title zeige dessen text als eigenständigen sichtbaren Menütitel unmittelbar vor dem Mount-Container "
+            "der Einstiegsseite. Kennzeichne dieses Element mit data-original-navigation-title. "
             "Importiere mount aus module und rufe mount(container, new URL(root_relative, location.href)) auf. "
             "Jede Bindung besitzt ihren eigenen mount_selector. Navigation erhält alle ursprünglichen Ziele, Hierarchien, Sprachen und Flaggen. "
             "Bilderfolgen erhalten alle tatsächlich angeklickten Zustände mit ihren eigenen begrenzten Originalbildern und Startparametern. "

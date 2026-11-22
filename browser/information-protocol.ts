@@ -1,11 +1,12 @@
+import { navigationTitle } from "./navigation-title.js";
 import type { FunctionInformation } from "./function-information.js";
 import type { FunctionMedia } from "./function-media.js";
 import { digest, functionPath, record, string } from "./function-values.js";
 
 export function functionInformation(value: unknown, path: string): FunctionInformation {
   const information = record(value);
-  if (!["aliases,media,paths,texts", "media,paths,texts"].includes(Object.keys(information).sort().join()))
-    throw new Error("FUNCTION_INFORMATION_FIELDS");
+  const fields = Object.keys(information).filter((key) => key !== "navigation_title");
+  if (!["aliases,media,paths,texts", "media,paths,texts"].includes(fields.sort().join())) throw new Error("FUNCTION_INFORMATION_FIELDS");
   const { paths, texts } = information;
   if (!Array.isArray(paths) || paths.length < 1 || paths.length > 512 || !paths.every(functionPath)) throw new Error("FUNCTION_INFORMATION_PATHS");
   if (new Set(paths).size !== paths.length || !paths.includes(path)) throw new Error("FUNCTION_INFORMATION_SCOPE");
@@ -42,7 +43,8 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
     return image as unknown as FunctionMedia;
   });
   if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
-  if (!("aliases" in information)) return { paths, texts, media };
+  const title = "navigation_title" in information ? { navigation_title: navigationTitle(information.navigation_title, path) } : {};
+  if (!("aliases" in information)) return { paths, texts, media, ...title };
   const aliases = information.aliases;
   const validAlias = (alias: unknown): alias is string =>
     string(alias, 151) &&
@@ -50,5 +52,5 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
     !["assets", "api", "pages"].includes(alias.split("/")[1] ?? "");
   if (!Array.isArray(aliases) || !aliases.length || !aliases.every(validAlias) || new Set(aliases).size !== aliases.length)
     throw new Error("FUNCTION_ALIAS_PATHS");
-  return { paths, texts, media, aliases };
+  return { paths, texts, media, aliases, ...title };
 }

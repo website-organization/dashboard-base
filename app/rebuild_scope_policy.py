@@ -1,6 +1,7 @@
 from app.rebuild_image_reading import original_word_reading_policy
 from app.source_function_inventory import inventory_digest
 from app.source_map_instructions import collection_planning_instructions
+from app.source_navigation_title import navigation_title_instructions
 
 
 def rebuild_scope_instructions(context):
@@ -138,7 +139,7 @@ def rebuild_scope_instructions(context):
             "in maximum_file_lines und maximum_line_characters passen; content_lines lässt Platz für layout_lines. "
             "Die Abschnittsgrenzen sind eine Textbudgetierung, keine Erlaubnis Informationen, Originalanker oder Funktionen wegzulassen. "
         )
-    return instructions
+    return instructions + navigation_title_instructions(context)
 
 
 def bound_scope_instructions(context):
