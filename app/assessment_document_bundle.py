@@ -10,13 +10,15 @@ def document_json(value):
 
 
 class AssessmentDocumentBundle:
-    def __init__(self, root, prompt, *, inline=False):
+    def __init__(self, root, prompt, *, inline=False, planning_pages=False):
         self.root, self.documents, self.inline = root, {}, inline
         self.optional = set()
         self.directory = root / "source-documents"
         self.directory.mkdir(mode=0o700)
         self.node = {"inline_sha256": hashlib.sha256(document_json(prompt)).hexdigest()} if inline else self.store(self.encode(prompt, ""), "")
         self.manifest = {"policy": 1, "root": self.node, "documents": list(self.documents.values())}
+        if planning_pages:
+            self.manifest["planning_pages"] = True
         self.manifest_path = root / "source-document-manifest.json"
         self.manifest_path.write_bytes(document_json(self.manifest))
         self.manifest_path.chmod(0o600)

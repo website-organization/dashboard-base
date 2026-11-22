@@ -12,6 +12,7 @@ private_document_bytes = document_files["private_document_bytes"]
 unread_document_ranges = document_files["unread_document_ranges"]
 SourceImageReader = run_path(str(Path(__file__).with_name("source_image_server.py")))["SourceImageReader"]
 maximum_read_characters = 131072
+planning_read_characters = 24576
 
 
 class SourceDocumentReader:
@@ -31,6 +32,7 @@ class SourceDocumentReader:
                 raise ValueError("Leere Dokumentliste benötigt den gebundenen direkt übergebenen Auftrag")
         self.documents, self.audit = {}, root / "source-document-reads.jsonl"
         self.optional = set(manifest.get("optional_documents", []))
+        self.page_size = planning_read_characters if manifest.get("planning_pages") is True else maximum_read_characters
         for entry in manifest["documents"]:
             identifier = entry["id"]
             if not isinstance(identifier, str) or not re.fullmatch(r"[a-f0-9]{64}", identifier) or identifier in self.documents:
@@ -49,7 +51,7 @@ class SourceDocumentReader:
 
     def next_requests(self):
         missing, _ = unread_document_ranges(self.audit, {key: len(text) for key, text in self.documents.items()})
-        requests, remaining = [], maximum_read_characters
+        requests, remaining = [], self.page_size
         for identifier, gaps in missing.items():
             if identifier in self.optional:
                 continue
@@ -75,7 +77,7 @@ class SourceDocumentReader:
         for request in requests:
             if not isinstance(request, dict) or not {"id"} <= set(request) <= {"id", "offset", "limit"}:
                 raise ValueError("Originaldokument-Leseanfrage enthält fremde Felder")
-            identifier, start, limit = request["id"], request.get("offset", 0), request.get("limit", maximum_read_characters)
+            identifier, start, limit = request["id"], request.get("offset", 0), request.get("limit", self.page_size)
             if not isinstance(identifier, str) or identifier not in self.documents:
                 raise ValueError("Originaldokument gehört nicht zum eigenen Auftragsmanifest")
             content = self.documents[identifier]

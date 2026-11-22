@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
 from app.assessment_images import assessment_image_entries, bind_assessment_images
-from app.source_document_server import maximum_read_characters
+from app.source_document_server import maximum_read_characters, planning_read_characters
 
 assessment_document_policy = 2
 document_instructions = (
@@ -58,11 +58,15 @@ def prepare_assessment_documents(root, prompt, command, images=(), *, optional_d
     entries = assessment_image_entries(root, images)
     can_inline = allow_inline and (entries or not prompt.get("required_image_inspection"))
     direct = inline_assessment(prompt, optional_documents, entries) if can_inline else None
-    bundle = AssessmentDocumentBundle(root, prompt, inline=direct is not None)
+    original = prompt.get("original")
+    planning_pages = direct is None and isinstance(original, dict) and "planner_sha256" in original and bool(original.get("original_map_menus"))
+    bundle = AssessmentDocumentBundle(root, prompt, inline=direct is not None, planning_pages=planning_pages)
     if optional_documents:
         bundle.bind_optional(optional_documents)
     bind_assessment_images(bundle, entries)
     instructions = document_instructions + (image_instructions if images else "")
+    if planning_pages:
+        instructions += f" Für diesen Nachbauplan maximal {planning_read_characters} Zeichen pro gebündeltem Abruf verwenden."
     if optional_documents:
         instructions += (
             "Ausnahme für die Kennungen unter optional_documents: Diese exakten Originaldateien wurden bereits vollständig separat "
