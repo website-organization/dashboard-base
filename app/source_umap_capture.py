@@ -3,6 +3,7 @@ from urllib.parse import urldefrag
 
 from app.source_http import SourceUnavailable, fetch_public
 from app.source_umap_assets import collect_umap_assets
+from app.source_umap_backup import umap_backup_address, umap_backup_record
 from app.source_umap_document import umap_configuration, umap_identity, umap_layer, umap_layer_addresses
 
 
@@ -45,7 +46,12 @@ def collect_umap(page, deadline, cache):
                         cache[layer["url"]] = {**layer, **umap_layer(read(layer["url"]))}
                     layers.append(cache[layer["url"]])
                 cache[url] = {**value, "layers": layers}
-            maps.append({"control": control, "frame_url": frame_url, **cache[url]})
+            entry = {"control": control, "frame_url": frame_url, **cache[url]}
+            if address := umap_backup_address(entry):
+                if address not in cache:
+                    cache[address] = read(address)
+                entry["backup"] = umap_backup_record(entry, cache[address])
+            maps.append(entry)
         page["embedded_maps"] = maps
         collect_umap_assets(page)
     except (ValueError, KeyError, TypeError, UnicodeError, RecursionError) as error:

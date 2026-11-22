@@ -5,10 +5,11 @@ from app.source_function_inventory import inventory_digest
 from app.source_map_collection import map_collection_data
 from app.source_map_modules import content_image_paths, map_collection_modules
 from app.source_routes import page_routes
+from app.source_umap_backup import with_prepared_backup
 from app.source_umap_contract import umap_records_valid
 
 
-def map_binding_files(source, media_library):
+def map_binding_files(source, media_library, backups=None):
     files, bindings, routes = {}, [], page_routes(source)
     library = {entry["path"]: entry for entry in media_library}
     for page_index, page in enumerate(source["pages"]):
@@ -16,7 +17,7 @@ def map_binding_files(source, media_library):
         if maps and not umap_records_valid(page):
             raise ValueError("Originalkartenmodule benötigen vollständig erfasste Originalkarten und ihre Medien")
         for original in maps:
-            collection, evidence = map_collection_data(original, media_library, page["language"])
+            collection, evidence = map_collection_data(with_prepared_backup(original, backups), media_library, page["language"])
             if page.get("language_evidence"):
                 evidence["changes"].append({"kind": "ORIGINAL_LANGUAGE_METADATA_CORRECTED", "evidence": page["language_evidence"]})
             images = {path for point in collection["locations"] for path in content_image_paths(point["content"])}

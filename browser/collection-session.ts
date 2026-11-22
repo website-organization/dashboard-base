@@ -51,6 +51,10 @@ export class CollectionSession {
     private origin: string,
   ) {}
 
+  get exportsEnabled(): boolean {
+    return this.contracts.some((contract) => Boolean(contract.export_points?.length));
+  }
+
   reset(): void {
     this.enabled.clear();
     this.printing = new WeakMap();

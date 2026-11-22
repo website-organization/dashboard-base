@@ -2,6 +2,7 @@ from math import isfinite
 from urllib.parse import parse_qs, urlsplit
 
 from app.source_map_markup import map_address, map_content_text, map_markup
+from app.source_umap_backup import umap_exports_enabled
 
 
 def original_view_bounds(properties):
@@ -27,9 +28,10 @@ def collection_presentation(value, media):
         return query.get(name, [properties.get(name)])[-1] in (True, "true")
 
     result = {"scale": enabled("scaleControl"), **original_view_bounds(properties)}
-    export_control = query.get("embedControl", [properties.get("embedControl")])[-1]
-    if export_control in (True, "true", "null"):
+    if umap_exports_enabled(value):
         result["dataExport"] = True
+        if "backup" in value:
+            result["originalBackup"] = value["backup"]["text"]
     credits = []
     for key in ("shortCredit", "longCredit"):
         if properties.get(key):

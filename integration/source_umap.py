@@ -1,6 +1,7 @@
 import copy
 import json
 import time
+from html import escape
 from unittest.mock import patch
 
 from app.database import database
@@ -108,3 +109,34 @@ class SourceUmapCases(IntegrationCase):
         pages = [{**copy.deepcopy(page), "url": f"https://own-source.example.invalid/{index}"} for index in range(5)]
         result = describe_source_content({"pages": pages})
         self.assertTrue(all("content_state" not in entry for entry in result["pages"]))
+
+    def test_advertised_map_backup_is_saved_byte_for_byte_and_bound_to_its_original_map(self):
+        documents = umap_documents()
+        configuration = umap_configuration(map_url, documents[map_url])["configuration"]
+        configuration["properties"]["embedControl"] = True
+        configuration["properties"]["urls"]["map_download"] = "/map/{map_id}/download/"
+        documents[map_url] = ('<script id="map-settings" data-settings="' + escape(json.dumps(configuration), quote=True) + '"></script>').encode()
+        address = "https://umap.openstreetmap.fr/map/12345/download/"
+        backup = {
+            "type": "umap",
+            "uri": map_url,
+            "geometry": configuration["geometry"],
+            "properties": {"name": "Original agencies"},
+            "layers": [json.loads(documents[layer_url])],
+        }
+        documents[address] = json.dumps(backup, indent=2).encode() + b"\n"
+        archive = self.directory / "backup"
+        archive.mkdir(mode=0o700)
+        with patch("app.source_capture_archive.capture", None):
+            configure_source_capture(archive)
+            source, _, calls = collect_umap_fixture(documents)
+        self.assertEqual(calls.count(address), 1)
+        snapshot = store_source_snapshot(self.build.id, source, archive)
+        self.assertEqual(snapshot["resources"], 4)
+        self.assertEqual(database.session.query(WebsiteSourceResource).filter_by(url=address).one().content, documents[address])
+        item = next(entry for entry in original_resource_index(source) if entry["url"] == address)
+        self.assertEqual(item["references"], {"0": {"map_backup": [{"map": 0, "control": 0}]}})
+        page = source["pages"][0]
+        self.assertTrue(umap_records_valid(page))
+        page["embedded_maps"][0]["backup"]["text"] += " "
+        self.assertFalse(umap_records_valid(page))

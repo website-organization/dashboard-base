@@ -78,6 +78,7 @@ export async function checkCollectionControls(
   if (contract.export_points) await checkCollectionExports(root, contract);
   if (contract.print_policy) await checkCollectionPrint(page, root, contract, session);
   return {
+    ...(contract.backup_sha256 ? { map_backup: "PASSED" as const } : {}),
     ...(contract.export_points ? { data_exports: "PASSED" as const } : {}),
     ...(contract.print_policy ? { print: "PASSED" as const } : {}),
     activation: "PASSED",

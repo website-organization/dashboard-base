@@ -4,6 +4,7 @@ from collections import Counter
 from urllib.parse import urldefrag
 
 from app.source_umap_assets import embedded_map_assets, map_popup_media
+from app.source_umap_backup import umap_backup_record
 from app.source_umap_capture import umap_controls
 from app.source_umap_document import umap_identity, umap_layer, umap_layer_addresses
 
@@ -24,7 +25,7 @@ def umap_records_valid(page):
     if len(records) != len(required):
         return False
     for entry in records:
-        if not isinstance(entry, dict) or set(entry) != {"control", "url", "frame_url", "response_sha256", "configuration", "layers"}:
+        if not isinstance(entry, dict) or set(entry) - {"backup"} != {"control", "url", "frame_url", "response_sha256", "configuration", "layers"}:
             return False
         if type(entry["control"]) is not int or entry["frame_url"] != required.pop(entry["control"], None):
             return False
@@ -39,6 +40,8 @@ def umap_records_valid(page):
             if configuration["properties"]["id"] != umap_identity(entry["url"]):
                 return False
             json.dumps(configuration, allow_nan=False)
+            if "backup" in entry and entry["backup"] != umap_backup_record(entry, entry["backup"]["text"].encode("utf-8")):
+                return False
             addresses = umap_layer_addresses(configuration)
             if len(entry["layers"]) != len(addresses):
                 return False

@@ -26,6 +26,8 @@ def original_resource_index(source, observations=None):
         positions.extend(("download", position, url) for position, url in enumerate(source_download_urls({"pages": [page]})))
         positions.extend((kind, position, address) for page_index, kind, position, address in runtime if page_index == index)
         for map_index, value in enumerate(page.get("embedded_maps", [])):
+            if "backup" in value:
+                positions.append(("map_backup", {"map": map_index, "control": value["control"]}, value["backup"]["url"]))
             positions.append(("embedded_map", {"map": map_index, "control": value["control"]}, value["url"]))
             positions.extend(("map_layer", {"map": map_index, "layer": index}, layer["url"]) for index, layer in enumerate(value["layers"]))
         positions.extend(

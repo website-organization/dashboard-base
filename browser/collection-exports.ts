@@ -106,8 +106,30 @@ export async function checkCollectionExports(root: Locator, contract: FunctionCo
     });
     const page = root.page();
     const [download] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), link.click()]);
-    if (download.url() !== (await link.getAttribute("href")) || !download.suggestedFilename().endsWith("." + format))
+    if ((await download.failure()) || download.url() !== (await link.getAttribute("href")) || !download.suggestedFilename().endsWith("." + format))
       throw new Error("FUNCTION_COLLECTION_EXPORT_DOWNLOAD");
+  }
+  if (contract.backup_sha256) {
+    const link = menu.locator('a[download$=".umap"]');
+    const local = await link.evaluate((node: HTMLAnchorElement) => {
+      const url = new URL(node.href);
+      return url.protocol === "blob:" && url.origin === location.origin;
+    });
+    if (!local) throw new Error("FUNCTION_COLLECTION_BACKUP_ORIGIN");
+    const page = root.page();
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }), link.click()]);
+    if (download.url() !== (await link.getAttribute("href")) || !download.suggestedFilename().endsWith(".umap"))
+      throw new Error("FUNCTION_COLLECTION_BACKUP_DOWNLOAD");
+    const stream = await download.createReadStream();
+    const hash = createHash("sha256");
+    let size = 0;
+    for await (const chunk of stream) {
+      if (!Buffer.isBuffer(chunk)) throw new Error("FUNCTION_COLLECTION_BACKUP_CONTENT");
+      size += chunk.length;
+      if (size > 4 * 1024 * 1024) throw new Error("FUNCTION_COLLECTION_BACKUP_SIZE");
+      hash.update(chunk);
+    }
+    if (hash.digest("hex") !== contract.backup_sha256) throw new Error("FUNCTION_COLLECTION_BACKUP_CONTENT");
   }
   await menu.locator("summary").click();
 }

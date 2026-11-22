@@ -29,7 +29,7 @@ export async function functionContext(
     deviceScaleFactor: 1,
     javaScriptEnabled,
     serviceWorkers: "block",
-    acceptDownloads: downloads.length > 0,
+    acceptDownloads: downloads.length > 0 || Boolean(collections?.exportsEnabled),
   });
   context.setDefaultTimeout(10_000);
   context.setDefaultNavigationTimeout(30_000);

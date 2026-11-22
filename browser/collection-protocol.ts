@@ -54,6 +54,10 @@ export function collectionContract(value: unknown): FunctionCollectionContract {
   const contract = record(value);
   const keys = ["backgrounds", "case_id", "contract_sha256", "entries", "id", "language", "selector", "source_sha256", "title"];
   if ("export_points" in contract) keys.push("export_points");
+  if ("backup_sha256" in contract) {
+    if (!digest(contract.backup_sha256) || !("export_points" in contract)) throw new Error("FUNCTION_COLLECTION_BACKUP_CONTRACT");
+    keys.push("backup_sha256");
+  }
   if (contract.print_policy === 1) keys.push("print_policy");
   if (Object.keys(contract).sort().join() !== keys.sort().join()) throw new Error("FUNCTION_COLLECTION_CONTRACT_FIELDS");
   if (!string(contract.id, 100) || !/^p[0-9]{1,3}:control[0-9]{1,3}$/.test(contract.id)) throw new Error("FUNCTION_COLLECTION_ID");

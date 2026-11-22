@@ -5,6 +5,7 @@ from app.source_function_inventory import inventory_digest
 from app.source_map_bindings import map_binding_files
 from app.source_map_collection import map_collection_data
 from app.source_map_markup import map_content_text
+from app.source_umap_backup import with_prepared_backup
 
 
 def collection_nodes(nodes, kind):
@@ -18,7 +19,7 @@ def source_function_collections(review, plan, page):
     original = review["source"]["pages"][page["source_page"]]
     library = review.get("media_library", [])
     media = {entry["path"]: entry for entry in library}
-    _, current = map_binding_files({"pages": [original]}, library)
+    _, current = map_binding_files({"pages": [original]}, library, review.get("umap_backups"))
     bindings = {entry["control"]: entry for entry in review.get("map_bindings", []) if entry["source_page"] == page["source_page"]}
     expected = {entry["control"]: entry for entry in current}
     result = []
@@ -35,7 +36,8 @@ def source_function_collections(review, plan, page):
         ):
             raise ValueError("Standortkartenprüfung benötigt ihre aktuellen vollständigen Originaldaten und gebundenen eigenen Module")
         source = next(entry for entry in original["embedded_maps"] if entry["control"] == control)
-        collection, _ = map_collection_data(source, library, original["language"])
+        prepared = with_prepared_backup(source, review.get("umap_backups"))
+        collection, _ = map_collection_data(prepared, library, original["language"])
         entries = []
         for point in collection["locations"]:
             images = [
@@ -63,6 +65,8 @@ def source_function_collections(review, plan, page):
             "backgrounds": [{key: entry[key] for key in ["id", "name", "template"]} for entry in collection["backgrounds"]],
         }
         if collection.get("dataExport"):
+            if "originalBackup" in collection:
+                contract["backup_sha256"] = prepared["backup"]["response_sha256"]
             contract["export_points"] = [
                 {
                     "name_sha256": hashlib.sha256(point["original"]["properties"]["name"].encode()).hexdigest(),

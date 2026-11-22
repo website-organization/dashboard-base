@@ -3,13 +3,16 @@ import hashlib
 from app.agent_files import AgentFileError
 from app.prepared_text_cache import prepare_canonical_text
 from app.source_catalog_preparation import write_catalog_modules
+from app.source_http import SourceUnavailable
 from app.source_map_bindings import map_binding_files
 from app.source_preservation import SourceFunctionUnavailable
+from app.source_umap_backup import prepare_missing_umap_backups
 
 
 def prepare_map_bindings(progress, workspace, repository=None):
     try:
-        files, bindings = map_binding_files(progress.state["source"], progress.state.get("media_library", []))
+        backups = prepare_missing_umap_backups(progress)
+        files, bindings = map_binding_files(progress.state["source"], progress.state.get("media_library", []), backups)
         if not files:
             return
         progress.verify()
@@ -26,7 +29,7 @@ def prepare_map_bindings(progress, workspace, repository=None):
         write_catalog_modules(workspace, files, bindings)
         if progress.state.get("map_bindings") != bindings:
             progress.save(progress.state["stage"], map_bindings=bindings)
-    except (AgentFileError, ValueError, KeyError, TypeError) as error:
+    except (AgentFileError, SourceUnavailable, ValueError, KeyError, TypeError) as error:
         reason = "Originalkartenmodule benötigen eine Klärung: " + str(error)
         progress.save("SOURCE_REVIEW", source_review=reason[:2000], source_review_step="original_maps")
         raise SourceFunctionUnavailable(reason) from error
