@@ -52,6 +52,8 @@ def collection_planning_instructions(context):
             "Nutze die gemessenen Blattgrößen, die Originalbedienung und die verknüpften lokalen Druckmodule, um den Druck konkret zu planen. "
             "Ordne Papier, Ausrichtung, Maßstab, Markierungen, Beschriftungen, Farben und Quellenangabe prüfbaren Ausgabekriterien zu. "
             "Die Dialogmessung dokumentiert keine fertige Druckdatei. Die endgültige Druckqualität ist an der erzeugten Website abzunehmen. "
+            "local_print_samples belegt gezielte Ausgaben der festgeschriebenen lokalen Komponente. Die Datensätze trennen echte Kacheln "
+            "und Platzhalter für Archivlücken. Plane für jede Ausgabe sichtbare Kartenkacheln und die Ausgabeprüfung nach der Generierung. "
         )
     if materials.get("location_collections"):
         result += (
