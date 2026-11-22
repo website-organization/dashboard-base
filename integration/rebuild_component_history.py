@@ -1,6 +1,8 @@
+import hashlib
 from unittest import TestCase
 
 from app.rebuild_component_history import ComponentHistory
+from app.rebuild_material_scope import scoped_component_paths
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.source_function_inventory import inventory_digest
 
@@ -41,3 +43,21 @@ class ComponentHistoryCases(TestCase):
         altered = {**history.records[0], "files": []}
         with self.assertRaisesRegex(ValueError, "verändert"):
             ComponentHistory(latest, {"component_registries": [altered]})
+
+    def test_known_prepared_image_url_is_scoped_and_unknown_dynamic_module_uses_live_library(self):
+        materials = self.materials("nav{color:black}", "new")
+        asset = {"path": "assets/scenery.webp", "sha256": "a" * 64}
+        content = 'const photo = new URL("../assets/scenery.webp", import.meta.url).href;'
+        selected = {
+            **materials,
+            "form_backend": None,
+            "panoramas": [],
+            "catalogs": [],
+            "location_collections": [],
+            "repository_layout": {"site_root": "all_websites/test", "prepared_paths_relative_to": "site_root"},
+            "media": [asset],
+            "files": {asset["path"]: asset["sha256"]},
+            "module_sources": [{"path": "data/scene.ts", "content": content, "sha256": hashlib.sha256(content.encode()).hexdigest()}],
+        }
+        self.assertEqual(scoped_component_paths(materials, {}, selected, 0), {"shared/navigation.ts", "shared/navigation.css"})
+        self.assertIsNone(scoped_component_paths(materials, {}, {**selected, "files": {}}, 0))

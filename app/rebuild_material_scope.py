@@ -81,8 +81,17 @@ def scoped_component_paths(materials, original, selected, page_index):
         if not expected or expected != covered:
             return None
     available = {entry["path"] for entry in materials["components"]}
+    files = selected.get("files", {})
+    media = {entry["path"] for entry in selected.get("media", []) if entry.get("sha256") and files.get(entry["path"]) == entry["sha256"]}
     for module in selected.get("module_sources", []):
-        if opaque_module_dependencies(module["content"]) or re.search(r"""(?:from\s*|import\s*)["'][^.]""", module["content"]):
+        directory = posixpath.dirname(module["path"])
+
+        def known_asset(match, directory=directory):
+            path = posixpath.normpath(posixpath.join(directory, match[2]))
+            return "" if path in media else match[0]
+
+        content = re.sub(r"""\bnew\s+URL\(\s*(["'])(\.{1,2}/[\w./-]+)\1\s*,\s*import\.meta\.url\s*\)""", known_asset, module["content"])
+        if opaque_module_dependencies(content) or re.search(r"""(?:from\s*|import\s*)["'][^.]""", content):
             return None
     for _, _, target in prepared_relative_imports(selected):
         matches = [path for path in module_candidates(target) if path in available]
