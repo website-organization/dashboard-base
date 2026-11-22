@@ -122,7 +122,7 @@ def scope_rebuild_materials(materials, original, page_index, history=None):
             entry
             for entry in materials.get("prepared_visuals", [])
             if (
-                entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW", "ORIGINAL_RESOURCE_BITMAP_OVERVIEW"}
+                entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW", "ORIGINAL_RESOURCE_BITMAP_OVERVIEW", "MAP_STYLE_OVERVIEW"}
                 and entry["page_index"] == page_index
             )
             or entry.get("path") in paths

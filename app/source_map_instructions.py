@@ -64,6 +64,8 @@ def collection_planning_instructions(context):
             "Unterscheide öffentliche Bedienelemente von Funktionen des Anbieterprogramms, die im öffentlichen Originalrahmen "
             "keinen belegten Einstieg haben. Sowohl die Originalsichtbarkeit als auch die Grenzen des Replays sind zu dokumentieren. "
             "Originalhintergründe mit besonderem Zweck erhalten eine konkrete Zuordnung mit Attribution und Zoomgrenzen. "
+            "MAP_STYLE_OVERVIEW zeigt die geprüften natürlichen, dunklen und monochromen Darstellungen aus echten archivierten Kacheln. "
+            "Nutze die zugehörigen Quellpfade und Bedienproben. Der Nachweis gilt für diese Darstellungen und belegten Zoomstufen. "
             "Bewerte die Machbarkeit des Plans anhand nachgewiesener Bausteine und genauer Integrationsschritte. "
             "Fordere keine Ausgabedatei der noch zu generierenden Website, wenn die Ausgabe erst als Abnahmekriterium geplant ist. "
         )
