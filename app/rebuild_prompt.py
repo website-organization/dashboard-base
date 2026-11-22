@@ -6,6 +6,7 @@ from app.rebuild_catalog_results import compact_catalog_results
 from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_position_references import compact_position_references
 from app.rebuild_shared_values import SharedOriginalValues
+from app.rebuild_visual_projection import compact_visual_projection
 from app.source_function_inventory import inventory_digest
 
 
@@ -133,4 +134,4 @@ def compact_rebuild_context(context):
         result["embedded_original_evidence"] = [
             compact_rebuild_context(child) if "groups" in child else child for child in context["embedded_original_evidence"]
         ]
-    return result
+    return compact_visual_projection(result)
