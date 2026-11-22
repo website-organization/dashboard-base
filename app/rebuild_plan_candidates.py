@@ -16,8 +16,13 @@ def rebuild_candidate_reference(context):
         original["removable_failed_images"] = inventory_digest(context["removable_failed_images"])
     if context.get("static_alias_entries"):
         original["static_alias_entries"] = inventory_digest(context["static_alias_entries"])
-    if service := (context.get("prepared_materials") or {}).get("preview_form_service"):
+    materials = context.get("prepared_materials") or {}
+    if service := materials.get("preview_form_service"):
         original["preview_form_service"] = inventory_digest(service)
+    bindings = {key: materials[key] for key in ("panoramas", "catalogs", "location_collections", "interactions") if materials.get(key)}
+    if bindings:
+        components = [entry for entry in materials.get("components", []) if "content" in entry or "source_sha256" in entry]
+        original["bound_implementation"] = inventory_digest({"bindings": bindings, "components": components})
     return {"input_sha256": inventory_digest(context), "original_identity": original}
 
 

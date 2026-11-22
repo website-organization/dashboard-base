@@ -18,6 +18,19 @@ from integration.support import IntegrationCase
 
 
 class RebuildCandidateCases(IntegrationCase):
+    def test_bound_plan_candidate_requires_its_current_local_implementation(self):
+        context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
+        method = {"location_collections": [{"module": "locations/collection.ts"}]}
+        relevant = {"path": "shared/location-collection.ts", "content": "export const scale = true;"}
+        other = {"path": "shared/catalog.ts", "sha256": "a" * 64, "evidence_sha256": "b" * 64}
+
+        def identity(items):
+            return rebuild_candidate_reference({**context, "prepared_materials": {**method, "components": items}})["original_identity"]
+
+        first = identity([relevant, other])
+        self.assertNotEqual(first, identity([{**relevant, "content": "export const scale = false;"}, other]))
+        self.assertEqual(first, identity([relevant, {**other, "sha256": "c" * 64}]))
+
     def setUp(self):
         super().setUp()
         context = self.application.app_context()
