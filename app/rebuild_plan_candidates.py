@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteRebuildPlan
+from app.rebuild_navigation_candidate import apply_navigation_titles, predecessor_navigation_titles
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.source_function_inventory import inventory_digest
 
@@ -51,8 +52,13 @@ def load_rebuild_candidate(build_id, context, previous):
     key = "global" if context["page_index"] is None else str(context["page_index"])
     reference = previous.get("proposal_candidates", {}).get(key)
     current = rebuild_candidate_reference(context)
-    if not isinstance(reference, dict) or reference.get("original_identity") != current["original_identity"]:
+    if not isinstance(reference, dict):
         return None
+    titles = []
+    if reference.get("original_identity") != current["original_identity"]:
+        titles = predecessor_navigation_titles(context, reference.get("original_identity"), current["original_identity"])
+        if not titles:
+            return None
     row = database.session.scalar(
         select(WebsiteRebuildPlan).where(
             WebsiteRebuildPlan.build_id == build_id,
@@ -68,6 +74,10 @@ def load_rebuild_candidate(build_id, context, previous):
     if row.record.get("input_sha256") != row.input_sha256:
         raise ValueError("Früherer Nachbauvorschlag gehört nicht zu seinen gesicherten Eingaben")
     plan = deepcopy(row.record["plan"])
+    if titles:
+        if row.record.get("status") != "READY":
+            return None
+        apply_navigation_titles(plan, titles)
     try:
         validate_rebuild_plan(plan, context)
     except (KeyError, TypeError, ValueError):
