@@ -32,7 +32,8 @@ def collection_planning_instructions(context):
     result = map_planning_instructions if materials.get("map_replacements") else ""
     if materials.get("original_map_handlers"):
         result += (
-            " original_map_handlers enthält wörtliche Quellzeilen aus archivierten, auf dieser Seite tatsächlich geladenen Kartenmodulen. "
+            " original_map_handlers belegt geladene Kartenmodule. imported_by bindet die archivierte, dynamisch importierte Originaldatei. "
+            "Ein Import belegt seinen Quellinhalt und Aufrufweg; ob die Aktion Erfolg hatte, ergibt sich aus den gesicherten Betriebszuständen. "
             "Verknüpfe angebotene Bedienelemente mit den belegten Aktionen, Ausgaben und Fehlerpfaden. Unterscheide dabei statisches "
             "Programmverhalten, beobachtete Browserergebnisse und unbekannte Antworten fremder Server. Für Rückfragen an Kartendienste "
             "darf ein konkreter eigener Ersatz vorgesehen werden. Begründe dessen Gleichwertigkeit für die jeweilige Besucheraufgabe. "

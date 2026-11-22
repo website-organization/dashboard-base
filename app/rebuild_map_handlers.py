@@ -9,12 +9,14 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteOriginalView, WebsiteSourceResource
+from app.rebuild_map_imports import archived_handler_imports
+from app.source_function_inventory import inventory_digest
 from app.source_scripts import script_origin, script_text
 
 module_path = re.compile(r"/js/modules/(?P<name>app|request|ui/controls|autocomplete|printer)(?:\.[a-f0-9]+)?\.js$")
 control_class = re.compile(r"^(?:export )?class (\w+)")
 visitor_controls = {"MeasureControl", "TilelayersControl", "LocateControl", "PrintControl", "SearchControl"}
-action_start = re.compile(r"^(?:async )?(?:star|openPrinter|askForLogin)\(")
+action_start = re.compile(r"^(?:async )?(?:star|openPrinter|screenshot|askForLogin)\(")
 
 
 def handler_sections(name, text):
@@ -75,10 +77,11 @@ def map_handler_evidence(catalogue, views, read):
     return sorted(records, key=lambda record: record["url"])
 
 
-def planning_map_handlers(build_id, digest, catalogue):
+def planning_map_handlers(build_id, source, catalogue):
     pages = list(map_frame_origins(catalogue))
     if not pages:
         return {}
+    digest = inventory_digest(source)
     view = WebsiteOriginalView
     query = select(view.page_index, view.proof).where(view.build_id == build_id, view.source_sha256 == digest, view.page_index.in_(pages))
     views = database.session.execute(query)
@@ -89,7 +92,7 @@ def planning_map_handlers(build_id, digest, catalogue):
         return database.session.scalar(query)
 
     records = map_handler_evidence(catalogue, views, read)
-    return {"original_map_handlers": records} if records else {}
+    return {"original_map_handlers": [*records, *archived_handler_imports(build_id, source, records)]} if records else {}
 
 
 def scope_map_handlers(selected, page):

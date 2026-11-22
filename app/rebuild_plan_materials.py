@@ -98,7 +98,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "interactions": review.get("interaction_bindings", []),
         "downloads": review.get("source_downloads", []),
         **planning_form_materials(review),
-        **planning_map_handlers(progress.build_id, inventory_digest(review["source"]), catalogue),
+        **planning_map_handlers(progress.build_id, review["source"], catalogue),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
         "original_resource_texts": rebuild_resource_texts(review, progress.build_id, catalogue),
     }
