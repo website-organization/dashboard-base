@@ -84,9 +84,13 @@ def map_collection_data(value, media_library, language):
     properties = value["configuration"]["properties"]
     if properties.get("popupContentTemplate") or properties.get("popupTemplate") not in {None, "Default"}:
         raise ValueError("Originalkarte benötigt die vollständige Übernahme ihrer eigenen Popup-Vorlage")
-    locations, changes, identifiers = [], empty_popup_template_changes(value), set()
+    locations, layers, changes, identifiers = [], [], empty_popup_template_changes(value), set()
     for layer in value["layers"]:
         options = layer["data"].get("_umap_options", {})
+        configured = next((entry["properties"] for entry in properties.get("datalayers", []) if entry["id"] == layer["id"]), {})
+        settings = {**configured, **options}
+        name = settings.get("name") or str(len(layers) + 1)
+        layers.append({"id": layer["id"], "name": name, "visible": settings.get("displayOnLoad") is not False})
         if options.get("popupContentTemplate") or options.get("popupTemplate") not in {None, "Default"}:
             raise ValueError("Originale Kartenebene benötigt die Übernahme ihrer eigenen Popup-Vorlage")
         for feature in layer["data"]["features"]:
@@ -110,6 +114,7 @@ def map_collection_data(value, media_library, language):
             locations.append(
                 {
                     "id": identifier,
+                    "layer": layer["id"],
                     "name": name,
                     "latitude": latitude,
                     "longitude": longitude,
@@ -129,6 +134,7 @@ def map_collection_data(value, media_library, language):
         "longitude": longitude,
         "zoom": properties.get("zoom", 3),
         "locations": locations,
+        "layers": layers,
         "backgrounds": backgrounds,
         **collection_presentation(value, media),
     }

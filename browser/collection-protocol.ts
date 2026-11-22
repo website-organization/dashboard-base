@@ -1,6 +1,7 @@
 import type { FunctionCase } from "./function-types.js";
 import type { CollectionBackgroundContract, CollectionEntryContract, FunctionCollectionContract } from "./collection-types.js";
 import { digest, record, string } from "./function-values.js";
+import { validateCollectionLayers } from "./collection-layers.js";
 
 function entryContract(value: unknown): CollectionEntryContract {
   const entry = record(value);
@@ -54,6 +55,7 @@ export function collectionContract(value: unknown): FunctionCollectionContract {
   const contract = record(value);
   const keys = ["backgrounds", "case_id", "contract_sha256", "entries", "id", "language", "selector", "source_sha256", "title"];
   if ("export_points" in contract) keys.push("export_points");
+  if ("layers" in contract) keys.push("layers");
   if ("backup_sha256" in contract) {
     if (!digest(contract.backup_sha256) || !("export_points" in contract)) throw new Error("FUNCTION_COLLECTION_BACKUP_CONTRACT");
     keys.push("backup_sha256");
@@ -83,6 +85,11 @@ export function collectionContract(value: unknown): FunctionCollectionContract {
     }
   }
   const entries = contract.entries.map(entryContract);
+  if ("layers" in contract)
+    validateCollectionLayers(
+      contract.layers,
+      entries.map((entry) => entry.id),
+    );
   if (new Set(entries.map((entry) => entry.id)).size !== entries.length) throw new Error("FUNCTION_COLLECTION_ENTRY_DUPLICATE");
   if (!Array.isArray(contract.backgrounds) || !contract.backgrounds.length || contract.backgrounds.length > 40)
     throw new Error("FUNCTION_COLLECTION_BACKGROUNDS");

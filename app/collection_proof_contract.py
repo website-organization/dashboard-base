@@ -21,6 +21,8 @@ def validate_collection_view(values, contracts):
             expected_controls["data_exports"] = "PASSED"
         if contract.get("backup_sha256"):
             expected_controls["map_backup"] = "PASSED"
+        if contract.get("layers"):
+            expected_controls["layers"] = "PASSED"
         if any(value[key] != contract[key] for key in ["id", "case_id", "contract_sha256"]) or value["controls"] != expected_controls:
             raise ValueError("Standortkartennachweis gehört nicht zur vollständig bedienten aktuellen Originalkarte")
         entries, backgrounds = value["entries"], value["backgrounds"]

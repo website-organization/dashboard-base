@@ -39,7 +39,9 @@ def source_function_collections(review, plan, page):
         prepared = with_prepared_backup(source, review.get("umap_backups"))
         collection, _ = map_collection_data(prepared, library, actual["language"])
         entries = []
+        members = {layer["id"]: [] for layer in collection["layers"]}
         for point in collection["locations"]:
+            members[point["layer"]].append(point["id"])
             images = [
                 {"sha256": media[image["url"]]["sha256"], "width": image["width"], "height": image["height"], "alt": image["description"]}
                 for image in collection_nodes(point["content"], "image")
@@ -62,6 +64,7 @@ def source_function_collections(review, plan, page):
             "language": collection["language"],
             "title": collection["title"],
             "entries": entries,
+            "layers": [{**layer, "members": members[layer["id"]]} for layer in collection["layers"]],
             "backgrounds": [{key: entry[key] for key in ["id", "name", "template"]} for entry in collection["backgrounds"]],
         }
         if collection.get("dataExport"):

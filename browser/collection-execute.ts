@@ -3,6 +3,7 @@ import type { FunctionCollectionContract, FunctionCollectionProof } from "./coll
 import { collectionText, checkCollectionState } from "./collection-state.js";
 import { checkCollectionControls } from "./collection-controls.js";
 import { checkCollectionLanguage } from "./collection-language.js";
+import { checkCollectionLayers } from "./collection-layers.js";
 import { collectionGeometry } from "./collection-geometry.js";
 import { CollectionSession, collectionTilePattern } from "./collection-session.js";
 import type { FunctionTourRunner } from "./function-cases.js";
@@ -57,6 +58,8 @@ export async function executeFunctionCollection(
   session.activate(contract.id);
   await root.locator('[data-collection-action="load"]').click();
   await collectionStep("backgrounds", contract.backgrounds[0].id, () => collectionGeometry(root));
+  const layers = contract.layers;
+  if (layers) await collectionStep("controls", "", () => checkCollectionLayers(root, layers));
   const entries: FunctionCollectionProof["entries"] = [];
   for (const entry of contract.entries) {
     await collectionStep("locations", entry.id, () => checkCollectionState(page, root, entry, images));
@@ -68,6 +71,7 @@ export async function executeFunctionCollection(
     });
   }
   const controls = await collectionStep("controls", "", () => checkCollectionControls(page, root, contract, session));
+  if (layers) controls.layers = "PASSED";
   const select = root.locator(".collection-toolbar > label select"),
     options = await select.locator("option").allTextContents();
   if (JSON.stringify(options) !== JSON.stringify(contract.backgrounds.map((entry) => entry.name)))

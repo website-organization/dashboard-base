@@ -1,3 +1,5 @@
+import type { CollectionLayerContract } from "./collection-layers.js";
+
 export interface CollectionEntryContract {
   id: string;
   name: string;
@@ -18,6 +20,7 @@ export interface CollectionBackgroundContract {
 }
 
 export interface FunctionCollectionContract {
+  layers?: CollectionLayerContract[];
   print_policy?: 1;
   backup_sha256?: string;
   export_points?: { name_sha256: string; description_sha256: string; elevation: number | null }[];
@@ -46,6 +49,7 @@ export interface FunctionCollectionProof {
     print?: "PASSED";
     data_exports?: "PASSED";
     map_backup?: "PASSED";
+    layers?: "PASSED";
   };
   backgrounds: { id: string; tile_sha256: string }[];
 }
