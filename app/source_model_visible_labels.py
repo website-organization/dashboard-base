@@ -6,7 +6,7 @@ from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_audit_receipt import audit_screenshot
 from app.source_function_inventory import inventory_digest
-from app.source_model_labels import identification_words, inspect_texture_labels, printed_model_evidence
+from app.source_model_labels import identification_words, inspect_texture_labels, model_prints_to_check, printed_model_evidence
 from app.source_resource_storage import check_original_storage_limit, store_original_resource
 
 
@@ -14,7 +14,7 @@ def archive_visible_model_frames(progress, document, models, view, current, resp
     expected = document.get("model_information", {}).get("name")
     assets = progress.state["linked_model_assets"]["resources"]
     printed = printed_model_evidence([assets[url] for url in models], progress.state, expected)
-    if not printed["other_catalogue_names_in_print"] or not view.get("model"):
+    if not model_prints_to_check(printed) or not view.get("model"):
         return None
     archive = inventory_digest({"rendered_model": binding})
     address = document["final_url"]

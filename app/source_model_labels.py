@@ -8,7 +8,7 @@ from app.agent_assessment import assess_source_functions
 from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_function_inventory import inventory_digest
-from app.source_model_geometry import glb_geometry
+from app.source_model_geometry import glb_geometry, model_viewer_binding
 
 label_instructions = (
     "Lies die aufgedruckten Produkt- oder Modellbezeichnungen auf den unveränderten Oberflächentexturen eines 3D-Modells. "
@@ -127,4 +127,19 @@ def printed_model_evidence(models, review, expected):
             for name in names:
                 if identification_words(name) != identification_words(expected or "") and any(model_name_in(label, name) for label in labels):
                     others.add(name)
-    return {"confirmed_prints": matched, "unconfirmed_textures": sorted(set(unresolved)), "other_catalogue_names_in_print": sorted(others)}
+    result = {"confirmed_prints": matched, "unconfirmed_textures": sorted(set(unresolved)), "other_catalogue_names_in_print": sorted(others)}
+    labels = {label for digest, values in matched.items() if digest not in unresolved for label in values}
+    if expected and labels and not others and not any(model_name_in(label, expected) for label in labels):
+        result["unmatched_model_labels"] = sorted(labels)
+    return result
+
+
+def model_viewer_evidence_binding(document, models, printed):
+    source = model_viewer_binding(document, models)
+    if labels := printed.get("unmatched_model_labels"):
+        return inventory_digest({"viewer": source, "rendered_identification": labels})
+    return source
+
+
+def model_prints_to_check(printed):
+    return [*printed.get("other_catalogue_names_in_print", []), *printed.get("unmatched_model_labels", [])]

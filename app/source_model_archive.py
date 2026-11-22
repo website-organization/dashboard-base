@@ -7,8 +7,8 @@ from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
-from app.source_model_geometry import model_asset_addresses, model_viewer_binding
-from app.source_model_labels import printed_model_evidence
+from app.source_model_geometry import model_asset_addresses
+from app.source_model_labels import model_prints_to_check, model_viewer_evidence_binding, printed_model_evidence
 from app.source_model_viewers import document_model_facts, linked_model_viewers
 from app.source_resource_process import collect_public_resources
 from app.source_resource_storage import store_original_resource_batch
@@ -87,7 +87,7 @@ def include_model_viewer_evidence(context, review, page):
         same_archive = browser.get("documents") == review.get("linked_model_documents", {}).get("archive_identity")
         receipt = browser.get("pages", {}).get(address) if same_archive else None
         hashes = {model["url"]: model.get("sha256") for model in models}
-        if receipt and document.get("document_sha256") and receipt.get("binding") == model_viewer_binding(document, hashes):
+        if receipt and document.get("document_sha256") and receipt.get("binding") == model_viewer_evidence_binding(document, hashes, printed):
             views = receipt["model_responses"]
             detail["browser_observations"] = views
             if receipt.get("visible_labels"):
@@ -115,7 +115,7 @@ def include_model_viewer_evidence(context, review, page):
         "Ein Datei- oder Geometrienachweis belegt noch keine Bedienung. Drehung, Zoom und relevante Informationen am Modell "
         "auf Desktop und Mobil separat nachweisen. Offene Besucheraufgaben im Auftrag benennen."
     )
-    if any(entry["printed_identification"]["other_catalogue_names_in_print"] for entry in evidence):
+    if any(model_prints_to_check(entry["printed_identification"]) for entry in evidence):
         context["visible_model_marking_policy"] = 1
         context["linked_model_acceptance"] += (
             " confirmed_prints dokumentiert Aufdrucke in den Original-Texturdateien. Für den Besucherhinweis zählen die am gerenderten "

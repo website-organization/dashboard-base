@@ -13,7 +13,7 @@ from app.source_function_execution import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt
-from app.source_model_geometry import model_viewer_binding
+from app.source_model_labels import model_viewer_evidence_binding, printed_model_evidence
 from app.source_model_observation import model_control_observation
 from app.source_model_replay import collect_viewer_dependencies, model_replay_archive, model_replay_targets
 from app.source_model_visible_labels import archive_visible_model_frames, prepare_visible_model_labels
@@ -24,7 +24,12 @@ def run_model_browser(progress, workspace):
     if not targets:
         return
     documents = progress.state["linked_model_documents"]["documents"]
-    bindings = {url: model_viewer_binding(documents[url], models) for url, models in targets.items()}
+    resources = progress.state["linked_model_assets"]["resources"]
+    bindings = {}
+    for url, models in targets.items():
+        document = documents[url]
+        printed = printed_model_evidence([resources[model] for model in models], progress.state, document.get("model_information", {}).get("name"))
+        bindings[url] = model_viewer_evidence_binding(document, models, printed)
     archive_scope = progress.state["linked_model_documents"]["archive_identity"]
     source = inventory_digest({"documents": archive_scope, "viewers": bindings})
     prior = progress.state.get("linked_model_browser", {})

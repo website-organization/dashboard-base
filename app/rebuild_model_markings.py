@@ -1,6 +1,6 @@
 import json
 
-from app.source_model_labels import model_name_in
+from app.source_model_labels import model_name_in, model_prints_to_check
 
 
 def model_identification_blockers(plan, context):
@@ -8,7 +8,7 @@ def model_identification_blockers(plan, context):
     decisions = json.dumps(plan, ensure_ascii=False) if evidence else ""
     blockers = []
     for viewer in evidence:
-        names = viewer.get("printed_identification", {}).get("other_catalogue_names_in_print", [])
+        names = model_prints_to_check(viewer.get("printed_identification", {}))
         expected = viewer.get("model_information", {}).get("name")
         if not names or not expected:
             continue
