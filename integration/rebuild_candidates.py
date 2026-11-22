@@ -104,9 +104,9 @@ class RebuildCandidateCases(IntegrationCase):
         store_rebuild_record(self.progress, context, record)
         database.session.commit()
         previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
-        for field, value in [("source_sha256", "b" * 64), ("coverage_sha256", "c" * 64), ("text_delivery", [{"changed": True}])]:
+        for field in ["source_sha256", "coverage_sha256", "text_delivery", "linked_booklets", "linked_model_viewers", "verified_image_recoveries"]:
             with self.subTest(field=field):
-                self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, field: value}, previous))
+                self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, field: "changed"}, previous))
         with self.assertRaisesRegex(ValueError, "fehlt"):
             load_rebuild_candidate(self.build.id + 1, context, previous)
         row = database.session.query(WebsiteRebuildPlan).one()
