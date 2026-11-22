@@ -1,7 +1,7 @@
 import json
 
+from app.rebuild_model_markings import model_identification_blockers
 from app.rebuild_plan_protocol import plan_text
-from app.source_model_labels import model_identification_blockers
 
 
 def incomplete_plan_endings(plan):

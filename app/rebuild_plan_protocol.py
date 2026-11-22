@@ -4,6 +4,7 @@ from app.rebuild_panorama_facts import validate_panorama_plan_facts
 from app.rebuild_plan_schema import finding_resolutions, rebuild_actions
 from app.source_empty_links import omitted_empty_link_indices
 from app.source_function_inventory import inventory_digest
+from app.source_map_bindings import matches_planned_map
 from app.source_panorama_localization import validate_loading_localization_plan
 
 visible_kinds = {"TEXT", "LINK", "MEDIA", "RENDERED_MEDIA", "FORM", "CATALOG_STATE", "PANORAMA", "PANORAMA_SCENE", "EMBEDDED_MAP", "MAP_FEATURE"}
@@ -89,7 +90,7 @@ def validate_rebuild_plan(value, context):
         source = original_capabilities[capability["id"]]["source"]
         if source.get("embedded_path") and capability["method"] not in {"LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE", "UNRESOLVED"}:
             raise ValueError("Erfasste Originaleinbettung benötigt ihre eigene vollständig geprüfte Nachbauseite")
-        if source.get("original_map") and capability["method"] not in {"ORIGINAL_REMOTE_UMAP", "UNRESOLVED"}:
+        if not matches_planned_map(context, source, capability["method"]):
             raise ValueError("Mehrstandortkarte benötigt ihre eigene tatsächlich verfügbare Übernahmemethode")
         if (
             original_capabilities[capability["id"]]["kind"] == "FORM"

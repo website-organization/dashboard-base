@@ -4,7 +4,11 @@ flowchart TD
   B --> C{"Verwenden mehrere Seiten dasselbe externe Skript oder Stylesheet?"}
   B -. "Verlinkte 3D-Ansicht" .-> V3["Zieldokument einmal sichern. Aktives Modell, Originalsprache und Produktangaben je Quelllink zuordnen."]
   V3 --> VM["Geometrie und Texturen im Originalarchiv prüfen. Modellaufdrucke pro Textur zweimal unabhängig lesen."]
-  VM --> VL["Abweichende Modellbezeichnungen im Nachbauplan benennen. Bedienung gesondert auf Desktop und Mobil prüfen."]
+  VM --> VB["Archivierten Viewer offline öffnen, fehlende Laufzeitdateien einmal sichern. Drehung, Zoom, Infos und Modellauswahl prüfen."]
+  VB -. "Widersprüchliche Produktaufschrift" .-> VA["Aufdruck auf gerenderten Modellansichten gegen die Originaltexturen und den Seitentitel prüfen."]
+  VA --> VL
+  class VA optional
+  VB --> VL["Abweichende Modellbezeichnungen im Nachbauplan benennen. Bedienung gesondert auf Desktop und Mobil prüfen."]
   VL --> J
   class VM,VL optional
   class V3 optional
@@ -22,6 +26,12 @@ flowchart TD
   H --> J["Je Seite die tatsächliche Verwendung prüfen"]
   D --> J
   I --> J
+  J -. "Mehrstandortkarte" .-> MP["Kartenmodul, Standorte und Medien der Originalkarte zuordnen. Bedienung je Sprache und Bildschirmgröße planen."]
+  MP --> K
+  class MP optional
+  J -. "Wiedergefundenes CMS-Bild" .-> MR["Originale Einbaustellen und CMS-Kennung an dieselben verifizierten Bildbytes binden."]
+  MR --> K
+  class MR optional
   J -. "Produktkatalog" .-> X1["Pro Kategorie und Breite Originalantwort mit Textfolge, Linkzielen und Beschriftungen abgleichen"]
   X1 --> X2["Gleiche Ergebnislisten einmal übergeben. Abweichungen mit Kategorie und Originalposition im Prüfauftrag zeigen."]
   X2 --> K

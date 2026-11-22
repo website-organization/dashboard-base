@@ -27,6 +27,21 @@ map_planning_instructions = (
 )
 
 
+def collection_planning_instructions(context):
+    materials = context.get("prepared_materials", {})
+    result = map_planning_instructions if materials.get("map_replacements") else ""
+    if materials.get("location_collections"):
+        result += (
+            " Für jede lokale Mehrstandortkarte nutze SHARED_LOCATION_COLLECTION mit ihrer eigenen location_collections-Bindung. "
+            "Nenne HTML-Seite, mount_selector und TypeScript-Einstieg mit relativem Import von mount aus module und Aufruf mount(container). "
+            "Prüfe Originalkoordinaten, Namen, Kontakte, Medien, Anfangsausschnitt, Zoom, Suche, Vollbild, Informationen und Bedienhinweise "
+            "gegen Originalzustände und konkrete Komponentenquellen auf Desktop und Mobil. Begründe Änderungen in decisions einzeln. "
+            "Die vorbereitete Datensammlung allein bestätigt keine Bedienfunktion. Plane eine belegbare Ergänzung für jede Funktionslücke "
+            "oder benenne die fehlende Umsetzung und den Grund. "
+        )
+    return result
+
+
 def bound_map_generation_instructions(brief):
     if not brief.get("map_bindings") or brief.get("update_request_id"):
         return map_generation_instructions

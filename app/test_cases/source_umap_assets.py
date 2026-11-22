@@ -4,7 +4,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app.original_catalogue_items import OriginalCatalogue
-from app.rebuild_plan_context import original_capability_references
+from app.rebuild_original_positions import original_capability_references
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import source_function_inventory
 from app.source_http import SourceUnavailable

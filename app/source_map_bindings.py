@@ -61,3 +61,23 @@ def map_binding_files(source, media_library):
         except AgentFileLimitError as error:
             raise AgentFileLimitError(path, error.actual) from None
     return files, bindings
+
+
+def matches_planned_map(context, source, method):
+    original = source.get("original_map")
+    if method != "SHARED_LOCATION_COLLECTION":
+        return not original or method in {"UNRESOLVED", "ORIGINAL_REMOTE_UMAP"}
+    if not original:
+        return False
+    materials = context["prepared_materials"]
+    digest = inventory_digest(original)
+    return any(
+        binding["control"] == original["control"]
+        and binding["original_sha256"] == digest
+        and binding["page"] == context["path"]
+        and binding["source_page"] == context["page_index"]
+        and binding["module"] in binding["files"]
+        and set(binding["files"]) == binding["file_sha256"].keys()
+        and all(materials["files"].get(name) == binding["file_sha256"][name] for name in binding["files"])
+        for binding in materials.get("location_collections", [])
+    )

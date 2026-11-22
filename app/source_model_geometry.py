@@ -6,6 +6,8 @@ from urllib.parse import urljoin, urlsplit
 
 from PIL import Image
 
+from app.source_function_inventory import inventory_digest
+
 
 def model_asset_addresses(document):
     address = document.get("final_url", "")
@@ -26,6 +28,10 @@ def model_asset_addresses(document):
         if own_http and parsed.path.lower().endswith(".glb") and candidate not in result:
             result.append(candidate)
     return result
+
+
+def model_viewer_binding(document, models):
+    return inventory_digest({"policy": 1, "document": document["document_sha256"], "url": document["final_url"], "models": models})
 
 
 def glb_geometry(content, *, texture_images=None):

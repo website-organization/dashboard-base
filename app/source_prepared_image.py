@@ -1,5 +1,7 @@
 import hashlib
+from io import BytesIO
 
+from PIL import Image
 from sqlalchemy import select
 
 from app.database import database
@@ -35,3 +37,15 @@ def save_prepared_image(progress, original, path, content):
     restored.content_type, restored.content = "image/png", content
     restored.source_sha256, restored.sha256 = original.source_sha256, hashlib.sha256(content).hexdigest()
     database.session.flush()
+
+
+def assessable_original_images(assets):
+    images = []
+    for asset in assets:
+        content = asset.content
+        if asset.content_type not in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
+            continue
+        with Image.open(BytesIO(content)) as image:
+            if getattr(image, "n_frames", 1) == 1:
+                images.append({"source_url": asset.source_url, "source_sha256": asset.source_sha256, "content": content, "size": image.size})
+    return images

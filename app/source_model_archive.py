@@ -7,7 +7,7 @@ from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
-from app.source_model_geometry import model_asset_addresses
+from app.source_model_geometry import model_asset_addresses, model_viewer_binding
 from app.source_model_labels import printed_model_evidence
 from app.source_model_viewers import document_model_facts, linked_model_viewers
 from app.source_resource_process import collect_public_resources
@@ -82,12 +82,30 @@ def include_model_viewer_evidence(context, review, page):
         models = [{"url": url, **assets.get(url, {"status": "MISSING_MODEL"})} for url in model_asset_addresses(document)]
         expected = document.get("model_information", {}).get("name")
         printed = printed_model_evidence(models, review, expected)
-        evidence.append({"url": address, "original_labels": labels, **document, "model_assets": models, "printed_identification": printed})
+        detail = {"url": address, "original_labels": labels, **document, "model_assets": models, "printed_identification": printed}
+        browser = review.get("linked_model_browser", {})
+        same_archive = browser.get("documents") == review.get("linked_model_documents", {}).get("archive_identity")
+        receipt = browser.get("pages", {}).get(address) if same_archive else None
+        hashes = {model["url"]: model.get("sha256") for model in models}
+        if receipt and document.get("document_sha256") and receipt.get("binding") == model_viewer_binding(document, hashes):
+            views = receipt["model_responses"]
+            detail["browser_observations"] = views
+            if receipt.get("visible_labels"):
+                detail["visible_model_markings"] = receipt["visible_labels"]
+            if receipt.get("failure"):
+                detail["browser_failure"] = receipt["failure"]
+            detail["browser_interaction_verified"] = [v["width"] for v in views] == [1440, 390] and all(
+                v["models_loaded"] and v["controls_confirmed"] for v in views
+            )
+        evidence.append(detail)
         status = document["status"]
         size = document.get("declared_bytes")
         size_mismatch = status == "ACTIVE_MODEL_DECLARED" and (len(models) != 1 or size is not None and models[0].get("bytes") != size)
         unsupported = status == "MODEL_VIEWER_ELEMENT" and {item["src"] for item in document["models"]} != {m["url"] for m in models}
         if unsupported or size_mismatch or not models or any(m["status"] != "GLB_INSPECTED" for m in models):
+            missing.append(address)
+        elif not detail.get("browser_interaction_verified"):
+            detail["pending_browser_evidence"] = "Die Bedienung der Originalansicht ist auf Desktop und Mobil noch nicht vollständig belegt."
             missing.append(address)
     context["linked_model_viewers"] = evidence
     context["linked_model_acceptance"] = (
@@ -97,5 +115,13 @@ def include_model_viewer_evidence(context, review, page):
         "Ein Datei- oder Geometrienachweis belegt noch keine Bedienung. Drehung, Zoom und relevante Informationen am Modell "
         "auf Desktop und Mobil separat nachweisen. Offene Besucheraufgaben im Auftrag benennen."
     )
+    if any(entry["printed_identification"]["other_catalogue_names_in_print"] for entry in evidence):
+        context["visible_model_marking_policy"] = 1
+        context["linked_model_acceptance"] += (
+            " confirmed_prints dokumentiert Aufdrucke in den Original-Texturdateien. Für den Besucherhinweis zählen die am gerenderten "
+            "Modell tatsächlich lesbaren Bezeichnungen unter visible_model_markings. Zitiere diese unverändert in einem Hinweis in Seitensprache. "
+            "Ordne andere Texturaufschriften ihrem technischen Nachweis zu. "
+            "Ohne sichtbaren Beleg darfst du sie nicht als sichtbaren Aufdruck ausgeben."
+        )
     if missing:
         context["missing_source_information"]["linked_model_viewers"] = missing

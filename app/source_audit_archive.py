@@ -57,22 +57,30 @@ def write_audit_file(path, content):
 
 
 def publish_original_archive(directory, identifier, build_id, digest):
-    root = owned_audit_directory(directory, identifier)
     rows = database.session.scalars(
         select(WebsiteSourceResource)
         .where(WebsiteSourceResource.build_id == build_id, WebsiteSourceResource.source_sha256 == digest)
         .order_by(WebsiteSourceResource.resource_key)
         .execution_options(yield_per=16)
     )
+    return publish_audit_rows(directory, identifier, digest, rows)
+
+
+def publish_audit_rows(directory, identifier, digest, rows, models=None):
+    root = owned_audit_directory(directory, identifier)
     entries, total = [], 0
     for row in rows:
         if len(entries) >= capture_count_limit or not re.fullmatch(r"[a-f0-9]{64}", row.sha256):
             raise ValueError("Originalbrowser-Archiv überschreitet seine Ressourcenmenge")
-        if row.size != len(row.content) or not 0 <= row.size <= 20 * 1024 * 1024 or hashlib.sha256(row.content).hexdigest() != row.sha256:
+        model = (models or {}).get(row.url) == row.sha256
+        maximum = (80 if model else 20) * 1024 * 1024
+        if row.size != len(row.content) or not 0 <= row.size <= maximum or hashlib.sha256(row.content).hexdigest() != row.sha256:
             raise ValueError("Originalbrowser benötigt unveränderte gesicherte Originalantworten")
         total += row.size
         if total > capture_limit:
             raise ValueError("Originalbrowser-Archiv überschreitet seine Gesamtgröße")
+        if model and not row.content.startswith(b"glTF\x02\x00\x00\x00"):
+            raise ValueError("Originalbrowser benötigt den bestätigten glTF-2-Modellbestand")
         write_audit_file(root / (row.sha256 + ".body"), row.content)
         entries.append({name: getattr(row, name) for name in ["url", "final_url", "sha256", "size", "content_type"]})
     if not entries:

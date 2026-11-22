@@ -38,6 +38,14 @@ def step_counts(review):
         captured = sum("document_sha256" in entry for entry in viewer_docs.values())
         inspected = sum(entry.get("status") == "GLB_INSPECTED" for entry in models.values())
         viewers = f" · {captured} verlinkte 3D-Ansichten gesichert · {inspected} Modelldateien geometrisch geprüft"
+        browser = review.get("linked_model_browser", {})
+        if browser:
+            results = browser.get("pages", {})
+            observations = [row["model_responses"] for row in results.values()]
+            passed = sum(len(views) == 2 and all(v["controls_confirmed"] and v["models_loaded"] for v in views) for views in observations)
+            viewers += f" · {len(results)} Viewer im Browser geprüft, davon {passed} mit bestätigter Bedienung"
+            if browser.get("current"):
+                viewers += " · Aktuell: " + browser["address"]
     panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (

@@ -11,6 +11,7 @@ from app.source_map_preparation import prepare_map_bindings
 from app.source_media_preparation import prepare_source_media
 from app.source_model_archive import prepare_model_viewer_documents
 from app.source_model_assets import prepare_model_assets
+from app.source_model_browser import prepare_model_browser
 from app.source_model_labels import prepare_model_labels
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_preparation import prepare_panorama_bindings
@@ -27,6 +28,7 @@ def prepare_initial_media(progress, workspace, repository=None):
         prepare_model_viewer_documents(progress, workspace.root)
         prepare_model_assets(progress)
         prepare_model_labels(progress)
+        prepare_model_browser(progress, workspace.root)
         if progress.state.get("stage") == "SOURCE_RESOURCES" and resume_stage != "SOURCE_RESOURCES":
             progress.save("SOURCE_FILES_READY")
             if resume_stage != "SOURCE_FILES_READY":

@@ -1,3 +1,4 @@
+import type { ModelObservation } from "./original-model.js";
 export interface OriginalAuditTask {
   kind: "original-audit";
   id: string;
@@ -15,6 +16,7 @@ export interface OriginalAuditPayload {
   aliases: string[];
   document_sha256: string;
   catalogs?: OriginalCatalogTarget[];
+  models?: { url: string; sha256: string }[];
 }
 
 export interface OriginalResource {
@@ -37,6 +39,7 @@ export interface OriginalDom {
 
 export interface OriginalAuditView {
   width: number;
+  model?: ModelObservation;
   panorama?: OriginalPanoramaObservation;
   slider?: OriginalSliderObservation;
   lightbox?: OriginalLightboxObservation;

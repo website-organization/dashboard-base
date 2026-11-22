@@ -15,6 +15,10 @@ from app.source_panorama_observations import validate_original_panorama_observat
 from app.source_slider_observations import requires_slider_observation, validate_original_slider_observation
 
 
+class OriginalRenderFailure(ValueError):
+    pass
+
+
 def audit_screenshot(directory, current, width, image, checked_at):
     if not isinstance(image, dict) or set(image) != {"file", "sha256", "bytes"}:
         raise ValueError("Originalansicht benötigt ein vollständiges Browserbild")
@@ -81,7 +85,7 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
         diagnostic = proof["diagnostic"]
         if not isinstance(diagnostic, str) or len(diagnostic) > 2000:
             raise ValueError("Originalbrowser meldet keine begrenzte konkrete Fehlerursache")
-        raise ValueError("Originalseite konnte nicht zuverlässig gerendert werden: " + error + "; " + " ".join(diagnostic.split()))
+        raise OriginalRenderFailure("Originalseite konnte nicht zuverlässig gerendert werden: " + error + "; " + " ".join(diagnostic.split()))
     if proof["status"] != "CAPTURED" or proof["error"] is not None or proof["diagnostic"] is not None:
         raise ValueError("Originalbrowser hat keine vollständigen Ansichten erfasst")
     if not isinstance(proof["views"], list) or len(proof["views"]) != 2:
@@ -89,11 +93,10 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        if (
-            not isinstance(view, dict)
-            or not required <= set(view) <= required | {"panorama", "slider", "lightbox", "catalog"}
-            or type(view["width"]) is not int
-        ):
+        optional = {"panorama", "slider", "lightbox", "catalog"}
+        if page.get("model_viewer"):
+            optional.add("model")
+        if not isinstance(view, dict) or not required <= set(view) <= required | optional or type(view["width"]) is not int:
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")

@@ -1,7 +1,7 @@
-import re
 from collections import defaultdict
 
 from app.rebuild_missing_images import missing_image_decisions
+from app.rebuild_original_positions import original_capability_references, original_scope_groups
 from app.rebuild_panorama_facts import original_panorama_facts
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
@@ -12,47 +12,13 @@ from app.rebuild_text_delivery import rebuild_text_delivery
 from app.source_empty_links import removable_empty_links
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_image_recovery_evidence import include_image_recovery_evidence
 from app.source_link_corrections import original_link_corrections
 from app.source_missing_images import missing_image_urls
 from app.source_model_archive import include_model_viewer_evidence
 from app.source_panorama_localization import panorama_loading_localizations
 from app.source_routes import page_routes
 from app.source_text_delivery_positions import bind_delivery_text_positions
-
-capability_fields = {"form": "forms", "control": "interactive_elements", "script": "scripts", "panorama": "panoramas"}
-
-
-def original_scope_groups(items):
-    groups = defaultdict(list)
-    for item in items:
-        groups[item["kind"]].append(item)
-    return [{"kind": kind, "items": sorted(values, key=lambda item: item["id"]), "positions": len(values)} for kind, values in sorted(groups.items())]
-
-
-def original_capability_references(capability, items, original):
-    match = re.fullmatch(r"p[0-9]+:(form|control|script|panorama)([0-9]+)", capability["id"])
-    if not match:
-        raise ValueError("Nachbauplan benötigt eine eindeutig inventarisierte Originalfunktion")
-    kind, index = match[1], int(match[2])
-    fields = {capability_fields[kind]: {index}}
-    if kind == "control":
-        fields["catalog_states"] = {position for position, entry in enumerate(original.get("catalog_states", [])) if entry["control"] == index}
-        fields["embedded_maps"] = {position for position, entry in enumerate(original.get("embedded_maps", [])) if entry["control"] == index}
-        fields["embedded_map_assets"] = {
-            position for position, entry in enumerate(original.get("embedded_map_assets", [])) if entry["control"] == index
-        }
-    references = [
-        item["id"]
-        for item in items
-        if any(origin["collection"] == "source" and origin.get("position") in fields.get(origin.get("field"), set()) for origin in item["origins"])
-    ]
-    if not references:
-        reference = original.get("rendered_control_positions", {}).get(str(index)) if kind == "control" else None
-        if reference and any(item["id"] == reference for item in items):
-            references = [reference]
-        else:
-            raise ValueError("Nachbauplan kann eine Originalfunktion keiner gesicherten Originalposition zuordnen")
-    return {"id": capability["id"], "kind": capability["kind"], "original_positions": references, "source": capability["source"]}
 
 
 class RebuildContexts:
@@ -129,6 +95,7 @@ class RebuildContexts:
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
         include_model_viewer_evidence(context, self.review, original)
+        include_image_recovery_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):
             context["removable_failed_images"] = failed
         if page_index in self.static_aliases:

@@ -1,6 +1,6 @@
 from app.rebuild_image_reading import original_word_reading_policy
 from app.source_function_inventory import inventory_digest
-from app.source_map_instructions import map_planning_instructions
+from app.source_map_instructions import collection_planning_instructions
 
 
 def rebuild_scope_instructions(context):
@@ -89,8 +89,7 @@ def rebuild_scope_instructions(context):
             " visual_evidence.archive_execution bindet gespeicherte Original-Skriptfehler an den vollständigen Archivbrowserbeleg. "
             "Beachte dessen Grenzen: Ein Replay-Fehler beweist weder einen aktuellen Originaldefekt noch eine funktionsfähige Quellkonfiguration. "
         )
-    if context.get("prepared_materials", {}).get("map_replacements"):
-        instructions += map_planning_instructions
+    instructions += collection_planning_instructions(context)
     if context.get("original_link_corrections"):
         instructions += (
             " original_link_corrections enthält eng begrenzte belegte Korrekturen: Ein als eigener Domainname beschrifteter Link "

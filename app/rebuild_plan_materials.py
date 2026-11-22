@@ -135,6 +135,8 @@ def scope_rebuild_materials(materials, original, page_index):
     methods = ["STATIC_NATIVE"]
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")
+    if selected["location_collections"]:
+        methods.append("SHARED_LOCATION_COLLECTION")
     if selected["catalogs"]:
         methods.append("SHARED_CATALOG")
     methods.extend("SHARED_" + kind for kind in ["NAVIGATION", "SLIDESHOW"] if any(entry["kind"] == kind for entry in selected["interactions"]))

@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { catalogBody } from "./original-catalog-payload.js";
 import type { BrowserContext } from "playwright";
-import { originalFile } from "./original-task.js";
+import { originalFile, originalFileLimit } from "./original-task.js";
 import type { OriginalAuditPayload, OriginalAuditView, OriginalResource } from "./original-types.js";
 
 export async function originalNetwork(
@@ -58,7 +58,8 @@ export async function originalNetwork(
     const entry = candidates[0];
     if (!entry) throw new Error("ORIGINAL_RESPONSE_MISSING");
     try {
-      const content = await originalFile(join(directory, entry.sha256 + ".body"), owner, 20 * 1024 * 1024, entry.sha256);
+      const limit = originalFileLimit(entry.url, entry.sha256, payload.models);
+      const content = await originalFile(join(directory, entry.sha256 + ".body"), owner, limit, entry.sha256);
       if (content.byteLength !== entry.size) throw new Error("ORIGINAL_RESPONSE_SIZE");
       await route.fulfill({ status: 200, contentType: entry.content_type, body: request.method() === "HEAD" ? Buffer.alloc(0) : content });
       observed.status = "ARCHIVED";

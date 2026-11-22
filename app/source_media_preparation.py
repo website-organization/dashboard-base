@@ -1,7 +1,5 @@
 import hashlib
-from io import BytesIO
 
-from PIL import Image
 from sqlalchemy import select
 
 from app.database import database
@@ -15,11 +13,12 @@ from app.source_cms_variants import recovered_quality_urls
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy, source_information_ready
 from app.source_image_named_variants import named_variants_ready, prepare_named_image_variants
 from app.source_image_recovery import collect_source_image, declared_image_recoveries
+from app.source_image_recovery_evidence import recover_cached_image_evidence
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
 from app.source_original_display import bounded_original_digests, original_display_receipts
-from app.source_prepared_image import prepared_image_entry, prepared_image_selection, save_prepared_image
+from app.source_prepared_image import assessable_original_images, prepared_image_entry, prepared_image_selection, save_prepared_image
 from app.source_quality_recovery import prepare_with_quality_recovery
 
 
@@ -58,9 +57,10 @@ def cached_source_images(progress):
                 content=content,
             )
             database.session.add(asset)
-            database.session.commit()
             if recovery := metadata.get("source_recovery"):
                 progress.save(progress.state["stage"], source_image_recoveries={**progress.state.get("source_image_recoveries", {}), url: recovery})
+            else:
+                database.session.commit()
             original[url] = asset
     assets = [original[url] for url in urls if url in original]
     if any(asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256 for asset in assets):
@@ -76,25 +76,20 @@ def prepare_original_media(progress, workspace):
     missing_image_urls(progress.state)
     media_ready = (progress.state.get("source_media_version"), progress.state.get("source_media_library_policy")) == (image_quality_policy, 9)
     if media_ready and named_variants_ready(progress.state) and source_information_ready(progress.state):
+        recover_cached_image_evidence(progress)
         validate_cached_image_evidence(progress, image_quality_policy)
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
     assets = cached_source_images(progress)
+    recover_cached_image_evidence(progress)
     receipts = original_display_receipts(progress, assets)
     assets, aliases = preferred_source_images(assets, receipts)
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
     assets, aliases = prepare_named_image_variants(progress, assets, aliases, source_image_urls(progress.state["source"], variants=False), receipts)
     visibility = source_image_visibility(progress.state["source"])
     informative = informative_original_urls(progress.state["source"])
-    images = []
-    for asset in assets:
-        content = asset.content
-        if asset.content_type not in {"image/png", "image/jpeg", "image/webp", "image/avif"}:
-            continue
-        with Image.open(BytesIO(content)) as image:
-            if getattr(image, "n_frames", 1) == 1:
-                images.append({"source_url": asset.source_url, "source_sha256": asset.source_sha256, "content": content, "size": image.size})
+    images = assessable_original_images(assets)
     progress.save("SOURCE_IMAGE_INFO")
     information = source_image_information(progress, assets, informative, aliases)
     progress.save("IMAGE_INFO_READY")

@@ -6,6 +6,7 @@ import { originalFile, originalResources } from "./original-task.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
+import { originalModel } from "./original-model.js";
 import { originalSlider } from "./original-slider.js";
 import { originalLightbox } from "./original-lightbox.js";
 import { originalCatalog } from "./original-catalog.js";
@@ -33,18 +34,23 @@ export async function executeOriginalAudit(
     diagnostic: null,
   };
   let browser: Browser | undefined;
-  const timeout = setTimeout(() => {
-    void browser?.close();
-  }, 120_000);
+  const timeout = setTimeout(
+    () => {
+      void browser?.close();
+    },
+    payload.models ? 210_000 : 120_000,
+  );
   try {
     const directory = join(requests, payload.archive_id + ".original");
     const attributes = await lstat(directory);
     if (!attributes.isDirectory() || attributes.isSymbolicLink() || attributes.uid !== owner || (attributes.mode & 0o777) !== 0o750)
       throw new Error("ORIGINAL_ARCHIVE_DIRECTORY");
     const content = await originalFile(join(directory, "index.json"), owner, 4_194_304, payload.manifest_sha256);
-    const resources = originalResources(JSON.parse(content.toString("utf8")) as unknown, payload.source_sha256);
+    const resources = originalResources(JSON.parse(content.toString("utf8")) as unknown, payload.source_sha256, payload.models);
     const artifacts = new PanoramaArtifacts(responses, task.id);
-    browser = await chromium.launch({ ...browserLaunchOptions(), args: ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] });
+    const args = ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"];
+    if (payload.models) args.push("--enable-unsafe-swiftshader", "--use-angle=swiftshader");
+    browser = await chromium.launch({ ...browserLaunchOptions(), args });
     for (const width of [1440, 390]) {
       if (Date.parse(task.expires_at) <= Date.now() + 90_000) throw new Error("ORIGINAL_TASK_EXPIRED");
       const context = await browser.newContext({
@@ -73,21 +79,24 @@ export async function executeOriginalAudit(
           scrollTo(0, 0);
         });
         const capturedDocument = await originalDom(page);
-        const screenshot = await artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
+        const screenshot = async () => artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
+        const initial = payload.models ? null : await screenshot();
         const panorama = await originalPanorama(page, width);
         const slider = await originalSlider(page, requests);
         const lightbox = await originalLightbox(page, requests);
         const catalog = await originalCatalog(page, payload, requests);
+        const model = payload.models && (await originalModel(page, width, payload.models, requests, artifacts));
         proof.views.push({
           width,
           document: capturedDocument,
           requests,
           errors: [...new Set(errors)],
-          screenshot,
+          screenshot: model?.compositor ?? initial ?? (await screenshot()),
           ...(panorama ? { panorama } : {}),
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),
           ...(catalog ? { catalog } : {}),
+          ...(model ? { model } : {}),
         });
       } finally {
         await context.close();

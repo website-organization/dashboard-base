@@ -1,5 +1,4 @@
 import hashlib
-import json
 import re
 import unicodedata
 
@@ -129,21 +128,3 @@ def printed_model_evidence(models, review, expected):
                 if identification_words(name) != identification_words(expected or "") and any(model_name_in(label, name) for label in labels):
                     others.add(name)
     return {"confirmed_prints": matched, "unconfirmed_textures": sorted(set(unresolved)), "other_catalogue_names_in_print": sorted(others)}
-
-
-def model_identification_blockers(plan, context):
-    evidence = context.get("linked_model_viewers", [])
-    decisions = json.dumps(plan, ensure_ascii=False) if evidence else ""
-    blockers = []
-    for viewer in evidence:
-        names = viewer.get("printed_identification", {}).get("other_catalogue_names_in_print", [])
-        expected = viewer.get("model_information", {}).get("name")
-        if names and expected and any(not model_name_in(decisions, name) for name in [expected, *names]):
-            blockers.append(
-                {
-                    "subject": viewer["url"],
-                    "reason": f"Die Originalansicht für {expected} trägt abweichende Modellbezeichnungen: {', '.join(names)}.",
-                    "next_action": "Abweichende Aufdrucke im Nachbauplan benennen und einen sachlich zutreffenden Hinweis für Besucher festlegen.",
-                }
-            )
-    return blockers

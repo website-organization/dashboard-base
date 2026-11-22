@@ -45,7 +45,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
   if (
     Object.keys(payload)
-      .filter((key) => key !== "catalogs")
+      .filter((key) => key !== "catalogs" && key !== "models")
       .sort()
       .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
   )
@@ -57,10 +57,23 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
     throw new Error("ORIGINAL_PAYLOAD_ALIASES");
   if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
+  if ("models" in payload) {
+    if (!Array.isArray(payload.models) || !payload.models.length || payload.models.length > 32) throw new Error("ORIGINAL_MODEL_COUNT");
+    for (const value of payload.models) {
+      const item = record(value);
+      if (Object.keys(item).sort().join() !== "sha256,url" || !publicAddress(item.url) || !digest(item.sha256)) throw new Error("ORIGINAL_MODEL");
+      const url = new URL(item.url);
+      if (url.origin !== new URL(payload.url).origin || !url.pathname.toLowerCase().endsWith(".glb")) throw new Error("ORIGINAL_MODEL_ORIGIN");
+    }
+  }
   return payload as unknown as OriginalAuditPayload;
 }
 
-export function originalResources(value: unknown, source: string): OriginalResource[] {
+export function originalFileLimit(url: string, sha256: string, models?: OriginalAuditPayload["models"]): number {
+  return (models?.some((model) => model.url === url && model.sha256 === sha256) ? 80 : 20) * 1024 * 1024;
+}
+
+export function originalResources(value: unknown, source: string, models?: OriginalAuditPayload["models"]): OriginalResource[] {
   const manifest = record(value);
   if (Object.keys(manifest).sort().join() !== "policy,resources,source_sha256" || manifest.policy !== 1 || manifest.source_sha256 !== source)
     throw new Error("ORIGINAL_MANIFEST_SCOPE");
@@ -72,7 +85,8 @@ export function originalResources(value: unknown, source: string): OriginalResou
     if (Object.keys(entry).sort().join() !== "content_type,final_url,sha256,size,url") throw new Error("ORIGINAL_RESOURCE_FIELDS");
     if (!publicAddress(entry.url) || !publicAddress(entry.final_url) || !digest(entry.sha256) || !string(entry.content_type, 256, true))
       throw new Error("ORIGINAL_RESOURCE_SCOPE");
-    if (typeof entry.size !== "number" || !Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > 20 * 1024 * 1024)
+    const limit = originalFileLimit(entry.url, entry.sha256, models);
+    if (typeof entry.size !== "number" || !Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit)
       throw new Error("ORIGINAL_RESOURCE_SIZE");
     total += entry.size;
   }
