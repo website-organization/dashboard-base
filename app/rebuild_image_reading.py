@@ -1,5 +1,6 @@
 from app.agent_assessment import assess_source_functions
 from app.rebuild_word_normalization import missing_original_word_reason, normalized_original_words, original_word_subject
+from app.source_media_layout import original_bitmap_regions
 
 original_word_reading_policy = 3
 
@@ -96,6 +97,7 @@ def read_original_image_words(context, images):
             "prepared_visual_evidence": context.get("prepared_visual_evidence", []),
         },
         "source_image_reading": True,
+        **original_bitmap_regions(context, targets),
         "required_image_inspection": True,
     }
     for attempt in range(2):

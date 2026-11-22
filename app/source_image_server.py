@@ -39,6 +39,7 @@ class SourceImageReader:
             "rotation": {"type": "integer", "enum": [0, 90, 180, 270], "default": 0},
             "scale": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1},
             "frame": {"type": "integer", "minimum": 0, "default": 0},
+            "faint_text": {"type": "boolean", "default": False, "description": "Optional grayscale contrast around the crop's median luminance."},
         }
         return [
             {
@@ -79,5 +80,7 @@ class SourceImageReader:
         for line in records:
             proof = json.loads(line)
             arguments = {key: proof[key] for key in ["image", "box", "frame", "rotation", "scale"]}
+            if "faint_text" in proof:
+                arguments["faint_text"] = proof["faint_text"]
             if self.render(arguments)[1] != proof:
                 raise ValueError("Bildprüfnachweis stimmt nicht mit den eigenen Originalpixeln überein")

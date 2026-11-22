@@ -4,7 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from runpy import run_path
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 private_image_bytes = run_path(str(Path(__file__).with_name("assessment_document_files.py")))["private_document_bytes"]
 
@@ -30,8 +30,11 @@ def source_image_entry(index, path, root):
 
 
 def source_image_crop(entry, content, arguments):
-    if not isinstance(arguments, dict) or not {"image", "box"} <= set(arguments) <= {"image", "box", "rotation", "scale", "frame"}:
+    if not isinstance(arguments, dict) or not {"image", "box"} <= set(arguments) <= {"image", "box", "rotation", "scale", "frame", "faint_text"}:
         raise ValueError("Bildausschnitt benötigt eindeutige begrenzte Parameter")
+    faint = arguments.get("faint_text", False)
+    if type(faint) is not bool:
+        raise ValueError("Die Kontrastansicht benötigt einen booleschen Wert")
     box = arguments["box"]
     rotation, scale, frame = arguments.get("rotation", 0), arguments.get("scale", 1), arguments.get("frame", 0)
     numbers = [arguments["image"], rotation, scale, frame]
@@ -49,6 +52,12 @@ def source_image_crop(entry, content, arguments):
     with Image.open(BytesIO(content)) as image:
         image.seek(frame)
         crop = image.convert("RGBA").crop((left, top, left + width, top + height))
+    if faint:
+        backdrop = Image.new("RGBA", crop.size, "white")
+        backdrop.alpha_composite(crop)
+        gray = backdrop.convert("L")
+        median = ImageStat.Stat(gray).median[0]
+        crop = gray.point([min(255, max(0, 128 + 12 * (level - median))) for level in range(256)])
     if rotation:
         crop = crop.transpose({90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_270}[rotation])
     crop = crop.resize((crop.width * scale, crop.height * scale), Image.Resampling.NEAREST)
@@ -64,6 +73,7 @@ def source_image_crop(entry, content, arguments):
         "frame": frame,
         "rotation": rotation,
         "scale": scale,
+        **({"faint_text": True} if faint else {}),
         "width": crop.width,
         "height": crop.height,
         "png_sha256": hashlib.sha256(encoded).hexdigest(),

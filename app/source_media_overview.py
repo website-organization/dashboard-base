@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from PIL import Image, ImageDraw
 
 from app.rebuild_visual_assets import own_visual_asset, visual_asset_fields, visual_asset_metadata
-from app.source_media_layout import bitmap_overview_layout
+from app.source_media_layout import bitmap_label_height, bitmap_overview_layout
 
 bitmap_qualities = {"KEEP", "NATIVE_SIZE", "ORIGINAL_SIZE", "ORIGINAL"}
 bitmap_suffixes = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".avif"}
@@ -45,7 +45,7 @@ def bitmap_overview(members, contents):
                 raise ValueError("Animierte Originalmedien benötigen ihre vollständigen gesonderten Zustandsbelege")
             original.seek(0)
             tile = original.convert("RGBA")
-            image.paste(tile, (left, top + 24), tile)
+            image.paste(tile, (left, top + bitmap_label_height), tile)
         drawing.text((left, top + 4), f"{index + 1}: {PurePosixPath(member['path']).name[:24]}", fill="black")
     output = BytesIO()
     image.save(output, format="PNG")
