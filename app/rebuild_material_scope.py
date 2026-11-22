@@ -1,11 +1,10 @@
-import hashlib
 import json
 import posixpath
 import re
 from urllib.parse import urldefrag
 
+from app.rebuild_component_history import ComponentHistory
 from app.rebuild_module_imports import module_candidates, prepared_relative_imports
-from app.source_function_inventory import inventory_digest
 from app.source_maps import original_maps
 
 
@@ -20,6 +19,11 @@ def original_material_values(value):
             yield from original_material_values(child)
 
 
+def opaque_module_dependencies(content):
+    pattern = r"\b(?:import|require|importScripts)\s*\(|\bimport\.meta\.(?:glob|url)|@import|\burl\s*\(|\bnew\s+(?:Shared)?Worker\s*\("
+    return re.search(pattern, content)
+
+
 def component_dependency_paths(components, roots):
     entries = {entry["path"]: entry for entry in components}
     selected, pending = set(), list(roots)
@@ -28,21 +32,21 @@ def component_dependency_paths(components, roots):
         if name in selected:
             continue
         if name not in entries:
-            return set(entries)
+            return None
         selected.add(name)
         entry = entries[name]
         if "content" not in entry or name.startswith("node_modules/"):
             continue
         text = entry["content"]
-        if re.search(r"\b(?:import|require)\s*\(|@import", text):
-            return set(entries)
+        if opaque_module_dependencies(text):
+            return None
         references = re.findall(r"(?:from\s*|import\s*)[\"']([^\"']+)[\"']", text)
         for reference in references:
             if reference.startswith("."):
                 path = posixpath.normpath(posixpath.join(posixpath.dirname(name), reference))
                 matching = [candidate for candidate in module_candidates(path) if candidate in entries]
                 if len(matching) != 1:
-                    return set(entries)
+                    return None
                 pending.extend(matching)
             else:
                 parts = reference.split("/")
@@ -50,18 +54,18 @@ def component_dependency_paths(components, roots):
                 package = "node_modules/" + "/".join(parts[:length])
                 manifest = package + "/package.json"
                 if manifest not in entries or "content" not in entries[manifest]:
-                    return set(entries)
+                    return None
                 metadata = json.loads(entries[manifest]["content"])
                 main = metadata.get("main", "index.js")
                 if not isinstance(main, str):
-                    return set(entries)
+                    return None
                 pending.extend([manifest, posixpath.normpath(package + "/" + main)])
                 if len(parts) > length:
                     pending.append(package + "/" + "/".join(parts[length:]))
     return selected
 
 
-def scoped_component_evidence(materials, original, selected):
+def scoped_component_paths(materials, original, selected, page_index):
     roots = []
     roots.extend("shared/" + entry["kind"].lower() + ".ts" for entry in selected.get("interactions", []))
     for field, root in [("panoramas", "panorama"), ("catalogs", "catalog"), ("location_collections", "location-collection")]:
@@ -72,17 +76,27 @@ def scoped_component_evidence(materials, original, selected):
     if original_maps(original):
         roots.append("shared/location-map.ts")
     if selected["form_backend"]:
-        return materials["components"]
+        covered = {form["form_id"] for form in selected.get("preview_form_service", {}).get("forms", [])}
+        expected = {f"p{page_index}:form{index}" for index in range(len(original.get("forms", [])))}
+        if not expected or expected != covered:
+            return None
     available = {entry["path"] for entry in materials["components"]}
+    for module in selected.get("module_sources", []):
+        if opaque_module_dependencies(module["content"]) or re.search(r"""(?:from\s*|import\s*)["'][^.]""", module["content"]):
+            return None
     for _, _, target in prepared_relative_imports(selected):
-        roots.extend(path for path in module_candidates(target) if path in available)
-    paths = component_dependency_paths(materials["components"], roots)
-    return [entry if entry["path"] in paths else component_file_identity(entry) for entry in materials["components"]]
+        matches = [path for path in module_candidates(target) if path in available]
+        if target.startswith("shared/") and len(matches) != 1:
+            return None
+        roots.extend(matches)
+    return component_dependency_paths(materials["components"], roots)
 
 
-def component_file_identity(entry):
-    digest = hashlib.sha256(entry["content"].encode()).hexdigest() if "content" in entry else entry["source_sha256"]
-    return {"path": entry["path"], "sha256": digest, "evidence_sha256": inventory_digest(entry)}
+def scope_component_materials(materials, original, selected, page_index, history):
+    history = history or ComponentHistory(materials, {})
+    digest, selected["components"] = history.scope(materials, scoped_component_paths(materials, original, selected, page_index))
+    if "components_sha256" in materials:
+        selected["components_sha256"] = digest
 
 
 def scope_prepared_files(materials, original, selected):

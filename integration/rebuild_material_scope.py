@@ -87,9 +87,9 @@ class RebuildMaterialScopeCases(TestCase):
         components = [{"path": path, "content": content} for path, content in entries.items()]
         paths = component_dependency_paths(components, ["shared/catalog.ts"])
         self.assertEqual(paths, set(entries) - {"shared/unrelated.ts"})
-        self.assertEqual(component_dependency_paths(components, ["shared/missing.ts"]), set(entries))
+        self.assertIsNone(component_dependency_paths(components, ["shared/missing.ts"]))
         components[0]["content"] += ' import("./unresolved");'
-        self.assertEqual(component_dependency_paths(components, ["shared/catalog.ts"]), set(entries))
+        self.assertIsNone(component_dependency_paths(components, ["shared/catalog.ts"]))
 
     def test_scope_keeps_conditional_panorama_and_bound_map_media_and_own_downloads_without_borrowing_other_page_files(self):
         original = {

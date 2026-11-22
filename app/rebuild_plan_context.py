@@ -1,5 +1,6 @@
 from collections import defaultdict
 
+from app.rebuild_component_history import ComponentHistory
 from app.rebuild_missing_images import missing_image_decisions
 from app.rebuild_original_positions import original_capability_references, original_scope_groups
 from app.rebuild_panorama_facts import original_panorama_facts
@@ -44,6 +45,7 @@ class RebuildContexts:
         ):
             raise ValueError("Nachbauplan benötigt den unveränderten Originalpositionsbestand des aktuellen Browserabgleichs")
         self.limitations, self.materials = catalogue["limitations"], materials
+        self.component_history = ComponentHistory(materials, review.get("rebuild_plan") or {})
         self.positions, self.verified_plans, self.form_variants = defaultdict(list), {}, {}
         for item in catalogue["items"]:
             origins = defaultdict(list)
@@ -68,7 +70,9 @@ class RebuildContexts:
                     missing[key] = selected
         if issues := [entry for entry in self.projection["issues"] if page_index is None or entry["page"] == page_index]:
             missing["rendered_form_contracts"] = issues
-        prepared = scope_rebuild_materials(self.materials, original, page_index) if self.materials else {"available_methods": ["STATIC_NATIVE"]}
+        prepared = {"available_methods": ["STATIC_NATIVE"]}
+        if self.materials:
+            prepared = scope_rebuild_materials(self.materials, original, page_index, self.component_history)
         related = related_original_pages(self, original)
         dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"]]
         embedded = embedded_original_evidence(self, related) if include_dependencies else []

@@ -47,7 +47,7 @@ class RebuildCandidateCases(IntegrationCase):
         self.catalogue = prepare_original_catalogue(self.progress)
         self.workspace = AgentWorkspace(self.directory / "workspace", "own-source")
 
-    def test_changed_prepared_components_reuse_proposals_but_require_fresh_independent_reviews(self):
+    def test_unrelated_library_change_preserves_page_approval_and_requires_fresh_global_review(self):
         with (
             patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal) as proposals,
             patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=lambda *arguments: rebuild_review()) as reviews,
@@ -57,14 +57,14 @@ class RebuildCandidateCases(IntegrationCase):
             self.assertEqual((proposals.call_count, reviews.call_count), (2, 2))
             proposals.side_effect = AssertionError("A new complete proposal must not replace the own compatible candidate")
             second = prepare_rebuild_plans(self.progress, self.workspace, [{"path": "shared/own.ts", "content": "export const own = true;"}])
-            self.assertEqual((second["status"], proposals.call_count, reviews.call_count), ("APPROVED", 2, 4))
+            self.assertEqual((second["status"], proposals.call_count, reviews.call_count), ("APPROVED", 2, 3))
             self.assertNotEqual(first["materials_sha256"], second["materials_sha256"])
             rows = database.session.query(WebsiteRebuildPlan).all()
-            self.assertEqual(len(rows), 4)
+            self.assertEqual(len(rows), 3)
             for row in rows:
                 if row.input_sha256 in originals:
                     self.assertEqual(row.record, originals[row.input_sha256])
-            self.assertNotEqual(first["pages"]["0"]["input_sha256"], second["pages"]["0"]["input_sha256"])
+            self.assertEqual(first["pages"]["0"], second["pages"]["0"])
 
     def test_new_original_entry_routes_require_a_fresh_proposal_and_preserve_the_earlier_blockers(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)

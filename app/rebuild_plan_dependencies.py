@@ -44,7 +44,7 @@ def related_original_pages(contexts, original):
 def verified_embedded_materials(contexts, page_index):
     if not contexts.materials:
         return None
-    selected = scope_rebuild_materials(contexts.materials, contexts.source["pages"][page_index], page_index)
+    selected = scope_rebuild_materials(contexts.materials, contexts.source["pages"][page_index], page_index, contexts.component_history)
     fields = {
         "files",
         "repository_layout",

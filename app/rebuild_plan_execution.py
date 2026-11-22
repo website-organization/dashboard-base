@@ -91,6 +91,7 @@ def run_rebuild_plans(progress, workspace, components):
         "status": "PLANNING",
         "pages": dict(prior.get("pages", {})) if compatible else {},
         "materials": materials,
+        "component_registries": contexts.component_history.records,
         "pending_dependencies": [],
         "proposal_candidates": dict(prior.get("proposal_candidates", {})),
     }

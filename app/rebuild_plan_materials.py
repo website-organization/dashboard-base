@@ -10,7 +10,7 @@ from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.prepared_text_cache import prepared_format_metadata, verify_prepared_text_files
 from app.rebuild_form_materials import planning_form_materials, scope_form_materials
-from app.rebuild_material_scope import scope_prepared_files, scoped_component_evidence
+from app.rebuild_material_scope import scope_component_materials, scope_prepared_files
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
 from app.rebuild_original_media import original_media_visual_metadata
@@ -103,7 +103,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
     }
 
 
-def scope_rebuild_materials(materials, original, page_index):
+def scope_rebuild_materials(materials, original, page_index, history=None):
     selected = {**materials}
     selected["original_views"] = materials["original_views"].get(str(page_index), [])
     selected["original_resource_texts"] = [
@@ -125,7 +125,7 @@ def scope_rebuild_materials(materials, original, page_index):
             or entry.get("path") in paths
         ]
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
-        selected["components"] = scoped_component_evidence(materials, original, selected)
+        scope_component_materials(materials, original, selected, page_index, history)
     else:
         selected["media"] = []
         selected["prepared_visuals"] = []

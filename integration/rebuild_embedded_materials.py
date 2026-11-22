@@ -3,7 +3,7 @@ import hashlib
 from types import SimpleNamespace
 from unittest import TestCase
 
-from app.rebuild_material_scope import component_file_identity
+from app.rebuild_component_history import ComponentHistory, component_file_identity
 from app.rebuild_plan_dependencies import embedded_original_evidence
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_prompt import compact_rebuild_context
@@ -46,7 +46,7 @@ class EmbeddedMaterialCases(TestCase):
             "input_sha256": "c" * 64,
             "record_sha256": "d" * 64,
         }
-        contexts = SimpleNamespace(materials=materials, source=source, verified_plans={1: record})
+        contexts = SimpleNamespace(materials=materials, source=source, verified_plans={1: record}, component_history=ComponentHistory(materials, {}))
         related = [{"page_index": 1, "embedded": True}, {"page_index": 0, "embedded": False}]
         return contexts, related
 
