@@ -36,6 +36,11 @@ def collection_planning_instructions(context):
             "Nenne HTML-Seite, mount_selector und TypeScript-Einstieg mit relativem Import von mount aus module und Aufruf mount(container). "
             "Prüfe Originalkoordinaten, Namen, Kontakte, Medien, Anfangsausschnitt, Zoom, Suche, Vollbild, Informationen und Bedienhinweise "
             "gegen Originalzustände und konkrete Komponentenquellen auf Desktop und Mobil. Begründe Änderungen in decisions einzeln. "
+            "Öffne bei der Originalprüfung auch erweiterte Kartenmenüs je Karte und Bildschirmgröße. Erfasse tatsächlich sichtbare "
+            "Freigabelinks, Einbettung, Exportformate, Sicherung, Druckformate, Ausrichtung, Skalierung und Ebenenbedienung. "
+            "Prüfe an konkret bedienten Zuständen, welche Optionen verfügbar sind. Ein sichtbarer Menüpunkt belegt nur den Einstieg. "
+            "Für jede tatsächlich angebotene Aktion sind erreichbarer Einstieg, Ergebnis und bei Dateien deren Inhalt zu prüfen. "
+            "Übertrage Befunde nicht zwischen Karten derselben Website ohne eigenen Nachweis. "
             "Die vorbereitete Datensammlung allein bestätigt keine Bedienfunktion. Plane eine belegbare Ergänzung für jede Funktionslücke "
             "oder benenne die fehlende Umsetzung und den Grund. "
         )

@@ -29,9 +29,11 @@ flowchart TD
   H --> J["Je Seite die tatsächliche Verwendung prüfen"]
   D --> J
   I --> J
-  J -. "Mehrstandortkarte" .-> MP["Kartenmodul, Standorte und Medien der Originalkarte zuordnen. Bedienung je Sprache und Bildschirmgröße planen."]
-  MP --> K
-  class MP optional
+  J -. "Mehrstandortkarte" .-> MP["Standorte, Medien, Maßstab, Ausschnitt und Kartenquellen zuordnen."]
+  MP --> MM["Originalmenüs auf Desktop und Mobil öffnen. Teilen, Export, Sicherung, Ebenen und Druck je Karte erfassen."]
+  MM --> MT["Gebaute Module prüfen. Standortbilder laden, Zoom bedienen, Vollbild öffnen und zur Seite zurückkehren."]
+  MT --> K
+  class MP,MM,MT optional
   J -. "Wiedergefundenes CMS-Bild" .-> MR["Originale Einbaustellen und CMS-Kennung an dieselben verifizierten Bildbytes binden."]
   MR --> K
   class MR optional
