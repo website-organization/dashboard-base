@@ -9,6 +9,7 @@ from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.rebuild_static_aliases import planned_alias_entries
 from app.rebuild_text_delivery import rebuild_text_delivery
+from app.source_booklet_evidence import include_booklet_evidence
 from app.source_empty_links import removable_empty_links
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
@@ -94,6 +95,7 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        include_booklet_evidence(context, self.review, original)
         include_model_viewer_evidence(context, self.review, original)
         include_image_recovery_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):

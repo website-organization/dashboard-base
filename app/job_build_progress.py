@@ -46,6 +46,12 @@ def step_counts(review):
             viewers += f" · {len(results)} Viewer im Browser geprüft, davon {passed} mit bestätigter Bedienung"
             if browser.get("current"):
                 viewers += " · Aktuell: " + browser["address"]
+    booklets = review.get("linked_booklets", {})
+    if booklets:
+        documents = booklets["documents"].values()
+        pages_in_books = sum(document.get("pages", 0) for document in documents)
+        reached = sum(row["status"] == "CAPTURED" for row in booklets["resources"].values())
+        viewers += f" · Blätterbroschüren: {len(booklets['documents'])} Dokumente, {pages_in_books} konfigurierte Seiten, {reached} Dateien gesichert"
     panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (
