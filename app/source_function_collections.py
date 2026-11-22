@@ -37,7 +37,7 @@ def source_function_collections(review, plan, page):
             raise ValueError("Standortkartenprüfung benötigt ihre aktuellen vollständigen Originaldaten und gebundenen eigenen Module")
         source = next(entry for entry in original["embedded_maps"] if entry["control"] == control)
         prepared = with_prepared_backup(source, review.get("umap_backups"))
-        collection, _ = map_collection_data(prepared, library, original["language"])
+        collection, _ = map_collection_data(prepared, library, actual["language"])
         entries = []
         for point in collection["locations"]:
             images = [

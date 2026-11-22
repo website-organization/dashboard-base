@@ -2,6 +2,7 @@ import type { Locator, Page } from "playwright";
 import type { FunctionCollectionContract, FunctionCollectionProof } from "./collection-types.js";
 import { collectionText, checkCollectionState } from "./collection-state.js";
 import { checkCollectionControls } from "./collection-controls.js";
+import { checkCollectionLanguage } from "./collection-language.js";
 import { collectionGeometry } from "./collection-geometry.js";
 import { CollectionSession, collectionTilePattern } from "./collection-session.js";
 import type { FunctionTourRunner } from "./function-cases.js";
@@ -52,6 +53,7 @@ export async function executeFunctionCollection(
   if (JSON.stringify(ids) !== JSON.stringify(contract.entries.map((entry) => entry.id))) throw new Error("FUNCTION_COLLECTION_LOCATIONS_MISSING");
   if ((await root.locator(".collection-canvas").isVisible()) || (await root.locator("img.leaflet-tile").count()))
     throw new Error("FUNCTION_COLLECTION_ACTIVATION_MISSING");
+  await collectionStep("controls", "", () => checkCollectionLanguage(root, contract.language));
   session.activate(contract.id);
   await root.locator('[data-collection-action="load"]').click();
   await collectionStep("backgrounds", contract.backgrounds[0].id, () => collectionGeometry(root));

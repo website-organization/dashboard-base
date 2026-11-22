@@ -1,6 +1,6 @@
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
-from app.source_navigation_literal import original_document_base
+from app.source_navigation_literal import navigation_literal, original_document_base
 from app.source_original_display import original_placement_bounds
 
 language_names = {"de": "Deutsch", "en": "English", "ru": "Русский", "es": "Español", "fr": "Français"}
@@ -68,3 +68,32 @@ def navigation_languages(source, page_index, library, active_language=None):
     for entry in result:
         entry["label"] = labels.get(entry["language"], entry["label"])
     return result, list(media.values())
+
+
+def visitor_interface_language(page):
+    language = page["language"]
+    captured = navigation_literal(page)
+    if captured is None:
+        return language, None
+    selected = captured["original"]["lang"]
+    if language.split("-")[0].casefold() == selected:
+        return language, None
+    base = original_document_base(page)
+    origin = urlsplit(page["url"])
+    targets = [
+        urlsplit(urljoin(base, entry["attributes"]["href"]))
+        for entry in page["interactive_elements"]
+        if entry["tag"] == "a" and "lang_act" in entry["attributes"].get("class", "").split() and entry["attributes"].get("href")
+    ]
+    if not targets or any(
+        (target.scheme, target.netloc) != (origin.scheme, origin.netloc) or target.path.rstrip("/").rsplit("/", 1)[-1].casefold() != selected
+        for target in targets
+    ):
+        raise ValueError("Abweichende Sprache der Kartenbedienung benötigt übereinstimmende Originalnavigation und aktive Sprachauswahl")
+    return selected, {
+        "kind": "ACTIVE_VISITOR_INTERFACE_LANGUAGE",
+        "document_language": language,
+        "interface_language": selected,
+        "script_sha256": captured["script_sha256"],
+        "active_links": [target.geturl() for target in targets],
+    }

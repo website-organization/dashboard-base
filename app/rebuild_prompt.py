@@ -1,6 +1,7 @@
 import json
 
 from app.rebuild_archive_tables import compact_archive_groups
+from app.rebuild_binding_projection import compact_binding_media
 from app.rebuild_booklet_projection import compact_booklet_projection
 from app.rebuild_catalog_comparison import catalog_content_comparison
 from app.rebuild_catalog_results import compact_catalog_results
@@ -128,7 +129,7 @@ def compact_rebuild_context(context):
             "Sprachen und Ansichten. Unterschiedliche Reihenfolgen, Linkziele oder Texte bleiben getrennte Ergebnisse."
         )
     if "prepared_materials" in context:
-        result["prepared_materials"] = compact_display_materials(context["prepared_materials"])
+        result["prepared_materials"] = compact_display_materials(compact_binding_media(context["prepared_materials"]))
     if values := shared.retained_values(capabilities):
         result["source_values"] = values
     if "embedded_original_evidence" in context:
