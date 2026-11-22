@@ -2,6 +2,22 @@ from html import unescape
 
 from app.source_text_normalization import normalized_text
 
+navigation_restoration = (
+    "Auf dem Einstieg und jeder Fortsetzungsseite muss die Navigation nach Browser-Zurück und Vorwärts weiter bedienbar sein. "
+    "Bei pagehide mit persisted=true bleiben Menü, Ereignisbehandlung, Sprachziele und Aktivmarkierung erhalten, "
+    "oder pageshow stellt sie vollständig wieder her. Den Rückgabewert von mount nur beim tatsächlichen Abbau aufrufen. "
+    "Ein statischer Dokumenteinstieg benötigt keinen pagehide-Aufräumhandler. Prüfe Untermenüs und Tastaturfokus nach der Rückkehr."
+)
+
+
+def navigation_restoration_hints(context):
+    bindings = context.get("prepared_materials", {}).get("interactions", [])
+    return {"navigation_restoration": navigation_restoration} if any(binding.get("kind") == "NAVIGATION" for binding in bindings) else {}
+
+
+def navigation_mounts(bindings, page_index):
+    return sorted({row["mount_selector"] for row in bindings if row.get("kind") == "NAVIGATION" and row["source_page"] == page_index})
+
 
 def navigation_title_binding(bindings, page_index):
     for binding in bindings:

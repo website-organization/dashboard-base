@@ -2,12 +2,14 @@ import { checkNavigationTitle, type NavigationTitle } from "./navigation-title.j
 import type { Page } from "playwright";
 import { inspectFunctionPage } from "./function-context.js";
 import { checkOriginalMedia, type FunctionMedia } from "./function-media.js";
+import { checkNavigationRestoration } from "./navigation-restoration.js";
 import { originalVisibleText } from "./information-text.js";
 
 export interface FunctionInformation {
   paths: string[];
   aliases?: string[];
   navigation_title?: NavigationTitle;
+  navigation_mounts?: string[];
   texts: string[];
   media: FunctionMedia[];
 }
@@ -29,6 +31,7 @@ export async function checkOriginalInformation(
     if (information.navigation_title?.path === path) await checkNavigationTitle(page, information.navigation_title);
     visible.push(await originalVisibleText(page));
     for (const digest of await checkOriginalMedia(page, information.media, images)) media.add(digest);
+    if (information.navigation_mounts?.length) await checkNavigationRestoration(page, information.navigation_mounts);
   }
   const normalize = (text: string): string => text.normalize("NFKC").replace(/\s+/gu, " ").trim();
   const content = normalize(visible.join(" "));

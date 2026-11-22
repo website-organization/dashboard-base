@@ -7,15 +7,13 @@ export interface NavigationTitle {
   mount: string;
 }
 
+export function navigationMount(value: unknown): value is string {
+  return string(value, 90) && /^\[data-source-interaction-root="source-interaction-[a-f0-9]{16}"\]$/u.test(value);
+}
+
 export function navigationTitle(value: unknown, path: string): NavigationTitle {
   const row = record(value);
-  if (
-    Object.keys(row).sort().join() !== "mount,path,text" ||
-    row.path !== path ||
-    !string(row.text, 1000) ||
-    !string(row.mount, 90) ||
-    !/^\[data-source-interaction-root="source-interaction-[a-f0-9]{16}"\]$/u.test(row.mount)
-  )
+  if (Object.keys(row).sort().join() !== "mount,path,text" || row.path !== path || !string(row.text, 1000) || !navigationMount(row.mount))
     throw new Error("FUNCTION_NAVIGATION_TITLE_CONTRACT");
   return { text: row.text, path, mount: row.mount };
 }

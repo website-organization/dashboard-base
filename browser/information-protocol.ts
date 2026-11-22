@@ -1,11 +1,11 @@
-import { navigationTitle } from "./navigation-title.js";
+import { navigationMount, navigationTitle } from "./navigation-title.js";
 import type { FunctionInformation } from "./function-information.js";
 import type { FunctionMedia } from "./function-media.js";
 import { digest, functionPath, record, string } from "./function-values.js";
 
 export function functionInformation(value: unknown, path: string): FunctionInformation {
   const information = record(value);
-  const fields = Object.keys(information).filter((key) => key !== "navigation_title");
+  const fields = Object.keys(information).filter((key) => key !== "navigation_title" && key !== "navigation_mounts");
   if (!["aliases,media,paths,texts", "media,paths,texts"].includes(fields.sort().join())) throw new Error("FUNCTION_INFORMATION_FIELDS");
   const { paths, texts } = information;
   if (!Array.isArray(paths) || paths.length < 1 || paths.length > 512 || !paths.every(functionPath)) throw new Error("FUNCTION_INFORMATION_PATHS");
@@ -44,7 +44,13 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
   });
   if (new Set(media.map((image) => image.sha256)).size !== media.length) throw new Error("FUNCTION_INFORMATION_IMAGE_DUPLICATE");
   const title = "navigation_title" in information ? { navigation_title: navigationTitle(information.navigation_title, path) } : {};
-  if (!("aliases" in information)) return { paths, texts, media, ...title };
+  const fallbackMounts = title.navigation_title ? [title.navigation_title.mount] : [];
+  const mounts = "navigation_mounts" in information ? information.navigation_mounts : fallbackMounts;
+  if (!Array.isArray(mounts) || mounts.length > 512 || !mounts.every(navigationMount) || new Set(mounts).size !== mounts.length)
+    throw new Error("FUNCTION_NAVIGATION_MOUNT_CONTRACT");
+  if (title.navigation_title && !mounts.includes(title.navigation_title.mount)) throw new Error("FUNCTION_NAVIGATION_MOUNT_CONTRACT");
+  const navigation = mounts.length ? { ...title, navigation_mounts: mounts } : title;
+  if (!("aliases" in information)) return { paths, texts, media, ...navigation };
   const aliases = information.aliases;
   const validAlias = (alias: unknown): alias is string =>
     string(alias, 151) &&
@@ -52,5 +58,5 @@ export function functionInformation(value: unknown, path: string): FunctionInfor
     !["assets", "api", "pages"].includes(alias.split("/")[1] ?? "");
   if (!Array.isArray(aliases) || !aliases.length || !aliases.every(validAlias) || new Set(aliases).size !== aliases.length)
     throw new Error("FUNCTION_ALIAS_PATHS");
-  return { paths, texts, media, aliases, ...title };
+  return { paths, texts, media, aliases, ...navigation };
 }
