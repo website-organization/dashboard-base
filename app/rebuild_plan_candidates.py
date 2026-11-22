@@ -4,9 +4,33 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteRebuildPlan
+from app.rebuild_component_history import component_file_identity
 from app.rebuild_navigation_candidate import apply_navigation_titles, predecessor_navigation_titles
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.source_function_inventory import inventory_digest
+
+
+def bound_implementation(materials, components):
+    bindings = {key: materials[key] for key in ("panoramas", "catalogs", "location_collections", "interactions") if materials.get(key)}
+    return inventory_digest({"bindings": bindings, "components": components}) if bindings else None
+
+
+def matching_component_projection(before, current, materials, previous_materials):
+    if not isinstance(before, dict) or "bound_implementation" not in before or "bound_implementation" not in current:
+        return before
+    if before["bound_implementation"] == current["bound_implementation"]:
+        return before
+    full = previous_materials.get("components") or []
+    scoped = materials.get("components") or []
+    if not full or len(full) != len(scoped) or previous_materials.get("components_sha256") != materials.get("components_sha256"):
+        return before
+    if any("content" not in entry and "source_sha256" not in entry for entry in full):
+        return before
+    if not all(a == b or component_file_identity(a) == b for a, b in zip(full, scoped, strict=True)):
+        return before
+    if before["bound_implementation"] != bound_implementation(materials, full):
+        return before
+    return {**before, "bound_implementation": current["bound_implementation"]}
 
 
 def rebuild_candidate_reference(context):
@@ -26,10 +50,9 @@ def rebuild_candidate_reference(context):
     materials = context.get("prepared_materials") or {}
     if service := materials.get("preview_form_service"):
         original["preview_form_service"] = inventory_digest(service)
-    bindings = {key: materials[key] for key in ("panoramas", "catalogs", "location_collections", "interactions") if materials.get(key)}
-    if bindings:
-        components = [entry for entry in materials.get("components", []) if "content" in entry or "source_sha256" in entry]
-        original["bound_implementation"] = inventory_digest({"bindings": bindings, "components": components})
+    components = [entry for entry in materials.get("components", []) if "content" in entry or "source_sha256" in entry]
+    if implementation := bound_implementation(materials, components):
+        original["bound_implementation"] = implementation
     return {"input_sha256": inventory_digest(context), "original_identity": original}
 
 
@@ -54,9 +77,13 @@ def load_rebuild_candidate(build_id, context, previous):
     current = rebuild_candidate_reference(context)
     if not isinstance(reference, dict):
         return None
+    original = reference.get("original_identity")
+    compatible = matching_component_projection(
+        original, current["original_identity"], context.get("prepared_materials") or {}, previous.get("materials") or {}
+    )
     titles = []
-    if reference.get("original_identity") != current["original_identity"]:
-        titles = predecessor_navigation_titles(context, reference.get("original_identity"), current["original_identity"])
+    if compatible != current["original_identity"]:
+        titles = predecessor_navigation_titles(context, compatible, current["original_identity"])
         if not titles:
             return None
     row = database.session.scalar(
@@ -74,9 +101,9 @@ def load_rebuild_candidate(build_id, context, previous):
     if row.record.get("input_sha256") != row.input_sha256:
         raise ValueError("Früherer Nachbauvorschlag gehört nicht zu seinen gesicherten Eingaben")
     plan = deepcopy(row.record["plan"])
+    if (titles or compatible != original) and row.record.get("status") != "READY":
+        return None
     if titles:
-        if row.record.get("status") != "READY":
-            return None
         apply_navigation_titles(plan, titles)
     try:
         validate_rebuild_plan(plan, context)
