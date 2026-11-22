@@ -1,6 +1,7 @@
 import json
 
 from app.rebuild_archive_tables import compact_archive_groups
+from app.rebuild_booklet_projection import compact_booklet_projection
 from app.rebuild_catalog_comparison import catalog_content_comparison
 from app.rebuild_catalog_results import compact_catalog_results
 from app.rebuild_display_ranges import compact_display_materials
@@ -134,4 +135,4 @@ def compact_rebuild_context(context):
         result["embedded_original_evidence"] = [
             compact_rebuild_context(child) if "groups" in child else child for child in context["embedded_original_evidence"]
         ]
-    return compact_visual_projection(result)
+    return compact_booklet_projection(compact_visual_projection(result))
