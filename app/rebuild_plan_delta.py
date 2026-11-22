@@ -10,6 +10,23 @@ replacement_fields = {"groups": "kind", "overrides": "id", "capabilities": "id",
 nullable_fields = {"overview", "layout", "improvements", "blockers"}
 
 
+def previous_plan_prompt(previous, context):
+    request = {key: value for key, value in previous.items() if key != "previous_attempts"}
+    positions = {entry["id"]: entry for group in context["groups"] for entry in group["items"]}
+    bindings = {"overridden_positions": "overrides", "source_findings": "findings"}
+    for name, decisions in bindings.items():
+        expected = {item["id"]: positions[item["id"]] for item in previous["plan"][decisions]}
+        if request.get(name) != expected:
+            raise ValueError("Vorgängerplan enthält abweichende Originalpositionen")
+        request.pop(name)
+    request["position_bindings"] = (
+        "overridden_positions und source_findings sind über die IDs in plan.overrides bzw. plan.findings vollständig bestimmt. "
+        "Zu jeder ID gehört der vollständige gleichnamige Eintrag in original.groups[].items[] einschließlich Herkunft und Originalinhalt. "
+        "Löse die dort angegebenen Tabellen- und Quellenverweise auf. Alle ursprünglichen Befunde und Entscheidungen bleiben zu prüfen."
+    )
+    return request
+
+
 def validate_delta_source(context, previous):
     if not isinstance(previous, dict) or previous.get("status") != "BLOCKED":
         raise ValueError("Planänderung benötigt genau den unveränderten ersten gesperrten Versuch")

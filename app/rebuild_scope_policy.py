@@ -1,11 +1,12 @@
 from app.rebuild_image_reading import original_word_reading_policy
+from app.rebuild_variant_sources import variant_planning_instructions
 from app.source_function_inventory import inventory_digest
 from app.source_map_instructions import collection_planning_instructions
 from app.source_navigation_title import navigation_title_instructions
 
 
 def rebuild_scope_instructions(context):
-    instructions = ""
+    instructions = variant_planning_instructions(context)
     if context.get("page_index") is not None and any(
         item.get("source", {}).get("content_state") in {"NAVIGATION_ONLY", "SPARSE"}
         for group in context.get("groups", [])
@@ -144,7 +145,6 @@ def rebuild_scope_instructions(context):
 
 def bound_scope_instructions(context):
     instructions = rebuild_scope_instructions(context)
-    expected = inventory_digest(instructions) if instructions else None
-    if context.get("scope_policy_sha256") != expected:
+    if context.get("scope_policy_sha256") != (inventory_digest(instructions) if instructions else None):
         raise ValueError("Bereichsspezifische Planungsregeln stimmen nicht mit den gesicherten Eingaben überein")
     return instructions

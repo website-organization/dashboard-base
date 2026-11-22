@@ -7,6 +7,7 @@ from sqlalchemy.orm import defer
 
 from app.database import database
 from app.models import WebsiteSourceResource
+from app.rebuild_variant_sources import missing_variant_originals, unverified_variant_response
 from app.resource_bitmap_frames import (
     resource_bitmap_frames,
     resource_bitmap_groups,
@@ -21,14 +22,25 @@ def resource_bitmap_exclusions(media):
     return {urldefrag(url)[0] for entry in media for url in [entry["url"], *entry.get("source_urls", [])]}
 
 
-def resource_bitmap_urls(groups, excluded):
-    return {
+def resource_bitmap_urls(groups, excluded, variants=None):
+    responses = {
+        urldefrag(item["source"]["url"])[0]: item["source"]["response"] for group in groups if group["kind"] == "RESOURCE" for item in group["items"]
+    }
+    variants = variants or {}
+    result = {
         urldefrag(item["source"]["url"])[0]
         for group in groups
         if group["kind"] == "MEDIA"
         for item in group["items"]
         if PurePosixPath(urlsplit(item["source"]["url"]).path).suffix.lower() in resource_bitmap_suffixes
     } - excluded
+    return result | {
+        url
+        for group in groups
+        if group["kind"] == "MEDIA"
+        for item in group["items"]
+        if (url := urldefrag(item["source"]["url"])[0]) in variants and unverified_variant_response(responses.get(url), variants[url])
+    }
 
 
 def resource_bitmap_rows(build_id, source_sha256, urls):
@@ -47,12 +59,12 @@ def resource_bitmap_rows(build_id, source_sha256, urls):
     return result
 
 
-def resource_bitmap_views(rows, groups, excluded, page_index, cache):
+def resource_bitmap_views(rows, groups, excluded, page_index, cache, variants=None):
     responses = {
         urldefrag(item["source"]["url"])[0]: item["source"]["response"] for group in groups if group["kind"] == "RESOURCE" for item in group["items"]
     }
-    frames = []
-    for url in sorted(resource_bitmap_urls(groups, excluded)):
+    frames, variant_frames = [], []
+    for url in sorted(resource_bitmap_urls(groups, excluded, variants)):
         response = responses.get(url)
         if not response:
             raise ValueError("Originalressourcen-Bild besitzt keinen vollständigen eigenen Antwortbeleg")
@@ -79,14 +91,20 @@ def resource_bitmap_views(rows, groups, excluded, page_index, cache):
                 "resource_bytes": row.size,
             }
             cache[row.resource_key] = resource_bitmap_frames(row.content, identity)
-        frames.extend(cache[row.resource_key])
+        selected = variant_frames if variants and unverified_variant_response(response, variants.get(url)) else frames
+        selected.extend(cache[row.resource_key])
     result = []
-    for group in resource_bitmap_groups(frames):
+    for group in [*resource_bitmap_groups(frames), *resource_bitmap_groups(variant_frames)]:
         key = ("sheet", inventory_digest([entry[0] for entry in group]))
         if key not in cache:
             cache[key] = resource_bitmap_sheet(group, page_index)
         entry, content = cache[key]
-        result.append(({**entry, "page_index": page_index}, content))
+        bindings = {
+            member["url"]: {key: variants[member["url"]][key] for key in ("path", "sha256")}
+            for member in entry["members"]
+            if variants and unverified_variant_response(responses[member["url"]], variants.get(member["url"]))
+        }
+        result.append(({**entry, "page_index": page_index, **({"compare_prepared_variants": bindings} if bindings else {})}, content))
     return result
 
 
@@ -98,12 +116,13 @@ def original_resource_visual_metadata(build_id, review, catalogue, media):
         for page_index in {origin["page"] for origin in item["origins"] if type(origin["page"]) is int}:
             pages[page_index][item["kind"]].append(item)
     excluded = resource_bitmap_exclusions(media)
+    variants = missing_variant_originals(media)
     groups = [{"kind": kind, "items": items} for kinds in pages.values() for kind, items in kinds.items()]
-    rows = resource_bitmap_rows(build_id, inventory_digest(review["source"]), resource_bitmap_urls(groups, excluded))
+    rows = resource_bitmap_rows(build_id, inventory_digest(review["source"]), resource_bitmap_urls(groups, excluded, variants))
     result, cache = [], {}
     for page_index, kinds in sorted(pages.items()):
         groups = [{"kind": kind, "items": items} for kind, items in kinds.items()]
-        result.extend(entry for entry, _ in resource_bitmap_views(rows, groups, excluded, page_index, cache))
+        result.extend(entry for entry, _ in resource_bitmap_views(rows, groups, excluded, page_index, cache, variants))
     return result
 
 
@@ -117,9 +136,11 @@ def original_resource_visual_inputs(build_id, context):
             raise ValueError("Originalressourcen-Übersicht benötigt ihre vollständigen eigenen Originalpositionen")
         return []
     groups = context["groups"]
-    excluded = resource_bitmap_exclusions(context.get("prepared_materials", {}).get("media", []))
-    rows = resource_bitmap_rows(build_id, context["source_sha256"], resource_bitmap_urls(groups, excluded))
-    actual = resource_bitmap_views(rows, groups, excluded, context["page_index"], {})
+    media = context.get("prepared_materials", {}).get("media", [])
+    excluded = resource_bitmap_exclusions(media)
+    variants = missing_variant_originals(media) if any("compare_prepared_variants" in entry for entry in expected) else {}
+    rows = resource_bitmap_rows(build_id, context["source_sha256"], resource_bitmap_urls(groups, excluded, variants))
+    actual = resource_bitmap_views(rows, groups, excluded, context["page_index"], {}, variants)
     if [entry for entry, _ in actual] != expected:
         raise ValueError("Originalressourcen-Übersicht enthält fehlende, fremde oder veränderte eigene Bildzustände")
     return [content for _, content in actual]

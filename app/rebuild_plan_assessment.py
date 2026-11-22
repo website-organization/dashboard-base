@@ -2,7 +2,7 @@ from app.agent_assessment import assess_source_functions
 from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
-from app.rebuild_plan_delta import apply_rebuild_delta, delta_instructions, rebuild_delta_schema
+from app.rebuild_plan_delta import apply_rebuild_delta, delta_instructions, previous_plan_prompt, rebuild_delta_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_protocol import validate_rebuild_plan
@@ -12,6 +12,7 @@ from app.rebuild_prompt import compact_rebuild_context
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_review_delivery import review_delivery_instructions
 from app.rebuild_scope_policy import bound_scope_instructions
+from app.rebuild_variant_sources import variant_comparison_regions
 from app.shared_file_prompt import reviewed_file_prompt
 from app.source_media_layout import original_bitmap_regions
 from app.source_navigation_title import navigation_restoration_hints
@@ -30,6 +31,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
         "instructions": rebuild_instructions + bound_scope_instructions(context),
         "original": original,
         **navigation_restoration_hints(context),
+        **variant_comparison_regions(context),
         **original_bitmap_regions(context, slideshow_image_targets(context)),
     }
     if images and previous_attempt is None:
@@ -54,7 +56,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
             "in der jeweiligen Medienentscheidung. Prüfe mehrdeutige oder senkrechte Schrift mit eigenen Ausschnitten."
         )
     if previous_attempt is not None:
-        prompt["previous_attempt"] = {key: value for key, value in previous_attempt.items() if key != "previous_attempts"}
+        prompt["previous_attempt"] = previous_plan_prompt(previous_attempt, context)
         prompt["required_image_inspection"] = bool(images)
         prompt["revision_instructions"] = (
             "Überarbeite den vollständigen Vorschlag anhand seiner unabhängigen Prüfung. Prüfe jeden Widerspruch gegen Original und Code. "
@@ -97,6 +99,7 @@ def assess_rebuild_review(context, plan, images=(), *, original_readings=None, i
         "original": original,
         "proposed_plan": plan,
         **navigation_restoration_hints(context),
+        **variant_comparison_regions(context),
         **original_bitmap_regions(context, slideshow_image_targets(context)),
         **({"previous_incomplete_reading": incomplete_reading} if incomplete_reading else {}),
         "required_image_inspection": bool(images),
