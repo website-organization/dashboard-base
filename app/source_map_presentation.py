@@ -1,7 +1,7 @@
 from math import isfinite
 from urllib.parse import parse_qs, urlsplit
 
-from app.source_map_markup import map_address, map_markup
+from app.source_map_markup import map_address, map_content_text, map_markup
 
 
 def original_view_bounds(properties):
@@ -27,6 +27,14 @@ def collection_presentation(value, media):
         return query.get(name, [properties.get(name)])[-1] in (True, "true")
 
     result = {"scale": enabled("scaleControl"), **original_view_bounds(properties)}
+    credits = []
+    for key in ("shortCredit", "longCredit"):
+        if properties.get(key):
+            markup, _ = map_markup(properties[key], base, media)
+            if text := map_content_text(markup).strip():
+                credits.append(text)
+    if credits:
+        result["mapCredit"] = " · ".join(dict.fromkeys(credits))
     if not enabled("captionControl"):
         return result
     nodes = []

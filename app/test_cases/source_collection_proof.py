@@ -34,6 +34,7 @@ class SourceCollectionProofCases(TestCase):
         }
 
     def result(self, contract):
+        controls = ["activation", "zoom", "bounds", "filter", "fullscreen", "search", "location", "measurement", "print"]
         view = {
             "width": 1440,
             "checks": {key: "PASSED" for key in ["navigation", "layout", "resources", "information"]},
@@ -50,9 +51,7 @@ class SourceCollectionProofCases(TestCase):
                         }
                         for entry in contract["entries"]
                     ],
-                    "controls": {
-                        key: "PASSED" for key in ["activation", "zoom", "bounds", "filter", "fullscreen", "search", "location", "measurement"]
-                    },
+                    "controls": dict.fromkeys(controls, "PASSED"),
                     "backgrounds": [{"id": entry["id"], "tile_sha256": "1" * 64} for entry in contract["backgrounds"]],
                 }
             ],

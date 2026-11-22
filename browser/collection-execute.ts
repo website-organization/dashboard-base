@@ -66,7 +66,7 @@ export async function executeFunctionCollection(
     });
   }
   const controls = await collectionStep("controls", "", () => checkCollectionControls(page, root, contract, session));
-  const select = root.locator(".collection-toolbar select"),
+  const select = root.locator(".collection-toolbar > label select"),
     options = await select.locator("option").allTextContents();
   if (JSON.stringify(options) !== JSON.stringify(contract.backgrounds.map((entry) => entry.name)))
     throw new Error("FUNCTION_COLLECTION_BACKGROUNDS_CHANGED");

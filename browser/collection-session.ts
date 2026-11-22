@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Route } from "playwright";
+import type { Frame, Page, Route } from "playwright";
 import type { FunctionCollectionContract } from "./collection-types.js";
 import { collectionResponse } from "./collection-response.js";
 import { collectionSearchCoordinates, type CollectionSearchCoordinates } from "./collection-search-proof.js";
@@ -29,8 +29,20 @@ export function collectionTilePattern(template: string): RegExp {
   );
 }
 
+async function collectionPrintFrame(frame: Frame): Promise<boolean> {
+  const handle = await frame.frameElement();
+  try {
+    return await handle.evaluate(
+      (node) => node instanceof HTMLIFrameElement && node.matches("body > .collection-print-frame:not([src]):not([srcdoc])"),
+    );
+  } finally {
+    await handle.dispose();
+  }
+}
+
 export class CollectionSession {
   private enabled = new Set<string>();
+  private printing = new WeakMap<Page, FunctionCollectionContract>();
   readonly images = new Map<string, string>();
   searchResult?: CollectionSearchCoordinates;
 
@@ -41,7 +53,17 @@ export class CollectionSession {
 
   reset(): void {
     this.enabled.clear();
+    this.printing = new WeakMap();
     this.searchResult = undefined;
+  }
+
+  async checkPrintedPage(page: Page, contract: FunctionCollectionContract, check: () => Promise<void>): Promise<void> {
+    this.printing.set(page, contract);
+    try {
+      await check();
+    } finally {
+      this.printing.delete(page);
+    }
   }
 
   activate(identifier: string): void {
@@ -69,6 +91,14 @@ export class CollectionSession {
     if (!tile && !search) return false;
     try {
       const frame = request.frame();
+      const parent = frame.parentFrame();
+      const printing = this.printing.get(frame.page());
+      const printable =
+        tile &&
+        printing?.backgrounds.some((background) => collectionTilePattern(background.template).test(address.href)) &&
+        parent === frame.page().mainFrame() &&
+        frame.url() === "about:blank" &&
+        (await collectionPrintFrame(frame));
       if (
         request.method() !== "GET" ||
         address.protocol !== "https:" ||
@@ -76,8 +106,8 @@ export class CollectionSession {
         address.password ||
         address.port ||
         address.hash ||
-        frame.parentFrame() ||
-        new URL(frame.url()).origin !== this.origin
+        (parent && !printable) ||
+        new URL((parent ?? frame).url()).origin !== this.origin
       )
         throw new Error("FUNCTION_COLLECTION_REQUEST_SCOPE");
       const { body, type } = await collectionResponse(route, tile, this.origin);

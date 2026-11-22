@@ -16,7 +16,8 @@ def validate_collection_view(values, contracts):
             raise ValueError("Standortkartennachweis besitzt fremde oder doppelte Originalzuordnungen")
         known.add(identifier)
         contract = contracts[identifier]
-        if any(value[key] != contract[key] for key in ["id", "case_id", "contract_sha256"]) or value["controls"] != collection_control_checks:
+        expected_controls = {**collection_control_checks, **({"print": "PASSED"} if contract.get("print_policy") == 1 else {})}
+        if any(value[key] != contract[key] for key in ["id", "case_id", "contract_sha256"]) or value["controls"] != expected_controls:
             raise ValueError("Standortkartennachweis gehört nicht zur vollständig bedienten aktuellen Originalkarte")
         entries, backgrounds = value["entries"], value["backgrounds"]
         if not isinstance(entries, list) or len(entries) != len(contract["entries"]):

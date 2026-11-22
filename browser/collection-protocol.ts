@@ -52,8 +52,9 @@ function backgroundContract(value: unknown): CollectionBackgroundContract {
 
 export function collectionContract(value: unknown): FunctionCollectionContract {
   const contract = record(value);
-  if (Object.keys(contract).sort().join() !== "backgrounds,case_id,contract_sha256,entries,id,language,selector,source_sha256,title")
-    throw new Error("FUNCTION_COLLECTION_CONTRACT_FIELDS");
+  const keys = ["backgrounds", "case_id", "contract_sha256", "entries", "id", "language", "selector", "source_sha256", "title"];
+  if (contract.print_policy === 1) keys.push("print_policy");
+  if (Object.keys(contract).sort().join() !== keys.sort().join()) throw new Error("FUNCTION_COLLECTION_CONTRACT_FIELDS");
   if (!string(contract.id, 100) || !/^p[0-9]{1,3}:control[0-9]{1,3}$/.test(contract.id)) throw new Error("FUNCTION_COLLECTION_ID");
   if (!string(contract.case_id, 64) || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(contract.case_id)) throw new Error("FUNCTION_COLLECTION_CASE");
   if (!string(contract.selector, 500) || !/^\[data-source-map-root="source-map-[a-f0-9]{16}"\]$/.test(contract.selector))

@@ -18,6 +18,7 @@ export interface CollectionBackgroundContract {
 }
 
 export interface FunctionCollectionContract {
+  print_policy?: 1;
   id: string;
   case_id: string;
   selector: string;
@@ -39,7 +40,9 @@ export interface FunctionCollectionProof {
     images: number;
     checks: Record<"text" | "images" | "links" | "layout" | "keyboard" | "marker", "PASSED">;
   }[];
-  controls: Record<"activation" | "zoom" | "bounds" | "filter" | "fullscreen" | "search" | "location" | "measurement", "PASSED">;
+  controls: Record<"activation" | "zoom" | "bounds" | "filter" | "fullscreen" | "search" | "location" | "measurement", "PASSED"> & {
+    print?: "PASSED";
+  };
   backgrounds: { id: string; tile_sha256: string }[];
 }
 

@@ -54,6 +54,7 @@ def source_function_collections(review, plan, page):
             "id": identifier,
             **selection,
             "source_sha256": inventory_digest(source),
+            "print_policy": 1,
             "language": collection["language"],
             "title": collection["title"],
             "entries": entries,
