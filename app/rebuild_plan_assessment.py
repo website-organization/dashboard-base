@@ -1,4 +1,5 @@
 from app.agent_assessment import assess_source_functions
+from app.rebuild_asset_destinations import planning_asset_destinations
 from app.rebuild_global_documents import planning_evidence_prompt
 from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
@@ -31,6 +32,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
         "original": original,
         **navigation_restoration_hints(context),
         **variant_comparison_regions(context),
+        **planning_asset_destinations(context),
         **original_bitmap_regions(context, slideshow_image_targets(context)),
     }
     if images and previous_attempt is None:
@@ -99,6 +101,7 @@ def assess_rebuild_review(context, plan, images=(), *, original_readings=None, i
         "proposed_plan": plan,
         **navigation_restoration_hints(context),
         **variant_comparison_regions(context),
+        **planning_asset_destinations(context),
         **original_bitmap_regions(context, slideshow_image_targets(context)),
         **({"previous_incomplete_reading": incomplete_reading} if incomplete_reading else {}),
         "required_image_inspection": bool(images),
