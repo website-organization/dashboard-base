@@ -47,7 +47,7 @@ class ComponentHistoryCases(TestCase):
     def test_known_prepared_image_url_is_scoped_and_unknown_dynamic_module_uses_live_library(self):
         materials = self.materials("nav{color:black}", "new")
         asset = {"path": "assets/scenery.webp", "sha256": "a" * 64}
-        content = 'const photo = new URL("../assets/scenery.webp", import.meta.url).href;'
+        content = 'const photo = new URL("../assets/scenery.webp?no-inline", import.meta.url).href;'
         selected = {
             **materials,
             "form_backend": None,

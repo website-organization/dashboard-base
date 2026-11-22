@@ -53,6 +53,7 @@ function backgroundContract(value: unknown): CollectionBackgroundContract {
 export function collectionContract(value: unknown): FunctionCollectionContract {
   const contract = record(value);
   const keys = ["backgrounds", "case_id", "contract_sha256", "entries", "id", "language", "selector", "source_sha256", "title"];
+  if ("export_points" in contract) keys.push("export_points");
   if (contract.print_policy === 1) keys.push("print_policy");
   if (Object.keys(contract).sort().join() !== keys.sort().join()) throw new Error("FUNCTION_COLLECTION_CONTRACT_FIELDS");
   if (!string(contract.id, 100) || !/^p[0-9]{1,3}:control[0-9]{1,3}$/.test(contract.id)) throw new Error("FUNCTION_COLLECTION_ID");
@@ -63,6 +64,20 @@ export function collectionContract(value: unknown): FunctionCollectionContract {
   if (!string(contract.title, 500) || !string(contract.language, 64) || !/^(de|en|fr|es|ru)(?:-[A-Za-z0-9]+)*$/iu.test(contract.language))
     throw new Error("FUNCTION_COLLECTION_LANGUAGE");
   if (!Array.isArray(contract.entries) || !contract.entries.length || contract.entries.length > 2048) throw new Error("FUNCTION_COLLECTION_ENTRIES");
+  if ("export_points" in contract) {
+    if (!Array.isArray(contract.export_points) || contract.export_points.length !== contract.entries.length)
+      throw new Error("FUNCTION_COLLECTION_EXPORTS");
+    for (const point of contract.export_points as unknown[]) {
+      const item = record(point);
+      if (
+        Object.keys(item).sort().join() !== "description_sha256,elevation,name_sha256" ||
+        !digest(item.description_sha256) ||
+        !digest(item.name_sha256)
+      )
+        throw new Error("FUNCTION_COLLECTION_EXPORT_FIELDS");
+      if (item.elevation !== null && !Number.isFinite(item.elevation)) throw new Error("FUNCTION_COLLECTION_EXPORT_ELEVATION");
+    }
+  }
   const entries = contract.entries.map(entryContract);
   if (new Set(entries.map((entry) => entry.id)).size !== entries.length) throw new Error("FUNCTION_COLLECTION_ENTRY_DUPLICATE");
   if (!Array.isArray(contract.backgrounds) || !contract.backgrounds.length || contract.backgrounds.length > 40)

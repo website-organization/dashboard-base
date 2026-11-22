@@ -1,3 +1,5 @@
+import hashlib
+
 from app.function_collection_protocol import requested_function_collections
 from app.source_function_inventory import inventory_digest
 from app.source_map_bindings import map_binding_files
@@ -60,5 +62,14 @@ def source_function_collections(review, plan, page):
             "entries": entries,
             "backgrounds": [{key: entry[key] for key in ["id", "name", "template"]} for entry in collection["backgrounds"]],
         }
+        if collection.get("dataExport"):
+            contract["export_points"] = [
+                {
+                    "name_sha256": hashlib.sha256(point["original"]["properties"]["name"].encode()).hexdigest(),
+                    "description_sha256": hashlib.sha256((point["original"]["properties"].get("description") or "").encode()).hexdigest(),
+                    "elevation": next(iter(point["original"]["geometry"]["coordinates"][2:]), None),
+                }
+                for point in collection["locations"]
+            ]
         result.append({**contract, "contract_sha256": inventory_digest(contract)})
     return result

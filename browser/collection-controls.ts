@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import type { FunctionCollectionContract, FunctionCollectionProof } from "./collection-types.js";
 import { collectionGeometry, collectionPoint } from "./collection-geometry.js";
+import { checkCollectionExports } from "./collection-exports.js";
 import { checkCollectionPrint } from "./collection-print.js";
 import type { CollectionSession } from "./collection-session.js";
 
@@ -74,8 +75,10 @@ export async function checkCollectionControls(
   const centerX = (found.bounds.left + found.bounds.right) / 2,
     centerY = (found.bounds.top + found.bounds.bottom) / 2;
   if (Math.abs(expected.x - centerX) > 3 || Math.abs(expected.y - centerY) > 3) throw new Error("FUNCTION_COLLECTION_SEARCH_DESTINATION_FAILED");
+  if (contract.export_points) await checkCollectionExports(root, contract);
   if (contract.print_policy) await checkCollectionPrint(page, root, contract, session);
   return {
+    ...(contract.export_points ? { data_exports: "PASSED" as const } : {}),
     ...(contract.print_policy ? { print: "PASSED" as const } : {}),
     activation: "PASSED",
     zoom: "PASSED",

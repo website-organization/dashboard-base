@@ -111,6 +111,13 @@ class SourceCollectionProofCases(TestCase):
                 validate_function_results(changed, self.plan, self.inventory, self.page, collections=contracts)
         with self.assertRaises(ValueError):
             validate_function_results(result, self.plan, self.inventory, self.page)
+        contract = {**contracts[0], "export_points": [{"name_sha256": "a" * 64, "description_sha256": "b" * 64, "elevation": None}]}
+        result = self.result(contract)
+        for view in result["views"]:
+            with self.assertRaises(ValueError):
+                validate_function_results(result, self.plan, self.inventory, self.page, collections=[contract])
+            view["collections"][0]["controls"]["data_exports"] = "PASSED"
+        validate_function_results(result, self.plan, self.inventory, self.page, collections=[contract])
 
     def test_map_failure_names_only_its_bound_original_subject_and_rejects_foreign_or_unexecuted_diagnostics(self):
         contract = source_function_collections(self.review, self.plan, self.page)[0]

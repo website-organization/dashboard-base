@@ -19,6 +19,7 @@ export interface CollectionBackgroundContract {
 
 export interface FunctionCollectionContract {
   print_policy?: 1;
+  export_points?: { name_sha256: string; description_sha256: string; elevation: number | null }[];
   id: string;
   case_id: string;
   selector: string;
@@ -42,6 +43,7 @@ export interface FunctionCollectionProof {
   }[];
   controls: Record<"activation" | "zoom" | "bounds" | "filter" | "fullscreen" | "search" | "location" | "measurement", "PASSED"> & {
     print?: "PASSED";
+    data_exports?: "PASSED";
   };
   backgrounds: { id: string; tile_sha256: string }[];
 }

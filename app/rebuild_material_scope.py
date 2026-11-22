@@ -90,7 +90,8 @@ def scoped_component_paths(materials, original, selected, page_index):
             path = posixpath.normpath(posixpath.join(directory, match[2]))
             return "" if path in media else match[0]
 
-        content = re.sub(r"""\bnew\s+URL\(\s*(["'])(\.{1,2}/[\w./-]+)\1\s*,\s*import\.meta\.url\s*\)""", known_asset, module["content"])
+        pattern = r"""\bnew\s+URL\(\s*(["'])(\.{1,2}/[\w./-]+)(?:\?no-inline)?\1\s*,\s*import\.meta\.url\s*\)"""
+        content = re.sub(pattern, known_asset, module["content"])
         if opaque_module_dependencies(content) or re.search(r"""(?:from\s*|import\s*)["'][^.]""", content):
             return None
     for _, _, target in prepared_relative_imports(selected):

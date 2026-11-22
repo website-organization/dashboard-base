@@ -27,6 +27,9 @@ def collection_presentation(value, media):
         return query.get(name, [properties.get(name)])[-1] in (True, "true")
 
     result = {"scale": enabled("scaleControl"), **original_view_bounds(properties)}
+    export_control = query.get("embedControl", [properties.get("embedControl")])[-1]
+    if export_control in (True, "true", "null"):
+        result["dataExport"] = True
     credits = []
     for key in ("shortCredit", "longCredit"):
         if properties.get(key):
