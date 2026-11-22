@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from app.rebuild_delta_projection import compact_previous_blockers, compact_previous_findings
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_storage import validated_rebuild_record
@@ -24,7 +25,7 @@ def previous_plan_prompt(previous, context):
         "Zu jeder ID gehört der vollständige gleichnamige Eintrag in original.groups[].items[] einschließlich Herkunft und Originalinhalt. "
         "Löse die dort angegebenen Tabellen- und Quellenverweise auf. Alle ursprünglichen Befunde und Entscheidungen bleiben zu prüfen."
     )
-    return request
+    return compact_previous_findings(compact_previous_blockers(request, context["groups"]), context["groups"])
 
 
 def validate_delta_source(context, previous):

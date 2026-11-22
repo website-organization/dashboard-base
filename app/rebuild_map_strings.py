@@ -54,7 +54,7 @@ def compact_map_evidence_strings(original):
     except ValueError:
         return original
     ranked = [((count - 1) * len(document_json(text)) - count * estimated_cost, text) for text, count in counts.items() if count > 1]
-    values = [value for savings, value in sorted(ranked, reverse=True)[:400] if savings > 0]
+    values = [value for savings, value in sorted(ranked, reverse=True)[:1000] if savings > 0]
     if not values:
         return original
     position = {value: index for index, value in enumerate(values)}
