@@ -7,6 +7,7 @@ from app.rebuild_catalog_comparison import catalog_content_comparison
 from app.rebuild_catalog_results import compact_catalog_results
 from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_position_references import compact_position_references
+from app.rebuild_resource_projection import compact_resolved_imports, compact_resource_group
 from app.rebuild_shared_values import SharedOriginalValues
 from app.rebuild_visual_projection import compact_visual_projection
 from app.source_function_inventory import inventory_digest
@@ -112,7 +113,7 @@ def compact_rebuild_context(context):
     groups, formats = compact_original_origins(context["groups"])
     if context.get("archive_table_policy") == 1:
         groups = compact_archive_groups(groups)
-    groups = [compact_catalog_results(group) for group in groups]
+    groups = [compact_resource_group(compact_catalog_results(group)) for group in groups]
     capabilities = compact_position_references(capabilities, groups)
     result = {**context, "capabilities": capabilities, "groups": groups, "origin_formats": formats}
     if compared := catalog_content_comparison(context):
@@ -129,7 +130,8 @@ def compact_rebuild_context(context):
             "Sprachen und Ansichten. Unterschiedliche Reihenfolgen, Linkziele oder Texte bleiben getrennte Ergebnisse."
         )
     if "prepared_materials" in context:
-        result["prepared_materials"] = compact_display_materials(compact_binding_media(context["prepared_materials"]))
+        materials = compact_resolved_imports(context["prepared_materials"])
+        result["prepared_materials"] = compact_display_materials(compact_binding_media(materials))
     if values := shared.retained_values(capabilities):
         result["source_values"] = values
     if "embedded_original_evidence" in context:
