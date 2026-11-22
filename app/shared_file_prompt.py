@@ -5,6 +5,32 @@ from app.shared_file_materials import approved_shared_files
 from app.source_function_inventory import inventory_digest
 
 
+def compact_shared_file_reviews(original, documents):
+    source = original.get("shared_file_reviews")
+    if not source:
+        return original, documents
+    references, full = {}, dict(documents)
+    for identity, entry in source.items():
+        groups = entry["groups"]
+        text = document_json(groups).decode("ascii")
+        document = hashlib.sha256(document_json({"literal": text})).hexdigest()
+        full[document] = text
+        references[identity] = {
+            **entry,
+            "groups": [{"ranges": group["ranges"]} for group in groups],
+            "review_document": document,
+        }
+    return {
+        **original,
+        "shared_file_reviews": references,
+        "shared_file_review_document_format": (
+            "review_document enthält in derselben Reihenfolge die vollständigen unabhängig freigegebenen groups mit ranges, "
+            "effects und page_checks. Lies die relevante Dateianalyse vollständig, falls ihre Regeln für diese Seite gelten, "
+            "eine Auswirkung unklar ist oder ein Befund von ihr abhängt. source_document bleibt der getrennte Originalwortlaut."
+        ),
+    }, full
+
+
 def reviewed_file_prompt(context, original):
     files = approved_shared_files(context)
     if not files:

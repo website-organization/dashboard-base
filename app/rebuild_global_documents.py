@@ -1,11 +1,11 @@
 import hashlib
 
 from app.assessment_document_bundle import document_json
-from app.rebuild_map_strings import compact_map_evidence_strings
+from app.rebuild_map_strings import compact_map_evidence_strings, minimum_map_request
 from app.rebuild_plan_blockers import rebuild_review_blockers
 from app.rebuild_prompt import compact_rebuild_context
 from app.shared_file_materials import verified_delivery_hashes
-from app.shared_file_prompt import reviewed_file_prompt
+from app.shared_file_prompt import compact_shared_file_reviews, reviewed_file_prompt
 from app.source_function_inventory import inventory_digest
 
 
@@ -36,7 +36,10 @@ def planning_evidence_prompt(context):
     original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
     records = context.get("verified_dependency_plans", [])
     if context.get("page_index") is not None or not records or len(document_json(records)) <= 1048576:
-        return compact_map_evidence_strings(original), documents
+        original = compact_map_evidence_strings(original)
+        if original.get("original_map_menus") and len(document_json(original)) >= minimum_map_request:
+            return compact_shared_file_reviews(original, documents)
+        return original, documents
     references = []
     for record in records:
         plan = record["plan"]

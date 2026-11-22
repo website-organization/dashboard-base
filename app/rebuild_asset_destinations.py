@@ -92,16 +92,27 @@ def planning_asset_destinations(context):
             indexes.append(sorted(numbers[path] for path in matches))
         positions[group["kind"]] = indexes
         css_positions[group["kind"]] = css_indexes
+    collection_classes = collection_asset_classes(context, groups, positions, css_positions, files, rules)
+    path_rows = [by_path[path] for path in paths]
+    if collection_classes:
+        path_rows = paths
+    path_format = (
+        "Jede darin benannte Nummer verweist auf einen Dateipfad in paths. Die zugehörige Prüfsumme steht unter "
+        "original.prepared_materials.files[Dateipfad]. "
+        if collection_classes
+        else "Jede darin benannte Nummer verweist auf [Dateipfad, Prüfsumme] in paths. "
+    )
     return {
         "original_asset_destinations": {
             "coverage_sha256": inventory_digest(groups),
-            "paths": [by_path[path] for path in paths],
+            "paths": path_rows,
             "position_path_indices": positions,
-            **collection_asset_classes(context, groups, positions, css_positions, files, rules),
+            **collection_classes,
             **({"stylesheet_references": files, "css_rules": rules, "position_css_indices": css_positions} if rules else {}),
             "format": (
                 "position_path_indices[kind] besitzt genau eine Zeile je Originalposition dieser Gruppe, in identischer Reihenfolge. "
-                "Jede darin benannte Nummer verweist auf [Dateipfad, Prüfsumme] in paths. Zuordnung beruht auf exakter Original-URL "
+                + path_format
+                + "Zuordnung beruht auf exakter Original-URL "
                 "oder vorbereiteter Originalvariante. Original-ID und sämtliche Herkunftsvorkommen stehen in der Gruppenposition. "
                 "Keine Pfadzuordnung ist ein Prüfhinweis: Ziehe Originalantwort, Einbindung und konkrete Funktion heran und entscheide, "
                 "welche Information erhalten bleibt, welcher technische Baustein durch welche konkrete Funktion ersetzt wird "

@@ -7,6 +7,20 @@ protected_fields = {"id", "position", "kind", "instructions"}
 minimum_map_request = 950000
 
 
+def compact_map_group_kinds(original):
+    groups = original["groups"]
+    if not groups or any(item.get("kind") != group["kind"] for group in groups for item in group["items"]):
+        return original
+    projected = [{**group, "items": [{key: value for key, value in item.items() if key != "kind"} for item in group["items"]]} for group in groups]
+    if [{**group, "items": [{**item, "kind": group["kind"]} for item in group["items"]]} for group in projected] != groups:
+        raise ValueError("Verdichtete Kartenposition ändert ihre ursprüngliche Gruppe")
+    return {
+        **original,
+        "groups": projected,
+        "group_item_kind_format": "Jede Position in groups[].items besitzt dieselbe kind wie ihre umgebende Gruppe.",
+    }
+
+
 def repeated_text_counts(value):
     counts = Counter()
 
@@ -48,6 +62,7 @@ def compact_map_evidence_strings(original):
     original_size = len(document_json(original))
     if original_size < minimum_map_request:
         return original
+    original = compact_map_group_kinds(original)
     estimated_cost = len(document_json({reference_key: 999}))
     try:
         counts = repeated_text_counts(original)
