@@ -55,6 +55,18 @@ def collection_planning_instructions(context):
             "local_print_samples belegt gezielte Ausgaben der festgeschriebenen lokalen Komponente. Die Datensätze trennen echte Kacheln "
             "und Platzhalter für Archivlücken. Plane für jede Ausgabe sichtbare Kartenkacheln und die Ausgabeprüfung nach der Generierung. "
         )
+    if materials.get("original_map_replays"):
+        result += (
+            " original_map_replays enthält Browserabläufe mit exakt zugeordneten archivierten Antworten ohne Internet. "
+            "Behandle fehlende Archivbytes als unbekanntes Live-Ergebnis. Nutze belegte Menüzustände, konfigurierte Anbieter, "
+            "tatsächlich angeforderte Kacheln und sichtbare Ergebnisse für einzelne Besucheraufgaben. "
+            "Prüfe konkret, welche Aufgaben lokal und welche über den exakt gebundenen Originalrahmen ausführbar geplant sind. "
+            "Unterscheide öffentliche Bedienelemente von Funktionen des Anbieterprogramms, die im öffentlichen Originalrahmen "
+            "keinen belegten Einstieg haben. Sowohl die Originalsichtbarkeit als auch die Grenzen des Replays sind zu dokumentieren. "
+            "Originalhintergründe mit besonderem Zweck erhalten eine konkrete Zuordnung mit Attribution und Zoomgrenzen. "
+            "Bewerte die Machbarkeit des Plans anhand nachgewiesener Bausteine und genauer Integrationsschritte. "
+            "Fordere keine Ausgabedatei der noch zu generierenden Website, wenn die Ausgabe erst als Abnahmekriterium geplant ist. "
+        )
     if materials.get("location_collections"):
         result += (
             " Für jede lokale Mehrstandortkarte nutze SHARED_LOCATION_COLLECTION mit ihrer eigenen location_collections-Bindung. "
