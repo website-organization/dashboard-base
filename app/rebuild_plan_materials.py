@@ -10,6 +10,7 @@ from app.models import WebsiteAsset, WebsiteBuild, WebsiteImageQuality
 from app.panorama_planning_evidence import panorama_planning_evidence
 from app.prepared_text_cache import prepared_format_metadata, verify_prepared_text_files
 from app.rebuild_form_materials import planning_form_materials, scope_form_materials
+from app.rebuild_map_handlers import planning_map_handlers, scope_map_handlers
 from app.rebuild_material_scope import scope_component_materials, scope_prepared_files
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
@@ -34,9 +35,8 @@ def rebuild_materials(progress, workspace, components, catalogue):
     validate_prepared_panorama_bindings(review, workspace, catalogue)
     paths = {entry["path"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []) if "path" in entry}
     paths.update(entry["module"] for key in ["panorama_bindings", "catalog_bindings", "map_bindings"] for entry in review.get(key, []))
-    paths.update(
-        path for key in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in review.get(key, []) for path in entry["files"]
-    )
+    for key in ["catalog_bindings", "map_bindings", "interaction_bindings"]:
+        paths.update(path for entry in review.get(key, []) for path in entry["files"])
     paths.update(entry["path"] for entry in review.get("media_library", []))
     paths.update(entry["path"] for entry in review.get("source_downloads", []) if entry.get("kind") == "FILE")
     inventory = workspace.inventory()
@@ -53,8 +53,8 @@ def rebuild_materials(progress, workspace, components, catalogue):
         if files[entry["path"]] != entry["sha256"]:
             raise ValueError("Bilddatei des Nachbauplans wurde seit ihrer Vorbereitung verändert")
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
-    assets = database.session.execute(select(WebsiteAsset.path, WebsiteAsset.source_sha256).where(WebsiteAsset.build_id == progress.build_id)).all()
-    source_hashes = dict(assets)
+    assets = select(WebsiteAsset.path, WebsiteAsset.source_sha256).where(WebsiteAsset.build_id == progress.build_id)
+    source_hashes = dict(database.session.execute(assets).all())
     quality = database.session.scalars(
         select(WebsiteImageQuality)
         .where(WebsiteImageQuality.customer_id == customer_id, WebsiteImageQuality.policy == image_quality_policy)
@@ -98,6 +98,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "interactions": review.get("interaction_bindings", []),
         "downloads": review.get("source_downloads", []),
         **planning_form_materials(review),
+        **planning_map_handlers(progress.build_id, inventory_digest(review["source"]), catalogue),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
         "original_resource_texts": rebuild_resource_texts(review, progress.build_id, catalogue),
     }
@@ -105,6 +106,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
 
 def scope_rebuild_materials(materials, original, page_index, history=None):
     selected = {**materials}
+    scope_map_handlers(selected, page_index)
     selected["original_views"] = materials["original_views"].get(str(page_index), [])
     selected["original_resource_texts"] = [
         entry for entry in materials["original_resource_texts"] if page_index is None or page_index in entry["pages"]
@@ -132,7 +134,7 @@ def scope_rebuild_materials(materials, original, page_index, history=None):
         selected["module_sources"] = []
     selected["resolved_relative_imports"] = resolved_prepared_imports(selected)
     selected["panorama_face_quality_index"] = panorama_quality_index(selected)
-    methods = ["STATIC_NATIVE"]
+    methods = selected["available_methods"] = ["STATIC_NATIVE"]
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")
     if selected["location_collections"]:
@@ -145,5 +147,4 @@ def scope_rebuild_materials(materials, original, page_index, history=None):
     if original and original_maps(original):
         methods.append("APPROVED_OSM_LOCATION")
         selected["map_replacements"] = original_maps(original)
-    selected["available_methods"] = methods
     return selected

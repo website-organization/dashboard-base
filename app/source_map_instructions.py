@@ -30,6 +30,13 @@ map_planning_instructions = (
 def collection_planning_instructions(context):
     materials = context.get("prepared_materials", {})
     result = map_planning_instructions if materials.get("map_replacements") else ""
+    if materials.get("original_map_handlers"):
+        result += (
+            " original_map_handlers enthält wörtliche Quellzeilen aus archivierten, auf dieser Seite tatsächlich geladenen Kartenmodulen. "
+            "Verknüpfe angebotene Bedienelemente mit den belegten Aktionen, Ausgaben und Fehlerpfaden. Unterscheide dabei statisches "
+            "Programmverhalten, beobachtete Browserergebnisse und unbekannte Antworten fremder Server. Für Rückfragen an Kartendienste "
+            "darf ein konkreter eigener Ersatz vorgesehen werden. Begründe dessen Gleichwertigkeit für die jeweilige Besucheraufgabe. "
+        )
     if materials.get("location_collections"):
         result += (
             " Für jede lokale Mehrstandortkarte nutze SHARED_LOCATION_COLLECTION mit ihrer eigenen location_collections-Bindung. "
