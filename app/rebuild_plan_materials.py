@@ -12,6 +12,7 @@ from app.prepared_text_cache import prepared_format_metadata, verify_prepared_te
 from app.rebuild_form_materials import planning_form_materials, scope_form_materials
 from app.rebuild_map_handlers import planning_map_handlers, scope_map_handlers
 from app.rebuild_material_scope import scope_component_materials, scope_prepared_files
+from app.rebuild_model_frames import stored_model_frame_visuals
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
 from app.rebuild_original_media import original_media_visual_metadata
@@ -97,7 +98,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
         "location_collections": review.get("map_bindings", []),
         "interactions": review.get("interaction_bindings", []),
         "downloads": review.get("source_downloads", []),
-        **planning_form_materials(review),
+        **(planning_form_materials(review) | stored_model_frame_visuals(progress.build_id, review)),
         **planning_map_handlers(progress.build_id, review["source"], catalogue),
         "original_views": rebuild_visual_metadata(review, progress.build_id),
         "original_resource_texts": rebuild_resource_texts(review, progress.build_id, catalogue),
@@ -105,7 +106,7 @@ def rebuild_materials(progress, workspace, components, catalogue):
 
 
 def scope_rebuild_materials(materials, original, page_index, history=None):
-    selected = {**materials}
+    selected = {key: value for key, value in materials.items() if key != "model_frame_visuals"}
     scope_map_handlers(selected, page_index)
     selected["original_views"] = materials["original_views"].get(str(page_index), [])
     selected["original_resource_texts"] = [
@@ -129,9 +130,7 @@ def scope_rebuild_materials(materials, original, page_index, history=None):
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         scope_component_materials(materials, original, selected, page_index, history)
     else:
-        selected["media"] = []
-        selected["prepared_visuals"] = []
-        selected["module_sources"] = []
+        selected.update(media=[], prepared_visuals=[], module_sources=[])
     selected["resolved_relative_imports"] = resolved_prepared_imports(selected)
     selected["panorama_face_quality_index"] = panorama_quality_index(selected)
     methods = selected["available_methods"] = ["STATIC_NATIVE"]

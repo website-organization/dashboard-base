@@ -2,6 +2,7 @@ from collections import defaultdict
 
 from app.rebuild_component_history import ComponentHistory
 from app.rebuild_missing_images import missing_image_decisions
+from app.rebuild_model_frames import include_model_frame_visuals
 from app.rebuild_original_positions import original_capability_references, original_scope_groups
 from app.rebuild_panorama_facts import original_panorama_facts
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
@@ -103,6 +104,7 @@ class RebuildContexts:
         include_booklet_evidence(context, self.review, original)
         include_map_menu_evidence(context, self.review, original)
         include_model_viewer_evidence(context, self.review, original)
+        include_model_frame_visuals(context, self.materials or {})
         include_image_recovery_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):
             context["removable_failed_images"] = failed

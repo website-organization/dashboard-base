@@ -1,3 +1,4 @@
+from app.rebuild_model_frames import model_frame_kind, original_model_frame_input
 from app.rebuild_panorama_visuals import panorama_visual_input
 from app.rebuild_visual_assets import own_visual_asset, visual_asset_metadata
 from app.resource_bitmap_frames import resource_bitmap_kind
@@ -20,6 +21,9 @@ def prepared_visual_inputs(build_id, context):
             raise ValueError("Vorbereitete Nachbau-Bildreferenz benötigt ihre vollständige Herkunft")
         if entry.get("kind") == resource_bitmap_kind:
             images.append(next(resource_images))
+            continue
+        if entry.get("kind") == model_frame_kind:
+            images.append(original_model_frame_input(build_id, entry))
             continue
         overview = entry.get("kind") == "PANORAMA_OVERVIEW"
         bitmap = entry.get("kind") == "ORIGINAL_BITMAP_OVERVIEW"
