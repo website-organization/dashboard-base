@@ -46,6 +46,13 @@ def collection_planning_instructions(context):
             "Eine im Original ausgefallene Aktion wird durch dessen Einbettung nicht repariert. Benenne ihren Befund, begründe eine erreichbare "
             "Alternative und prüfe deren fachliche Gleichwertigkeit. Ein lokaler Favorit ersetzt keinen belegten kontoweiten Stern. "
         )
+    if materials.get("original_map_print_layouts"):
+        result += (
+            " original_map_print_layouts enthält gebundene Originaldialoge mit beobachteter Skalierung und verfügbaren Papierformaten. "
+            "Nutze die gemessenen Blattgrößen, die Originalbedienung und die verknüpften lokalen Druckmodule, um den Druck konkret zu planen. "
+            "Ordne Papier, Ausrichtung, Maßstab, Markierungen, Beschriftungen, Farben und Quellenangabe prüfbaren Ausgabekriterien zu. "
+            "Die Dialogmessung dokumentiert keine fertige Druckdatei. Die endgültige Druckqualität ist an der erzeugten Website abzunehmen. "
+        )
     if materials.get("location_collections"):
         result += (
             " Für jede lokale Mehrstandortkarte nutze SHARED_LOCATION_COLLECTION mit ihrer eigenen location_collections-Bindung. "
