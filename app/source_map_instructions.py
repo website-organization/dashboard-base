@@ -36,6 +36,14 @@ def collection_planning_instructions(context):
             "Verknüpfe angebotene Bedienelemente mit den belegten Aktionen, Ausgaben und Fehlerpfaden. Unterscheide dabei statisches "
             "Programmverhalten, beobachtete Browserergebnisse und unbekannte Antworten fremder Server. Für Rückfragen an Kartendienste "
             "darf ein konkreter eigener Ersatz vorgesehen werden. Begründe dessen Gleichwertigkeit für die jeweilige Besucheraufgabe. "
+            "Der Generierungsvertrag für embedded_maps erhält zusätzlich zur eigenen Standortkomponente die exakte Original-iframe-URL. "
+            "Prüfe diese Möglichkeit für anbietergebundene Funktionen anhand von frame_url, response_sha256 und den eigenen Originalansichten. "
+            "Plane die eigene Standortsammlung als direkt bedienbare Ansicht. Ein lokalisierter Button kann zusätzlich den Originalrahmen "
+            "erst auf Wunsch anlegen, mit verständlichem Titel, bedienbarer Größe und Rückkehr zur lokalen Ansicht. Gib den Einbauort an. "
+            "Ordne jeder betroffenen Besucheraufgabe ihren konkreten Einstieg, das erwartete Ergebnis und die tatsächlich belegte Grenze zu. "
+            "Im unveränderten Originalrahmen verbleiben dessen Anmeldestatus und Berechtigungen beim Anbieter. Keine Zugangsdaten übernehmen. "
+            "Eine im Original ausgefallene Aktion wird durch dessen Einbettung nicht repariert. Benenne ihren Befund, begründe eine erreichbare "
+            "Alternative und prüfe deren fachliche Gleichwertigkeit. Ein lokaler Favorit ersetzt keinen belegten kontoweiten Stern. "
         )
     if materials.get("location_collections"):
         result += (
