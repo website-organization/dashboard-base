@@ -2,6 +2,7 @@ from app.agent_assessment import assess_source_functions
 from app.rebuild_asset_destinations import planning_asset_destinations
 from app.rebuild_delta_projection import compact_previous_findings
 from app.rebuild_global_documents import planning_evidence_prompt
+from app.rebuild_global_review import assess_global_rebuild_review
 from app.rebuild_image_reading import original_word_findings, read_original_image_words, slideshow_image_targets, validate_image_readings
 from app.rebuild_plan_blockers import incomplete_plan_endings, validate_rebuild_review
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
@@ -94,6 +95,8 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
 
 def assess_rebuild_review(context, plan, images=(), *, original_readings=None, incomplete_reading=None):
     validate_rebuild_visual_arguments(context, images)
+    if context.get("page_index") is None and context.get("archive_table_policy") == 1:
+        return assess_global_rebuild_review(context, plan, assess_source_functions)
     readings = assessment_image_words(context, images, original_readings)
     original, documents = planning_evidence_prompt(context)
     delivery = compact_previous_findings({"plan": plan}, context["groups"])
