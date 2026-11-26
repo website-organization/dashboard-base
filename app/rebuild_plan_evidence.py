@@ -39,7 +39,7 @@ def rebuild_plan_evidence(build, page_index):
     if state.get("original_audit_sha256") != inventory_digest(review.get("original_audit")):
         abort(409, "Nachbauplan gehört zu anderen Originalbrowser-Nachweisen")
     overall = state.get("status")
-    if overall not in {"PLANNING", "BLOCKED", "APPROVED", "INVALID"}:
+    if overall not in {"PLANNING", "PLANNED", "BLOCKED", "APPROVED", "INVALID"}:
         abort(409, "Gesicherter Nachbauplan besitzt keinen bekannten Bearbeitungsstand")
     page, shared = recorded_scope_plan(build, state, str(page_index)), recorded_scope_plan(build, state, "global")
     plan = page["plan"] if page else {}

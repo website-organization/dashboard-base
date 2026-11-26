@@ -9,8 +9,13 @@ from app.source_function_inventory import inventory_digest
 
 def validate_completed_rebuild_plan(review, build_id, materials=None):
     state = review.get("rebuild_plan", {})
-    if state.get("policy") != 1 or type(state.get("policy")) is not int or state.get("status") != "APPROVED" or state.get("build_id") != build_id:
-        raise ValueError("Vollständiger freigegebener Nachbauplan des eigenen Builds fehlt")
+    if (
+        state.get("policy") != 1
+        or type(state.get("policy")) is not int
+        or state.get("status") not in {"APPROVED", "PLANNED"}
+        or state.get("build_id") != build_id
+    ):
+        raise ValueError("Vollständiger gespeicherter Nachbauplan des eigenen Builds fehlt")
     saved_materials = state.get("materials")
     if not isinstance(saved_materials, dict) or state.get("materials_sha256") != inventory_digest(saved_materials):
         raise ValueError("Vorbereitete Originalmedien und Funktionsbausteine wurden seit der Nachbauplanung verändert")
@@ -39,7 +44,7 @@ def validate_completed_rebuild_plan(review, build_id, materials=None):
         key = "global" if page_index is None else str(page_index)
         context = contexts.page(page_index)
         record = load_rebuild_record(build_id, context, state["pages"][key])
-        if record is None or record["status"] != "READY":
+        if record is None or record["status"] not in {"READY", "PLANNED"}:
             raise ValueError("Originalbereich besitzt keine abgeschlossene belegte Nachbauentscheidung")
         remember_verified_rebuild_plan(contexts, context, record, build_id)
     return contexts

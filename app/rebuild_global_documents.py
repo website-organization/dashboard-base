@@ -3,7 +3,6 @@ import hashlib
 from app.assessment_document_bundle import document_json
 from app.rebuild_archive_tables import compact_global_archive_references, record_table
 from app.rebuild_map_strings import compact_map_evidence_strings, minimum_map_request
-from app.rebuild_plan_blockers import rebuild_review_blockers
 from app.rebuild_prompt import compact_rebuild_context
 from app.shared_file_materials import verified_delivery_hashes
 from app.shared_file_prompt import compact_shared_file_reviews, reviewed_file_prompt
@@ -41,8 +40,8 @@ def compact_global_materials(original, documents):
         **materials,
         **referenced,
         "verified_material_documents": (
-            "Diese vollständigen Begleitdokumente gehören zu den bereits unabhängig freigegebenen Seiten und unveränderten "
-            "Komponenten. Die globale Prüfung behandelt deren Zuordnung, den gemeinsamen Vertrag und Widersprüche. "
+            "Diese vollständigen Begleitdokumente gehören zu den bereits geplanten Seiten und unveränderten "
+            "Komponenten. Die Gesamtplanung behandelt deren Zuordnung, den gemeinsamen Vertrag und Widersprüche. "
             "Lies bei einem Konflikt oder einer konkreten Integrationsfrage das betreffende source_document. "
             "Alle Archivpositionen, die vollständige Liste der vorbereiteten Pfade und die Download-Zuordnung stehen direkt im Auftrag."
         ),
@@ -55,13 +54,13 @@ def compact_global_dependencies(columns):
     common = {key: first[key] for key in shared if all(row[key] == first[key] for row in columns)}
     rows = [{key: value for key, value in row.items() if key not in common} for row in columns]
     if [{**row, **common} for row in rows] != columns:
-        raise ValueError("Gemeinsame Abnahme verändert die bereits bestätigten Einzelpläne")
+        raise ValueError("Gemeinsame Darstellung verändert die gespeicherten Einzelpläne")
     table = record_table(rows)
     return {
         "verified_dependency_plans": table or rows,
         "verified_dependency_common": common,
         "verified_dependency_format": (
-            "verified_dependency_plans enthält für jede Seite einen eigenen Freigabedatensatz. Bei fields/rows ordne die Spalten "
+            "verified_dependency_plans enthält für jede Seite einen eigenen Planungsdatensatz. Bei fields/rows ordne die Spalten "
             "in derselben Reihenfolge zu. verified_dependency_common ergänzt exakt dieselben Felder jeder einzelnen Zeile."
         ),
     }
@@ -78,8 +77,8 @@ def planning_evidence_prompt(context):
     references = []
     for record in records:
         plan = record["plan"]
-        if record["status"] != "READY" or plan["blockers"] or rebuild_review_blockers(record["review"]):
-            raise ValueError("Gesamtplanung benötigt unabhängig freigegebene Seitenpläne")
+        if record["status"] not in {"READY", "PLANNED"}:
+            raise ValueError("Gesamtplanung benötigt die gespeicherten Seitenpläne")
         if plan["page_index"] != record["page_index"] or record["plan_sha256"] != inventory_digest(plan):
             raise ValueError("Ein freigegebener Seitenplan stimmt nicht mit seiner zugeordneten Seite oder Prüfsumme überein")
         identifier = reference_document(documents, plan)
@@ -89,10 +88,10 @@ def planning_evidence_prompt(context):
         **global_text_delivery(context, documents, records),
         "verified_dependency_plans": references,
         "verified_plan_documents": (
-            "Jeder Eintrag enthält den Seitenpfad, die vollständige unabhängige Bewertung, den Überblick und die Herkunft des freigegebenen Plans. "
+            "Jeder Eintrag enthält den Seitenpfad, den Überblick und die Herkunft des gespeicherten Plans. "
             "plan.source_document verweist auf dessen vollständigen unveränderten JSON-Wortlaut. Prüfe die Zuordnung aller Seiten, die Übergänge "
             "und alle globalen Archivpositionen. Lies den jeweiligen Plan bei offenen Zuordnungen, konkreten Integrationsfragen oder "
-            "Widersprüchen über read_source_documents. position_document enthält wortgetreu die in dieser Seite geprüften Textpositionen, "
+            "Widersprüchen über read_source_documents. position_document enthält wortgetreu die dieser Seite zugeordneten Textpositionen, "
             "Herkunftsstellen und Abschnittsgrenzen. Ziele und Fortsetzungspfade bleiben direkt aufgeführt. Globale Archivpositionen und ihre "
             "Zuordnung sind vollständig zu prüfen."
         ),

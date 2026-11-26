@@ -1,8 +1,8 @@
 type: object
 required: [scope_status, overall_status, overview, layout, improvements, blockers, record]
 properties:
-  scope_status: {type: string, enum: [PENDING, PROPOSED, READY, BLOCKED]}
-  overall_status: {type: string, enum: [PLANNING, BLOCKED, APPROVED, INVALID]}
+  scope_status: {type: string, enum: [PENDING, PROPOSED, PLANNED, READY, BLOCKED]}
+  overall_status: {type: string, enum: [PLANNING, PLANNED, BLOCKED, APPROVED, INVALID]}
   overview: {type: string, nullable: true}
   layout: {type: string, nullable: true}
   improvements:

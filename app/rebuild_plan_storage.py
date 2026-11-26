@@ -10,7 +10,9 @@ from app.rebuild_word_history import has_new_review_evidence, previous_original_
 from app.source_function_inventory import inventory_digest
 
 
-def rebuild_record(plan, context, review=None, previous_attempts=()):
+def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning_only=False):
+    if planning_only and (review is not None or previous_attempts):
+        raise ValueError("Reine Nachbauplanung enthält keine unabhängige Freigabe oder Planprüfschleife")
     if not isinstance(previous_attempts, (list, tuple)) or len(previous_attempts) > 1:
         raise ValueError("Eine Planüberarbeitung benötigt ihren eindeutigen unmittelbaren Vorgänger")
     for previous in previous_attempts:
@@ -34,7 +36,8 @@ def rebuild_record(plan, context, review=None, previous_attempts=()):
         "policy": 1,
         "review": review,
         "blockers": blockers,
-        "status": "PROPOSED" if review is None else "BLOCKED" if blockers else "READY",
+        "status": "PLANNED" if planning_only else "PROPOSED" if review is None else "BLOCKED" if blockers else "READY",
+        **({"planning_only": True} if planning_only else {}),
         **(
             {"panorama_loading_localizations": deepcopy(context["panorama_loading_localizations"])}
             if context.get("panorama_loading_localizations")
@@ -45,7 +48,9 @@ def rebuild_record(plan, context, review=None, previous_attempts=()):
 
 
 def validated_rebuild_record(record, context):
-    return rebuild_record(record["plan"], context, record["review"], record.get("previous_attempts", ()))
+    return rebuild_record(
+        record["plan"], context, record["review"], record.get("previous_attempts", ()), planning_only=record.get("planning_only", False)
+    )
 
 
 def rebuild_record_summary(record, context):
@@ -79,7 +84,7 @@ def load_rebuild_record(build_id, context, expected=None):
 def store_rebuild_record(progress, context, record):
     progress.verify(lock=True)
     if validated_rebuild_record(record, context) != record:
-        raise ValueError("Nachbauplan darf nur mit vollständig validierter Entscheidung und unabhängiger Prüfung gesichert werden")
+        raise ValueError("Nachbauplan darf nur mit unveränderter strukturierter Entscheidung gesichert werden")
     row = database.session.scalar(
         select(WebsiteRebuildPlan).where(WebsiteRebuildPlan.build_id == progress.build_id, WebsiteRebuildPlan.input_sha256 == record["input_sha256"])
     )

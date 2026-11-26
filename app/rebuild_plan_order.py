@@ -47,8 +47,8 @@ def rebuild_scope_order(contexts):
 
 
 def remember_verified_rebuild_plan(contexts, context, record, build_id):
-    if record["status"] != "READY" or validated_rebuild_record(record, context) != record:
-        raise ValueError("Abhängiger Nachbauplan benötigt seinen vollständig geprüften unveränderten eigenen Datensatz")
+    if record["status"] not in {"READY", "PLANNED"} or validated_rebuild_record(record, context) != record:
+        raise ValueError("Abhängiger Nachbauplan benötigt seinen unveränderten eigenen Planungsdatensatz")
     deliveries = context.get("text_delivery", [])
     if context["page_index"] is not None and deliveries and (hashes := verified_delivery_hashes.get()) is not None:
         for delivery in deliveries:

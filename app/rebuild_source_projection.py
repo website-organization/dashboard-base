@@ -107,7 +107,7 @@ def apply_original_projection(source, projection):
 
 def planned_original_source(review):
     plan = review.get("rebuild_plan", {})
-    if plan.get("status") != "APPROVED":
+    if plan.get("status") not in {"APPROVED", "PLANNED"}:
         return review["source"]
     projection = plan.get("projection", {})
     if plan.get("projection_sha256") != inventory_digest(projection):

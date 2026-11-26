@@ -7,19 +7,16 @@ from app.rebuild_form_templates import form_plan_candidate
 from app.rebuild_image_reading import read_original_image_words
 from app.rebuild_original_materials import original_planning_materials
 from app.rebuild_parallel_proposals import execute_rebuild_scope, prefetched_rebuild_proposal, prepare_parallel_proposal, run_rebuild_scopes
-from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
+from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_bound_schema import bound_schema_policy
 from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_context import RebuildContexts
-from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
+from app.rebuild_plan_instructions import rebuild_instructions
 from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan
-from app.rebuild_plan_refinement import refine_rebuild_record
-from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
+from app.rebuild_plan_schema import rebuild_plan_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
-from app.rebuild_review_delivery import incomplete_reading_feedback
 from app.rebuild_static_aliases import static_alias_planning_policy
-from app.shared_file_materials import build_file_reviews
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
@@ -33,8 +30,7 @@ def rebuild_planner_identity():
             "bound_schema_policy": bound_schema_policy,
             "instructions": rebuild_instructions,
             "schema": rebuild_plan_schema(),
-            "review": rebuild_review_instructions,
-            "review_schema": rebuild_review_schema(),
+            "independent_plan_review": False,
         }
     )
 
@@ -50,7 +46,7 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     state["proposal_candidates"][key] = rebuild_candidate_reference(context)
     expected = current_rebuild_summary(progress.build_id, page_index, state["proposal_candidates"][key], state["pages"].get(key))
     record = load_rebuild_record(progress.build_id, context, expected)
-    images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "READY" else ()
+    images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "PLANNED" else ()
     image_evidence = {}
     if record is None:
         progress.verify()
@@ -63,22 +59,13 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
                 words = read_original_image_words(context, images)
                 image_evidence = {"original_readings": words} if words else {}
                 plan = assess_rebuild_proposal(context, images, **image_evidence)
-        record = rebuild_record(plan, context)
+        record = rebuild_record(plan, context, planning_only=True)
         state["pages"][key] = store_rebuild_record(progress, context, record)
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
-    if record["review"] is None:
-        progress.verify()
-        independent = assess_rebuild_review(context, record["plan"], images, **image_evidence, **incomplete_reading_feedback(record))
-        record = rebuild_record(record["plan"], context, independent, record.get("previous_attempts", ()))
-        state["pages"][key] = store_rebuild_record(progress, context, record)
-        progress.save("REBUILD_PLANNING", rebuild_plan=state)
-    elif expected is None:
+    if expected is None:
         state["pages"][key] = rebuild_record_summary(record, context)
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
-    if record["status"] == "BLOCKED" or record.get("previous_attempts") and record["review"] is None:
-        record = refine_rebuild_record(progress, context, record, state, key, images)
-    if record["status"] == "READY":
-        remember_verified_rebuild_plan(contexts, context, record, progress.build_id)
+    remember_verified_rebuild_plan(contexts, context, record, progress.build_id)
 
 
 def run_rebuild_plans(progress, workspace, components):
@@ -116,10 +103,10 @@ def run_rebuild_plans(progress, workspace, components):
     )
     if not state.get("failed_attempts"):
         state.pop("failed_attempts", None)
-    state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "READY" for entry in state["pages"].values())
-    state["status"] = "BLOCKED" if state["blocked_scopes"] else "APPROVED"
+    state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "PLANNED" for entry in state["pages"].values())
+    state["status"] = "BLOCKED" if state["blocked_scopes"] else "PLANNED"
     if state["blocked_scopes"]:
-        reason = "Der Nachbauplan enthält noch nicht belegte Originalzustände oder Umsetzungen."
+        reason = "Der Nachbauplan enthält fehlende oder ungültig strukturierte Bereiche."
         failures = [f"Bereich {key}: {entry['validation_error']}" for key, entry in state.get("failed_attempts", {}).items()]
         blockers = [blocker["reason"] for entry in state["pages"].values() for blocker in entry["first_blockers"]]
         detail = (reason + " " + " ".join((failures + blockers)[:3]))[:2000]
@@ -132,8 +119,7 @@ def run_rebuild_plans(progress, workspace, components):
 def prepare_rebuild_plans(progress, workspace, components):
     try:
         fingerprint = workspace.fingerprint() if workspace is not None else None
-        with build_file_reviews(progress):
-            result = run_rebuild_plans(progress, workspace, components)
+        result = run_rebuild_plans(progress, workspace, components)
         if workspace is not None and workspace.fingerprint() != fingerprint:
             raise ValueError("Die Nachbauplanung darf keine Website-Dateien erzeugen oder verändern")
         return result

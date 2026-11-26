@@ -101,7 +101,7 @@ def load_rebuild_candidate(build_id, context, previous):
     if row.record.get("input_sha256") != row.input_sha256:
         raise ValueError("Früherer Nachbauvorschlag gehört nicht zu seinen gesicherten Eingaben")
     plan = deepcopy(row.record["plan"])
-    if (titles or compatible != original) and row.record.get("status") != "READY":
+    if (titles or compatible != original) and row.record.get("status") not in {"READY", "PLANNED"}:
         return None
     if titles:
         apply_navigation_titles(plan, titles)

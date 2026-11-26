@@ -3,10 +3,12 @@ import type { RebuildPlanEvidence } from "./generated/models/RebuildPlanEvidence
 const scopeLabels = {
   PENDING: "Planung dieser Seite ausstehend",
   PROPOSED: "Vorschlag gespeichert; unabhängige Prüfung ausstehend",
+  PLANNED: "Nachbauplan dieser Seite erstellt; Prüfung folgt nach der Umsetzung",
   READY: "Nachbauplan dieser Seite unabhängig geprüft",
   BLOCKED: "Nachbauplan dieser Seite enthält offene Punkte",
 };
 const overallLabels = {
+  PLANNED: "Der Gesamtplan ist erstellt; als Nächstes folgt die Umsetzung.",
   PLANNING: "Der Gesamtplan wird erstellt.",
   BLOCKED: "Der Gesamtplan enthält offene Punkte; die Generierung ist gesperrt.",
   APPROVED: "Der Gesamtplan ist freigegeben; die erzeugte Website benötigt anschließend ihre vollständige Abnahme.",

@@ -81,6 +81,6 @@ def static_alias_link_issues(review, source, routes, documents):
 
 
 def static_alias_planning_policy(review):
-    if review.get("rebuild_plan", {}).get("status") != "APPROVED" or review.get("static_alias_policy") == 1:
+    if review.get("rebuild_plan", {}).get("status") not in {"APPROVED", "PLANNED"} or review.get("static_alias_policy") == 1:
         return {"static_alias_policy": 1}
     return {}

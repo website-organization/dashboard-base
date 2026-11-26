@@ -3,7 +3,7 @@ import hashlib
 
 def generation_component_contracts(review):
     plan = review.get("rebuild_plan", {})
-    if plan.get("status") != "APPROVED":
+    if plan.get("status") not in {"APPROVED", "PLANNED"}:
         return []
     paths = {"shared/panorama.ts", "shared/panorama-types.ts"} if review.get("panorama_bindings") else set()
     if review.get("interaction_bindings"):
