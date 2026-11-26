@@ -15,6 +15,7 @@ from app.presentation_assessment import presentation_policy
 from app.presentation_attestation import validate_presentation_records
 from app.presentation_proof import presentation_view
 from app.presentation_received import attest_presentation_results, presentation_identifier
+from app.website_validation import SiteValidationError
 from integration.presentation_fixture import presentation_assessment, presentation_fixture
 from integration.support import IntegrationCase
 from migrations.versions import presentation_views_47
@@ -84,12 +85,15 @@ class PresentationReviewCases(IntegrationCase):
                 model.assert_not_called()
 
     def test_failed_visual_judgment_keeps_actual_images_and_negative_assessment_without_releasing_preview(self):
-        negative = {**presentation_assessment(), "layout_readable": False, "findings": ["index.html: Überschrift ist verdeckt"]}
-        with patch("app.presentation_assessment.assess_source_functions", return_value=negative), self.assertRaisesRegex(ValueError, "1440px"):
+        negative = {**presentation_assessment(), "media_usable": False, "findings": ["index.html: Vergrößertes Bild ist unlesbar"]}
+        with patch("app.presentation_assessment.assess_source_functions", return_value=negative), self.assertRaises(SiteValidationError) as error:
             attest_presentation_results(deepcopy(self.proof), self.current, self.build, self.page, self.checked)
-        self.assertEqual(database.session.query(WebsitePresentationView).count(), 2)
-        row = database.session.query(WebsiteImageQuality).filter_by(policy=presentation_policy).one()
-        self.assertFalse(row.assessment["review"]["assessment"]["layout_readable"])
+        self.assertEqual(database.session.query(WebsitePresentationView).count(), 4)
+        rows = database.session.query(WebsiteImageQuality).filter_by(policy=presentation_policy).all()
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(not row.assessment["review"]["assessment"]["media_usable"] for row in rows))
+        self.assertEqual(error.exception.feedback["issues"][0]["code"], "media-quality-failed")
+        self.assertEqual([issue["width"] for issue in error.exception.feedback["issues"]], [1440, 390])
         self.assertEqual(self.build.review["presentation_review"]["current"]["status"], "FAILED")
 
     def test_long_page_keeps_every_persistent_capture_and_partition_review_on_exact_sql_replay(self):

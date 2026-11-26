@@ -19,13 +19,18 @@ def presentation_identifier(identifier):
     return hashlib.sha256((identifier + ":presentation").encode()).hexdigest()[:32]
 
 
-def attest_presentation_results(proof, current, build, page, checked_at):
+def attest_presentation_results(proof, current, build, page, checked_at, partial=False):
     paths = presentation_paths(build.review, page)
     if paths is None:
         return
     capture = {**current, "id": presentation_identifier(current["id"])}
+    findings = []
     for view in proof["views"]:
-        for target in presentation_view(view.get("presentation"), paths):
+        targets = view.get("presentation", [])
+        selected = [target["path"] for target in targets] if partial else paths
+        if not selected:
+            continue
+        for target in presentation_view(targets, selected):
             if "review" in target:
                 raise ValueError("Browser darf keine eigene unabhängige Darstellungsfreigabe behaupten")
             bounded = {
@@ -65,6 +70,10 @@ def attest_presentation_results(proof, current, build, page, checked_at):
             if not validate_presentation_decision(context, assessment):
                 reason = "; ".join(assessment["assessment"]["findings"])
                 presentation_progress(build, page, view["width"], target["path"], "FAILED", len(target["tiles"]), reason[:2000])
-                issue = {"path": target["path"], "code": "visual-review-failed", "width": view["width"], "message": reason, "captures": captures}
-                raise SiteValidationError({"step": "browser", "issues": [issue]})
+                code = "media-quality-failed" if not assessment["assessment"]["media_usable"] else "visual-review-failed"
+                issue = {"path": target["path"], "code": code, "width": view["width"], "message": reason, "captures": captures}
+                findings.append(issue)
+                continue
             presentation_progress(build, page, view["width"], target["path"], "PASSED", len(target["tiles"]))
+    if findings:
+        raise SiteValidationError({"step": "browser", "issues": findings})

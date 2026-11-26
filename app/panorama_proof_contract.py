@@ -114,7 +114,12 @@ def validate_panorama_structure(value, tour, attested=False):
         if attested:
             comparison = image["comparison"]
             fields = {"policy", "status", "psnr", "width", "actual_width", "actual_height"}
-            if not isinstance(comparison, dict) or set(comparison) != fields or type(comparison["policy"]) is not int or comparison["policy"] != 1:
+            if (
+                not isinstance(comparison, dict)
+                or set(comparison) not in [fields, fields | {"media_quality"}]
+                or type(comparison["policy"]) is not int
+                or comparison["policy"] != 1
+            ):
                 raise ValueError("Unabhängiger Rundgangsbildvergleich fehlt")
             if comparison["status"] != "PASSED" or comparison["width"] != 160 or type(comparison["width"]) is not int:
                 raise ValueError("Unabhängiger Rundgangsbildvergleich ist nicht bestanden")

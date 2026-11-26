@@ -12,7 +12,7 @@ from app.original_catalogue_storage import prepare_original_catalogue
 from app.presentation_received import presentation_identifier
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.source_audit_execution import prepare_original_audit
-from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.rebuild_plan_fixture import rebuild_proposal
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
 
@@ -34,7 +34,6 @@ def presentation_fixture(case):
     case.workspace = AgentWorkspace(case.directory / "workspace", "own-source")
     for target, side_effect in [
         ("assess_rebuild_proposal", rebuild_proposal),
-        ("assess_rebuild_review", lambda context, plan, images: rebuild_review()),
     ]:
         boundary = patch("app.rebuild_plan_execution." + target, side_effect=side_effect)
         boundary.start()

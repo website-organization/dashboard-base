@@ -44,8 +44,8 @@ def original_presentation_context(build, page, width, target):
         raise ValueError("Originalansicht der visuellen Endprüfung wurde verändert")
     plan = recorded_scope_plan(build, review["rebuild_plan"], str(page["source_page"]))
     shared = recorded_scope_plan(build, review["rebuild_plan"], "global")
-    if any(record is None or record["status"] != "READY" for record in (plan, shared)):
-        raise ValueError("Visuelle Endprüfung benötigt die unabhängig freigegebenen Seiten- und Gesamtpläne")
+    if any(record is None or record["status"] not in {"READY", "PLANNED"} for record in (plan, shared)):
+        raise ValueError("Visuelle Endprüfung benötigt die gespeicherten Seiten- und Gesamtpläne")
     publication = review["function_execution"]["identity"]
     context = {
         "policy": 1,
@@ -61,6 +61,7 @@ def original_presentation_context(build, page, width, target):
         "website_rebuild_plan": shared["plan"],
         "target": target,
         "sibling_paths": presentation_paths(review, page),
+        "media_quality": {"step": 5, "original_media": source_information_scope(review, page)["media"]},
     }
     if supplementary := panorama_presentation_reference(review, page, target["path"]):
         context["original_panorama_reference"] = supplementary

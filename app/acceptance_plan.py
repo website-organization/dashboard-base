@@ -45,6 +45,16 @@ def prepare_acceptance_plan(progress, workspace):
         "originals": originals,
         "artifact": artifact,
         "function_plans": deepcopy(function_planning.get("pages", {})),
+        "media_quality": {
+            "step": 5,
+            "planned_in_step": 4,
+            "viewports": [1440, 390],
+            "pages": [entry["path"] for entry in originals],
+            "criteria": ["Originalvergleich", "tatsächliche Darstellungsgröße", "Details und Proportionen", "Panoramaszenen und Zoom"],
+            "repair": (
+                "Erst alle ausführbaren Prüfungen abschließen, Befunde sammeln und danach die nächste Schleife starten; keine Dateien verändern."
+            ),
+        },
         "checks": [
             {
                 "id": name,

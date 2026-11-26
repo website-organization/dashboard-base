@@ -1,4 +1,5 @@
 from app.acceptance_correction import schedule_acceptance_correction
+from app.acceptance_media_quality import rendered_media_evidence
 from app.acceptance_preview import record_preview_check
 from app.database import database
 from app.job_action_required import JobActionRequired
@@ -18,11 +19,16 @@ def run_browser_acceptance(payload, build, customer, publication, started):
         run_source_function_checks(build, customer, publication)
         proof = build.review.get("source_functions", {})
         record_preview_check(build, "browser", publication, "PASSED", {"pages": list(proof.get("pages", {})), "viewports": [1440, 390]})
+        if "pipeline" in build.review:
+            evidence = rendered_media_evidence(build, publication)
+            record_preview_check(build, "media_quality", publication, "PASSED", evidence)
     except JobDeferred:
         preview_state(build, customer, {"status": "FUNCTIONS_PENDING", "started_at": started, "manual_review": "PENDING"})
         raise
     except SiteValidationError as error:
         record_preview_check(build, "browser", publication, "FAILED", error.feedback, error.feedback.get("issues"))
+        if "pipeline" in build.review and any(issue.get("code", "").startswith("media-quality") for issue in error.feedback.get("issues", [])):
+            record_preview_check(build, "media_quality", publication, "FAILED", error.feedback, error.feedback.get("issues"))
         if "pipeline" not in build.review:
             raise PreviewUnavailable(str(error.feedback)) from error
         schedule_acceptance_correction(payload)

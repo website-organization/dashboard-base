@@ -22,7 +22,7 @@ def acceptance_gate_error(build, publication):
         return "Der Prüfplan gehört nicht zum aktuellen gebauten Website-Stand."
     if identity.get("artifact_files") != digest(review.get("validated_artifact", {}).get("files", {})):
         return "Die gebauten Dateien stimmen nicht mehr mit dem Prüfplan überein."
-    for name in ("selective_build", "publication", "reachability", "preview_protection", "browser"):
+    for name in ("selective_build", "publication", "reachability", "preview_protection", "browser", "media_quality"):
         evidence = report["checks"][name].get("evidence", {})
         if any(evidence.get(key) != publication.get(key) for key in ("commit", "sequence", "source_tree")):
             return "Der gemeinsame Prüfbericht gehört nicht zur aktuellen Vorschau-Version."

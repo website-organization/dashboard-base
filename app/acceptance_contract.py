@@ -1,6 +1,11 @@
 checks = {
     "formatting": ("Formatierung", (), "Website-Dateien erfüllen die Format- und Dateiregeln."),
-    "media": ("Medien", (), "Alle vorgesehenen Medien sind vorhanden und für ihre Darstellung geeignet."),
+    "media": ("Medien", (), "Alle vorgesehenen Mediendateien sind vorhanden und unverändert eingebunden."),
+    "media_quality": (
+        "Medienqualität der fertigen Darstellung",
+        ("browser",),
+        "Bilder und Panoramaansichten sind in ihrer Desktop-/Mobil-Darstellung mindestens so gut nutzbar wie im Original.",
+    ),
     "static_media_references": ("Medienreferenzen", ("media",), "Alle eingebundenen Medien verweisen auf vorhandene Dateien."),
     "content": ("Original- und Planabgleich", ("formatting",), "Inhalte, Links, Formulare und Medien entsprechen Original und Plan."),
     "lint": ("Lint und Typprüfung", ("formatting",), "Lint und Typprüfung bestehen ohne Fehler oder Warnungen."),

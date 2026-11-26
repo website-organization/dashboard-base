@@ -7,8 +7,10 @@ from app.panorama_authentic_reference import original_panorama_reference
 from app.panorama_bounds import original_field_of_view, panorama_image_bounds
 from app.panorama_comparison import compare_panorama_image
 from app.panorama_proof_contract import validate_panorama_structure
+from app.panorama_rendered_quality import attest_panorama_media
 from app.panorama_snapshot import read_panorama_snapshot
 from app.source_function_tours import source_function_tours
+from app.website_validation import SiteValidationError
 
 
 def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
@@ -19,6 +21,7 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
     specifications = {entry["id"]: entry for entry in contracts}
     originals = {entry["id"]: entry["source"] for entry in page["capabilities"] if entry["kind"] == "PANORAMA"}
     used, faces = set(), OrderedDict()
+    findings = []
     total = 0
     for view in proof["views"]:
         for value in view["panoramas"]:
@@ -54,5 +57,20 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
                 faces.move_to_end(key)
                 comparison = compare_panorama_image(actual, faces[key][0], image["pose"], faces[key][1])
                 if comparison["status"] != "PASSED":
-                    raise ValueError("Rundgangsansicht entspricht nicht den echten Originalbildern: " + image["phase"])
+                    issue = {
+                        "path": page["path"],
+                        "code": "media-quality-original-mismatch",
+                        "width": view["width"],
+                        "scene": image["scene"],
+                        "phase": image["phase"],
+                        "message": "Gerenderte Ansicht weicht von den Originalbildern ab",
+                    }
+                    findings.append(issue)
                 image["comparison"] = {**comparison, "actual_width": actual.width, "actual_height": actual.height}
+    if "pipeline" in build.review:
+        try:
+            attest_panorama_media(proof, current, build, page, checked_at)
+        except SiteValidationError as error:
+            findings.extend(error.feedback["issues"])
+    if findings:
+        raise SiteValidationError({"step": "media_quality", "issues": findings})

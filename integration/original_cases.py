@@ -57,6 +57,7 @@ catalog = [
     "integration.panorama_attribution",
     "integration.panorama_skin_static",
     "integration.panorama_archive_media",
+    "integration.rendered_media_quality",
     "integration.panorama_quality",
     "integration.panorama_quality_failures",
     "integration.panorama_quality_evidence",

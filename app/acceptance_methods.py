@@ -1,6 +1,7 @@
 methods = {
     "formatting": "just format-source für HTML und TypeScript; anschließend Prüfung der Datei- und Zeilengrenzen.",
-    "media": "SHA-256-Abgleich der gesicherten Original- und Ausgabedateien einschließlich ihrer vorbereiteten Mediennachweise.",
+    "media": "Technische Dateivorbereitung: SHA-256-Abgleich der Original- und Ausgabedateien; keine vorgezogene Qualitätsbewertung.",
+    "media_quality": "Schritt 5: unabhängige Bewertung der Browseraufnahmen; tatsächliche Darstellungsgröße, Originalvergleich und Panorama-Zoom.",
     "static_media_references": "Parserabgleich der lokalen Medienreferenzen mit den vorhandenen Dateien.",
     "content": "Abgleich sichtbarer Texte, Seitenzuordnung, Sprachen, Links, Formulare und Medien mit Original und Nachbauplan.",
     "lint": "just lint-changed mit HTML-Validierung, Stilprüfung, ESLint, TypeScript und den geltenden Dateiregeln.",
