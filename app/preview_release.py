@@ -6,7 +6,7 @@ import stat
 from app.artifact_archive import stream_digest
 from app.database import database
 from app.models import WebsiteBuild
-from app.preview_requirements import required_build_checks
+from app.preview_requirements import required_artifact_checks
 from app.release_downloads import release_download_files
 from app.runner_commands import run_command
 from app.source_function_release import ensure_function_release_plan
@@ -42,7 +42,7 @@ def prepare_checked_release(progress, repository, commit):
     progress.verify()
     build = database.session.get(WebsiteBuild, progress.build_id)
     checks = progress.state.get("checks", {})
-    if build is None or any(checks.get(name) != "PASSED" for name in required_build_checks(build) - {"selective_build"}):
+    if build is None or any(checks.get(name) != "PASSED" for name in required_artifact_checks(build) - {"selective_build"}):
         raise PublicationUnavailable("Vorschau-Build benötigt alle vorbereitenden Prüfungen")
     if repository.git("rev-parse", "HEAD") != commit or repository.git("status", "--porcelain", "--", f"all_websites/{repository.slug}"):
         raise PublicationUnavailable("Vorschau-Artefakt benötigt den unveränderten Commit-Stand")
@@ -80,4 +80,6 @@ def prepare_checked_release(progress, repository, commit):
         or (downloads["files"] and progress.state.get("validated_downloads") != downloads)
     ):
         progress.save("VALIDATED", checks={**checks, "selective_build": "PASSED"}, validated_release=expected, validated_downloads=downloads)
+    if "pipeline" in progress.state:
+        progress.save("ARTIFACT_READY", validated_artifact=repository.validated_release)
     return expected

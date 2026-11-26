@@ -7,6 +7,7 @@ from app.database import database
 from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.original_download_archive import captured_download
 from app.source_document_downloads import prepare_document_downloads
 from app.source_download_migrations import recover_source_download, recovered_download_valid
 from app.source_download_urls import source_download_urls
@@ -69,11 +70,15 @@ def prepare_source_downloads(progress, workspace):
     if len({asset.source_url for asset in cached}) != len(cached):
         raise MediaUnavailable("Originaldownloads besitzen widersprüchliche eigene Cachedateien")
     assets = {asset.source_url: asset for asset in cached}
+    captured = {}
     pending = []
     for url in urls:
         asset = assets.get(url)
         if not download_asset_ready(asset, records.get(url), url):
-            pending.append(url)
+            if result := captured_download(progress, url):
+                captured[url] = result
+            else:
+                pending.append(url)
         if asset is not None:
             database.session.expire(asset, ["content"])
     previous_stage = progress.state.get("stage", "PENDING")
@@ -95,7 +100,7 @@ def prepare_source_downloads(progress, workspace):
             progress.verify()
             asset, record = assets.get(url), records.get(url)
             if not download_asset_ready(asset, record, url):
-                metadata, content = next(downloads)
+                metadata, content = captured[url] if url in captured else next(downloads)
                 path = "assets/download-" + hashlib.sha256(url.encode()).hexdigest()[:20] + metadata["extension"]
                 value = {**metadata, "kind": "FILE", "url": url, "path": path, "bytes": len(content)}
                 if record is not None and value != record:

@@ -1,5 +1,7 @@
 import json
 
+from app.rebuild_dependency_bindings import validate_embedded_record_references
+from app.rebuild_hidden_media import hidden_media_candidates
 from app.rebuild_panorama_facts import validate_panorama_plan_facts
 from app.rebuild_plan_schema import finding_resolutions, rebuild_actions
 from app.source_empty_links import omitted_empty_link_indices
@@ -61,6 +63,10 @@ def validate_rebuild_plan(value, context):
     candidates = context.get("removable_empty_links", [])
     removable = {identifier for candidate in candidates for identifier in candidate["link_positions"]}
     removable.update(identifier for image in context.get("removable_failed_images", []) for identifier in image["empty_positions"])
+    hidden = hidden_media_candidates(context)
+    if context.get("hidden_media_candidates", []) != hidden:
+        raise ValueError("Verborgene Medien benötigen ihre tatsächlichen gebundenen Originalansichten")
+    removable.update(identifier for entry in hidden for identifier in entry["positions"])
     invalid = []
     for item in items.values():
         decision = overrides.get(item["id"], groups[item["kind"]])
@@ -114,6 +120,7 @@ def validate_rebuild_plan(value, context):
     for blocker in value["blockers"]:
         if not isinstance(blocker, dict) or set(blocker) != {"subject", "reason", "next_action"} or not all(map(plan_text, blocker.values())):
             raise ValueError("Hindernis im Nachbauplan benötigt Grund und nächsten Arbeitsschritt")
+    validate_embedded_record_references(value, context)
     validate_panorama_plan_facts(value, context)
     validate_loading_localization_plan(value, context)
     return {"input_sha256": inventory_digest(context), "plan_sha256": inventory_digest(value), "plan": value}

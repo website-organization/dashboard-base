@@ -1,5 +1,6 @@
 from app.test_cases.assessment_documents import AssessmentDocumentCases
 from app.test_cases.download_received import DownloadReceivedCases
+from app.test_cases.function_built_plan import FunctionBuiltPlanCases
 from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
 from app.test_cases.function_downloads import FunctionDownloadCases
 from app.test_cases.function_result_protocol import FunctionResultProtocolCases
@@ -79,6 +80,7 @@ source_groups = [
             RebuildModuleImportCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,
+            FunctionBuiltPlanCases,
             SourceMapCases,
             SourceMapCollectionCases,
             SourceMapBindingCases,

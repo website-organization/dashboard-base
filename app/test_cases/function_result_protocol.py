@@ -2,10 +2,12 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from unittest import TestCase
 
+from app.function_case_failure import failed_case_expectation
 from app.function_result_protocol import function_view_checks, validate_function_results
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import source_function_receipt
 from app.test_cases.function_case_protocol import function_case
+from app.website_validation import SiteValidationError
 
 
 class FunctionResultProtocolCases(TestCase):
@@ -61,6 +63,7 @@ class FunctionResultProtocolCases(TestCase):
         result = self.proof["views"][1]["cases"][0]
         result.update(status="FAILED", completed_steps=2, failed_step=2, error="FUNCTION_EXPECTATION_FAILED")
         checked = validate_function_results(self.proof, self.plan, self.inventory, self.page)
+        self.assertIn("Prüfschritt 3", failed_case_expectation(result, {"calculate": self.plan["cases"][0]}))
         self.assertEqual(checked["status"], "FAILED")
         self.assertEqual(checked["failures"], [{"width": 390, "case": "calculate", "step": 2, "error": "FUNCTION_EXPECTATION_FAILED"}])
         current = {"id": "a" * 32, "expires_at": (datetime.now(UTC) + timedelta(minutes=15)).isoformat()}
@@ -73,13 +76,15 @@ class FunctionResultProtocolCases(TestCase):
             "error": "FUNCTION_VERIFICATION_FAILED",
             "checked_at": datetime.now(UTC).isoformat(),
         }
-        with self.assertRaisesRegex(ValueError, r"calculate \(390px\): FUNCTION_EXPECTATION_FAILED"):
+        with self.assertRaises(SiteValidationError) as failure:
             source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        self.assertRegex(failure.exception.feedback["issues"][0]["message"], r"calculate \(390px\): FUNCTION_EXPECTATION_FAILED")
         view = receipt["views"][0]
         view["checks"]["information"] = "FAILED"
         view["information_error"] = "FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE"
-        with self.assertRaisesRegex(ValueError, r"FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE \(1440px\)"):
+        with self.assertRaises(SiteValidationError) as failure:
             source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        self.assertRegex(failure.exception.feedback["issues"][0]["message"], r"FUNCTION_PRESENTATION_CHANGED_DURING_CAPTURE \(1440px\)")
         view["information_geometry"] = {
             "path": "index.html",
             "expected_top": 0,
@@ -89,18 +94,19 @@ class FunctionResultProtocolCases(TestCase):
             "expected_width": 1440,
             "actual_width": 1440,
         }
-        with self.assertRaisesRegex(ValueError, r"index.html; Höhe 1778→1794"):
+        with self.assertRaises(SiteValidationError) as failure:
             source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
+        self.assertRegex(failure.exception.feedback["issues"][0]["message"], r"index.html; Höhe 1778→1794")
         view["information_geometry"]["path"] = "Injected arbitrary path"
-        with self.assertRaises(ValueError) as failure:
+        with self.assertRaises(SiteValidationError) as failure:
             source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
-        self.assertNotIn("Injected", str(failure.exception))
+        self.assertNotIn("Injected", str(failure.exception.feedback))
         view.pop("information_geometry")
         for reason in ["Injected arbitrary diagnostic", "FUNCTION_" + "X" * 61, None]:
             view["information_error"] = reason
-            with self.assertRaises(ValueError) as failure:
+            with self.assertRaises(SiteValidationError) as failure:
                 source_function_receipt(receipt, current, 1, self.plan, self.inventory, {**self.page, "source_page": 0})
-            self.assertNotIn("Injected", str(failure.exception))
+            self.assertNotIn("Injected", str(failure.exception.feedback))
         view["checks"]["information"] = "PASSED"
         view.pop("information_error")
         result.update(status="PASSED", completed_steps=3, failed_step=None, error=None)

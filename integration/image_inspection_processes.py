@@ -35,7 +35,7 @@ class ImageInspectionProcessCases(TestCase):
             " server.stdin.write(json.dumps(request)+'\\n');server.stdin.flush()\n"
             " response=json.loads(server.stdout.readline());return response['result']['content']\n"
             "try:\n"
-            " for entry in prompt['manifest']['documents']:\n"
+            " for entry in prompt.get('manifest',{}).get('documents',[]):\n"
             "  offset=0\n"
             "  while offset<entry['characters']:\n"
             "   content=call('read_source_documents',{'requests':[{'id':entry['id'],'offset':offset}]})\n"
@@ -64,8 +64,9 @@ class ImageInspectionProcessCases(TestCase):
 
     def test_native_stdio_image_inspection_allows_verified_response_and_cleans_private_files(self):
         (self.root / "mode").write_text("inspect")
-        with self.application.app_context():
-            self.assertEqual(assess_source_functions(self.prompt, {"type": "object"}, [self.image]), {"approved": True})
+        for document_input in (False, True):
+            with self.subTest(document_input=document_input), self.application.app_context():
+                self.assertEqual(assess_source_functions(self.prompt, {"type": "object"}, [self.image], document_input), {"approved": True})
         self.assertEqual(json.loads((self.root / "received-types.json").read_text()), ["text", "image"])
         self.assertFalse(list(self.root.glob("source-functions-*")))
 
@@ -81,11 +82,11 @@ class ImageInspectionProcessCases(TestCase):
         with patch(
             "app.rebuild_plan_assessment.assess_source_functions", side_effect=[MissingImageInspection("Read image"), rebuild_review()]
         ) as model:
-            self.assertEqual(assess_rebuild_review(context, {}, [self.image]), rebuild_review())
+            self.assertEqual(assess_rebuild_review(context, {"findings": []}, [self.image]), rebuild_review())
             self.assertEqual(model.call_count, 2)
             self.assertTrue(model.call_args.args[0]["required_image_inspection"])
             self.assertEqual(model.call_args.args[0]["validation_feedback"]["message"], "Read image")
         with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=MissingImageInspection("Read image")) as model:
             with self.assertRaises(InvalidRebuildAssessment):
-                assess_rebuild_review(context, {}, [self.image])
+                assess_rebuild_review(context, {"findings": []}, [self.image])
             self.assertEqual(model.call_count, 2)

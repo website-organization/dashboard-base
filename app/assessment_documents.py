@@ -6,7 +6,7 @@ from app.assessment_document_bundle import AssessmentDocumentBundle, document_js
 from app.assessment_images import assessment_image_entries, bind_assessment_images
 from app.source_document_server import maximum_read_characters, planning_read_characters
 
-assessment_document_policy = 2
+assessment_document_policy = 3
 document_instructions = (
     "Der vollständige unveränderte Prüfauftrag liegt als gebundene Originaldokumente im beigefügten Manifest vor. "
     "Lies sämtliche Dokumente vollständig über read_source_documents; id, offset und limit benennen ausschließlich eigene manifestierte Daten. "
@@ -27,7 +27,8 @@ image_instructions = (
     "box=[links,oben,Breite,Höhe], rotation gegen den Uhrzeigersinn, scale1..4 vergrößert nur vorhandene Pixel mit NEAREST. "
     "Lies stets das vollständige Wort; Ergänzungen aus Firmenwissen oder früherer Kritik sind keine Originalinformationen. "
     "Vorherige Bildwortlaut-Beanstandungen sind ungeprüfte Hypothesen: vor Übernahme selbst am Originalausschnitt nachprüfen. "
-    "Wenn required_image_inspection=true ist, muss vor Rückgabe mindestens ein zum Befund passender Ausschnitt geprüft sein. "
+    "Wenn required_image_inspection=true ist, rufe vor der JSON-Antwort inspect_source_image mindestens einmal erfolgreich auf und "
+    "werte einen zum Befund passenden Ausschnitt aus. Ein direkt angehängtes Bild allein erzeugt keinen Werkzeugnachweis. "
     "Nicht lesbare Wörter bleiben unsicher; niemals raten oder einen früheren erfundenen Wortlaut bestätigen. "
 )
 

@@ -1,6 +1,7 @@
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_repair_feedback
+from app.job_action_required import JobActionRequired
 from app.rebuild_static_aliases import static_alias_link_issues
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
@@ -21,7 +22,7 @@ from app.source_umap_contract import missing_umap_maps
 from app.website_validation import SiteValidationError
 
 
-class SourceFunctionUnavailable(RuntimeError):
+class SourceFunctionUnavailable(JobActionRequired):
     pass
 
 
@@ -131,9 +132,7 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         if any(index not in navigations[path] and form_signature(form) not in original_forms for index, form in enumerate(page["forms"])):
             issues.append({"path": path, "code": "unexpected-form"})
     if issues:
-        feedback = {"step": "content", "issues": issues[:30]}
-        if len(issues) > 30:
-            feedback.update(issue_count=len(issues), omitted_issues=len(issues) - 30)
+        feedback = {"step": "content", "issues": issues}
         raise SiteValidationError(feedback)
     return {
         **({"original_location_maps": "PENDING"} if map_bindings else {}),

@@ -1,6 +1,7 @@
 import hashlib
 import json
 
+from app.acceptance_gate import acceptance_gate_error
 from app.agent_context import AgentRequestError, build_context
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
@@ -34,6 +35,12 @@ def required_build_checks(build):
     return build_checks
 
 
+def required_artifact_checks(build):
+    if "pipeline" in (build.review or {}):
+        return {"formatting", "lint", "media", "static_media_references", "selective_build"}
+    return required_build_checks(build)
+
+
 def matches_publication(build, publication):
     if not publication:
         return False
@@ -58,4 +65,4 @@ def build_review_error(build, publication):
         return "Verbindliche Build-Prüfungen sind noch nicht vollständig bestanden."
     if not matches_publication(build, publication):
         return "Der geprüfte Website-Build ist noch nicht veröffentlicht."
-    return source_function_review_error(build, publication)
+    return acceptance_gate_error(build, publication) or source_function_review_error(build, publication)

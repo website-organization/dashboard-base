@@ -1,0 +1,13 @@
+import type { JobAcceptancePlan } from "./JobAcceptancePlan";
+import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
+import type { JobAcceptanceReportRoundsInner } from "./JobAcceptanceReportRoundsInner";
+export interface JobAcceptanceReport {
+  plan: JobAcceptancePlan | null;
+  pipeline_status: "RUNNING" | "PASSED" | "BLOCKED";
+  blocked_reason: string | null;
+  rounds: Array<JobAcceptanceReportRoundsInner>;
+  status: "PENDING" | "PASSED" | "FAILED";
+  round: number;
+  commit: string | null;
+  checks: Array<JobAcceptanceCheck>;
+}

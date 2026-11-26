@@ -4,12 +4,15 @@ from sqlalchemy import select
 from app.database import database
 from app.generation_scope import retryable_generation_failure
 from app.models import JobLog, UpdateRequest, WebsiteBuild
+from app.website_pipeline_retry import resume_pipeline_build
 
 
 def build_retry_blocker(build):
     if build is None or build.status not in {"SOURCE_REVIEW", "VALIDATION_FAILED"}:
         return None
     review = build.review or {}
+    if "pipeline" in review:
+        return None
     if build.commit_sha or review.get("commit_sha"):
         return "Bereits veröffentlichte Build-Ergebnisse dürfen nicht verworfen werden"
     if build.status == "SOURCE_REVIEW" and "response" in review:
@@ -28,6 +31,13 @@ def prepare_build_retry(job):
         if build:
             review = dict(build.review or {})
             review["preview"] = {key: value for key, value in review.get("preview", {}).items() if key != "started_at"}
+            execution = review.get("function_execution", {})
+            if "pipeline" in review and execution.get("last_failure"):
+                review["function_execution"] = {
+                    **execution,
+                    "attempts": {key: count if key in execution.get("pages", {}) else 0 for key, count in execution.get("attempts", {}).items()},
+                    "last_failure": None,
+                }
             build.review = review
             database.session.add(JobLog(job_id=job.id, event="PREVIEW:RETRY_REQUESTED"))
         return
@@ -51,6 +61,9 @@ def prepare_build_retry(job):
     blocked = build_retry_blocker(build)
     if blocked:
         abort(409, blocked)
+    if build and resume_pipeline_build(build):
+        database.session.add(JobLog(job_id=job.id, event="BUILD:PIPELINE_RESUME_REQUESTED"))
+        return
     if build is None or build.status not in {"SOURCE_REVIEW", "VALIDATION_FAILED"}:
         return
     review = dict(build.review or {})

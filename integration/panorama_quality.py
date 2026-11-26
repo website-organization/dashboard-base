@@ -41,7 +41,9 @@ class PanoramaQualityCases(PanoramaQualityCase):
             fresh = BuildProgress(self.payload)
             workspace = self.fresh_workspace()
             prepare_panorama_media(fresh, workspace)
-            prepare_panorama_quality(fresh, workspace)
+            with patch("app.source_panorama_quality.panorama_output", side_effect=AssertionError("Valid output must be retained")):
+                prepare_panorama_quality(fresh, workspace)
+            self.assertTrue(fresh.state["panorama_quality"]["reused"])
             self.assertEqual((original.call_count, output.call_count, self.transport.call_count), (2, 1, before))
             self.assertEqual(fresh.state["stage"], "PANO_QUALITY_READY")
             step = next(

@@ -121,6 +121,8 @@ components:
     TargetPage: {$ref: ./schemas/TargetPage.yml}, JobRecord: {$ref: ./schemas/JobRecord.yml}, JobLogRecord: {$ref: ./schemas/JobLogRecord.yml},
     JobPage: {$ref: ./schemas/JobPage.yml}, JobDetails: {$ref: ./schemas/JobDetails.yml}, JobAttempt: {$ref: ./schemas/JobAttempt.yml},
     JobBuildProgress: {$ref: ./schemas/JobBuildProgress.yml}, JobBuildStep: {$ref: ./schemas/JobBuildStep.yml},
+    JobAcceptanceReport: {$ref: ./schemas/JobAcceptanceReport.yml}, JobAcceptanceCheck: {$ref: ./schemas/JobAcceptanceCheck.yml},
+    JobAcceptancePlan: {$ref: ./schemas/JobAcceptancePlan.yml},
     OriginalEvidencePage: {$ref: ./schemas/OriginalEvidencePage.yml}, OriginalEvidenceItem: {$ref: ./schemas/OriginalEvidenceItem.yml},
     OriginalEvidenceDetail: {$ref: ./schemas/OriginalEvidenceDetail.yml}, OriginalEvidenceView: {$ref: ./schemas/OriginalEvidenceView.yml},
     PresentationEvidencePage: {$ref: ./schemas/PresentationEvidencePage.yml},

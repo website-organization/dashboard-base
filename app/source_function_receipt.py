@@ -9,6 +9,7 @@ from flask import current_app
 from app.database import database
 from app.download_received import attest_download_results
 from app.form_received import attest_form_results
+from app.function_case_failure import failed_case_expectation
 from app.function_catalog_protocol import requested_function_catalogs
 from app.function_collection_protocol import requested_function_collections
 from app.function_download_protocol import requested_function_downloads
@@ -27,10 +28,11 @@ from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
 from app.source_function_tours import source_function_tours
+from app.website_validation import SiteValidationError
 
 
 def function_failure_details(proof, plan):
-    expected = {case["id"] for case in plan["cases"]}
+    expected = {case["id"]: case for case in plan["cases"]}
     details = []
     for view in proof.get("views", []):
         if not isinstance(view, dict) or type(view.get("width")) is not int or view["width"] not in {1440, 390}:
@@ -40,7 +42,7 @@ def function_failure_details(proof, plan):
                 continue
             error = result.get("error")
             if isinstance(error, str) and re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", error):
-                details.append(f"{result['id']} ({view['width']}px): {error}")
+                details.append(f"{result['id']} ({view['width']}px): {error}" + failed_case_expectation(result, expected))
         checks = view.get("checks")
         if isinstance(checks, dict):
             reason = view.get("information_error")
@@ -49,7 +51,7 @@ def function_failure_details(proof, plan):
             details.extend(
                 f"{name} ({view['width']}px)" for name in ["navigation", "layout", "resources", "information"] if checks.get(name) == "FAILED"
             )
-    return "; ".join(details[:3])
+    return "; ".join(details)
 
 
 def read_function_receipt(path):
@@ -87,8 +89,9 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         details = function_failure_details(proof, plan)
         if any(view.get("collection_failures") for view in proof.get("views", []) if isinstance(view, dict)):
             review = database.session.get(WebsiteBuild, build_id).review
-            details = "; ".join([*collection_failure_details(proof, plan, page, review), details][:3]).strip("; ")
-        raise ValueError("Automatische Browser-Funktionsprüfung ist fehlgeschlagen: " + proof["error"] + ("; " + details if details else ""))
+            details = "; ".join([*collection_failure_details(proof, plan, page, review), details]).strip("; ")
+        issue = {"path": page["path"], "code": proof["error"], "message": details, "request_id": current["id"]}
+        raise SiteValidationError({"step": "browser", "issues": [issue]})
     if proof["status"] != "PASSED" or proof["error"] is not None:
         raise ValueError("Browser-Funktionsprüfung hat keinen eindeutigen erfolgreichen Abschluss")
     result = {name: proof[name] for name in ["source_sha256", "plan_sha256", "views"]}

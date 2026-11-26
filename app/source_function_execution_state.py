@@ -36,11 +36,12 @@ def function_execution_context(build, publication):
     plans = planning.get("pages")
     if not isinstance(plans, dict) or set(plans) != {str(page["source_page"]) for page in inventory["pages"]}:
         raise ValueError("Unabhängige Originalfunktionsplanung enthält fehlende oder fremde Seiten")
+    issues = {}
     for page in inventory["pages"]:
         plan = validate_function_plan(plans[str(page["source_page"])], {"pages": [page]})
         unresolved = [entry["id"] for entry in plan["capabilities"] if entry["status"] == "UNSUPPORTED"]
         if unresolved:
-            raise ValueError("Originalfunktion ist noch ungeklärt: " + page["path"] + " (" + ", ".join(unresolved[:5]) + ")")
+            issues[str(page["source_page"])] = {"path": page["path"], "code": "unsupported-function", "capabilities": unresolved}
     identity = {
         "build_id": build.id,
         **{name: publication[name] for name in ["commit", "sequence", "source_tree"]},
@@ -50,6 +51,7 @@ def function_execution_context(build, publication):
     execution = dict(saved) if saved.get("identity") == identity else {"identity": identity, "pages": {}, "current": None, "attempts": {}}
     execution["pages"] = dict(execution["pages"])
     execution["attempts"] = dict(execution.get("attempts", {}))
+    execution["failures"] = {**execution.get("failures", {}), **issues}
     current = execution.get("current")
     if current is not None:
         fields = {"id", "page_index", "expires_at", "payload_sha256"}

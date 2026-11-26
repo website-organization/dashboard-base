@@ -1,16 +1,18 @@
+from functools import partial
+
 from app.assessment_documents import assessment_document_policy
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_form_templates import form_plan_candidate
 from app.rebuild_image_reading import read_original_image_words
+from app.rebuild_original_materials import original_planning_materials
+from app.rebuild_parallel_proposals import execute_rebuild_scope, prefetched_rebuild_proposal, prepare_parallel_proposal, run_rebuild_scopes
 from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
 from app.rebuild_plan_bound_schema import bound_schema_policy
 from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_context import RebuildContexts
-from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
-from app.rebuild_plan_materials import rebuild_materials
-from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan, required_rebuild_pages
+from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan
 from app.rebuild_plan_refinement import refine_rebuild_record
 from app.rebuild_plan_schema import rebuild_plan_schema, rebuild_review_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
@@ -54,9 +56,13 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
         progress.verify()
         plan = load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context)
         if plan is None:
-            if words := read_original_image_words(context, images):
-                image_evidence["original_readings"] = words
-            plan = assess_rebuild_proposal(context, images, **image_evidence)
+            if future := prefetched_rebuild_proposal.get():
+                plan, words = future.result()
+                image_evidence = {"original_readings": words} if words else {}
+            else:
+                words = read_original_image_words(context, images)
+                image_evidence = {"original_readings": words} if words else {}
+                plan = assess_rebuild_proposal(context, images, **image_evidence)
         record = rebuild_record(plan, context)
         state["pages"][key] = store_rebuild_record(progress, context, record)
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
@@ -78,7 +84,7 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
 def run_rebuild_plans(progress, workspace, components):
     prepare_original_text_structure(progress)
     catalogue = load_original_catalogue(progress.state, progress.build_id)
-    materials = rebuild_materials(progress, workspace, components, catalogue)
+    materials = original_planning_materials(progress, workspace, components, catalogue)
     prior = progress.state.get("rebuild_plan", {})
     alias_policy = static_alias_planning_policy(progress.state)
     contexts = current_rebuild_contexts({**progress.state, **alias_policy}, catalogue, materials)
@@ -101,26 +107,13 @@ def run_rebuild_plans(progress, workspace, components):
         projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
     )
     progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1, **alias_policy)
-    for page_index in rebuild_scope_order(contexts):
-        key = "global" if page_index is None else str(page_index)
-        missing = [index for index in required_rebuild_pages(contexts, page_index) if index not in contexts.verified_plans]
-        if missing:
-            state.get("failed_attempts", {}).pop(key, None)
-            state["pages"].pop(key, None)
-            state["pending_dependencies"].append({"page_index": page_index, "waiting_for_pages": missing})
-            progress.save("REBUILD_PLANNING", rebuild_plan=state)
-            continue
-        context = contexts.page(page_index)
-        try:
-            plan_rebuild_scope(progress, contexts, context, prior, state, key)
-            state.get("failed_attempts", {}).pop(key, None)
-        except InvalidRebuildAssessment as error:
-            state.setdefault("failed_attempts", {})[key] = error.details
-            current = state["pages"].get(key, {})
-            if current.get("input_sha256") != error.details["input_sha256"]:
-                state["pages"].pop(key, None)
-                state["proposal_candidates"].pop(key, None)
-            progress.save("REBUILD_PLANNING", rebuild_plan=state)
+
+    run_rebuild_scopes(
+        contexts,
+        rebuild_scope_order(contexts),
+        partial(prepare_parallel_proposal, progress, contexts, prior, state, rebuild_visual_inputs),
+        partial(execute_rebuild_scope, progress, contexts, prior, state, plan_rebuild_scope),
+    )
     if not state.get("failed_attempts"):
         state.pop("failed_attempts", None)
     state["blocked_scopes"] = state["total_scopes"] - sum(entry["status"] == "READY" for entry in state["pages"].values())
@@ -138,8 +131,12 @@ def run_rebuild_plans(progress, workspace, components):
 
 def prepare_rebuild_plans(progress, workspace, components):
     try:
+        fingerprint = workspace.fingerprint() if workspace is not None else None
         with build_file_reviews(progress):
-            return run_rebuild_plans(progress, workspace, components)
+            result = run_rebuild_plans(progress, workspace, components)
+        if workspace is not None and workspace.fingerprint() != fingerprint:
+            raise ValueError("Die Nachbauplanung darf keine Website-Dateien erzeugen oder verändern")
+        return result
     except (ValueError, TypeError, KeyError, OSError) as error:
         database.session.rollback()
         state = dict(progress.state.get("rebuild_plan", {}))

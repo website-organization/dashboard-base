@@ -9,6 +9,7 @@ class JobDeferred(RuntimeError):
             "ADMIN_LEAD_CLEANUP_PENDING",
             "MOCK_BROWSER_PENDING",
             "SOURCE_FUNCTIONS_PENDING",
+            "ACCEPTANCE_CORRECTION_PENDING",
             "SOURCE_AUDIT_PENDING",
             "SOURCE_AUDIT_DEPENDENCIES",
             "MOCK_SCENARIO_PENDING",

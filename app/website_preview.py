@@ -4,14 +4,19 @@ from datetime import UTC, datetime
 
 from flask import current_app, g
 
+from app.acceptance_browser_execution import run_browser_acceptance
+from app.acceptance_browser_gate import require_browser_prerequisites
+from app.acceptance_gate import acceptance_gate_error
+from app.acceptance_health import check_acceptance_health
+from app.acceptance_preview import finish_acceptance, record_preview_check
+from app.acceptance_wait import await_acceptance_build
 from app.agent_context import AgentRequestError, build_context
 from app.build_progress import build_lock, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
 from app.preview_approval_state import matches_approval
-from app.preview_requirements import matches_publication, required_build_checks
-from app.source_function_execution import run_source_function_checks
+from app.preview_requirements import matches_publication, required_artifact_checks
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
@@ -26,6 +31,7 @@ def preview_state(build, customer, values):
     check_job_lease(lock=True)
     review = dict(build.review or {})
     function_error = None
+    publication = None
     try:
         publication = published_website(customer.slug)
         function_error = source_function_review_error(build, publication)
@@ -41,7 +47,7 @@ def preview_state(build, customer, values):
     if function_error is None:
         review["preview"].pop("function_error", None)
     build.review = review
-    eligible = values.get("health_status") == "PASSED" and function_error is None
+    eligible = values.get("health_status") == "PASSED" and function_error is None and acceptance_gate_error(build, publication) is None
     customer.preview_status = "READY" if approved else "REVIEW_PENDING" if eligible else "PENDING"
     envelope = g.get("job_envelope")
     if envelope:
@@ -56,6 +62,8 @@ def check_preview(payload):
         build = database.session.get(WebsiteBuild, build_id)
         customer = database.session.get(Customer, build.customer_id)
         if build.status != "PUSHED" or not build.commit_sha:
+            if "pipeline" in (build.review or {}):
+                await_acceptance_build(build)
             raise PreviewUnavailable("Website-Build wurde noch nicht erfolgreich gepusht")
         review = dict(build.review or {})
         identity = hashlib.sha256(json.dumps(brief, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
@@ -63,7 +71,7 @@ def check_preview(payload):
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde seit dem Build geändert")
         checks = review.get("checks", {})
-        if any(checks.get(name) != "PASSED" for name in required_build_checks(build)):
+        if any(checks.get(name) != "PASSED" for name in required_artifact_checks(build)):
             raise PreviewUnavailable("Verbindliche Build-Prüfungen sind nicht vollständig bestanden")
         started = review.get("preview", {}).get("started_at") or datetime.now(UTC).isoformat()
         publication = published_website(brief["slug"])
@@ -75,22 +83,20 @@ def check_preview(payload):
             if expired:
                 raise PreviewUnavailable("Website-Veröffentlichung wurde nicht rechtzeitig bestätigt")
             raise JobDeferred("PUBLICATION_PENDING")
+        record_preview_check(build, "publication", publication, "PASSED", publication)
+        if "pipeline" not in review:
+            run_browser_acceptance(payload, build, customer, publication, started)
         try:
-            run_source_function_checks(build, customer, publication)
-        except JobDeferred:
-            preview_state(build, customer, {"status": "FUNCTIONS_PENDING", "started_at": started, "manual_review": "PENDING"})
-            raise
-        except (ValueError, KeyError, TypeError, OSError) as error:
-            preview_state(build, customer, {"status": "FUNCTIONS_FAILED", "function_error": str(error)[:2000], "manual_review": "PENDING"})
-            raise PreviewUnavailable(str(error)) from error
-        try:
-            health = perform_health(brief["slug"])
+            health = check_acceptance_health(build, customer, publication) if "pipeline" in review else perform_health(brief["slug"])
         except HealthAlreadyRunning:
             expired = (datetime.now(UTC) - datetime.fromisoformat(started)).total_seconds() >= current_app.config.get("WEBSITE_PUBLISH_TIMEOUT", 1800)
             preview_state(build, customer, {"status": "HEALTH_TIMEOUT" if expired else "HEALTH_PENDING", "started_at": started})
             if expired:
                 raise PreviewUnavailable("Website-Prüfung blieb zu lange durch eine andere Prüfung belegt") from None
             raise JobDeferred("HEALTH_BUSY", 10) from None
+        require_browser_prerequisites(payload, build)
+        if "pipeline" in review:
+            run_browser_acceptance(payload, build, customer, publication, started)
         check_job_lease(lock=True)
         build = database.session.get(WebsiteBuild, build_id)
         customer = database.session.get(Customer, build.customer_id)
@@ -104,6 +110,8 @@ def check_preview(payload):
         current = published_website(brief["slug"])
         result = health_record(health, current)
         passed = result["status"] == "PASSED" and not result["stale"] and matches_publication(build, current)
+        if passed:
+            finish_acceptance(build, current)
         preview_state(
             build,
             customer,

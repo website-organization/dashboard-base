@@ -9,6 +9,7 @@ from app.preview_approval_state import review_context
 from app.source_function_access import valid_source_function_authorization
 from app.test_cases.source_function_review import own_function_review
 from app.website_preview import PreviewUnavailable, check_preview
+from integration.acceptance_fixtures import verified_acceptance
 from integration.preview_fixtures import ready_preview
 from integration.support import IntegrationCase
 
@@ -26,6 +27,7 @@ class ActualSourceFunctionReviewCases(IntegrationCase):
         planning.start()
         self.addCleanup(planning.stop)
         review["checks"] = {**review["checks"], "original_runtime_links": "PENDING"}
+        review["acceptance"] = verified_acceptance(review, selected.publication)
         review.pop("manual_approval")
         selected.build.review = review
         selected.customer.preview_status = "PENDING"

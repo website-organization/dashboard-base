@@ -1,6 +1,7 @@
 type: object
-required: [job, attempts, workflow, logs, build_progress]
+required: [job, attempts, workflow, logs, build_progress, acceptance_report]
 properties:
+  acceptance_report: {$ref: JobAcceptanceReport.yml}
   build_progress: {$ref: JobBuildProgress.yml}
   job: {$ref: JobRecord.yml}
   attempts:

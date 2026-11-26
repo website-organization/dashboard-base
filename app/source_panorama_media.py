@@ -77,7 +77,8 @@ def prepare_panorama_media(progress, workspace):
             database.session.commit()
             selected[url] = asset
     plan = {entry["path"]: entry for entry in progress.state.get("media_plan", []) if entry["path"] not in assigned | obsolete}
-    library = {entry["path"]: entry for entry in progress.state.get("media_library", []) if entry["path"] not in assigned | obsolete}
+    previous_library = {entry["path"]: entry for entry in progress.state.get("media_library", [])}
+    library = {path: entry for path, entry in previous_library.items() if path not in assigned | obsolete}
     incoming = {}
     for url, asset in selected.items():
         if asset.source_url != url or url in archived and asset.source_sha256 != archived[url][0]["source_sha256"]:
@@ -88,7 +89,11 @@ def prepare_panorama_media(progress, workspace):
             width, height = image.size
         incoming[asset.path] = asset.content
         plan[asset.path] = {"path": asset.path, "url": url}
+        previous = previous_library.get(asset.path, {})
+        known = (previous.get("url"), previous.get("source_sha256"), previous.get("sha256"))
+        preserved = previous if known == (asset.source_url, asset.source_sha256, asset.sha256) else {}
         library[asset.path] = {
+            **preserved,
             "path": asset.path,
             "url": url,
             "width": width,

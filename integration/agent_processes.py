@@ -36,6 +36,7 @@ class ActualAgentProcessCases(NativeAgentCase):
             "--ephemeral",
             'forced_login_method="chatgpt"',
             'approval_policy="never"',
+            'model_reasoning_effort="medium"',
             'web_search="disabled"',
             "features.shell_tool=false",
             "features.apps=false",

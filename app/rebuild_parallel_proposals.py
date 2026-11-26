@@ -1,0 +1,101 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+from flask import current_app
+
+from app.rebuild_global_documents import planning_evidence_prompt
+from app.rebuild_image_reading import read_original_image_words
+from app.rebuild_plan_assessment import assess_rebuild_proposal
+from app.rebuild_plan_errors import InvalidRebuildAssessment
+from app.rebuild_plan_order import required_rebuild_pages
+from app.rebuild_plan_storage import load_rebuild_record
+
+prefetched_rebuild_proposal = ContextVar("prefetched_rebuild_proposal", default=None)
+
+
+def generate_rebuild_proposal(context, images, evidence=None):
+    readings = read_original_image_words(context, images)
+    return assess_rebuild_proposal(context, images, original_readings=readings or None, evidence=evidence), readings
+
+
+def propose_in_application(application, context, images, evidence):
+    with application.app_context():
+        return generate_rebuild_proposal(context, images, evidence)
+
+
+def prepare_parallel_proposal(progress, contexts, prior, state, load_images, page_index):
+    key = str(page_index)
+    if page_index is None or key in prior.get("proposal_candidates", {}) or key in state["pages"]:
+        return None
+    if any(index not in contexts.verified_plans for index in required_rebuild_pages(contexts, page_index)):
+        return None
+    context = contexts.page(page_index)
+    if context["prepared_materials"].get("preview_form_service") or load_rebuild_record(progress.build_id, context) is not None:
+        return None
+    progress.verify()
+    return context, load_images(progress.build_id, context)
+
+
+def ready_rebuild_waves(contexts, order, width):
+    pending = dict.fromkeys(order)
+    dependencies = {page: set(required_rebuild_pages(contexts, page)) for page in pending}
+    while pending:
+        wave = [page for page in pending if dependencies[page].isdisjoint(pending)][:width]
+        if not wave:
+            raise ValueError("Nachbauplan enthält zyklische oder ungültige Seitenabhängigkeiten")
+        for page in wave:
+            del pending[page]
+        yield wave
+
+
+@contextmanager
+def prefetched_proposal(future):
+    token = prefetched_rebuild_proposal.set(future)
+    try:
+        yield
+    finally:
+        prefetched_rebuild_proposal.reset(token)
+
+
+def execute_rebuild_scope(progress, contexts, prior, state, assess_scope, page_index, prepared=None):
+    key = "global" if page_index is None else str(page_index)
+    missing = [index for index in required_rebuild_pages(contexts, page_index) if index not in contexts.verified_plans]
+    if missing:
+        state.get("failed_attempts", {}).pop(key, None)
+        state["pages"].pop(key, None)
+        state["pending_dependencies"].append({"page_index": page_index, "waiting_for_pages": missing})
+        progress.save("REBUILD_PLANNING", rebuild_plan=state)
+        return
+    context = prepared[0] if prepared is not None else contexts.page(page_index)
+    try:
+        assess_scope(progress, contexts, context, prior, state, key)
+        state.get("failed_attempts", {}).pop(key, None)
+    except InvalidRebuildAssessment as error:
+        state.setdefault("failed_attempts", {})[key] = error.details
+        current = state["pages"].get(key, {})
+        if current.get("input_sha256") != error.details["input_sha256"]:
+            state["pages"].pop(key, None)
+            state["proposal_candidates"].pop(key, None)
+        progress.save("REBUILD_PLANNING", rebuild_plan=state)
+
+
+def run_rebuild_scopes(contexts, order, prepare, execute):
+    width = max(1, min(4, int(current_app.config.get("REBUILD_PLAN_WORKERS", 1))))
+    if width == 1:
+        for page_index in order:
+            execute(page_index)
+        return
+    application = current_app._get_current_object()
+    with ThreadPoolExecutor(max_workers=width, thread_name_prefix="rebuild-proposal") as workers:
+        for wave in ready_rebuild_waves(contexts, order, width):
+            inputs = {page: prepare(page) for page in wave} if len(wave) > 1 else {}
+            proposals = {
+                page: workers.submit(propose_in_application, application, context, images, planning_evidence_prompt(context))
+                for page, prepared in inputs.items()
+                if prepared is not None
+                for context, images in [prepared]
+            }
+            for page in wave:
+                with prefetched_proposal(proposals.get(page)):
+                    execute(page, inputs.get(page))

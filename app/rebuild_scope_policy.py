@@ -1,4 +1,5 @@
 from app.rebuild_image_reading import original_word_reading_policy
+from app.rebuild_planning_phase import planning_phase_instructions
 from app.rebuild_variant_sources import variant_planning_instructions
 from app.source_function_inventory import inventory_digest
 from app.source_map_instructions import collection_planning_instructions
@@ -6,7 +7,7 @@ from app.source_navigation_title import navigation_title_instructions
 
 
 def rebuild_scope_instructions(context):
-    instructions = variant_planning_instructions(context)
+    instructions = variant_planning_instructions(context) + planning_phase_instructions(context)
     if context.get("page_index") is not None and any(
         item.get("source", {}).get("content_state") in {"NAVIGATION_ONLY", "SPARSE"}
         for group in context.get("groups", [])
@@ -59,7 +60,6 @@ def rebuild_scope_instructions(context):
             "language_sources nennt die gesicherten sprachgebenden Originalseiten; bei fehlender eigener Sprache ist nur eine "
             "eindeutige gemeinsame Seitensprache zulässig. Dokumentiere die Überarbeitung mit dem exakten label in implementation "
             "der eigenen SHARED_PANORAMA-Funktion. Fortschrittsprozent, Ressourcenende, Zurücksetzen und Schließen bleiben verbindlich. "
-            "Diese lokalisierte Bedienbeschriftung ersetzt keine Originalinformation oder Prüfung. "
         )
     if any(entry.get("kind") == "ORIGINAL_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
         instructions += (

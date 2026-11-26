@@ -4,6 +4,7 @@ from app.agent_cli import generate_changes
 from app.agent_files import AgentFileLimitError, AgentResponseError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters
 from app.agent_invalid_candidate import candidate_feedback
 from app.generation_component_contracts import generation_component_contracts
+from app.generation_feedback_context import generation_feedback_context
 from app.rebuild_display_ranges import compact_display_materials
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.rebuild_static_aliases import planned_alias_entries
@@ -18,6 +19,7 @@ def requested_changes(progress, workspace, brief, feedback):
         "map_bindings": progress.state.get("map_bindings", []),
         "interaction_bindings": progress.state.get("interaction_bindings", []),
         **brief,
+        **generation_feedback_context(progress.state, feedback),
         "shared_component_contracts": generation_component_contracts(progress.state),
     }
     if "original_website" in brief:
@@ -31,7 +33,7 @@ def requested_changes(progress, workspace, brief, feedback):
         brief = compact_display_materials(brief, "media_library")
         brief["website_rebuild_plan"] = rebuild_generation_plan(progress.state, None)
     if feedback:
-        if progress.state.get("repair_round", 0) >= 2:
+        if progress.state.get("repair_round", 0) >= 2 and "pipeline" not in progress.state:
             raise SiteValidationError(feedback)
         progress.save("REPAIRING", repair_round=progress.state.get("repair_round", 0) + 1)
     for attempt in range(2):

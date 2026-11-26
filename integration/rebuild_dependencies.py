@@ -107,17 +107,18 @@ class RebuildDependencyCases(IntegrationCase):
         self.assertTrue(all(not call.args[0]["verified_dependency_plans"] for call in self.proposals.call_args_list[:2]))
 
     def test_creation_and_repair_receive_the_approved_global_plan_and_reject_modified_storage(self):
-        _, progress, _ = dependency_fixture(self, [[], []])
+        _, progress, contexts = dependency_fixture(self, [[], []])
         prepare_rebuild_plans(progress, None, [])
+        brief = {"original_website": contexts.source, "page_routes": contexts.routes}
         with patch("app.agent_generation.generate_changes") as model:
             row = database.session.query(WebsiteRebuildPlan).filter_by(build_id=progress.build_id, page_index=-1).one()
             for feedback in (None, {"issues": []}):
-                requested_changes(progress, None, {"original_website": {}}, feedback)
+                requested_changes(progress, None, brief, feedback)
                 self.assertEqual(model.call_args.args[1]["website_rebuild_plan"]["plan"], row.record["plan"])
             row.record = {**row.record, "status": "BLOCKED"}
             database.session.commit()
             with self.assertRaisesRegex(ValueError, "verändert"):
-                requested_changes(progress, None, {"original_website": {}}, None)
+                requested_changes(progress, None, brief, None)
             self.assertEqual(model.call_count, 2)
 
     def test_changed_page_policy_resumes_only_its_own_plan_and_verified_dependents(self):

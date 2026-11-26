@@ -30,6 +30,7 @@ def codex_command(binary, workspace, schema, output, images=(), image_generation
     settings = [
         'forced_login_method="chatgpt"',
         'approval_policy="never"',
+        'model_reasoning_effort="medium"',
         "project_doc_max_bytes=0",
         'web_search="disabled"',
         "features.shell_tool=false",
@@ -72,10 +73,10 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
     if schema.is_symlink() or output.is_symlink():
         raise AgentFileError("Agent-Protokolldateien dürfen keine Verknüpfungen sein")
     output.unlink(missing_ok=True)
-    schema.write_text(json.dumps(response_schema(bool(brief.get("portal_request")), pages)))
-    schema.chmod(0o600)
     command = codex_command(executable, workspace, schema, output, image_inputs(workspace, brief))
     with generation_input(workspace, payload, command) as (prompt, command, bundle), TemporaryFile() as diagnostics:
+        schema.write_text(json.dumps(response_schema(bool(brief.get("portal_request")), pages)))
+        schema.chmod(0o600)
         process = subprocess.Popen(
             command,
             env=environment,

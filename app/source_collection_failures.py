@@ -43,4 +43,4 @@ def collection_failure_details(proof, plan, page, review):
                 label = "Standort" if field == "entries" else "Kartenhintergrund"
                 subject = label + " „" + matching["name"][:180] + "“"
             details.append(f"{subject} ({view['width']}px): {failure['error']}")
-    return details[:3]
+    return details

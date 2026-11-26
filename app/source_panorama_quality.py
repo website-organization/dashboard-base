@@ -3,6 +3,7 @@ from app.database import database
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild
 from app.panorama_authentic_selection import authentic_panorama_variants
+from app.panorama_prepared_cache import prepared_panorama_ready
 from app.panorama_projection import panorama_original_faces
 from app.panorama_quality_assets import apply_panorama_quality
 from app.panorama_quality_batch import audit_panorama_outputs
@@ -17,6 +18,9 @@ from app.source_preservation import SourceFunctionUnavailable
 def prepare_panorama_quality(progress, workspace):
     faces = panorama_original_faces(progress.state["source"])
     if not faces:
+        return
+    if prepared_panorama_ready(progress, workspace, faces):
+        progress.save("PANO_QUALITY_READY", panorama_quality={**progress.state["panorama_quality"], "reused": True})
         return
     progress.save(
         "PANORAMA_QUALITY",

@@ -71,7 +71,7 @@ def planning_evidence_prompt(context):
     original, documents = reviewed_file_prompt(context, compact_rebuild_context(context))
     records = context.get("verified_dependency_plans", [])
     if context.get("page_index") is not None or not records or len(document_json(records)) <= 1048576:
-        original = compact_map_evidence_strings(original)
+        original = compact_map_evidence_strings(original, general_page=context.get("page_index") is not None)
         if original.get("original_map_menus") and len(document_json(original)) >= minimum_map_request:
             return compact_shared_file_reviews(original, documents)
         return original, documents

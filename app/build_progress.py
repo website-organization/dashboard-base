@@ -80,6 +80,17 @@ class BuildProgress:
     def save(self, stage, **values):
         self.verify(lock=True)
         self.state = {**self.state, **values, "stage": stage}
+        if "pipeline" in self.state:
+            if stage in {"SOURCE_REVIEW", "VALIDATION_FAILED", "ACCEPTANCE_BLOCKED"}:
+                reason = self.state["pipeline"].get("blocked_reason") or self.state.get("source_review") or self.state.get("validation_error")
+                reason = reason or "Automatische Abnahme benötigt Klärung."
+                self.state["pipeline"] = {**self.state["pipeline"], "status": "BLOCKED", "blocked_reason": str(reason)[:4000]}
+                rounds = self.state["pipeline"].get("rounds", [])
+                phase = rounds[-1]["phases"].get(str(self.state["pipeline"]["phase"])) if rounds else None
+                if phase:
+                    phase.update(status="BLOCKED", finished_at=datetime.now(UTC).isoformat())
+            if "acceptance" in self.state:
+                self.state["acceptance"] = {**self.state["acceptance"], "round": self.state["pipeline"]["round"] - 1}
         self.state["build_steps"] = updated_build_steps(self.state, stage, datetime.now(UTC).isoformat())
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.review = stage, self.state
@@ -101,7 +112,8 @@ class BuildProgress:
         }
         record = database.session.get(WebsiteBuild, self.build_id)
         record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
-        database.session.execute(update(WebsiteAsset).where(WebsiteAsset.build_id == self.build_id).values(content=None))
+        if "pipeline" not in self.state:
+            database.session.execute(update(WebsiteAsset).where(WebsiteAsset.build_id == self.build_id).values(content=None))
         enqueue("PREVIEW", f"preview-build:{self.build_id}", {"build_id": self.build_id})
         envelope = g.get("job_envelope")
         if envelope:

@@ -59,7 +59,7 @@ class RebuildScopePolicyCases(TestCase):
         approved = {key: True for key in ["coverage_complete", "information_preserved", "functions_feasible"]}
         approved.update(media_sharpness_evidenced=True, improvement_explained=True, uncertain=False, findings=[])
         for wording, blocked in [("Literal-Company", True), ("Literal Company", False), ("LITERAL  COMPANY", False)]:
-            plan = {"groups": [{"kind": "MEDIA", "implementation": wording}], "overrides": []}
+            plan = {"groups": [{"kind": "MEDIA", "implementation": wording}], "overrides": [], "findings": []}
             with (
                 self.subTest(wording=wording),
                 patch("app.rebuild_image_reading.assess_source_functions", return_value=reading) as blind,
@@ -79,7 +79,7 @@ class RebuildScopePolicyCases(TestCase):
             patch("app.rebuild_image_reading.assess_source_functions") as blind,
             patch("app.rebuild_plan_assessment.assess_source_functions", return_value=approved),
         ):
-            self.assertEqual(assess_rebuild_review({"page_index": 0, "groups": [], "capabilities": []}, {}), approved)
+            self.assertEqual(assess_rebuild_review({"page_index": 0, "groups": [], "capabilities": []}, {"findings": []}), approved)
             blind.assert_not_called()
 
     def test_blind_reading_rejects_foreign_duplicate_missing_and_invalid_source_facts_with_bounded_feedback(self):
@@ -126,10 +126,10 @@ class RebuildScopePolicyCases(TestCase):
         self.assertEqual(bound_scope_instructions(context), instructions)
         readings = self.image_case()[2]["readings"] if materials.get("interactions") else []
         options = {"original_readings": readings}
-        for invoke in [lambda value: assess_rebuild_proposal(value, **options), lambda value: assess_rebuild_review(value, {}, **options)]:
+        for invoke, arguments in [(assess_rebuild_proposal, {}), (assess_rebuild_review, {"plan": {"findings": []}})]:
             with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=RuntimeError("own model boundary")) as model:
                 with self.assertRaisesRegex(RuntimeError, "own model boundary"):
-                    invoke(context)
+                    invoke(context, **options, **arguments)
                 self.assertIn(instructions, model.call_args.args[0]["instructions"])
                 for digest in [None, "a" * 64]:
                     changed = deepcopy(context)
@@ -139,7 +139,7 @@ class RebuildScopePolicyCases(TestCase):
                         changed["scope_policy_sha256"] = digest
                     model.reset_mock()
                     with self.assertRaisesRegex(ValueError, "Bereichsspezifische Planungsregeln"):
-                        invoke(changed)
+                        invoke(changed, **options, **arguments)
                     model.assert_not_called()
         self.assertEqual(bound_scope_instructions({}), "")
         changed = deepcopy(context)

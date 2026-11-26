@@ -1,0 +1,29 @@
+from app.acceptance_contract import acceptance_ready
+from app.acceptance_report import digest
+
+
+def acceptance_gate_error(build, publication):
+    review = build.review or {}
+    if build.update_request_id and "pipeline" not in review:
+        return None
+    if not acceptance_ready(review):
+        return "Der vollständige automatische Prüfplan ist noch nicht bestanden."
+    report = review["acceptance"]
+    identity = report["plan"]["identity"]
+    expected = {"original": digest(review.get("source", {})), "rebuild": digest(review.get("rebuild_plan"))}
+    expected["functions"] = digest(review.get("function_planning"))
+    if any(identity.get(key) != value for key, value in expected.items()):
+        return "Der Prüfplan gehört nicht mehr zur aktuellen Originalerfassung und Planung."
+    if not publication:
+        return "Der gemeinsam geprüfte Website-Stand ist noch nicht veröffentlicht."
+    if identity.get("artifact") != review.get("validated_release") or any(
+        (identity.get("artifact") or {}).get(key) != publication.get(key) for key in ("commit", "sequence", "source_tree")
+    ):
+        return "Der Prüfplan gehört nicht zum aktuellen gebauten Website-Stand."
+    if identity.get("artifact_files") != digest(review.get("validated_artifact", {}).get("files", {})):
+        return "Die gebauten Dateien stimmen nicht mehr mit dem Prüfplan überein."
+    for name in ("selective_build", "publication", "reachability", "preview_protection", "browser"):
+        evidence = report["checks"][name].get("evidence", {})
+        if any(evidence.get(key) != publication.get(key) for key in ("commit", "sequence", "source_tree")):
+            return "Der gemeinsame Prüfbericht gehört nicht zur aktuellen Vorschau-Version."
+    return None

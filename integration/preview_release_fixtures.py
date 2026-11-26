@@ -56,4 +56,5 @@ class PreviewReleaseCase(ActualBuildCase):
         self.commit_seed("Own deterministic versioned artifact fixture and local publisher boundary")
         build = database.session.get(WebsiteBuild, self.progress.build_id)
         checks = dict.fromkeys(required_build_checks(build) - {"selective_build"}, "PASSED")
+        self.progress.state.pop("source_function_policy", None)
         self.progress.save("VALIDATED", checks=checks)

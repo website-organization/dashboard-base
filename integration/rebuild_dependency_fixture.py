@@ -73,7 +73,7 @@ def dependency_fixture(case, children):
         mocked = patch(target, return_value=catalogue)
         mocked.start()
         case.addCleanup(mocked.stop)
-    mocked = patch("app.rebuild_plan_execution.rebuild_materials", return_value=materials)
+    mocked = patch("app.rebuild_plan_execution.original_planning_materials", return_value=materials)
     mocked.start()
     case.addCleanup(mocked.stop)
     return build, progress, current_rebuild_contexts(review, catalogue, materials)

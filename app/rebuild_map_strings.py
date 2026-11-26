@@ -5,6 +5,7 @@ from app.assessment_document_bundle import document_json
 reference_key = "same_original_text"
 protected_fields = {"id", "position", "kind", "instructions"}
 minimum_map_request = 950000
+minimum_general_page_request = 240000
 
 
 def compact_map_group_kinds(original):
@@ -56,13 +57,16 @@ def map_evidence_string_tree(node, positions, texts=()):
     return node
 
 
-def compact_map_evidence_strings(original):
-    if not original.get("original_map_menus") or "same_original_texts" in original:
+def compact_map_evidence_strings(original, *, general_page=False):
+    map_evidence = bool(original.get("original_map_menus"))
+    if not (map_evidence or general_page) or "same_original_texts" in original:
         return original
     original_size = len(document_json(original))
-    if original_size < minimum_map_request:
+    minimum = minimum_map_request if map_evidence else minimum_general_page_request
+    if original_size < minimum:
         return original
-    original = compact_map_group_kinds(original)
+    if map_evidence:
+        original = compact_map_group_kinds(original)
     estimated_cost = len(document_json({reference_key: 999}))
     try:
         counts = repeated_text_counts(original)
@@ -81,7 +85,7 @@ def compact_map_evidence_strings(original):
         "same_original_texts": values,
         "original_text_reference_format": (
             "Jedes Objekt mit ausschließlich same_original_text verweist auf einen vollständigen unveränderten Zeichenkettenwert in "
-            "same_original_texts, nullbasiert. Ersetze solche Objekte an jeder Position innerhalb dieses Kartenauftrags bei der Auswertung. "
+            "same_original_texts, nullbasiert. Löse diese Verweise an jeder Position bei der Auswertung auf. "
             "Die Referenz ändert weder Herkunft noch Zieladresse, Quellcode oder Bedeutung. In Antworten alle Werte wörtlich verwenden."
         ),
     }

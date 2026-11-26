@@ -140,6 +140,5 @@ class SourcePreservationCases(SourceCase):
         self.files({"index.html": viewport})
         with self.assertRaises(SiteValidationError) as failure:
             check_source_preservation(self.workspace, source)
-        self.assertEqual([issue["code"] for issue in failure.exception.feedback["issues"]], ["original-text-missing"] * 30)
-        self.assertEqual(failure.exception.feedback["issue_count"], 40)
-        self.assertEqual(failure.exception.feedback["omitted_issues"], 10)
+        self.assertEqual([issue["code"] for issue in failure.exception.feedback["issues"]], ["original-text-missing"] * 40)
+        self.assertNotIn("omitted_issues", failure.exception.feedback)

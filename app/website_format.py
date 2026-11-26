@@ -33,7 +33,7 @@ def format_website(repository, workspace):
             issues.append({"path": name, "code": "file-limits", "line": 0, "column": 0})
         replacements.append({"path": name, "content": content})
     if issues:
-        raise SiteValidationError({"step": "format", "issues": issues[:30]})
+        raise SiteValidationError({"step": "format", "issues": issues})
     try:
         workspace.apply({"files": replacements, "delete": []})
     except AgentFileError:

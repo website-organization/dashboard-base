@@ -58,7 +58,7 @@ class SourceFunctionPlanCases(TestCase):
                 self.subTest(change=change),
                 patch("app.source_function_plan.page_function_plan", side_effect=planned_page) as model,
                 patch("app.function_planning_state.rebuild_planning_identity", side_effect=lambda review, bindings=bindings: bindings or None),
-                patch("app.source_function_plan.rebuild_generation_plan", side_effect=lambda review, index, approved=approved: approved.get(index)),
+                patch("app.source_function_plan.function_rebuild_plan", side_effect=lambda review, index, approved=approved: approved.get(index)),
             ):
                 prepare_source_function_plans(progress, workspace, components)
                 self.assertEqual(model.call_count, 2)
@@ -112,7 +112,7 @@ class SourceFunctionPlanCases(TestCase):
         }
         original = deepcopy(page)
         components = [{"path": "shared/own.ts", "content": 'export const button = "<button id=calculate>Berechnen</button>";'}]
-        with patch("app.source_function_plan.assess_source_functions", side_effect=[invalid, valid]) as model:
+        with patch("app.function_plan_assessment.assess_source_functions", side_effect=[invalid, valid]) as model:
             result = page_function_plan(page, {"scripts": []}, [], components=components, approved_rebuild_plan={"plan": "Own approved plan"})
         self.assertEqual(result, valid)
         self.assertEqual(page, original)
@@ -129,21 +129,21 @@ class SourceFunctionPlanCases(TestCase):
         page = {"path": "index.html", "capabilities": [{"id": "p0:script0", "kind": "SCRIPT", "source": script}]}
         answer = {"capabilities": [{"id": "p0:script0", "status": "SUPPORT_ONLY", "reason": "Reine Bibliothek", "case_ids": []}], "cases": []}
         cache = {}
-        with patch("app.source_function_plan.assess_source_functions", return_value=answer) as model:
+        with patch("app.function_plan_assessment.assess_source_functions", return_value=answer) as model:
             page_function_plan(page, {}, [], cache)
         model.assert_called_once()
         inline = {"path": "index.html", "capabilities": [{"id": "p0:script0", "kind": "SCRIPT", "source": {**script, "url": None}}]}
         cache[inventory_digest(inline["capabilities"][0]["source"])] = "Ungeprüfter fremder Kontext"
-        with patch("app.source_function_plan.assess_source_functions", return_value=answer) as model:
+        with patch("app.function_plan_assessment.assess_source_functions", return_value=answer) as model:
             self.assertEqual(page_function_plan(inline, {}, [], cache), answer)
         model.assert_called_once()
         second = {"path": "pages/page-2.html", "capabilities": [{"id": "p1:script0", "kind": "SCRIPT", "source": deepcopy(script)}]}
-        with patch("app.source_function_plan.assess_source_functions") as model:
+        with patch("app.function_plan_assessment.assess_source_functions") as model:
             result = page_function_plan(second, {}, [], cache)
         model.assert_not_called()
         self.assertEqual(result["capabilities"][0]["id"], "p1:script0")
         second["capabilities"][0]["source"]["text"] += " changed"
         unsupported = {"capabilities": [{"id": "p1:script0", "status": "UNSUPPORTED", "reason": "Neue Serverfunktion", "case_ids": []}], "cases": []}
-        with patch("app.source_function_plan.assess_source_functions", return_value=unsupported) as model:
+        with patch("app.function_plan_assessment.assess_source_functions", return_value=unsupported) as model:
             self.assertEqual(page_function_plan(second, {}, [], cache)["capabilities"][0]["status"], "UNSUPPORTED")
         model.assert_called_once()

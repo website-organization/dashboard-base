@@ -10,6 +10,7 @@ from app.models import WebsiteBuild, WebsiteHealth
 from app.preview_address import preview_url
 from app.preview_requirements import manual_checks, required_build_checks
 from app.website_publication import published_website
+from integration.acceptance_fixtures import verified_acceptance
 from integration.fixtures import actors, approved_customer
 
 
@@ -47,6 +48,9 @@ def ready_preview(case, index=1):
     )
     (root / customer.slug / "current").symlink_to("releases/" + release.name)
     publication = published_website(customer.slug)
+    review = dict(build.review)
+    review["acceptance"] = verified_acceptance(review, publication)
+    build.review = review
     health = WebsiteHealth(
         slug=customer.slug,
         mode="preview",

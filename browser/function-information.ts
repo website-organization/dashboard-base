@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import { inspectFunctionPage } from "./function-context.js";
 import { checkOriginalMedia, type FunctionMedia } from "./function-media.js";
 import { checkNavigationRestoration } from "./navigation-restoration.js";
-import { originalVisibleText } from "./information-text.js";
+import { disclosedOriginalText } from "./information-disclosures.js";
 
 export interface FunctionInformation {
   paths: string[];
@@ -29,7 +29,7 @@ export async function checkOriginalInformation(
     const checks = await inspectFunctionPage(page);
     if (Object.values(checks).some((status) => status !== "PASSED")) throw new Error("FUNCTION_INFORMATION_PRESENTATION_FAILED");
     if (information.navigation_title?.path === path) await checkNavigationTitle(page, information.navigation_title);
-    visible.push(await originalVisibleText(page));
+    visible.push(await disclosedOriginalText(page));
     for (const digest of await checkOriginalMedia(page, information.media, images)) media.add(digest);
     if (information.navigation_mounts?.length) await checkNavigationRestoration(page, information.navigation_mounts);
   }

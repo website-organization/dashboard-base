@@ -31,6 +31,4 @@ def validation_feedback(diagnostics, root, slug, step):
         location = re.match(r"\s*(\d+):(\d+)\s+(?:error|warning)\s+(.+?)\s+([@a-z][a-z0-9_/@-]+)\s*$", line)
         if current and location:
             issues.append({"path": current, "code": location[4], "line": int(location[1]), "column": int(location[2]), "message": location[3][:300]})
-        if len(issues) >= 30:
-            break
-    return {"step": step, "issues": issues[:30]}
+    return {"step": step, "issues": issues}

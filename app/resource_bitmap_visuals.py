@@ -136,7 +136,8 @@ def original_resource_visual_inputs(build_id, context):
             raise ValueError("Originalressourcen-Übersicht benötigt ihre vollständigen eigenen Originalpositionen")
         return []
     groups = context["groups"]
-    media = context.get("prepared_materials", {}).get("media", [])
+    materials = context.get("prepared_materials", {})
+    media = [*materials.get("media", []), *materials.get("original_image_references", [])]
     excluded = resource_bitmap_exclusions(media)
     variants = missing_variant_originals(media) if any("compare_prepared_variants" in entry for entry in expected) else {}
     rows = resource_bitmap_rows(build_id, context["source_sha256"], resource_bitmap_urls(groups, excluded, variants))

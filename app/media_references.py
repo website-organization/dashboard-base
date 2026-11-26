@@ -44,5 +44,5 @@ def check_media_references(workspace, pending_media=()):
             elif target not in files and target not in pending_media:
                 issues.append({"path": path, "code": "local-media-missing", "target": target[:150]})
     if issues:
-        raise SiteValidationError({"step": "media-references", "issues": issues[:30]})
+        raise SiteValidationError({"step": "media-references", "issues": issues})
     return {"static_media_references": "PASSED"}

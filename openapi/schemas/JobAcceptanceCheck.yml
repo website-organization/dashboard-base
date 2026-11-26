@@ -1,0 +1,23 @@
+type: object
+required: [id, label, status, expected, waiting_for, findings, reused, evidence, checked_at, method]
+properties:
+  id: {type: string}
+  label: {type: string}
+  method: {type: string}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED]}
+  expected: {type: string}
+  waiting_for:
+    type: array
+    items: {type: string}
+  findings:
+    type: array
+    items:
+      type: object
+      required: [area, evidence, expected]
+      properties:
+        area: {type: string}
+        evidence: {type: string}
+        expected: {type: string}
+  reused: {type: boolean}
+  evidence: {type: string}
+  checked_at: {type: string, format: date-time, nullable: true}

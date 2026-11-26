@@ -1,0 +1,15 @@
+from app.rebuild_generation_plan import rebuild_generation_plan
+
+
+def function_rebuild_plan(review, page_index):
+    plan = rebuild_generation_plan(review, page_index)
+    failure = review.get("function_planning_corrections", {}).get(str(page_index))
+    if not failure:
+        return plan
+    return {
+        **(plan or {}),
+        "previous_browser_findings": failure,
+        "test_plan_correction": "Prüfe die bisherigen Selektoren, Zustandsannahmen und Prüfschritte gegen die tatsächlichen Website-Dateien "
+        "und den aktuellen Nachbauplan. Korrigiere fehlerhafte Prüfschritte ebenso wie fehlende Abdeckung. Schwäche keine belegten "
+        "Besucheranforderungen ab und erkläre einen Website-Fehler nicht durch Entfernen der erforderlichen Prüfung für bestanden.",
+    }

@@ -24,19 +24,24 @@ def published_build(repository, marker):
     return commit
 
 
-def publish_build(repository, marker, before_push, save_commit, validate_commit, push_guard=nullcontext):
+def publish_build(repository, marker, before_push, save_commit, validate_commit, push_guard=nullcontext, candidate_commit=None):
     repository.check_scope()
     existing = published_build(repository, marker)
     if existing:
         return existing
-    repository.git("add", "-A", "--", f"all_websites/{repository.slug}")
-    paths = repository.git("diff", "--cached", "--name-only", "-z").split("\0")
-    if not any(paths):
-        raise WebsiteRepositoryConflict("Website-Build enthält keine neuen Änderungen")
-    if any(name and not name.startswith(f"all_websites/{repository.slug}/") for name in paths):
-        raise AgentFileError("Commit enthält Änderungen anderer Websites")
-    base = repository.git("rev-parse", "HEAD")
-    repository.git("commit", "--quiet", "-m", f"Build website {repository.slug}\n\n{marker}")
+    if candidate_commit:
+        if repository.git("rev-parse", "HEAD") != candidate_commit or marker not in repository.git("log", "-1", "--format=%B").splitlines():
+            raise AgentFileError("Vorbereiteter Website-Commit gehört nicht zum aktuellen Auftrag")
+        base = repository.git("rev-parse", "HEAD^")
+    else:
+        repository.git("add", "-A", "--", f"all_websites/{repository.slug}")
+        paths = repository.git("diff", "--cached", "--name-only", "-z").split("\0")
+        if not any(paths):
+            raise WebsiteRepositoryConflict("Website-Build enthält keine neuen Änderungen")
+        if any(name and not name.startswith(f"all_websites/{repository.slug}/") for name in paths):
+            raise AgentFileError("Commit enthält Änderungen anderer Websites")
+        base = repository.git("rev-parse", "HEAD")
+        repository.git("commit", "--quiet", "-m", f"Build website {repository.slug}\n\n{marker}")
     for _ in range(3):
         before_push()
         repository.git("fetch", "--quiet", "origin", "main")

@@ -3,7 +3,7 @@ import re
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from app.function_map_protocol import requested_function_maps
+from app.acceptance_preview import record_preview_check
 from app.function_result_protocol import validate_function_results
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
@@ -16,11 +16,11 @@ from app.source_function_downloads import source_function_downloads
 from app.source_function_execution_state import function_execution_context, save_function_execution
 from app.source_function_files import function_payload_bytes, publish_function_payload, resumed_function_payload
 from app.source_function_forms import source_function_forms
-from app.source_function_inventory import inventory_digest
+from app.source_function_payload import source_function_payload
 from app.source_function_receipt import read_function_receipt, source_function_receipt
 from app.source_function_review import source_function_review_error, validate_source_function_review
 from app.source_function_tours import source_function_tours
-from app.source_information_scope import source_information_scope
+from app.website_validation import SiteValidationError
 
 
 def remove_function_request(directory, identifier):
@@ -30,12 +30,23 @@ def remove_function_request(directory, identifier):
         (directory / (identifier + suffix)).unlink(missing_ok=True)
 
 
-def failed_function_execution(build, execution, current, path, message, requests):
+def failed_function_execution(build, execution, current, path, message, requests, repairable=False):
     remove_function_request(requests, current["id"])
     execution["current"] = None
     execution["last_failure"] = {"path": path, "message": str(message)[:2000]}
+    if repairable:
+        execution.setdefault("failures", {})[str(current["page_index"])] = {
+            "path": path,
+            "code": "browser-failed",
+            "message": str(message)[:4000],
+            "request_id": current["id"],
+            "issues": message.feedback["issues"],
+        }
     save_function_execution(build, execution)
-    raise ValueError("Originalfunktionsprüfung fehlgeschlagen auf " + path + ": " + str(message)[:1000])
+    if not repairable:
+        raise ValueError("Browser-Prüfbeleg ist ungültig auf " + path + ": " + str(message)[:2000])
+    publication = {key: execution["identity"][key] for key in ("commit", "sequence", "source_tree")}
+    record_preview_check(build, "browser", publication, "RUNNING", {"pages": list(execution["pages"])}, list(execution["failures"].values()))
 
 
 def run_source_function_checks(build, customer, publication):
@@ -51,6 +62,8 @@ def run_source_function_checks(build, customer, publication):
     for page in inventory["pages"]:
         key = str(page["source_page"])
         plan = plans[key]
+        if key in execution.get("failures", {}):
+            continue
         if key in execution["pages"]:
             checked = validate_function_results(
                 execution["pages"][key],
@@ -74,11 +87,16 @@ def run_source_function_checks(build, customer, publication):
             response = responses / (current["id"] + ".json")
             if response.is_symlink():
                 failed_function_execution(build, execution, current, page["path"], "Browsernachweis darf keine Verknüpfung sein", requests)
+                continue
             if response.exists():
                 try:
                     result = source_function_receipt(read_function_receipt(response), current, build.id, plan, inventory, page)
+                except SiteValidationError as error:
+                    failed_function_execution(build, execution, current, page["path"], error, requests, repairable=True)
+                    continue
                 except (ValueError, TypeError, KeyError, OSError) as error:
                     failed_function_execution(build, execution, current, page["path"], error, requests)
+                    continue
                 execution["pages"][key], execution["current"] = result, None
                 execution.pop("last_failure", None)
                 save_function_execution(build, execution)
@@ -86,34 +104,8 @@ def run_source_function_checks(build, customer, publication):
                 continue
             if datetime.fromisoformat(current["expires_at"]) <= datetime.now(UTC):
                 failed_function_execution(build, execution, current, page["path"], "Gültigkeitsdauer des Browserauftrags überschritten", requests)
-        payload = {
-            "source_sha256": inventory["source_sha256"],
-            "plan_sha256": inventory_digest(plan),
-            "path": page["path"],
-            "cases": plan["cases"],
-            "information": source_information_scope(build.review, page),
-        }
-        paths = presentation_paths(build.review, page)
-        if paths is not None:
-            payload["presentation"] = {"policy": 1, "paths": paths}
-        tours = source_function_tours(build.review, plan, page)
-        if tours:
-            payload["tours"] = tours
-        downloads = source_function_downloads(build.review, plan, page)
-        if downloads:
-            payload["downloads"] = downloads
-        forms = source_function_forms(build.review, plan, page)
-        if forms:
-            payload["forms"] = forms
-        maps = requested_function_maps(plan, page)
-        if maps:
-            payload["maps"] = maps
-        catalogs = source_function_catalogs(build.review, plan, page, build.id)
-        if catalogs:
-            payload["catalogs"] = catalogs
-        collections = source_function_collections(build.review, plan, page)
-        if collections:
-            payload["collections"] = collections
+                continue
+        payload = source_function_payload(build, inventory, plan, page)
         if current is None:
             attempts = execution["attempts"].get(key, 0)
             if attempts >= 2:
@@ -144,6 +136,9 @@ def run_source_function_checks(build, customer, publication):
         }
         publish_browser_request(requests, current["id"], request)
         raise JobDeferred("SOURCE_FUNCTIONS_PENDING", 3)
+    if execution.get("failures"):
+        issues = [issue for failure in execution["failures"].values() for issue in failure.get("issues", [failure])]
+        raise SiteValidationError({"step": "browser", "issues": issues})
     proof = {"policy": 1, "status": "PASSED", **execution["identity"], "pages": execution["pages"]}
     validate_source_function_review(build.review, proof, build.id, publication)
     execution["current"] = None

@@ -15,6 +15,8 @@ from app.rebuild_material_scope import scope_component_materials, scope_planning
 from app.rebuild_model_frames import stored_model_frame_visuals
 from app.rebuild_module_imports import resolved_prepared_imports
 from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
+from app.rebuild_original_evidence import scope_original_evidence
+from app.rebuild_original_materials import original_planning_methods, planning_visuals_for_page
 from app.rebuild_original_media import original_media_visual_metadata
 from app.rebuild_panorama_bindings import validate_prepared_panorama_bindings
 from app.rebuild_panorama_quality_index import panorama_quality_index
@@ -115,25 +117,18 @@ def scope_rebuild_materials(materials, original, page_index, history=None):
     for field in ["panoramas", "catalogs", "location_collections", "interactions"]:
         selected[field] = [entry for entry in materials.get(field, []) if entry["source_page"] == page_index]
     scope_form_materials(selected, original, page_index)
+    scope_original_evidence(selected, materials, original, page_index)
     if page_index is not None:
         scope_prepared_files(materials, original, selected)
         paths = {entry["path"] for entry in selected["media"]}
-        selected["prepared_visuals"] = [
-            entry
-            for entry in materials.get("prepared_visuals", [])
-            if (
-                entry.get("kind") in {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW", "ORIGINAL_RESOURCE_BITMAP_OVERVIEW", "MAP_STYLE_OVERVIEW"}
-                and entry["page_index"] == page_index
-            )
-            or entry.get("path") in paths
-        ]
+        selected["prepared_visuals"] = planning_visuals_for_page(materials, page_index, paths)
         selected["module_sources"] = [entry for entry in materials.get("module_sources", []) if entry["path"] in selected.get("files", {})]
         scope_component_materials(materials, original, selected, page_index, history)
     else:
         selected.update(media=[], prepared_visuals=[], module_sources=[])
     selected["resolved_relative_imports"] = resolved_prepared_imports(selected)
     selected["panorama_face_quality_index"] = panorama_quality_index(selected)
-    methods = selected["available_methods"] = ["STATIC_NATIVE"]
+    methods = selected["available_methods"] = original_planning_methods(materials, original or {})
     if selected["panoramas"]:
         methods.append("SHARED_PANORAMA")
     if selected["location_collections"]:

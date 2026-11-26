@@ -6,6 +6,7 @@ import { actionLink } from "./action-link";
 import { jobLinks } from "./job-links";
 import { jobAttempts } from "./job-attempts";
 import { jobBuildProgress } from "./job-build-progress";
+import { jobAcceptanceReport } from "./job-acceptance-report";
 import { jobOriginals } from "./job-originals";
 import { jobBadge, jobDate, jobTiming } from "./job-format";
 import { objectDialog } from "./object-dialog";
@@ -77,6 +78,7 @@ export function jobDialog(
     }
     body.querySelector("[data-job-attempts]")?.replaceChildren(jobAttempts(details.attempts));
     body.querySelector("[data-job-build]")?.replaceChildren(jobBuildProgress(details.build_progress));
+    body.querySelector("[data-job-build]")?.append(jobAcceptanceReport(details.acceptance_report));
     if (details.build_progress.steps.length)
       body.querySelector("[data-job-build]")?.append(actionLink("Originalbestand und Befunde", () => jobOriginals(clients.jobs, identifier)));
     const logs = body.querySelector("[data-job-logs]");

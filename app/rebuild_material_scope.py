@@ -74,6 +74,8 @@ def component_dependency_paths(components, roots):
 
 
 def scoped_component_paths(materials, original, selected, page_index):
+    if materials.get("phase") == "ORIGINAL_PLANNING":
+        return None
     roots = []
     roots.extend("shared/" + entry["kind"].lower() + ".ts" for entry in selected.get("interactions", []))
     for field, root in [("panoramas", "panorama"), ("catalogs", "catalog"), ("location_collections", "location-collection")]:

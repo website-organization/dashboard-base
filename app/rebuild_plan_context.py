@@ -1,8 +1,10 @@
 from collections import defaultdict
 
 from app.rebuild_component_history import ComponentHistory
+from app.rebuild_hidden_media import hidden_media_candidates
 from app.rebuild_missing_images import missing_image_decisions
 from app.rebuild_model_frames import include_model_frame_visuals
+from app.rebuild_original_materials import original_planning_state
 from app.rebuild_original_positions import original_capability_references, original_scope_groups
 from app.rebuild_panorama_facts import original_panorama_facts
 from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
@@ -27,6 +29,7 @@ from app.source_text_delivery_positions import bind_delivery_text_positions
 
 class RebuildContexts:
     def __init__(self, review, catalogue, materials=None):
+        review = original_planning_state(review, materials)
         self.review = review
         self.failed_images = {url: review["source_image_unavailable"][url] for url in missing_image_urls(review)}
         self.projection = native_original_projection(review["source"], catalogue)
@@ -105,6 +108,8 @@ class RebuildContexts:
             "required_positions": len(items),
             "required_occurrences": sum(len(item["origins"]) for item in items),
         }
+        if hidden := hidden_media_candidates(context):
+            context["hidden_media_candidates"] = hidden
         include_booklet_evidence(context, self.review, original)
         include_map_menu_evidence(context, self.review, original)
         include_model_viewer_evidence(context, self.review, original)

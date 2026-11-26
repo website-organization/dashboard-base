@@ -1,0 +1,29 @@
+type: object
+nullable: true
+required: [complete, original_sha256, website_sha256, pages]
+properties:
+  complete: {type: boolean}
+  original_sha256: {type: string, nullable: true}
+  website_sha256: {type: string, nullable: true}
+  pages:
+    type: array
+    items:
+      type: object
+      required: [source_page, original_url, path, language, viewports, cases]
+      properties:
+        source_page: {type: integer}
+        original_url: {type: string}
+        path: {type: string}
+        language: {type: string, nullable: true}
+        viewports:
+          type: array
+          items: {type: integer}
+        cases:
+          type: array
+          items:
+            type: object
+            required: [id, path, description]
+            properties:
+              id: {type: string}
+              path: {type: string}
+              description: {type: string}

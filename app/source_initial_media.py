@@ -1,5 +1,6 @@
 from app.database import database
 from app.generation_capacity import prepare_generation_capacity
+from app.media_process import MediaUnavailable
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_audit_execution import prepare_original_audit
@@ -16,6 +17,8 @@ from app.source_model_archive import prepare_model_viewer_documents
 from app.source_model_assets import prepare_model_assets
 from app.source_model_browser import prepare_model_browser
 from app.source_model_labels import prepare_model_labels
+from app.source_original_downloads import prepare_original_downloads
+from app.source_original_information import prepare_original_information
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_panorama_quality import prepare_panorama_quality
@@ -24,7 +27,7 @@ from app.source_resource_preparation import prepare_source_resources
 from app.website_form_transfer import transferred_source
 
 
-def prepare_initial_media(progress, workspace, repository=None):
+def prepare_original_inputs(progress, workspace):
     try:
         prepare_source_resources(progress, workspace.root)
         resume_stage = progress.state.get("stage", "SOURCE_FILES_READY")
@@ -49,12 +52,26 @@ def prepare_initial_media(progress, workspace, repository=None):
         reason = "Bedienprüfung der ursprünglichen Kartenmenüs benötigt eine Klärung: " + str(error)
         progress.save("SOURCE_REVIEW", source_review=reason[:2000], source_review_step="original_maps")
         raise SourceFunctionUnavailable(reason) from error
-    catalogue = prepare_original_catalogue(progress)
+    prepare_original_catalogue(progress)
+    try:
+        prepare_original_information(progress)
+    except MediaUnavailable as error:
+        progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_information")
+        raise SourceFunctionUnavailable(str(error)) from error
+    try:
+        prepare_original_downloads(progress)
+    except (MediaUnavailable, ValueError) as error:
+        progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_downloads")
+        raise SourceFunctionUnavailable(str(error)) from error
     try:
         check_source_functions(transferred_source(progress))
     except SourceFunctionUnavailable as error:
         progress.save("SOURCE_REVIEW", source_review=str(error), source_review_step="original_functions")
         raise
+
+
+def prepare_initial_media(progress, workspace, repository=None):
+    catalogue = prepare_original_catalogue(progress)
     prepare_source_media(progress, workspace)
     prepare_source_downloads(progress, workspace)
     prepare_panorama_media(progress, workspace)

@@ -1,0 +1,37 @@
+type: object
+nullable: true
+required: [status, round, commit, checks, pipeline_status, blocked_reason, rounds, plan]
+properties:
+  plan: {$ref: JobAcceptancePlan.yml}
+  pipeline_status: {type: string, enum: [RUNNING, PASSED, BLOCKED]}
+  blocked_reason: {type: string, nullable: true}
+  rounds:
+    type: array
+    items:
+      type: object
+      required: [number, phases, started_at]
+      properties:
+        plan: {$ref: JobAcceptancePlan.yml}
+        number: {type: integer}
+        started_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time}
+        checks:
+          type: array
+          items: {$ref: JobAcceptanceCheck.yml}
+        phases:
+          type: object
+          additionalProperties:
+            type: object
+            required: [label, status, started_at, finished_at, reused]
+            properties:
+              label: {type: string}
+              status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
+              started_at: {type: string, format: date-time, nullable: true}
+              finished_at: {type: string, format: date-time, nullable: true}
+              reused: {type: boolean}
+  status: {type: string, enum: [PENDING, PASSED, FAILED]}
+  round: {type: integer, minimum: 0}
+  commit: {type: string, nullable: true}
+  checks:
+    type: array
+    items: {$ref: JobAcceptanceCheck.yml}

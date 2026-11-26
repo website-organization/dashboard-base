@@ -1,3 +1,5 @@
+from flask import current_app, has_app_context
+
 from app.agent_assessment import assess_source_functions
 from app.rebuild_asset_destinations import planning_asset_destinations
 from app.rebuild_delta_projection import compact_previous_findings
@@ -11,6 +13,7 @@ from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_instructions import rebuild_instructions, rebuild_review_instructions
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_schema import rebuild_review_schema
+from app.rebuild_plan_structural_review import structural_review_evidence
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_review_delivery import review_delivery_instructions
@@ -26,9 +29,9 @@ def assessment_image_words(context, images, original_readings):
     return validate_image_readings({"readings": original_readings}, slideshow_image_targets(context))
 
 
-def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, original_readings=None):
+def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, original_readings=None, evidence=None):
     validate_rebuild_visual_arguments(context, images)
-    original, documents = planning_evidence_prompt(context)
+    original, documents = planning_evidence_prompt(context) if evidence is None else evidence
     prompt = {
         "instructions": rebuild_instructions + bound_scope_instructions(context),
         "original": original,
@@ -77,10 +80,11 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
         prompt, positions = index_proposal_positions(prompt, schema)
     else:
         schema = rebuild_delta_schema(context, previous_attempt)
+    assessment_options = {"optional_documents": documents} if documents else {}
     for attempt in range(2):
         response = candidate = None
         try:
-            response = candidate = assess_source_functions(prompt, schema, images, **({"optional_documents": documents} if documents else {}))
+            response = candidate = assess_source_functions(prompt, schema, images, **assessment_options)
             if previous_attempt is not None:
                 return apply_rebuild_delta(context, previous_attempt, candidate)
             if positions:
@@ -116,6 +120,8 @@ def assess_rebuild_review(context, plan, images=(), *, original_readings=None, i
         "required_image_inspection": bool(images),
         **({"independent_original_image_readings": readings} if readings else {}),
     }
+    if has_app_context() and current_app.config.get("REBUILD_STRUCTURAL_REVIEW"):
+        prompt.update(structural_review_evidence(context, plan, original))
     for attempt in range(2):
         candidate = None
         try:

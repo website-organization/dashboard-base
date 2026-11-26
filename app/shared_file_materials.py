@@ -2,12 +2,15 @@ from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from flask import current_app, has_app_context
+
 from app.agent_errors import CodexOutputLimit, CodexTimeout
 from app.shared_file_review import assess_shared_file, shared_file_identity, verify_file_coverage
 from app.source_function_inventory import inventory_digest
 
 current_file_reviews = ContextVar("current_file_reviews", default=None)
 verified_delivery_hashes = ContextVar("verified_delivery_hashes", default=None)
+minimum_standalone_file_bytes = 48 * 1024
 
 
 @contextmanager
@@ -48,6 +51,10 @@ def approved_shared_files(context):
     if session is None:
         return []
     progress, uses, assessed_pages = session
+    settings = current_app.config if has_app_context() else {}
+    minimum = settings.get("REBUILD_SHARED_FILE_MINIMUM_BYTES", minimum_standalone_file_bytes)
+    maximum = settings.get("REBUILD_SHARED_FILE_MAXIMUM_BYTES")
+    custom_limits = "REBUILD_SHARED_FILE_MINIMUM_BYTES" in settings or maximum is not None
     page = context["page_index"]
     results = []
     for entry in shared_source_entries(context, uses):
@@ -56,7 +63,12 @@ def approved_shared_files(context):
         if identity not in saved:
             if page in assessed_pages:
                 continue
-            assessed_pages.add(page)
+            size = len(entry["text"].encode())
+            outside_limits = (maximum is not None and size > maximum) or (context.get("source_capture_complete") is True and size < minimum)
+            if not outside_limits or not custom_limits:
+                assessed_pages.add(page)
+            if outside_limits:
+                continue
             progress.verify()
             try:
                 record = assess_shared_file(entry)

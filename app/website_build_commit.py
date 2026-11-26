@@ -1,0 +1,34 @@
+from app.acceptance_release import check_release
+from app.build_fencing import build_publication_guard
+from app.preview_release import prepare_checked_release
+from app.repository_publish import publish_build
+from app.website_candidate import remember_candidate, restore_candidate
+
+
+def commit_generated_website(progress, repository):
+    def validate(commit):
+        remember_candidate(progress, repository, commit)
+        return check_release(progress, repository, commit, lambda: prepare_checked_release(progress, repository, commit))
+
+    def remember(commit):
+        progress.save("COMMITTED", commit_sha=commit)
+
+    candidate = restore_candidate(progress, repository)
+    if (
+        candidate is None
+        and "pipeline" in progress.state
+        and not repository.git("status", "--porcelain", "--ignored", "--", f"all_websites/{repository.slug}")
+    ):
+        commit = repository.git("rev-parse", "HEAD")
+        validate(commit)
+        remember(commit)
+        return commit
+    return publish_build(
+        repository,
+        progress.marker,
+        progress.verify,
+        remember,
+        validate,
+        lambda: build_publication_guard(progress),
+        candidate_commit=candidate,
+    )

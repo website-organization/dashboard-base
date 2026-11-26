@@ -5,11 +5,12 @@ from time import monotonic
 
 from flask import current_app
 
+from app.acceptance_release import check_release
 from app.build_fencing import build_publication_guard
 from app.database import database
 from app.models import WebsiteBuild
 from app.preview_release import prepare_checked_release
-from app.preview_requirements import required_build_checks
+from app.preview_requirements import required_artifact_checks
 from app.runner_commands import run_command
 from app.website_publication import PublicationUnavailable, published_website
 from app.worker import IntegrationUnavailable
@@ -49,14 +50,14 @@ def publish_checked_preview(progress, repository, commit):
     build = database.session.get(WebsiteBuild, progress.build_id)
     if build is None:
         raise PublicationUnavailable("Geprüfter Website-Build fehlt")
-    if any(progress.state.get("checks", {}).get(name) != "PASSED" for name in required_build_checks(build)):
+    if any(progress.state.get("checks", {}).get(name) != "PASSED" for name in required_artifact_checks(build)):
         raise PublicationUnavailable("Ungeprüfte Website darf nicht als Vorschau veröffentlicht werden")
     if repository.git("merge-base", commit, "origin/main") != commit:
         raise PublicationUnavailable("Vorschau-Commit ist nicht auf dem Hauptbranch verfügbar")
     if repository.git("rev-parse", "HEAD") != commit:
         repository.git("checkout", "--detach", commit)
     started = monotonic()
-    expected = prepare_checked_release(progress, repository, commit)
+    expected = check_release(progress, repository, commit, lambda: prepare_checked_release(progress, repository, commit))
     sequence = str(expected["sequence"])
     active = published_website(repository.slug)
     if active and (active["sequence"] > int(sequence) or active["sequence"] == int(sequence) and active["commit"] != commit):

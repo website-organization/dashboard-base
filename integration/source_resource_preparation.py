@@ -8,7 +8,7 @@ from app.job_build_progress import job_build_progress, step_counts
 from app.models import Target, WebsiteBuild, WebsiteSourceResource
 from app.source_capture_archive import capture_source_response, configure_source_capture
 from app.source_function_inventory import inventory_digest
-from app.source_initial_media import prepare_initial_media
+from app.source_initial_media import prepare_original_inputs
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_resource_preparation import prepare_source_resources
 from app.source_resource_process import resource_result
@@ -125,7 +125,7 @@ class OriginalResourcePreparationCases(IntegrationCase):
             patch("app.source_initial_media.prepare_source_resources", side_effect=ValueError("Originalbestand verändert")),
             self.assertRaisesRegex(SourceFunctionUnavailable, "Originalbestand verändert"),
         ):
-            prepare_initial_media(restarted, SimpleNamespace(root=self.directory))
+            prepare_original_inputs(restarted, SimpleNamespace(root=self.directory))
         job = SimpleNamespace(status="FAILED", last_error="SourceFunctionUnavailable")
         steps = {entry["id"]: entry for entry in job_build_progress(job, self.build)["steps"]}
         self.assertEqual(steps["original_resources"]["status"], "BLOCKED")

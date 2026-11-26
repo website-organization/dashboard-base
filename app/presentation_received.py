@@ -12,6 +12,7 @@ from app.presentation_progress import presentation_progress
 from app.presentation_proof import presentation_view
 from app.presentation_storage import store_presentation_image
 from app.source_function_inventory import inventory_digest
+from app.website_validation import SiteValidationError
 
 
 def presentation_identifier(identifier):
@@ -64,5 +65,6 @@ def attest_presentation_results(proof, current, build, page, checked_at):
             if not validate_presentation_decision(context, assessment):
                 reason = "; ".join(assessment["assessment"]["findings"])
                 presentation_progress(build, page, view["width"], target["path"], "FAILED", len(target["tiles"]), reason[:2000])
-                raise ValueError(f"Visuelle Endprüfung fehlgeschlagen auf {target['path']} ({view['width']}px): {reason}")
+                issue = {"path": target["path"], "code": "visual-review-failed", "width": view["width"], "message": reason, "captures": captures}
+                raise SiteValidationError({"step": "browser", "issues": [issue]})
             presentation_progress(build, page, view["width"], target["path"], "PASSED", len(target["tiles"]))

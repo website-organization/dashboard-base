@@ -4,6 +4,7 @@ from app.build_steps import steps
 from app.job_descriptions import failure_description
 from app.job_viewer_progress import source_viewer_progress
 from app.media_process import MediaUnavailable
+from app.source_browser_progress import current_browser_pages
 from app.source_catalog_contract import catalog_controls
 from app.source_download_urls import source_download_urls
 from app.source_function_review import source_function_review_error
@@ -66,18 +67,26 @@ def step_counts(review):
             f"{plan_counts['BLOCKED']} ungeklärt · {len(rebuild.get('pending_dependencies', []))} abhängig von Teilplänen",
         ),
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
-        "original_information": (sum(bool(entry.get("source_information")) for entry in library), None, "Grafiken mit erfassten Informationen"),
+        "original_information": (
+            len(review.get("original_image_information", {}).get("images", {})) or sum(bool(entry.get("source_information")) for entry in library),
+            None,
+            "Grafiken mit erfassten Informationen",
+        ),
         "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
         "panorama_quality": (
             panorama.get("ready", 0),
             panorama.get("total", 0),
             f"Panoramaflächen scharf bestätigt; {panorama.get('reviewed', 0)} doppelt geprüft; {panorama.get('blocked', 0)} ungeklärt",
         ),
-        "original_downloads": (len(review.get("source_downloads", [])), download_total(source), "Downloads gesichert"),
+        "original_downloads": (
+            max(len(review.get("source_downloads", [])), len(review.get("original_download_information", {}).get("downloads", {}))),
+            download_total(source),
+            "Downloads gesichert",
+        ),
         "generation": (review.get("generation_next_page", 0), len(pages) if pages else None, "Quelldokumente umgesetzt"),
         "function_planning": (len(review.get("function_planning", {}).get("pages", {})), len(pages) if pages else None, "Seiten mit Prüfplan"),
         "browser_verification": (
-            len(review.get("function_execution", {}).get("pages", {})),
+            current_browser_pages(review),
             len(pages) if pages else None,
             "Seiten geprüft" + current_visual,
         ),

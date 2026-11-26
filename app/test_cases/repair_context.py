@@ -70,6 +70,6 @@ class RepairContextCases(WorkspaceCase):
                 patch("app.agent_cli.subprocess.Popen") as launch,
                 self.assertRaises(AgentFileError),
             ):
-                generate_changes(workspace, {"slug": "own-site"})
+                generate_changes(workspace, {"slug": "own-site", "oversized": "ä" * 12000000})
             launch.assert_not_called()
             self.assertEqual(list(workspace.root.iterdir()), [])
