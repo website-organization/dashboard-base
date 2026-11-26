@@ -92,6 +92,7 @@ def prepare_panorama_media(progress, workspace):
         previous = previous_library.get(asset.path, {})
         known = (previous.get("url"), previous.get("source_sha256"), previous.get("sha256"))
         preserved = previous if known == (asset.source_url, asset.source_sha256, asset.sha256) else {}
+        preserved = {key: value for key, value in preserved.items() if key != "panorama_quality"}
         library[asset.path] = {
             **preserved,
             "path": asset.path,
