@@ -1,4 +1,5 @@
 checks = {
+    "implementation": ("Übernommene Umsetzung", (), "Die Generierung wurde übernommen; alle beauftragten Seiten sind vorhanden."),
     "formatting": ("Formatierung", (), "Website-Dateien erfüllen die Format- und Dateiregeln."),
     "media": ("Medien", (), "Alle vorgesehenen Mediendateien sind vorhanden und unverändert eingebunden."),
     "media_quality": (
@@ -16,7 +17,7 @@ checks = {
     ),
     "selective_build": (
         "Website-Build",
-        ("formatting", "media", "static_media_references", "lint"),
+        ("implementation", "formatting", "media", "static_media_references", "lint"),
         "Der geprüfte Dateistand ergibt ein vollständiges versioniertes Website-Artefakt.",
     ),
     "publication": ("Geschützte Vorschau bereitstellen", ("selective_build",), "Die Vorschau liefert genau den geprüften Website-Stand."),
@@ -36,6 +37,7 @@ def acceptance_ready(review):
     return (
         report.get("policy") == 1
         and plan.get("complete") is True
+        and plan.get("execution_ready", True) is True
         and {entry.get("id") for entry in plan.get("checks", []) if entry.get("required")} == set(checks)
         and all(report.get("checks", {}).get(name, {}).get("status") == "PASSED" for name in checks)
     )

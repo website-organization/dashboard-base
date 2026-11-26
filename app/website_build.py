@@ -4,6 +4,7 @@ from flask import current_app
 
 from app.agent_context import build_context
 from app.build_progress import BuildProgress, build_lock
+from app.failed_pipeline_round import retry_round_state
 from app.job_action_required import JobActionRequired
 from app.preview_publish import publish_checked_preview
 from app.repository_publish import published_build
@@ -60,7 +61,9 @@ def create_website(payload):
                         progress.save("VALIDATION_FAILED", validation_error=error.feedback)
                         raise
                     pipeline = next_pipeline_round(progress.state, error.feedback)
-                    progress.save("REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback, pipeline=pipeline)
+                    progress.save(
+                        "REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback, pipeline=pipeline, **retry_round_state()
+                    )
                     if pipeline["status"] == "BLOCKED":
                         raise JobActionRequired(pipeline["blocked_reason"]) from error
                     repository.git("reset", "--hard", "origin/main")

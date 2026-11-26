@@ -14,11 +14,12 @@ from app.website_pipeline_state import next_pipeline_round
 def schedule_acceptance_correction(payload):
     progress = BuildProgress(payload)
     feedback = correction_feedback(progress.state)
+    completed_round = progress.state["pipeline"]["round"]
     pipeline = next_pipeline_round(progress.state, feedback)
     report = acceptance_report(progress.state)
-    report["history"].append({"round": pipeline["round"] - 1, "checks": deepcopy(report["checks"]), "plan": report.get("plan")})
+    report["history"].append({"round": completed_round, "checks": deepcopy(report["checks"]), "plan": report.get("plan")})
     report = acceptance_report({"acceptance": report})
-    report["round"] = pipeline["round"] - 1
+    report["round"] = completed_round
     if pipeline["status"] == "BLOCKED":
         progress.save("ACCEPTANCE_BLOCKED", acceptance=report, pipeline=pipeline)
         raise JobActionRequired(pipeline["blocked_reason"])

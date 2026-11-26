@@ -19,7 +19,7 @@ def acceptance_report(review):
         entry["waiting_for"] = [key for key in dependencies if report["checks"].get(key, {}).get("status") != "PASSED"]
     report["status"] = (
         "FAILED"
-        if any(entry["status"] == "FAILED" for entry in report["checks"].values())
+        if any(entry["status"] in {"FAILED", "BLOCKED"} for entry in report["checks"].values())
         else "PASSED"
         if all(entry["status"] == "PASSED" for entry in report["checks"].values())
         else "PENDING"
@@ -91,7 +91,7 @@ def finish_check(report, name, status, evidence, feedback=None):
 
 def correction_feedback(review):
     report = acceptance_report(review)
-    failed = [entry for entry in report["checks"].values() if entry["status"] == "FAILED"]
+    failed = [entry for entry in report["checks"].values() if entry["status"] in {"FAILED", "BLOCKED"}]
     return {
         "step": "acceptance",
         "issues": [issue for entry in failed for issue in entry.get("feedback", {}).get("issues", [])],

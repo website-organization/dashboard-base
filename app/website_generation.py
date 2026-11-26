@@ -4,6 +4,7 @@ from app.acceptance_static import check_built_sources
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
 from app.agent_workspace import agent_workspace
+from app.failed_pipeline_round import retry_round_state, review_failed_round
 from app.generation_batches import generate_batches
 from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
@@ -109,8 +110,9 @@ def generate_website(progress, repository, directory):
                 checks = check_built_sources(progress, workspace, repository)
                 progress.save("SOURCE_CHECKS_READY")
             except SiteValidationError as error:
-                pipeline = next_pipeline_round(progress.state, error.feedback)
-                progress.save("REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback, pipeline=pipeline)
+                feedback = review_failed_round(progress, workspace, repository, error.feedback)
+                pipeline = next_pipeline_round(progress.state, feedback)
+                progress.save("REPAIR_PENDING", feedback=feedback, validation_error=feedback, pipeline=pipeline, **retry_round_state())
                 if pipeline["status"] == "BLOCKED":
                     raise JobActionRequired(pipeline["blocked_reason"]) from error
                 continue

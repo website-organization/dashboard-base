@@ -4,7 +4,7 @@ properties:
   id: {type: string}
   label: {type: string}
   method: {type: string}
-  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED]}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
   expected: {type: string}
   waiting_for:
     type: array

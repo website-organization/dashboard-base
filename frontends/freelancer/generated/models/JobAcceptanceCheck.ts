@@ -3,7 +3,7 @@ export interface JobAcceptanceCheck {
   id: string;
   label: string;
   method: string;
-  status: "PENDING" | "RUNNING" | "PASSED" | "FAILED";
+  status: "PENDING" | "RUNNING" | "PASSED" | "FAILED" | "BLOCKED";
   expected: string;
   waiting_for: Array<string>;
   findings: Array<JobAcceptanceCheckFindingsInner>;

@@ -1,4 +1,5 @@
 methods = {
+    "implementation": "Übernahmeprotokoll und vorhandene HTML-Zielseiten mit den beauftragten Originalseiten abgleichen.",
     "formatting": "just format-source für HTML und TypeScript; anschließend Prüfung der Datei- und Zeilengrenzen.",
     "media": "Technische Dateivorbereitung: SHA-256-Abgleich der Original- und Ausgabedateien; keine vorgezogene Qualitätsbewertung.",
     "media_quality": "Schritt 5: unabhängige Bewertung der Browseraufnahmen; tatsächliche Darstellungsgröße, Originalvergleich und Panorama-Zoom.",

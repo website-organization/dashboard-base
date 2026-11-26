@@ -3,7 +3,7 @@ from pathlib import Path
 
 from app.acceptance_report import acceptance_report, check_fingerprint, correction_feedback, finish_check, prepare_check
 from app.function_download_files import function_download_files
-from app.job_action_required import JobActionRequired
+from app.implementation_check import check_implementation
 from app.media_cache import cached_resource_bindings, media_assets
 from app.media_references import check_media_references
 from app.prepared_text_cache import verify_prepared_text_files
@@ -60,6 +60,7 @@ def run_static_check(progress, workspace, repository, name, action):
 
 
 def check_built_sources(progress, workspace, repository):
+    implementation = run_static_check(progress, workspace, repository, "implementation", lambda: check_implementation(progress, workspace))
     media = run_static_check(progress, workspace, repository, "media", lambda: media_assets(progress, workspace))
     repository.receive(workspace)
     repository.prepare()
@@ -87,13 +88,8 @@ def check_built_sources(progress, workspace, repository):
         "lint": repository.check_lint,
     }
     formatted = run_static_check(progress, workspace, repository, "formatting", formatting)
-    results = {"media": media, "formatting": formatted}
+    results = {"implementation": implementation, "media": media, "formatting": formatted}
     results.update({name: run_static_check(progress, workspace, repository, name, action) for name, action in actions.items()})
-    blockers = [entry["blocked_reason"] for entry in progress.state["acceptance"]["checks"].values() if entry.get("blocked_reason")]
-    if blockers:
-        pipeline = {**progress.state["pipeline"], "status": "BLOCKED", "blocked_reason": "; ".join(blockers)}
-        progress.save("ACCEPTANCE_BLOCKED", pipeline=pipeline)
-        raise JobActionRequired(pipeline["blocked_reason"])
     if any(value is None for name, value in results.items() if name != "content"):
         raise SiteValidationError(correction_feedback(progress.state))
     checks = {key: value for result in results.values() if result is not None for key, value in result.items()}

@@ -2,7 +2,7 @@ import type { JobAcceptanceReport } from "./generated/models/JobAcceptanceReport
 import { jobDate } from "./job-format";
 import { jobAcceptancePlan } from "./job-acceptance-plan";
 
-const labels = { PENDING: "Ausstehend", RUNNING: "Läuft", PASSED: "Bestanden", FAILED: "Fehlgeschlagen" };
+const labels = { PENDING: "Ausstehend", RUNNING: "Läuft", PASSED: "Bestanden", FAILED: "Fehlgeschlagen", BLOCKED: "Nicht ausführbar" };
 
 export function jobAcceptanceReport(report: JobAcceptanceReport | null | undefined): HTMLElement {
   const section = document.createElement("section");

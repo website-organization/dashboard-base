@@ -2,7 +2,6 @@ from app.acceptance_plan import prepare_acceptance_plan
 from app.acceptance_report import correction_feedback
 from app.acceptance_static import run_static_check
 from app.agent_workspace import agent_workspace
-from app.job_action_required import JobActionRequired
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
 from app.website_pipeline_state import pipeline_phase
@@ -25,12 +24,6 @@ def prepare_release_plan(progress, repository):
 
         result = run_static_check(progress, workspace, repository, "test_plan", test_plan)
     if result is None:
-        entry = progress.state["acceptance"]["checks"]["test_plan"]
-        reason = entry.get("blocked_reason")
-        if not reason:
-            raise SiteValidationError(correction_feedback(progress.state))
-        pipeline = {**progress.state["pipeline"], "status": "BLOCKED", "blocked_reason": reason}
-        progress.save("ACCEPTANCE_BLOCKED", pipeline=pipeline)
-        raise JobActionRequired(reason)
+        raise SiteValidationError(correction_feedback(progress.state))
     progress.save("ACCEPTANCE", checks={**progress.state.get("checks", {}), **result})
     pipeline_phase(progress, 4)

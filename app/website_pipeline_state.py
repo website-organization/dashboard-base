@@ -39,8 +39,11 @@ def pipeline_phase(progress, phase, identity=None):
 def next_pipeline_round(review, feedback):
     pipeline = deepcopy(review.get("pipeline") or initial_pipeline())
     issues = feedback.get("issues", [])
-    problems = [{key: issue.get(key) for key in ("path", "code", "message", "width")} for issue in issues] or feedback
-    signature = digest({"problems": problems, "candidate": review.get("response")})
+    problems = [
+        {key: issue.get(key) for key in ("path", "code", "message", "width", "scene", "phase", "source_page", "check")} for issue in issues
+    ] or feedback
+    candidate = (feedback.get("unapplied_candidate") or {}).get("response_sha256") or review.get("response")
+    signature = digest({"problems": problems, "candidate": candidate})
     repeated = pipeline.get("failure_signature") == signature
     if pipeline["rounds"]:
         previous = pipeline["rounds"][-1]
@@ -50,8 +53,8 @@ def next_pipeline_round(review, feedback):
         if selected:
             selected.update(status="FAILED", finished_at=previous["finished_at"])
     pipeline.update(
-        round=pipeline["round"] + 1,
-        phase=0,
+        round=pipeline["round"] if repeated else pipeline["round"] + 1,
+        phase=pipeline["phase"] if repeated else 0,
         status="BLOCKED" if repeated else "RUNNING",
         findings=feedback,
         failure_signature=signature,
