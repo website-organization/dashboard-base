@@ -9,6 +9,7 @@ from app.source_booklet_browser import prepare_booklet_browser
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_downloads import prepare_source_downloads
 from app.source_errors import SourceUnavailable
+from app.source_information_conflict import ImageInformationConflict, information_correction
 from app.source_interaction_preparation import prepare_interaction_bindings
 from app.source_map_menu_browser import prepare_map_menu_browser
 from app.source_map_preparation import prepare_map_bindings
@@ -55,6 +56,8 @@ def prepare_original_inputs(progress, workspace):
     prepare_original_catalogue(progress)
     try:
         prepare_original_information(progress)
+    except ImageInformationConflict as error:
+        raise information_correction(progress, error) from error
     except MediaUnavailable as error:
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_information")
         raise SourceFunctionUnavailable(str(error)) from error

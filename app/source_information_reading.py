@@ -1,3 +1,4 @@
+import json
 import re
 import unicodedata
 from io import BytesIO
@@ -6,6 +7,7 @@ from PIL import Image
 
 from app.image_information_protocol import image_information_result, image_information_schema, original_image_information_prompt
 from app.media_process import MediaUnavailable
+from app.source_information_conflict import ImageInformationConflict
 
 
 def enlarged_information_image(content, factor):
@@ -38,7 +40,7 @@ def information_line(value):
     text = text.translate(str.maketrans({"–": "-", "−": "-", "‐": "-", "‑": "-"}))
     text = re.sub(r"\s*-\s*", "-", text)
     text = re.sub(r"(?<=\d)\s*°\s*([CF])\b", r"°\1", text)
-    return re.sub(r"^(Tel(?:efon)?|Fax)\.?\s*(?:[-:]\s*)?(?=[(+0-9])", r"\1. ", text)
+    return re.sub(r"\b(Tel(?:efon)?|Fax)\.?\s*(?:[-:]\s*)?(?=[(+0-9])", r"\1. ", text)
 
 
 def matching_information(first, second):
@@ -46,7 +48,7 @@ def matching_information(first, second):
         confirmed = second.get(digest)
         if not confirmed or original["uncertain"] or confirmed["uncertain"] or original["kind"] != confirmed["kind"]:
             return False
-        if [information_line(value) for value in original["texts"]] != [information_line(value) for value in confirmed["texts"]]:
+        if information_line(" ".join(original["texts"])) != information_line(" ".join(confirmed["texts"])):
             return False
     return set(first) == set(second)
 
@@ -58,25 +60,39 @@ def independently_read_information(progress, assets, read, candidate=False, text
         or any(type(value) is not int or not 1 <= value <= 8 for value in enlargement_factors)
     ):
         raise ValueError("Bildlesungen benötigen zwei verschiedene begrenzte Vergrößerungsfaktoren")
-    digests = [asset.source_sha256 for asset in assets]
-    metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in assets]
     pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
-    prompt = original_image_information_prompt(metadata, candidate=candidate) + (
+    instructions = (
         f" Inputs contain only nearest-neighbor enlarged {pixels}. "
         "Transparent graphics are shown twice side by side on white and black, using the same unchanged source pixels and alpha. "
         "These backgrounds are inspection aids, not new source information. Read both halves; transcribe each original line only once. "
         "Read every letter independently; do not replace unusual names or street names with more common words."
     )
+    pending, confirmed = list(assets), {}
+    state = getattr(progress, "state", {})
+    previous = {digest: entry["readings"] for digest, entry in state.get("source_information_findings", {}).items()}
     for _ in range(2):
+        digests = [asset.source_sha256 for asset in pending]
+        metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in pending]
+        prompt = original_image_information_prompt(metadata, candidate=candidate) + instructions
+        unresolved = {digest: previous[digest] for digest in digests if digest in previous}
+        if unresolved:
+            prompt += " Previous readings disagreed. Reinspect the pixels independently; do not copy a reading or invent agreement. " + json.dumps(
+                unresolved, ensure_ascii=False
+            )
         readings = []
         for factor in enlargement_factors:
             progress.verify()
-            images = [enlarged_information_image(asset.content, factor) for asset in assets]
+            images = [enlarged_information_image(asset.content, factor) for asset in pending]
             reading = image_information_result(read(images, prompt, image_information_schema(digests)), digests)
             if text_only and any(value["kind"] != "TEXT_GRAPHIC" for value in reading.values()):
                 return None
             readings.append(reading)
         progress.verify()
-        if matching_information(*readings):
-            return readings[1]
-    raise MediaUnavailable("Unabhängige Original-Bildlesungen widersprechen sich oder enthalten noch unlesbare Informationen")
+        confirmed.update(
+            {digest: readings[1][digest] for digest in digests if matching_information(*[{digest: reading[digest]} for reading in readings])}
+        )
+        pending = [asset for asset in pending if asset.source_sha256 not in confirmed]
+        if not pending:
+            return confirmed
+        previous.update({asset.source_sha256: [reading[asset.source_sha256] for reading in readings] for asset in pending})
+    raise ImageInformationConflict(pending, readings, confirmed)

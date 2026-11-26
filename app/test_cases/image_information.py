@@ -14,6 +14,12 @@ from app.test_cases.source_function_review import own_function_review
 
 
 class ImageInformationCases(TestCase):
+    def test_line_wrapping_does_not_change_facts_but_changed_numbers_still_fail(self):
+        item = {"kind": "TEXT_GRAPHIC", "texts": ["Firma Beispiel", "Telefon 123 456"], "uncertain": False}
+        wrapped = {**item, "texts": ["Firma", "Beispiel Telefon", "123 456"]}
+        self.assertTrue(matching_information({"own": item}, {"own": wrapped}))
+        self.assertFalse(matching_information({"own": item}, {"own": {**wrapped, "texts": ["Firma Beispiel Telefon 123 457"]}}))
+
     def test_transparent_facts_are_shown_on_light_and_dark_without_changing_opaque_or_alpha_source_pixels(self):
         original = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
         original.putpixel((0, 0), (255, 255, 255, 255))

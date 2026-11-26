@@ -3,6 +3,7 @@ catalog = [
     "integration.acceptance_media_reuse",
     "integration.rebuild_hidden_media",
     "integration.acceptance_pipeline",
+    "integration.source_information_retry",
     "integration.acceptance_correction",
     "integration.acceptance_commit",
     "integration.acceptance_artifact",

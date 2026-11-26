@@ -8,6 +8,7 @@ from app.image_information_protocol import image_information_result
 from app.image_quality_cli import image_quality_call
 from app.media_process import MediaUnavailable
 from app.models import WebsiteBuild, WebsiteImageQuality
+from app.source_information_conflict import ImageInformationConflict, clear_information_findings
 from app.source_information_reading import independently_read_information
 
 source_information_policy = 1007
@@ -65,12 +66,8 @@ def source_image_information(progress, assets, requested, aliases, text_only=Fal
             records[digest] = image_information_result({"images": {digest: record.assessment}}, [digest])[digest]
         else:
             pending.append(asset)
-    while pending:
-        batch, pending = pending[:2], pending[2:]
-        progress.verify()
-        information = independently_read_information(progress, batch, image_quality_call, text_only=text_only)
-        if information is None:
-            return {}
+
+    def retain(information):
         for digest, assessment in information.items():
             progress.verify(lock=True)
             database.session.add(
@@ -78,6 +75,20 @@ def source_image_information(progress, assets, requested, aliases, text_only=Fal
             )
             database.session.commit()
             records[digest] = assessment
+        clear_information_findings(progress, records)
+
+    clear_information_findings(progress, records)
+    while pending:
+        batch, pending = pending[:2], pending[2:]
+        progress.verify()
+        try:
+            information = independently_read_information(progress, batch, image_quality_call, text_only=text_only)
+        except ImageInformationConflict as error:
+            retain(error.confirmed)
+            raise
+        if information is None:
+            return {}
+        retain(information)
     if any(item["uncertain"] for item in records.values()):
         raise MediaUnavailable("Original-Bildinformationen sind noch nicht vollständig und sicher lesbar")
     return {asset.source_url: {"source_sha256": asset.source_sha256, **records[asset.source_sha256]} for asset in selected}
