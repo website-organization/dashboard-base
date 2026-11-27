@@ -67,7 +67,7 @@ def verified_embedded_materials(contexts, page_index):
 def embedded_original_evidence(contexts, related):
     result = []
     for entry in related:
-        if not entry["embedded"]:
+        if not entry["embedded"] or entry.get("cyclic_embedding"):
             continue
         verified = contexts.verified_plans.get(entry["page_index"])
         if verified:

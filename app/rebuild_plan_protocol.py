@@ -94,7 +94,8 @@ def assess_rebuild_plan_contract(value, context):
         if capability["method"] == "SUPPORT_ONLY" and original_capabilities[capability["id"]]["kind"] != "SCRIPT":
             raise ValueError("Nachbauplan darf eine ursprüngliche Besucherfunktion nicht als bloße Unterstützung auslassen")
         source = original_capabilities[capability["id"]]["source"]
-        if source.get("embedded_path") and capability["method"] not in {"LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE", "UNRESOLVED"}:
+        embedded_methods = {"STATIC_NATIVE", "UNRESOLVED"} if source.get("cyclic_embedding") else {"LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE", "UNRESOLVED"}
+        if source.get("embedded_path") and capability["method"] not in embedded_methods:
             raise ValueError("Erfasste Originaleinbettung benötigt ihre eigene vollständig geprüfte Nachbauseite")
         if not matches_planned_map(context, source, capability["method"]):
             raise ValueError("Mehrstandortkarte benötigt ihre eigene tatsächlich verfügbare Übernahmemethode")

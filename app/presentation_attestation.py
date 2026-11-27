@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import defer
 
 from app.database import database
+from app.function_shared_requirements import shared_page_requirements
 from app.models import WebsiteBuild, WebsiteImageQuality, WebsitePresentationView
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.presentation_assessment import presentation_policy, presentation_program_sha256, validate_presentation_decision
@@ -16,10 +17,10 @@ def validate_presentation_records(build_id, review, page, views):
     if review.get("update_plan"):
         plans = {entry["path"]: entry for entry in review["update_plan"]["pages"]}
         page_plan_sha = inventory_digest(plans[page["path"]])
-        global_plan_sha = inventory_digest(review["update_plan"])
     else:
         page_plan_sha = review["rebuild_plan"]["pages"][str(page["source_page"])]["record_sha256"]
-        global_plan_sha = review["rebuild_plan"]["pages"]["global"]["record_sha256"]
+
+    global_plan_sha = inventory_digest(shared_page_requirements(review))
 
     def validate_target(view, target):
         attestation = target.get("review")
@@ -74,7 +75,9 @@ def validate_presentation_records(build_id, review, page, views):
     for view in views:
         for target in view.get("presentation", []):
             collect_check(
-                "presentation_record", target.get("path", page["path"]),
-                lambda view=view, target=target: validate_target(view, target), findings,
+                "presentation_record",
+                target.get("path", page["path"]),
+                lambda view=view, target=target: validate_target(view, target),
+                findings,
             )
     require_no_findings("media_quality", findings)

@@ -34,7 +34,8 @@ def check_rebuild_contract(progress):
             raise ValueError("Autorisierter Änderungsplan fehlt")
         plan = progress.state["update_plan"]
         expected = set(progress.state.get("update_source", progress.state["source"]).get("documents", {}))
-        if {entry.get("path") for entry in plan.get("pages", [])} != expected or len(plan.get("pages", [])) != len(expected):
+        paths = [entry.get("path") for entry in plan.get("pages", [])]
+        if not expected <= set(paths) or len(paths) != len(set(paths)):
             raise SiteValidationError({"step": "planning", "issues": [{"path": "Website", "code": "update-plan-invalid"}]})
         return {"planning": "PASSED"}
     state = progress.state.get("rebuild_plan", {})

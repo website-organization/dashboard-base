@@ -63,8 +63,6 @@ def source_result(value):
         for field in ["text", "anchors", "aliases"]:
             if not isinstance(page.get(field), list) or any(not isinstance(entry, str) for entry in page[field]):
                 return False
-        if not page["text"] and not panorama_page_result(page):
-            return False
     return pages[0]["url"] == value["source_url"]
 
 

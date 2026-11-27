@@ -17,6 +17,8 @@ def describe_source_content(source):
     groups = defaultdict(list)
     original_pages = [{key: value for key, value in page.items() if key != "content_state"} for page in source["pages"]]
     for page in original_pages:
+        if not page["text"]:
+            page["content_state"] = "SPARSE"
         groups[page.get("language", "").casefold()].append(page)
     for pages in groups.values():
         if len(pages) < 4:

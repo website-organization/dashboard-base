@@ -19,7 +19,7 @@ def source_information_scope(review, page):
     documents = {}
     for entry in review["response"]["files"]:
         name = entry["path"]
-        if name != path and not section.fullmatch(name):
+        if name != path and name not in page.get("additional_paths", []) and not section.fullmatch(name):
             continue
         if name in documents:
             raise ValueError("Informationsprüfung enthält eine doppelte Website-Seite")
@@ -28,6 +28,7 @@ def source_information_scope(review, page):
         parser.close()
         documents[name] = parser.document()
     own = source_page_documents(path, documents)
+    own.update({name: documents[name] for name in page.get("additional_paths", []) if name in documents})
     if path not in own:
         raise ValueError("Veröffentlichte Pflichtseite fehlt vor der sichtbaren Informationsprüfung")
     visible = visible_source_media(original)

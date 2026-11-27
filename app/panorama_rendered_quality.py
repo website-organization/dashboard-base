@@ -26,6 +26,19 @@ def attest_panorama_media(proof, current, build, page, checked_at):
                         references[scene_url] = reference_sheet(faces)
                     for first in range(0, len(images), 7):
                         batch = images[first : first + 7]
+                        available, captures = [], []
+                        for image in batch:
+                            content = collect_check(
+                                "panorama_capture",
+                                page["path"],
+                                lambda image=image: read_browser_snapshot_content(current, view["width"], image, checked_at),
+                                findings,
+                            )
+                            if content is not None:
+                                available.append(image)
+                                captures.append(content)
+                        if not captures:
+                            continue
                         context = {
                             "publication": build.review["function_execution"]["identity"],
                             "source_sha256": inventory_digest(source),
@@ -34,16 +47,8 @@ def attest_panorama_media(proof, current, build, page, checked_at):
                             "path": page["path"],
                             "width": view["width"],
                             "scene": scene_url,
-                            "images": [{key: image[key] for key in ("scene", "phase", "pose", "sha256")} for image in batch],
+                            "images": [{key: image[key] for key in ("scene", "phase", "pose", "sha256")} for image in available],
                         }
-                        captures = collect_check(
-                            "panorama_captures",
-                            page["path"],
-                            lambda batch=batch: [read_browser_snapshot_content(current, view["width"], image, checked_at) for image in batch],
-                            findings,
-                        )
-                        if captures is None:
-                            continue
                         receipt = collect_check(
                             "panorama_media",
                             page["path"],
@@ -52,7 +57,7 @@ def attest_panorama_media(proof, current, build, page, checked_at):
                         )
                         if receipt is None:
                             continue
-                        for image in batch:
+                        for image in available:
                             if "comparison" in image:
                                 image["comparison"]["media_quality"] = receipt
 

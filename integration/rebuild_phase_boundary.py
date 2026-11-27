@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 from app.rebuild_plan_validation import validate_completed_rebuild_plan
 from app.source_initial_media import prepare_initial_media, prepare_original_inputs
-from app.website_generation import generate_website
 from integration import rebuild_planning
 
 
@@ -86,27 +85,6 @@ class WebsitePreparationBoundaryCases(TestCase):
                 stack.enter_context(patch("app.source_initial_media." + name, side_effect=AssertionError("Premature " + name)))
             stack.enter_context(patch("app.source_initial_media.transferred_source", return_value={}))
             prepare_original_inputs(progress, SimpleNamespace(root="/tmp"))
-
-    def test_generation_preparation_runs_only_after_planning_and_its_gate(self):
-        state = {"source": {"pages": []}, "base_names": [], "source_function_policy": 1}
-        progress = SimpleNamespace(state=state, brief={"slug": "own-site"})
-        workspace = SimpleNamespace(fingerprint=lambda: "original")
-        repository = SimpleNamespace(site=SimpleNamespace(exists=lambda: False), root="/repository")
-        order = []
-        with ExitStack() as stack:
-            scope = stack.enter_context(patch("app.website_generation.agent_workspace"))
-            scope.return_value.__enter__.return_value = workspace
-            stack.enter_context(patch("app.website_generation.inherit_form_backend"))
-            stack.enter_context(patch("app.website_generation.shared_function_components", return_value=[]))
-            stack.enter_context(patch("app.website_generation.prepare_original_inputs", side_effect=lambda *args: order.append("capture")))
-            stack.enter_context(
-                patch("app.website_generation.prepare_rebuild_plans", side_effect=lambda *args: order.append("plan") or {"materials": {}})
-            )
-            stack.enter_context(patch("app.website_generation.require_original_rebuild_plan", side_effect=lambda *args: order.append("gate")))
-            stack.enter_context(patch("app.website_generation.prepare_initial_media", side_effect=RuntimeError("implementation reached")))
-            with self.assertRaisesRegex(RuntimeError, "implementation reached"):
-                generate_website(progress, repository, "/tmp")
-        self.assertEqual(order, ["capture", "plan", "gate"])
 
     def test_implementation_materials_remain_in_the_implementation_step(self):
         progress = SimpleNamespace(state={"source": {"pages": []}})

@@ -2,6 +2,7 @@ from sqlalchemy import select
 import hashlib
 
 from app.database import database
+from app.function_shared_requirements import shared_page_requirements
 from app.models import WebsitePresentationView
 from app.presentation_assessment import presentation_program_sha256
 from app.source_function_inventory import inventory_digest
@@ -31,8 +32,8 @@ def update_presentation_context(build, page, width, target):
         "original_screenshot_sha256": row.screenshot_sha256,
         "rebuild_record_sha256": inventory_digest(own),
         "rebuild_plan": own,
-        "website_rebuild_record_sha256": inventory_digest(plan),
-        "website_rebuild_plan": plan,
+        "website_rebuild_record_sha256": inventory_digest(shared_page_requirements(review)),
+        "website_rebuild_plan": shared_page_requirements(review),
         "target": target,
         "additional_page_plan": next((entry for entry in plan["pages"] if entry["path"] == target["path"]), None),
         "sibling_paths": [page["path"]],

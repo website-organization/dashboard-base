@@ -53,6 +53,7 @@ def validate_function_results(
     collections=None,
     presentation_paths=None,
     require_presentation_review=True,
+    required_widths=None,
 ):
     validate_function_plan(plan, {"pages": [page]})
     fields = {"source_sha256", "plan_sha256", "views"}
@@ -61,7 +62,10 @@ def validate_function_results(
     if value["source_sha256"] != inventory["source_sha256"] or value["plan_sha256"] != inventory_digest(plan):
         raise ValueError("Funktionsnachweis gehört zu einem anderen Originalstand oder Prüfprogramm")
     views = value["views"]
-    if not isinstance(views, list) or len(views) != len(function_widths):
+    expected_widths = function_widths if required_widths is None else set(required_widths)
+    if not expected_widths or not expected_widths <= function_widths:
+        raise ValueError("Unzulässiger Teilumfang der Browseransichten")
+    if not isinstance(views, list) or len(views) != len(expected_widths):
         raise ValueError("Desktop- und Mobilnachweis müssen vollständig vorliegen")
     cases = {case["id"]: case for case in plan["cases"]}
     required_tours = requested_function_tours(plan, page)
@@ -95,7 +99,7 @@ def validate_function_results(
         if not isinstance(view, dict) or set(view) != fields or type(view["width"]) is not int:
             raise ValueError("Funktionsnachweis hat keine gültige Ansichtsbreite")
         width, results = view["width"], view["cases"]
-        if width not in function_widths or width in widths or not isinstance(results, list) or len(results) != len(cases):
+        if width not in expected_widths or width in widths or not isinstance(results, list) or len(results) != len(cases):
             raise ValueError("Browseransicht enthält fremde, doppelte oder fehlende Funktionsfälle")
         widths.add(width)
         if view["checks"] != function_view_checks:

@@ -25,7 +25,7 @@ def prepare_function_contracts(progress, workspace):
         plan = review.get("function_planning", {}).get("pages", {}).get(key)
         if plan is None:
             continue
-        issues = []
+        issues = list(inventory.get("ownership_findings", [])) if page["source_page"] == 0 else []
         payload = {
             "source_sha256": inventory["source_sha256"],
             "plan_sha256": inventory_digest(plan),

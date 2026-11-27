@@ -1,7 +1,8 @@
+from app.rebuild_scope_binding import bound_scope_instructions as bound_scope_instructions
+from app.rebuild_dependency_cycles import cycle_planning_instructions
 from app.rebuild_image_reading import original_word_reading_policy
 from app.rebuild_planning_phase import planning_phase_instructions
 from app.rebuild_variant_sources import variant_planning_instructions
-from app.source_function_inventory import inventory_digest
 from app.source_map_instructions import collection_planning_instructions
 from app.source_navigation_title import navigation_title_instructions
 
@@ -140,11 +141,4 @@ def rebuild_scope_instructions(context):
             "in maximum_file_lines und maximum_line_characters passen; content_lines lässt Platz für layout_lines. "
             "Die Abschnittsgrenzen sind eine Textbudgetierung, keine Erlaubnis Informationen, Originalanker oder Funktionen wegzulassen. "
         )
-    return instructions + navigation_title_instructions(context)
-
-
-def bound_scope_instructions(context):
-    instructions = rebuild_scope_instructions(context)
-    if context.get("scope_policy_sha256") != (inventory_digest(instructions) if instructions else None):
-        raise ValueError("Bereichsspezifische Planungsregeln stimmen nicht mit den gesicherten Eingaben überein")
-    return instructions
+    return instructions + cycle_planning_instructions(context) + navigation_title_instructions(context)

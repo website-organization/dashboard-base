@@ -28,7 +28,7 @@ export function jobPipelinePhases(records: { [key: string]: JobPipelinePhase }):
       const entry = document.createElement("li");
       entry.textContent = `${action.name}: ${labels[action.status]}${action.reused ? " · Übernommen" : ""}`;
       const time = document.createElement("p");
-      time.textContent = `${jobDate(action.started_at)} – ${jobDate(action.finished_at)}`;
+      time.textContent = `${jobDate(action.started_at ?? null)} – ${jobDate(action.finished_at ?? null)}`;
       entry.append(time);
       if (action.reason) {
         const details = document.createElement("pre");

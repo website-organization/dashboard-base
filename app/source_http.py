@@ -9,6 +9,7 @@ from io import BytesIO
 from urllib.parse import quote, urldefrag, urljoin, urlsplit
 
 from app.source_capture_archive import capture_source_response
+from app.source_capture_replay import replay_captured_response
 from app.source_connection import pinned_connection as pinned_connection
 from app.source_cookies import RedirectCookies
 from app.source_errors import SourceUnavailable as SourceUnavailable
@@ -65,6 +66,10 @@ def public_address(url):
 def fetch_public(
     url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None, response_metadata=None, catalog_request=None
 ):
+    if catalog_request is None:
+        archived = replay_captured_response(url, maximum_bytes, html_only, response_metadata)
+        if archived is not None:
+            return archived
     deadline = time.monotonic() + timeout
     current = url
     cookies = redirect_cookies or RedirectCookies()

@@ -35,7 +35,7 @@ class SourceInformationRetryCases(MediaCacheCase):
                 side_effect=lambda progress: source_image_information(progress, assets, {asset.source_url for asset in assets}, {}),
             )
         )
-        for name in ["inherit_form_backend", "require_original_rebuild_plan", "prepare_initial_media"]:
+        for name in ["inherit_form_backend", "prepare_initial_media"]:
             stack.enter_context(patch("app.website_pipeline_preparation." + name))
         stack.enter_context(patch("app.website_pipeline_preparation.shared_function_components", return_value={}))
         stack.enter_context(patch("app.website_pipeline_preparation.prepare_rebuild_plans", return_value={"materials": {}}))

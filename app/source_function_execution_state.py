@@ -7,9 +7,11 @@ from app.database import database
 from app.function_case_protocol import validate_function_plan
 from app.function_inventory import function_inventory
 from app.function_page_reuse import page_execution_fingerprint, reusable_page
+from app.function_partial_reuse import reusable_partial_cases, reusable_partial_views
 from app.function_planning_state import function_planner_identity
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
+from app.source_function_inventory import inventory_digest
 
 
 def function_execution_context(build, publication):
@@ -32,6 +34,8 @@ def function_execution_context(build, publication):
     if not isinstance(plans, dict) or not set(plans) <= {str(page["source_page"]) for page in inventory["pages"]}:
         raise ValueError("Unabhängige Originalfunktionsplanung enthält fehlende oder fremde Seiten")
     issues = {}
+    if inventory.get("ownership_findings"):
+        issues["ownership"] = {"path": "Website", "code": "check-not-executable", "issues": inventory["ownership_findings"]}
     if not inventory["capture_complete"]:
         issues["capture"] = {"path": "Website", "code": "source-incomplete"}
     for page in inventory["pages"]:
@@ -56,6 +60,13 @@ def function_execution_context(build, publication):
         for page in inventory["pages"]
         if str(page["source_page"]) in plans
     }
+    execution["page_dependencies"] = {
+        str(page["source_page"]): page_execution_fingerprint(review, page, plans[str(page["source_page"])], include_plan=False)
+        for page in inventory["pages"]
+        if str(page["source_page"]) in plans
+    }
+    execution["case_plans"] = {key: plan["cases"] for key, plan in plans.items()}
+    execution["plan_hashes"] = {key: inventory_digest(plan) for key, plan in plans.items()}
     if saved.get("identity") != identity:
         for page in inventory["pages"]:
             key = str(page["source_page"])
@@ -64,6 +75,13 @@ def function_execution_context(build, publication):
                     result = reusable_page(build, execution, page, plans[key])
                     if result:
                         execution["pages"][key] = result
+                    else:
+                        cases = reusable_partial_cases(build, inventory, page, plans[key])
+                        if cases:
+                            execution.setdefault("reused_cases", {})[key] = cases
+                        views = reusable_partial_views(build, execution, inventory, page, plans[key])
+                        if views:
+                            execution.setdefault("reused_views", {})[key] = views
                 except (ValueError, KeyError, TypeError, OSError):
                     execution.setdefault("reuse_unavailable", []).append(key)
     execution["attempts"] = dict(execution.get("attempts", {}))

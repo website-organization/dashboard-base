@@ -4,6 +4,7 @@ import hashlib
 import re
 
 from app.database import database
+from app.function_shared_requirements import shared_page_requirements
 from app.models import WebsiteOriginalView
 from app.presentation_assessment import presentation_program_sha256
 from app.presentation_panorama_reference import panorama_presentation_reference
@@ -74,8 +75,8 @@ def original_presentation_context(build, page, width, target):
         "original_screenshot_sha256": original.screenshot_sha256,
         "rebuild_record_sha256": inventory_digest(plan),
         "rebuild_plan": plan["plan"],
-        "website_rebuild_record_sha256": inventory_digest(shared),
-        "website_rebuild_plan": shared["plan"],
+        "website_rebuild_record_sha256": inventory_digest(shared_page_requirements(review)),
+        "website_rebuild_plan": shared_page_requirements(review),
         "target": target,
         "sibling_paths": presentation_paths(review, page),
         "media_quality": {"step": 5, "original_media": source_information_scope(review, page)["media"]},

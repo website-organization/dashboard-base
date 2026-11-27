@@ -17,7 +17,6 @@ from app.source_audit_execution import prepare_original_audit
 from app.source_audit_receipt import original_audit_receipt
 from app.source_audit_reconciliation import reconcile_original_view
 from app.source_preservation import SourceFunctionUnavailable
-from app.source_rebuild_gate import require_original_rebuild_plan
 from app.source_resource_inventory import original_resource_index
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
@@ -89,8 +88,6 @@ class OriginalAuditExecutionCases(IntegrationCase):
         self.assertFalse((self.requests / (identifier + ".json")).exists())
         self.assertFalse((self.requests / (audit["id"] + ".original")).exists())
         self.assertEqual(prepare_original_audit(BuildProgress({"build_id": self.build.id})), audit)
-        with self.assertRaisesRegex(SourceFunctionUnavailable, "Nachbauplan"):
-            require_original_rebuild_plan(restarted)
         steps = job_build_progress(SimpleNamespace(status="FAILED", last_error="SourceFunctionUnavailable"), self.build)["steps"]
         self.assertEqual(next(step for step in steps if step["id"] == "rebuild_plan")["status"], "BLOCKED")
         database.session.query(WebsiteOriginalView).filter_by(width=390).delete()

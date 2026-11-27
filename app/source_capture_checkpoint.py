@@ -44,12 +44,15 @@ def checkpoint_pages(directory, pages, pending, unavailable, extra=(), findings=
     save_capture_checkpoint(directory, state)
 
 
-def finish_capture(directory, pages, pending, unavailable):
+def finish_capture(directory, pages, pending, unavailable, findings=()):
     from app.source_content import describe_source_content
 
+    if not pages:
+        raise ValueError("Keine Originalseite konnte erfasst werden")
     result = {"source_url": pages[0]["url"], "pages": pages, "capture_pending": pending}
-    if pending:
-        result = load_capture_checkpoint(directory) or result
+    findings = [*findings, *(page["url"] + ": " + message for page in pages for message in page.get("capture_errors", []))]
+    if findings:
+        result["capture_findings"] = [message[:4000] for message in findings]
     if unavailable:
         result["unavailable_pages"] = unavailable
     result = describe_source_content(result)

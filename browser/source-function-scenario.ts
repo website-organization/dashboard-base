@@ -28,6 +28,7 @@ export async function sourceFunctionScenario(
   const artifacts = directory ? new PanoramaArtifacts(directory, task.id) : undefined;
   const downloadArtifacts = directory ? new FunctionDownloadArtifacts(directory, task.id) : undefined;
   for (const width of [1440, 390]) {
+    if (payload.reused_widths?.includes(width)) continue;
     if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
     const errors: string[] = [];
     const images = new Map<string, string>();
@@ -67,6 +68,11 @@ export async function sourceFunctionScenario(
       }
       for (const scenario of payload.cases) {
         if (blockedFunctionCase(view, payload, scenario)) continue;
+        const reusedCase = payload.reused_cases?.[String(width)]?.find((entry) => entry.id === scenario.id);
+        if (reusedCase) {
+          view.cases.push({ ...reusedCase });
+          continue;
+        }
         collections.reset();
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
         view.cases.push(

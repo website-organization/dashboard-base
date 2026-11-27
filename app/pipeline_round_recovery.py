@@ -64,11 +64,13 @@ def finish_executable_round(progress, repository, directory):
                 implement_initial_website(
                     progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
                 )
-        if phase < 3:
+        if phase <= 3:
             try:
                 prepare_release_plan(progress, repository, workspace)
             except round_failures as error:
                 record_round_finding(progress, 3, "remaining_test_plan", error)
+                plan = prepare_static_acceptance_plan(progress, workspace)
+                progress.save("ACCEPTANCE_PLANNED", acceptance={**acceptance_report(progress.state), "plan": plan})
         if "plan" not in progress.state.get("acceptance", {}):
             plan = prepare_static_acceptance_plan(progress, workspace)
             progress.save("ACCEPTANCE_PLANNED", acceptance={**acceptance_report(progress.state), "plan": plan})

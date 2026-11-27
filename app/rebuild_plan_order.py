@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from app.rebuild_dependency_cycles import cyclic_embedded_pages
 from app.rebuild_plan_storage import validated_rebuild_record
 from app.shared_file_materials import verified_delivery_hashes
 from app.source_function_inventory import inventory_digest
@@ -8,11 +9,6 @@ from app.source_function_inventory import inventory_digest
 def required_rebuild_pages(contexts, page_index):
     if page_index is None:
         return list(range(len(contexts.source["pages"])))
-    original = contexts.source["pages"][page_index]
-    path = contexts.routes[original["url"]]
-    capabilities = contexts.inventory["pages"][page_index]["capabilities"]
-    if any(entry["source"].get("embedded_path") == path for entry in capabilities):
-        raise ValueError(f"Originalseite {page_index} bettet sich selbst ein; einen endlichen gleichwertigen Nachbauplan festlegen")
     paths = {
         entry["source"]["embedded_path"]
         for page in contexts.inventory["pages"]
@@ -22,7 +18,12 @@ def required_rebuild_pages(contexts, page_index):
     }
     if not paths:
         return []
-    return [index for index, page in enumerate(contexts.source["pages"]) if index != page_index and contexts.routes[page["url"]] in paths]
+    cycles = cyclic_embedded_pages(contexts, page_index)
+    return [
+        index
+        for index, page in enumerate(contexts.source["pages"])
+        if index != page_index and index not in cycles and contexts.routes[page["url"]] in paths
+    ]
 
 
 def rebuild_scope_order(contexts):

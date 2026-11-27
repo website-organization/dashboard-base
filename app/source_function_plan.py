@@ -1,9 +1,11 @@
 from app.function_built_files import page_function_files
 from app.function_case_protocol import validate_function_plan
+from app.function_component_scope import scoped_function_components
 from app.function_download_files import describe_download_files
 from app.function_inventory import function_inventory
 from app.function_map_contract import function_map_contract
 from app.function_page_plan import page_function_plan
+from app.function_page_ownership import prepare_page_ownership
 from app.function_planning_instructions import function_instructions
 from app.function_planning_state import initial_function_planning
 from app.function_previous_plan import previous_function_plan
@@ -17,6 +19,7 @@ from app.source_function_inventory import inventory_digest
 
 def prepare_source_function_plans(progress, workspace, components=None, artifact=None):
     original_source, site_sha256 = planned_original_source(progress.state), workspace.fingerprint()
+    run_round_action(progress, 3, "page_ownership", lambda: prepare_page_ownership(progress))
     inventory = function_inventory(progress.state)
     information = [
         {key: entry[key] for key in ["url", "source_urls", "source_information"] if key in entry}
@@ -39,6 +42,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
         progress.verify()
         try:
             original = original_source["pages"][page["source_page"]]
+            own_components = scoped_function_components(workspace, page, components)
             urls = {entry["url"] for entry in original.get("media", [])}
             facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
             bindings = [entry for field in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in progress.state.get(field, [])]
@@ -51,14 +55,17 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
                 for capability in page["capabilities"]
                 if capability["source"].get("generated_page") and "html" in capability["source"]
             ]
-            files.extend(entry for entry in extra if entry["path"] not in {file["path"] for file in files})
+            for entry in extra:
+                for file in page_function_files(workspace, entry["path"], bindings, artifact):
+                    if file["path"] not in {own["path"] for own in files}:
+                        files.append(file)
             inputs[key] = inventory_digest(
                 {
                     "policy": 1,
                     "page": page,
                     "original": original,
                     "files": files,
-                    "components": components,
+                    "components": own_components,
                     "facts": facts,
                     "manufacturer_evidence": source_function_evidence(page),
                     "original_downloads": own_downloads,
@@ -78,7 +85,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
                     original,
                     files,
                     support,
-                    components,
+                    own_components,
                     facts,
                     own_downloads,
                     approved,

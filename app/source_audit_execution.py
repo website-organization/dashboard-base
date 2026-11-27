@@ -1,22 +1,16 @@
-from datetime import UTC, datetime, timedelta
 import hashlib
 import os
 import secrets
 import stat
 
 from app.database import database
-from app.job_deferred import JobDeferred
-from app.mock_browser_files import browser_directories, publish_browser_request
+from app.mock_browser_files import browser_directories
+from app.source_audit_page import capture_original_page
+from app.source_audit_storage import stored_original_audit
 from app.source_audit_archive import owned_audit_directory, publish_original_archive, release_original_archive
-from app.source_audit_dependencies import prepare_original_dependencies
-from app.source_audit_receipt import original_audit_receipt
-from app.source_audit_storage import store_original_audit, stored_original_audit
-from app.source_catalog_observations import original_catalog_targets
 from app.source_errors import SourceUnavailable
-from app.source_function_execution import remove_function_request
-from app.source_function_files import function_payload_bytes, publish_function_payload
+from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
-from app.source_function_receipt import read_function_receipt
 from app.source_observation_pages import refresh_original_observation_pages
 from app.source_preservation import SourceFunctionUnavailable
 
@@ -61,6 +55,11 @@ def run_original_audit(progress):
         }
     )
     state["pages"], state["attempts"] = dict(state["pages"]), dict(state["attempts"])
+    round_number = progress.state.get("pipeline", {}).get("round", 0)
+    if state.get("attempt_round") is None or state.get("failures") and state.get("attempt_round") != round_number:
+        for key in state.get("failures", {}):
+            state["attempts"].pop(key, None)
+        state.update(attempt_round=round_number, failures={})
     requests, responses = browser_directories()
     if refresh_original_observation_pages(progress, state, source) and state["current"]:
         remove_function_request(requests, state["current"]["id"])
@@ -75,51 +74,28 @@ def run_original_audit(progress):
     for index, page in enumerate(source["pages"]):
         key = str(index)
         if key in state["pages"]:
-            stored_original_audit(progress.build_id, digest, index, state["pages"][key])
-            continue
-        current = state["current"]
-        if current and current["page_index"] != index:
-            raise ValueError("Aktiver Originalbrowser-Auftrag gehört zu einer anderen Originalseite")
-        if current:
-            response = responses / (current["id"] + ".json")
-            if response.exists() or response.is_symlink():
-                proof = read_function_receipt(response)
-                views = original_audit_receipt(proof, current, progress.build_id, digest, state["archive"], page, responses)
-                prepare_original_dependencies(progress, state, current, views, requests)
-                progress.verify(lock=True)
-                state["pages"][key] = store_original_audit(progress.build_id, digest, index, current, page, views)
-                state["current"] = None
-                progress.save("SOURCE_AUDIT", original_audit=state)
-                remove_function_request(requests, current["id"])
+            try:
+                stored_original_audit(progress.build_id, digest, index, state["pages"][key])
                 continue
-            if datetime.fromisoformat(current["expires_at"]) <= datetime.now(UTC):
-                raise ValueError("Originalbrowser-Auftrag ist abgelaufen: " + page["url"])
-        payload = {
-            "source_sha256": digest,
-            "archive_id": state["id"],
-            "manifest_sha256": state["archive"]["sha256"],
-            "url": page["url"],
-            "aliases": page.get("aliases", []),
-            "document_sha256": page["document_sha256"],
-            **({"catalogs": original_catalog_targets(page)} if page.get("catalog_states") else {}),
-        }
-        if current is None:
-            attempts = state["attempts"].get(key, 0)
-            if attempts >= 2:
-                raise ValueError("Originalbrowser benötigt eine gezielte Korrektur: " + page["url"])
-            current = {
-                "id": secrets.token_hex(16),
-                "page_index": index,
-                "expires_at": (datetime.now(UTC) + timedelta(minutes=15)).isoformat(),
-                "payload_sha256": hashlib.sha256(function_payload_bytes(payload)).hexdigest(),
-            }
-            state["current"], state["attempts"][key] = current, attempts + 1
+            except (ValueError, TypeError, KeyError, OSError):
+                state["pages"].pop(key, None)
+                state["complete"] = False
+        if key in state.get("failures", {}):
+            continue
+        try:
+            capture_original_page(progress, state, source, index, page, requests, responses)
+        except (ValueError, TypeError, KeyError, OSError, SourceUnavailable) as error:
+            database.session.rollback()
+            current = state.get("current")
+            if current:
+                remove_function_request(requests, current["id"])
+            state["current"] = None
+            state["pages"].pop(key, None)
+            state.setdefault("failures", {})[key] = {"url": page["url"], "reason": str(error)[:2000]}
             progress.save("SOURCE_AUDIT", original_audit=state)
-        if publish_function_payload(requests, current["id"], payload) != current["payload_sha256"]:
-            raise ValueError("Originalbrowser-Auftrag wurde nach seiner Beauftragung geändert")
-        task = {"kind": "original-audit", "build_id": progress.build_id, **{key: current[key] for key in current}}
-        publish_browser_request(requests, current["id"], task)
-        raise JobDeferred("SOURCE_AUDIT_PENDING", 3)
+    if state.get("failures"):
+        reasons = [entry["url"] + ": " + entry["reason"] for entry in state["failures"].values()]
+        raise SourceFunctionUnavailable("Originalbrowser-Befunde: " + "; ".join(reasons)[:4000])
     if not state.get("complete"):
         state["complete"], state["original_inventory_approved"] = True, False
         progress.save("SOURCE_DOM_READY", original_audit=state)

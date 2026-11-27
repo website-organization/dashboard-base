@@ -29,6 +29,8 @@ def acceptance_report(review):
 
 def check_fingerprint(review, workspace, name, tools):
     files = workspace.snapshot()
+    if name in {"capture", "planning"}:
+        files = []
     if name in {"formatting", "lint"}:
         files = [entry for entry in files if entry["path"].endswith((".html", ".css", ".ts", ".tsx", ".json"))]
     context = (
@@ -48,6 +50,10 @@ def check_fingerprint(review, workspace, name, tools):
             )
         }
     )
+    if name == "capture":
+        context = {key: review.get(key) for key in ("source", "original_snapshot", "original_audit", "original_resources")}
+    elif name == "planning":
+        context = {key: review.get(key) for key in ("source", "rebuild_plan", "update_plan", "original_catalogue")}
     if name in {"test_plan", "built_downloads"}:
         context["artifact"] = review.get("validated_artifact")
     phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)

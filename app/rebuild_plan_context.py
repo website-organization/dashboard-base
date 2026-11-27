@@ -1,13 +1,14 @@
 from collections import defaultdict
 
 from app.rebuild_component_history import ComponentHistory
+from app.rebuild_dependency_cycles import scoped_dependency_cycles
 from app.rebuild_hidden_media import hidden_media_candidates
 from app.rebuild_missing_images import missing_image_decisions
 from app.rebuild_model_frames import include_model_frame_visuals
 from app.rebuild_original_materials import original_planning_state
 from app.rebuild_original_positions import original_capability_references, original_scope_groups
 from app.rebuild_panorama_facts import original_panorama_facts
-from app.rebuild_plan_dependencies import embedded_original_evidence, related_original_pages
+from app.rebuild_plan_dependencies import embedded_original_evidence
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_scope_policy import rebuild_scope_instructions
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
@@ -82,12 +83,13 @@ class RebuildContexts:
             position_ids = {item["id"] for item in items}
             if any(not set(entry["source_positions"]) <= position_ids for entry in prototypes):
                 raise ValueError("Nachbauentwurf verweist auf fremde Originalpositionen")
-        related = related_original_pages(self, original)
-        dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"]]
+        replacements, functions, related = scoped_dependency_cycles(self, page_index, original, functions)
+        dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"] and not entry.get("cyclic_embedding")]
         embedded = embedded_original_evidence(self, related) if include_dependencies else []
         if embedded:
             prepared["available_methods"] = [*prepared["available_methods"], "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"]
         context = {
+            "cycle_replacements": replacements,
             "previous_pipeline_findings": self.review.get("rebuild_plan_corrections", {}).get(str(page_index), []),
             **self.identity,
             "page_index": page_index,

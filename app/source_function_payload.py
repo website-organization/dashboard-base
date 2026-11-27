@@ -13,4 +13,10 @@ def source_function_payload(build, inventory, plan, page):
     execution["contract_findings"] = findings
     build.review = {**build.review, "function_execution": execution}
     database.session.commit()
+    reused = execution.get("reused_views", {}).get(str(page["source_page"]), [])
+    cases = execution.get("reused_cases", {}).get(str(page["source_page"]), {})
+    if cases:
+        payload["reused_cases"] = cases
+    if reused:
+        payload["reused_widths"] = sorted(view["width"] for view in reused)
     return payload

@@ -1,3 +1,5 @@
+import { reusedFunctionCases } from "./function-reuse.js";
+import type { FunctionResult } from "./function-types.js";
 import { executableFunctionCases } from "./function-contract-cases.js";
 import type { FunctionCase } from "./function-cases.js";
 import { functionCase } from "./function-case-protocol.js";
@@ -23,6 +25,8 @@ export interface FunctionPlanPayload {
   path: string;
   cases: FunctionCase[];
   blocked_cases?: string[];
+  reused_widths?: number[];
+  reused_cases?: Record<string, FunctionResult[]>;
   information: FunctionInformation;
   tours?: PanoramaContract[];
   downloads?: FunctionDownloadContract[];
@@ -39,6 +43,8 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   const payload = record(value);
   const fields = ["cases", "information", "path", "plan_sha256", "source_sha256"];
   if ("blocked_cases" in payload) fields.push("blocked_cases");
+  if ("reused_widths" in payload) fields.push("reused_widths");
+  if ("reused_cases" in payload) fields.push("reused_cases");
   if ("tours" in payload) fields.push("tours");
   if ("downloads" in payload) fields.push("downloads");
   if ("forms" in payload) fields.push("forms");
@@ -49,6 +55,9 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
   if (Object.keys(payload).sort().join() !== fields.sort().join()) throw new Error("FUNCTION_PLAN_FIELDS");
   if (!digest(payload.source_sha256) || !digest(payload.plan_sha256) || !functionPath(payload.path)) throw new Error("FUNCTION_PLAN_IDENTITY");
   if (!Array.isArray(payload.cases) || payload.cases.length > 128) throw new Error("FUNCTION_PLAN_CASE_LIMIT");
+  const reused = payload.reused_widths ?? [];
+  if (!Array.isArray(reused) || reused.some((width: unknown) => width !== 1440 && width !== 390) || new Set(reused).size !== reused.length)
+    throw new Error("FUNCTION_REUSED_WIDTHS_INVALID");
   const presentationScope = "presentation" in payload ? presentationRequest(payload.presentation, payload.path) : undefined;
   const allowed = [payload.path, ...(presentationScope?.paths ?? [])];
   const cases = payload.cases.map((scenario: unknown) => {
@@ -89,6 +98,8 @@ export function functionPlanPayload(value: unknown): FunctionPlanPayload {
     plan_sha256: payload.plan_sha256,
     path: payload.path,
     cases,
+    ...(reused.length ? { reused_widths: reused as number[] } : {}),
+    ...("reused_cases" in payload ? { reused_cases: reusedFunctionCases(payload.reused_cases, cases) } : {}),
     ...(blocked.length ? { blocked_cases: blocked } : {}),
     information: functionInformation(payload.information, payload.path),
     ...(tours ? { tours } : {}),

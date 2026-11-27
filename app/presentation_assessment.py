@@ -11,7 +11,7 @@ from app.presentation_partitions import (
 )
 from app.source_function_inventory import inventory_digest
 
-presentation_policy = 1015
+presentation_policy = 1016
 presentation_criteria = {"layout_readable", "media_usable", "plan_followed", "improvement_visible"}
 presentation_schema = {
     "type": "object",
