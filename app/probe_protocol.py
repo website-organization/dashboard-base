@@ -7,7 +7,21 @@ from app.source_umap_contract import umap_records_valid
 
 
 def source_result(value):
-    if not isinstance(value, dict) or not {"source_url", "pages"} <= set(value) <= {"source_url", "pages", "unavailable_pages"}:
+    if not isinstance(value, dict) or not {"source_url", "pages"} <= set(value) <= {
+        "source_url",
+        "pages",
+        "unavailable_pages",
+        "capture_pending",
+        "capture_findings",
+    }:
+        return False
+    pending = value.get("capture_pending", [])
+    if not isinstance(pending, list) or len(pending) > maximum_source_requests:
+        return False
+    if any(not isinstance(url, str) or not 0 < len(url) <= 4096 for url in pending):
+        return False
+    findings = value.get("capture_findings", [])
+    if not isinstance(findings, list) or any(not isinstance(entry, str) or len(entry) > 4000 for entry in findings):
         return False
     unavailable = value.get("unavailable_pages", [])
     if not isinstance(unavailable, list) or len(unavailable) > maximum_source_requests:

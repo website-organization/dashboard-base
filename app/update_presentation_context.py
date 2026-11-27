@@ -1,6 +1,5 @@
-import hashlib
-
 from sqlalchemy import select
+import hashlib
 
 from app.database import database
 from app.models import WebsitePresentationView
@@ -10,7 +9,7 @@ from app.source_function_inventory import inventory_digest
 
 def update_presentation_context(build, page, width, target):
     review, plan = build.review, build.review["update_plan"]
-    reference = plan["baseline_views"].get(str(width) + ":" + page["path"])
+    reference = plan["baseline_views"].get(str(width) + ":" + target["path"]) or plan["baseline_views"].get(str(width) + ":" + page["path"])
     if reference is None:
         raise ValueError("Gesicherte Ausgangsansicht des unveränderten Update-Ausgangsstands fehlt: " + page["path"])
     row = database.session.scalar(
@@ -35,6 +34,7 @@ def update_presentation_context(build, page, width, target):
         "website_rebuild_record_sha256": inventory_digest(plan),
         "website_rebuild_plan": plan,
         "target": target,
+        "additional_page_plan": next((entry for entry in plan["pages"] if entry["path"] == target["path"]), None),
         "sibling_paths": [page["path"]],
         "update_request": plan["request"],
         "baseline": reference,

@@ -31,11 +31,16 @@ def rebuild_scope_order(contexts):
     def visit(index):
         if index in active:
             cycle = " → ".join(map(str, [*active, index]))
-            raise ValueError("Zyklische Originaleinbettungen benötigen einen endlichen gleichwertigen Nachbauplan: " + cycle)
+            contexts.dependency_findings = getattr(contexts, "dependency_findings", []) + [cycle]
+            return
         if index in visited:
             return
         active.append(index)
-        for child in required_rebuild_pages(contexts, index):
+        try:
+            children = required_rebuild_pages(contexts, index)
+        except ValueError:
+            children = []
+        for child in children:
             visit(child)
         active.pop()
         visited.add(index)

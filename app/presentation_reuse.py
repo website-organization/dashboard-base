@@ -1,10 +1,10 @@
 from copy import deepcopy
-
 from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteImageQuality, WebsitePresentationView
 from app.presentation_assessment import presentation_policy, validate_presentation_decision
+from app.presentation_partitions import presentation_partition_context
 from app.presentation_storage import store_presentation_image
 from app.source_function_inventory import inventory_digest
 
@@ -22,10 +22,13 @@ def rebind_presentation_views(build, identity, views):
             context = {
                 **deepcopy(original["context"]),
                 "publication": identity,
-                "source_sha256": identity["source_sha256"],
+                "source_sha256": inventory_digest(build.review["source"]),
                 "reused_from": prior["input_sha256"],
             }
             assessment = {**deepcopy(original["review"]), "input_sha256": inventory_digest(context)}
+            for part in assessment.get("partitions", []):
+                own = presentation_partition_context(context, part["first_tile"], part["end_tile"])
+                part["review"]["input_sha256"] = inventory_digest(own)
             captures = []
             for digest, tile in zip(prior["captures"], target["tiles"], strict=True):
                 image = database.session.scalar(

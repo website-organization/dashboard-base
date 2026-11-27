@@ -10,6 +10,7 @@ methods = {
     "lint": "just lint-changed mit HTML-Validierung, Stilprüfung, ESLint, TypeScript und den geltenden Dateiregeln.",
     "selective_build": "just build-site für die eigene Website; Prüfung von Artefaktdateien, Prüfsummen und Veröffentlichungsidentität.",
     "test_plan": "Prüfplanung aus Original, Nachbauplan und Quellcode; fehlende ausführbare Fälle einzeln begründen.",
+    "built_downloads": "Schritt 5: Jeden gebauten Download separat auf vollständige Informationen prüfen; andere Browserprüfungen fortsetzen.",
     "publication": "Abgleich des Veröffentlichungsnachweises mit Commit, Folge und Quellbaum des geprüften Artefakts.",
     "reachability": "HTTP-Weiterleitung und HTTPS-Abruf mit TLS-Prüfung, HTML-Nachweis und passender Versionskennung.",
     "preview_protection": "Anonymer HTTPS-Abruf muss HTTP 401 liefern; gültiger Prüfzugang muss den geprüften Stand mit HTTP 200 erhalten.",

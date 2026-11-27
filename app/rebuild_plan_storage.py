@@ -10,7 +10,7 @@ from app.rebuild_word_history import has_new_review_evidence, previous_original_
 from app.source_function_inventory import inventory_digest
 
 
-def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning_only=False):
+def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning_only=False, planning_policy=2):
     if planning_only and (review is not None or previous_attempts):
         raise ValueError("Reine Nachbauplanung enthält keine unabhängige Freigabe oder Planprüfschleife")
     if not isinstance(previous_attempts, (list, tuple)) or len(previous_attempts) > 1:
@@ -26,7 +26,7 @@ def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning
     items = {item["id"]: item for group in context["groups"] for item in group["items"]}
     proposal["overridden_positions"] = {entry["id"]: items[entry["id"]] for entry in plan["overrides"]}
     proposal["source_findings"] = {entry["id"]: items[entry["id"]] for entry in plan["findings"]}
-    blockers = rebuild_scope_blockers(proposal, context)
+    blockers = list(plan["blockers"]) if planning_only and planning_policy >= 2 else rebuild_scope_blockers(proposal, context)
     if review is not None:
         validate_rebuild_review(review)
         blockers.extend(rebuild_review_blockers(review))
@@ -38,6 +38,7 @@ def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning
         "blockers": blockers,
         "status": "PLANNED" if planning_only else "PROPOSED" if review is None else "BLOCKED" if blockers else "READY",
         **({"planning_only": True} if planning_only else {}),
+        **({"planning_policy": planning_policy} if planning_only and planning_policy >= 2 else {}),
         **(
             {"panorama_loading_localizations": deepcopy(context["panorama_loading_localizations"])}
             if context.get("panorama_loading_localizations")
@@ -49,7 +50,12 @@ def rebuild_record(plan, context, review=None, previous_attempts=(), *, planning
 
 def validated_rebuild_record(record, context):
     return rebuild_record(
-        record["plan"], context, record["review"], record.get("previous_attempts", ()), planning_only=record.get("planning_only", False)
+        record["plan"],
+        context,
+        record["review"],
+        record.get("previous_attempts", ()),
+        planning_only=record.get("planning_only", False),
+        planning_policy=record.get("planning_policy", 1),
     )
 
 

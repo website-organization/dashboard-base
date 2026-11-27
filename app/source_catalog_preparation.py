@@ -1,6 +1,5 @@
-import hashlib
-
 from sqlalchemy import select
+import hashlib
 
 from app.agent_files import AgentFileError, website_path, website_text
 from app.database import database
@@ -17,6 +16,10 @@ def catalog_original_responses(progress):
 
 
 def read_catalog_originals(review, build_id):
+    from app.update_baseline import baseline_evidence_build
+
+    if previous := baseline_evidence_build(review, build_id):
+        return read_catalog_originals(previous.review, previous.id)
     states = [state for page in review["source"]["pages"] for state in page.get("catalog_states", [])]
     if not states:
         return {}

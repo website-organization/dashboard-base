@@ -1,10 +1,11 @@
 from app.rebuild_generation_plan import rebuild_generation_plan
+from app.source_routes import page_routes
 
 
 def function_rebuild_plan(review, page_index):
     if review.get("update_plan"):
         page = review["source"]["pages"][page_index]
-        path = page.get("target_path")
+        path = page_routes(review["source"])[page["url"]]
         own = next((entry for entry in review["update_plan"]["pages"] if entry["path"] == path), None)
         plan = {"plan": own, "website_plan": review["update_plan"]}
     else:

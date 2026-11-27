@@ -1,5 +1,5 @@
-import secrets
 from copy import deepcopy
+import secrets
 
 from app.acceptance_function_retry import function_retry_state
 from app.acceptance_report import acceptance_report, invalidate_checks
@@ -28,9 +28,9 @@ def schedule_acceptance_correction(payload):
         feedback=feedback,
         validation_error=feedback,
         token=secrets.token_hex(16),
+        expected_repository_fingerprint=report.get("plan", {}).get("identity", {}).get("website"),
         commit_sha=None,
         source_tree=None,
-        base_fingerprint=None,
         repair_round=0,
         round_actions_started=None,
         preview={},

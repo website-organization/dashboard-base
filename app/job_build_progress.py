@@ -61,9 +61,9 @@ def step_counts(review):
         ),
         "original_positions": (catalogue.get("items", 0), None, f"Positionen mit {catalogue.get('references', 0)} Herkunftsstellen erfasst"),
         "rebuild_plan": (
-            plan_counts["READY"],
+            plan_counts["READY"] + plan_counts["PLANNED"],
             rebuild.get("total_scopes"),
-            f"Nachbaupläne freigegeben · {plan_counts['PROPOSED']} zur unabhängigen Prüfung · "
+            f"Nachbaupläne gespeichert · {plan_counts['PROPOSED']} in Bearbeitung · "
             f"{plan_counts['BLOCKED']} ungeklärt · {len(rebuild.get('pending_dependencies', []))} abhängig von Teilplänen",
         ),
         "original_maps": (len(maps), sum(len(umap_controls(page)) for page in pages), f"Originalkarten mit {locations} Standortobjekten erfasst"),
@@ -76,7 +76,7 @@ def step_counts(review):
         "panorama_quality": (
             panorama.get("ready", 0),
             panorama.get("total", 0),
-            f"Panoramaflächen scharf bestätigt; {panorama.get('reviewed', 0)} doppelt geprüft; {panorama.get('blocked', 0)} ungeklärt",
+            f"Panoramaflächen vorbereitet; {panorama.get('blocked', 0)} ungeklärt; Darstellungsqualität folgt in Schritt 5",
         ),
         "original_downloads": (
             max(len(review.get("source_downloads", [])), len(review.get("original_download_information", {}).get("downloads", {}))),
@@ -99,7 +99,7 @@ def step_counts(review):
 
 
 def job_build_progress(job, build):
-    if build is None or build.update_request_id:
+    if build is None:
         return {"steps": [], "has_recorded_history": False}
     review = build.review or {}
     saved, counts = review.get("build_steps", {}), step_counts(review)

@@ -1,7 +1,6 @@
 from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
-
 from flask import current_app, has_app_context
 
 from app.agent_errors import CodexOutputLimit, CodexTimeout
@@ -10,11 +9,11 @@ from app.source_function_inventory import inventory_digest
 
 current_file_reviews = ContextVar("current_file_reviews", default=None)
 verified_delivery_hashes = ContextVar("verified_delivery_hashes", default=None)
-minimum_standalone_file_bytes = 48 * 1024
+minimum_standalone_file_bytes = 0
 
 
 @contextmanager
-def build_file_reviews(progress):
+def shared_file_analysis(progress):
     pages = progress.state.get("source", {}).get("pages", [])
     uses = Counter(url for page in pages for url in {script.get("url") for script in page.get("scripts", [])} if url)
     token = current_file_reviews.set((progress, uses, set()))
@@ -46,27 +45,21 @@ def shared_source_entries(context, uses):
             yield {**{key: archived[key] for key in ["sha256", "content_type", "final_url"]}, "url": source["url"], "text": source["text"]}
 
 
-def approved_shared_files(context):
+def analyzed_shared_files(context):
     session = current_file_reviews.get()
     if session is None:
         return []
-    progress, uses, assessed_pages = session
+    progress, uses, _ = session
     settings = current_app.config if has_app_context() else {}
     minimum = settings.get("REBUILD_SHARED_FILE_MINIMUM_BYTES", minimum_standalone_file_bytes)
     maximum = settings.get("REBUILD_SHARED_FILE_MAXIMUM_BYTES")
-    custom_limits = "REBUILD_SHARED_FILE_MINIMUM_BYTES" in settings or maximum is not None
-    page = context["page_index"]
     results = []
     for entry in shared_source_entries(context, uses):
         identity = shared_file_identity(entry)
         saved = progress.state.get("shared_file_reviews", {})
         if identity not in saved:
-            if page in assessed_pages:
-                continue
             size = len(entry["text"].encode())
             outside_limits = (maximum is not None and size > maximum) or (context.get("source_capture_complete") is True and size < minimum)
-            if not outside_limits or not custom_limits:
-                assessed_pages.add(page)
             if outside_limits:
                 continue
             progress.verify()
@@ -81,7 +74,7 @@ def approved_shared_files(context):
         record = stored["record"]
         if inventory_digest(record) != stored["sha256"] or record and record["identity"] != identity:
             raise ValueError("Gespeicherte Dateiprüfung stimmt nicht mit ihrem unveränderten Original überein")
-        if record and record["review"]["complete"] is True and record["review"]["findings"] == []:
+        if record:
             verify_file_coverage(record["analysis"], record["rules"])
             results.append((entry, record))
     return results

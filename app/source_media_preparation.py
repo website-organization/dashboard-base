@@ -1,16 +1,16 @@
-import hashlib
-from io import BytesIO
-
 from PIL import Image
+from io import BytesIO
 from sqlalchemy import select
+import hashlib
 
 from app.database import database
 from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
+from app.source_archived_media import archived_image_collector
 from app.source_image_information import source_information_policy
-from app.source_image_recovery import collect_source_image, declared_image_recoveries
+from app.source_image_recovery import declared_image_recoveries
 from app.source_image_urls import source_image_urls
 from app.source_image_variants import preferred_source_images, source_image_visibility
 from app.source_missing_images import missing_image_urls, save_missing_image, source_image_requests
@@ -27,7 +27,7 @@ def cached_source_images(progress):
     progress.verify()
     recoveries = declared_image_recoveries(progress.state["source"])
     pending = source_image_requests(progress.state, urls, required, original, recoveries)
-    with parallel_media(pending, collect_source_image) as downloads:
+    with parallel_media(pending, archived_image_collector(progress, urls)) as downloads:
         for url, result in downloads:
             progress.verify(lock=True)
             if result is None:

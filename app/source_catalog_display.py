@@ -17,6 +17,10 @@ def catalog_display_positions(catalogue):
 
 
 def load_catalog_display_positions(review, build_id, catalogue=None):
+    from app.update_baseline import baseline_evidence_build
+
+    if previous := baseline_evidence_build(review, build_id):
+        return load_catalog_display_positions(previous.review, previous.id)
     if review.get("original_catalogue") and any(asset.get("quality") == "ORIGINAL_SIZE" for asset in review.get("media_library", [])):
         return catalog_display_positions(load_original_catalogue(review, build_id) if catalogue is None else catalogue)
     return None

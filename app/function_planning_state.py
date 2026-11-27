@@ -1,3 +1,5 @@
+from app.acceptance_criteria import criteria
+from app.browser_program import browser_program_identity, function_program_files
 from app.function_plan_schema import function_plan_schema
 from app.presentation_assessment import presentation_program_sha256
 from app.rendered_media_quality import quality_program
@@ -7,6 +9,8 @@ from app.source_function_inventory import inventory_digest
 
 
 def rebuild_planning_identity(review):
+    if review.get("update_plan") is not None:
+        return {"update_plan": inventory_digest(review["update_plan"])}
     plan = review.get("rebuild_plan", {})
     if plan.get("status") not in {"APPROVED", "PLANNED"}:
         return None
@@ -25,6 +29,9 @@ def function_program(instructions):
     return inventory_digest(
         {
             "instructions": instructions,
+            "browser_program": browser_program_identity(),
+            "function_program": function_program_files(),
+            "criteria": list(criteria),
             "schema": function_plan_schema(),
             "presentation_program_sha256": presentation_program_sha256(),
             "rendered_media_program_sha256": quality_program(),

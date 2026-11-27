@@ -1,12 +1,13 @@
+from email.message import Message
+from functools import partial
+from urllib.parse import urldefrag, urlsplit
 import hashlib
 import json
 import re
 import time
-from email.message import Message
-from urllib.parse import urldefrag, urlsplit
 
+from app.source_capture_checkpoint import checkpoint_pages, finish_capture
 from app.source_catalog_capture import collect_catalog
-from app.source_content import describe_source_content
 from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
 from app.source_embeds import embedded_document_addresses
@@ -43,27 +44,42 @@ def source_document(url, timeout=20):
     return result
 
 
-def collect_source(url, parallel=False):
+def collect_source(url, parallel=False, previous=None, archive_directory=None):
     deadline = time.monotonic() + 110
     with SourceReader(source_document, deadline, parallel) as reader:
-        return collect_pages(url, reader, deadline)
+        return collect_pages(url, reader, deadline, previous, archive_directory)
 
 
-def collect_pages(url, reader, deadline):
-    pages, pending, requested, collected = [], [url], {url}, set()
-    origin, stylesheets, scripts, documents = None, {}, {}, {}
+def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
+    pages = list((previous or {}).get("pages", []))
+    pending = list((previous or {}).get("capture_pending", [url]))
+    collected = {page["url"] for page in pages}
+    requested = {*collected, *pending}
+    origin, stylesheets, scripts, documents = urlsplit(pages[0]["url"]) if pages else None, {}, {}, {}
+    for page in pages:
+        semantic = {key: value for key, value in page.items() if key not in {"url", "document_sha256", "aliases"}}
+        documents[hashlib.sha256(json.dumps(semantic, sort_keys=True).encode()).hexdigest()] = page
     panoramas, catalogs, maps = {}, {}, {}
     unavailable_pages = []
-    reader.submit(url)
+    for address in pending:
+        reader.submit(address)
+
+    checkpoint = partial(checkpoint_pages, archive_directory, pages, pending, unavailable_pages)
     while pending:
         if len(pages) >= maximum_source_pages or time.monotonic() > deadline:
-            raise SourceUnavailable("Website-Umfang oder Einlesezeit überschritten")
+            checkpoint(findings=["Website-Umfang oder Einlesezeit überschritten"])
+            break
         requested_url = pending.pop(0)
+        checkpoint([requested_url])
         try:
             page = reader.read(requested_url)
         except SourceHttpError as error:
-            if not pages or error.status not in {404, 410}:
+            if not pages:
                 raise
+            if error.status not in {404, 410}:
+                pending.insert(0, requested_url)
+                checkpoint(findings=[str(error)])
+                break
             unavailable_pages.append({"url": requested_url, "status": error.status})
             continue
         except SourceNotHtml:
@@ -76,7 +92,7 @@ def collect_pages(url, reader, deadline):
         if (target.scheme, target.hostname, target.port) != (origin.scheme, origin.hostname, origin.port):
             raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
         canonical = urldefrag(page["url"])[0]
-        semantic = {key: value for key, value in page.items() if key not in {"url", "document_sha256"}}
+        semantic = {key: value for key, value in page.items() if key not in {"url", "document_sha256", "aliases"}}
         fingerprint = hashlib.sha256(json.dumps(semantic, sort_keys=True).encode()).hexdigest()
         if fingerprint in documents:
             existing = documents[fingerprint]
@@ -89,11 +105,18 @@ def collect_pages(url, reader, deadline):
                 raise SourceUnavailable("Website-Adresse liefert widersprüchliche Seitenvarianten")
             page["url"] = canonical
         page["aliases"] = [urldefrag(requested_url)[0]]
-        collect_styles(page, deadline, stylesheets)
-        collect_scripts(page, deadline, scripts)
-        collect_panorama(page, deadline, scripts, panoramas)
-        collect_catalog(page, deadline, scripts, catalogs, parallel=reader.executor is not None)
-        collect_umap(page, deadline, maps)
+        try:
+            collect_styles(page, deadline, stylesheets)
+            collect_scripts(page, deadline, scripts)
+            collect_panorama(page, deadline, scripts, panoramas)
+            collect_catalog(page, deadline, scripts, catalogs, parallel=reader.executor is not None)
+            collect_umap(page, deadline, maps)
+        except (SourceUnavailable, ValueError) as error:
+            pending.insert(0, requested_url)
+            checkpoint(findings=[str(error)])
+            if not pages:
+                raise
+            break
         collected.add(canonical)
         pages.append(page)
         documents[fingerprint] = page
@@ -114,9 +137,7 @@ def collect_pages(url, reader, deadline):
                 raise SourceUnavailable("Website enthält zu viele verknüpfte Seiten")
             pending.append(address)
             reader.submit(address)
+        checkpoint()
         if len(json.dumps(pages, ensure_ascii=True).encode()) > maximum_source_bytes:
             raise SourceUnavailable("Website-Inhalte sind zu umfangreich")
-    result = {"source_url": pages[0]["url"], "pages": pages}
-    if unavailable_pages:
-        result["unavailable_pages"] = unavailable_pages
-    return describe_source_content(result)
+    return finish_capture(archive_directory, pages, pending, unavailable_pages)

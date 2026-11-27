@@ -19,5 +19,6 @@ export class PresentationCaptureFailure extends Error {
 export function recordInformationFailure(view: SourceFunctionView, error: unknown): void {
   const reason = error instanceof Error ? error.message : "FUNCTION_INFORMATION_CHECK_FAILED";
   view.information_error = /^FUNCTION_[A-Z_]{1,60}$/.test(reason) ? reason : "FUNCTION_INFORMATION_CHECK_FAILED";
+  view.information_failures = [...(view.information_failures ?? []), view.information_error];
   if (error instanceof PresentationCaptureFailure) view.information_geometry = error.geometry;
 }

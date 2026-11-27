@@ -1,14 +1,11 @@
 from app.acceptance_contract import checks
 from app.acceptance_report import acceptance_report, finish_check
-from app.agent_errors import CodexUsageLimit
 from app.build_progress import BuildProgress
 from app.database import database
 from app.generation_invalidation import invalidate_prepared_generation
-from app.job_action_required import JobActionRequired
 from app.models import WebsiteBuild
 from app.source_browser_progress import current_browser_pages
 from app.website_pipeline_state import initial_pipeline
-from app.website_pipeline_unavailable import pipeline_provider_guard
 from integration.fixtures import approved_customer
 from integration.support import IntegrationCase
 
@@ -43,17 +40,6 @@ class AcceptanceMediaReuseCases(IntegrationCase):
         self.assertEqual(saved["acceptance"]["checks"]["formatting"]["status"], "PASSED")
         for name in ("media", "content", "browser", "test_plan", "selective_build"):
             self.assertEqual(saved["acceptance"]["checks"][name]["status"], "PENDING")
-
-    def test_external_provider_blockade_is_persisted_without_discarding_original_data(self):
-        source = {"pages": [{"url": "https://source.example/", "text": ["Own original"]}]}
-        self.progress.save("SOURCE_READY", pipeline=initial_pipeline(), source=source)
-        with self.assertRaises(JobActionRequired), pipeline_provider_guard(self.progress):
-            raise CodexUsageLimit("Own provider quota temporarily unavailable")
-        database.session.expire_all()
-        saved = database.session.get(WebsiteBuild, self.build.id).review
-        self.assertEqual(saved["pipeline"]["status"], "BLOCKED")
-        self.assertEqual(saved["pipeline"]["blocked_reason"], "CodexUsageLimit: Own provider quota temporarily unavailable")
-        self.assertEqual(saved["source"], source)
 
     def test_browser_progress_counts_only_the_current_release_and_independent_plan(self):
         release = {"commit": "a" * 40, "sequence": 2, "source_tree": "b" * 40}

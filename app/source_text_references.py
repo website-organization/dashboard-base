@@ -1,9 +1,9 @@
+from pathlib import PurePosixPath
 import html
 import re
 import textwrap
-from pathlib import PurePosixPath
 
-from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, maximum_file_text_bytes, maximum_line_characters, website_text
+from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_text_bytes, maximum_line_characters, website_text
 from app.source_page_scope import original_page_path
 from app.source_text_wrappers import expand_source_wrapper, match_source_wrapper
 
@@ -124,9 +124,9 @@ def expand_source_text(response, source=None, routes=None):
             actual["lines"] += len(expanded)
             actual["bytes"] += sum(len(value.encode()) + 1 for value in expanded)
             actual["longest_line"] = max(actual["longest_line"], max(map(len, expanded), default=0))
-            if actual["lines"] <= maximum_file_lines and actual["bytes"] <= maximum_file_text_bytes:
+            if actual["bytes"] <= maximum_file_text_bytes:
                 lines.extend(expanded)
-        if actual["lines"] > maximum_file_lines or actual["bytes"] > maximum_file_text_bytes or actual["longest_line"] > maximum_line_characters:
+        if actual["bytes"] > maximum_file_text_bytes:
             raise AgentFileLimitError(path, actual)
         content = "\n".join(lines) + "\n"
         try:

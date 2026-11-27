@@ -12,5 +12,9 @@ export function digest(value: unknown): value is string {
 }
 
 export function functionPath(value: unknown): value is string {
-  return string(value, 150) && /^[A-Za-z0-9][A-Za-z0-9_/-]*\.html$/.test(value) && !value.split("/").some((part) => !part || part === "..");
+  return (
+    string(value, 150) &&
+    /^[A-Za-z0-9][A-Za-z0-9_./-]*\.html$/.test(value) &&
+    !value.split("/").some((part) => !part || part === "." || part === "..")
+  );
 }

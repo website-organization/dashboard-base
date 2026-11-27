@@ -55,13 +55,13 @@ def request_generation(progress, workspace, feedback=None):
     )
 
 
-def apply_repair_response(progress, workspace, response):
+def apply_repair_response(progress, workspace, response, source=None):
     previous = {entry["path"]: entry for entry in progress.state.get("media_plan", [])}
     deleted = set(response["delete"])
     existing = set(workspace.inventory())
     pending = deleted & set(previous) - existing
     incoming = {**response, "delete": [path for path in response["delete"] if path not in pending]}
-    plan = apply_agent_response(workspace, progress.state["source"], incoming)
+    plan = apply_agent_response(workspace, source or progress.state["source"], incoming)
     retained = {path: entry for path, entry in previous.items() if path not in deleted}
     retained.update({entry["path"]: entry for entry in plan})
     return list(retained.values())
@@ -74,7 +74,7 @@ def generate_website(progress, repository, directory):
         return generate_update(progress, repository, directory)
     with agent_workspace(progress.brief["slug"], repository.site if repository.site.exists() else None, directory=directory) as workspace:
         fingerprint = workspace.fingerprint()
-        if progress.state.get("base_fingerprint") not in {None, fingerprint}:
+        if (progress.state.get("expected_repository_fingerprint") or progress.state.get("base_fingerprint")) not in {None, fingerprint}:
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
         begin_pipeline_round(progress)
         if "base_names" not in progress.state:
@@ -88,9 +88,10 @@ def generate_website(progress, repository, directory):
         def capture():
             return prepare_source_capture(progress, workspace, repository, directory, collect_source)
 
-        if "original_snapshot" in progress.state:
+        pending_capture = "original_snapshot" not in progress.state or bool(progress.state.get("source", {}).get("capture_pending"))
+        if not pending_capture:
             record_round_action(progress, 0, "source_capture", "REUSED", reused=True)
-        available = prepare_pipeline_round(progress, workspace, repository, capture if "original_snapshot" not in progress.state else None)
+        available = prepare_pipeline_round(progress, workspace, repository, capture if pending_capture else None)
         if available:
             implement_initial_website(
                 progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))

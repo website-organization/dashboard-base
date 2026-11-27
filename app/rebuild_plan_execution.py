@@ -17,6 +17,7 @@ from app.rebuild_plan_schema import rebuild_plan_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
 from app.rebuild_static_aliases import static_alias_planning_policy
+from app.shared_file_materials import shared_file_analysis
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
@@ -31,6 +32,7 @@ def rebuild_planner_identity():
             "instructions": rebuild_instructions,
             "schema": rebuild_plan_schema(),
             "independent_plan_review": False,
+            "planning_protocol": 2,
         }
     )
 
@@ -123,7 +125,8 @@ def run_rebuild_plans(progress, workspace, components):
 def prepare_rebuild_plans(progress, workspace, components):
     try:
         fingerprint = workspace.fingerprint() if workspace is not None else None
-        result = run_rebuild_plans(progress, workspace, components)
+        with shared_file_analysis(progress):
+            result = run_rebuild_plans(progress, workspace, components)
         if workspace is not None and workspace.fingerprint() != fingerprint:
             raise ValueError("Die Nachbauplanung darf keine Website-Dateien erzeugen oder verändern")
         return result

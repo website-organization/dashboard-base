@@ -20,15 +20,7 @@ properties:
           items: {$ref: JobAcceptanceCheck.yml}
         phases:
           type: object
-          additionalProperties:
-            type: object
-            required: [label, status, started_at, finished_at, reused]
-            properties:
-              label: {type: string}
-              status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
-              started_at: {type: string, format: date-time, nullable: true}
-              finished_at: {type: string, format: date-time, nullable: true}
-              reused: {type: boolean}
+          additionalProperties: {$ref: JobPipelinePhase.yml}
   status: {type: string, enum: [PENDING, PASSED, FAILED]}
   round: {type: integer, minimum: 0}
   commit: {type: string, nullable: true}

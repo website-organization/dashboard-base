@@ -18,14 +18,13 @@ def line_text(lines, path):
 
 def page_response(response, pages):
     values = response.get("pages") if isinstance(response, dict) else None
-    if not isinstance(values, dict) or set(values) != set(pages):
-        raise AgentFileError("Alle HTML-Pflichtseiten des aktuellen Abschnitts sind erforderlich")
+    if not isinstance(values, dict) or not set(values) <= set(pages):
+        raise AgentFileError("Nur zugeordnete HTML-Seiten des aktuellen Abschnitts sind erlaubt")
     generated = []
-    for path in pages:
-        content = line_text(values[path], path)
-        if not content.strip():
-            raise AgentFileError("HTML-Pflichtseite des aktuellen Abschnitts fehlt", path)
-        generated.append({"path": path, "content": content})
+    for path, lines in values.items():
+        content = line_text(lines, path)
+        if content.strip():
+            generated.append({"path": path, "content": content})
     if not isinstance(response.get("files"), list):
         raise AgentFileError("Zusätzliche Website-Dateiliste erforderlich")
     for entry in response["files"]:

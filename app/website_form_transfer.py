@@ -1,6 +1,6 @@
+from copy import deepcopy
 import hashlib
 import json
-from copy import deepcopy
 
 from app.database import database
 from app.models import WebsiteFormBackend
@@ -21,9 +21,9 @@ def form_path(build_id, key):
     return f"/__forms/{build_id}/{key}"
 
 
-def transferred_source(progress):
+def transferred_source(progress, projected=True):
     original = progress.state["source"]
-    projected = planned_original_source(progress.state)
+    projected = planned_original_source(progress.state) if projected else original
     identifier = progress.state.get("form_backend_id")
     if identifier is None:
         return projected

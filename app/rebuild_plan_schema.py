@@ -43,22 +43,3 @@ def rebuild_plan_schema():
             },
         }
     )
-
-
-def rebuild_review_schema():
-    text = {"type": "string", "minLength": 1}
-    return strict_object(
-        {
-            "coverage_complete": {"type": "boolean"},
-            "information_preserved": {"type": "boolean"},
-            "functions_feasible": {"type": "boolean"},
-            "media_sharpness_evidenced": {"type": "boolean"},
-            "improvement_explained": {"type": "boolean"},
-            "uncertain": {"type": "boolean"},
-            "findings": {
-                "type": "array",
-                "maxItems": 1024,
-                "items": strict_object({"subject": text, "reason": text, "next_action": text}),
-            },
-        }
-    )

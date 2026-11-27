@@ -5,7 +5,7 @@ from app.website_validation import SiteValidationError
 
 
 def check_release(progress, repository, commit, action):
-    if "acceptance" not in progress.state:
+    if "acceptance" not in progress.state or progress.state.get("recovery"):
         return action()
     cached = repository.validated_release
     if cached and cached["identity"]["commit"] == commit:

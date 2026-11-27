@@ -1,5 +1,7 @@
-import hashlib
 from pathlib import Path
+import hashlib
+
+from app.browser_program import browser_program_identity
 
 
 def acceptance_tools(repository):
@@ -9,4 +11,5 @@ def acceptance_tools(repository):
     records = {str(path.relative_to(repository.root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths if path.is_file()}
     program = Path(__file__).parent
     records["acceptance_program"] = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(program.rglob("*.py")))).hexdigest()
+    records["browser_program"] = browser_program_identity()
     return records

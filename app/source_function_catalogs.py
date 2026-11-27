@@ -1,4 +1,5 @@
 from app.function_catalog_protocol import requested_function_catalogs
+from app.function_contract_cache import cached_function_contracts
 from app.source_catalog_data import source_catalog_data
 from app.source_catalog_display import load_catalog_display_positions
 from app.source_catalog_preparation import read_catalog_originals
@@ -7,6 +8,9 @@ from app.source_function_inventory import inventory_digest
 
 
 def source_function_catalogs(review, plan, page, build_id):
+    cached = cached_function_contracts(review, plan, page, "catalogs")
+    if cached is not None:
+        return cached
     required = requested_function_catalogs(plan, page)
     if not required:
         return []

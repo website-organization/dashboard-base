@@ -1,10 +1,9 @@
+from datetime import UTC, datetime, timedelta
+from flask import current_app
 import json
 import os
 import re
 import stat
-from datetime import UTC, datetime, timedelta
-
-from flask import current_app
 
 from app.database import database
 from app.function_attestations import collect_function_attestations
@@ -42,6 +41,7 @@ def function_failure_details(proof, plan):
                 details.append(f"{result['id']} ({view['width']}px): {error}" + failed_case_expectation(result, expected))
         checks = view.get("checks")
         if isinstance(checks, dict):
+            details.extend(str(reason) for reason in view.get("information_failures", []) if isinstance(reason, str))
             reason = view.get("information_error")
             if checks.get("information") == "FAILED" and isinstance(reason, str) and re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", reason):
                 details.append(f"{reason} ({view['width']}px)" + presentation_failure_details(view))

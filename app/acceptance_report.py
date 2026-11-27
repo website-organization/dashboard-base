@@ -1,7 +1,7 @@
+from datetime import UTC, datetime
 import copy
 import hashlib
 import json
-from datetime import UTC, datetime
 
 from app.acceptance_contract import checks
 from app.acceptance_methods import methods
@@ -36,10 +36,19 @@ def check_fingerprint(review, workspace, name, tools):
         if name in {"formatting", "lint", "static_media_references"}
         else {
             key: review.get(key)
-            for key in ("source", "rebuild_plan", "media_plan", "media_library", "source_downloads", "catalog_bindings", "map_bindings")
+            for key in (
+                "source",
+                "rebuild_plan",
+                "update_plan",
+                "media_plan",
+                "media_library",
+                "source_downloads",
+                "catalog_bindings",
+                "map_bindings",
+            )
         }
     )
-    if name == "test_plan":
+    if name in {"test_plan", "built_downloads"}:
         context["artifact"] = review.get("validated_artifact")
     phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)
     if phase is not None:

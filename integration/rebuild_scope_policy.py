@@ -1,10 +1,10 @@
-import hashlib
 from copy import deepcopy
 from unittest import TestCase
 from unittest.mock import patch
+import hashlib
 
 from app.rebuild_image_reading import normalized_original_words, original_word_findings, read_original_image_words, validate_image_readings
-from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
+from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_scope_policy import bound_scope_instructions, rebuild_scope_instructions
 from app.source_function_inventory import inventory_digest
 
@@ -54,34 +54,6 @@ class RebuildScopePolicyCases(TestCase):
         reading = {"readings": [{"path": asset["path"], "texts": ["Literal Company"], "uncertain": False}]}
         return context, image, reading
 
-    def test_blind_reading_has_no_proposal_and_blocks_an_inserted_hyphen_despite_a_positive_model_review(self):
-        context, image, reading = self.image_case()
-        approved = {key: True for key in ["coverage_complete", "information_preserved", "functions_feasible"]}
-        approved.update(media_sharpness_evidenced=True, improvement_explained=True, uncertain=False, findings=[])
-        for wording, blocked in [("Literal-Company", True), ("Literal Company", False), ("LITERAL  COMPANY", False)]:
-            plan = {"groups": [{"kind": "MEDIA", "implementation": wording}], "overrides": [], "findings": []}
-            with (
-                self.subTest(wording=wording),
-                patch("app.rebuild_image_reading.assess_source_functions", return_value=reading) as blind,
-                patch("app.rebuild_plan_assessment.assess_source_functions", return_value=approved),
-            ):
-                result = assess_rebuild_review(context, plan, [image])
-                self.assertEqual(result["uncertain"], blocked)
-                self.assertEqual(result["information_preserved"], not blocked)
-                self.assertEqual(bool(result["findings"]), blocked)
-                prompt = blind.call_args.args[0]
-                self.assertTrue(prompt["required_image_inspection"])
-                self.assertNotIn(wording, str(prompt))
-                self.assertNotIn("Literal Company", str(prompt))
-                self.assertNotIn("proposed_plan", prompt)
-                self.assertNotIn("previous_attempt", prompt)
-        with (
-            patch("app.rebuild_image_reading.assess_source_functions") as blind,
-            patch("app.rebuild_plan_assessment.assess_source_functions", return_value=approved),
-        ):
-            self.assertEqual(assess_rebuild_review({"page_index": 0, "groups": [], "capabilities": []}, {"findings": []}), approved)
-            blind.assert_not_called()
-
     def test_blind_reading_rejects_foreign_duplicate_missing_and_invalid_source_facts_with_bounded_feedback(self):
         context, image, valid = self.image_case()
         targets = {entry["path"]: entry for entry in context["prepared_materials"]["media"]}
@@ -126,7 +98,7 @@ class RebuildScopePolicyCases(TestCase):
         self.assertEqual(bound_scope_instructions(context), instructions)
         readings = self.image_case()[2]["readings"] if materials.get("interactions") else []
         options = {"original_readings": readings}
-        for invoke, arguments in [(assess_rebuild_proposal, {}), (assess_rebuild_review, {"plan": {"findings": []}})]:
+        for invoke, arguments in [(assess_rebuild_proposal, {})]:
             with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=RuntimeError("own model boundary")) as model:
                 with self.assertRaisesRegex(RuntimeError, "own model boundary"):
                     invoke(context, **options, **arguments)

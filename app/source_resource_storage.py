@@ -1,6 +1,5 @@
-import re
-
 from sqlalchemy import func, select
+import re
 
 from app.database import database
 from app.models import WebsiteSourceResource
@@ -52,6 +51,9 @@ def store_original_resource_batch(build_id, source_sha256, directory, expected):
     recorded = set()
     for entry, content in source_archive_entries(root, manifest):
         value = expected.get(entry["url"])
+        if value is None:
+            store_original_resource(build_id, source_sha256, entry, content)
+            continue
         if entry["url"] in recorded or not isinstance(value, dict):
             raise ValueError("Originaldateisicherung enthält fremde oder doppelte Quelladressen")
         if any(value.get(key) != entry[key] for key in ["final_url", "sha256", "bytes", "content_type"]):

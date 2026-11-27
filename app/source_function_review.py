@@ -1,5 +1,6 @@
 import re
 
+from app.function_inventory import function_inventory
 from app.function_planning_state import function_planner_identity
 from app.function_result_protocol import validate_function_results
 from app.presentation_attestation import validate_presentation_records
@@ -10,7 +11,6 @@ from app.source_function_catalogs import source_function_catalogs
 from app.source_function_collections import source_function_collections
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
-from app.source_function_inventory import source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_tours import source_function_tours
 from app.source_image_information import source_information_ready
@@ -51,7 +51,7 @@ def validate_source_function_review(review, proof, build_id, publication):
         raise ValueError("Vollständige unabhängige Originalfunktionsplanung fehlt.")
     if type(planning.get("policy")) is not int or planning["policy"] != source_function_policy:
         raise ValueError("Unabhängige Originalfunktionsplanung besitzt keine passende Prüfversion.")
-    inventory = source_function_inventory(source)
+    inventory = function_inventory(review)
     if inventory["capture_complete"] is not True:
         raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst.")
     planner = function_planner_identity(review, function_instructions)

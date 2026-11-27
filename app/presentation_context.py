@@ -1,11 +1,11 @@
-import hashlib
-
+from pathlib import PurePosixPath
 from sqlalchemy import select
+import hashlib
+import re
 
 from app.database import database
 from app.models import WebsiteOriginalView
 from app.presentation_assessment import presentation_program_sha256
-from app.presentation_panorama_paths import panorama_presentation_paths
 from app.presentation_panorama_reference import panorama_presentation_reference
 from app.rebuild_plan_evidence import recorded_scope_plan
 from app.source_function_inventory import inventory_digest
@@ -19,8 +19,19 @@ def presentation_paths(review, page):
     if type(policy) is not int or policy != 1:
         raise ValueError("Darstellungsprüfung besitzt keine gültige Prüfversion")
     if review.get("update_plan"):
-        return [page["path"]]
-    paths = source_information_scope(review, page)["paths"] + panorama_presentation_paths(review, page)
+        return [page["path"], *page.get("additional_paths", [])]
+    stem = re.escape(str(PurePosixPath(page["path"]).with_suffix("")))
+    sections = [
+        entry["path"]
+        for entry in review.get("response", {}).get("files", [])
+        if re.fullmatch(stem + r"-(?:part|abschnitt)-[1-9][0-9]*\.html", entry["path"])
+    ]
+    panoramas = [
+        "source-panorama-" + entry["source_sha256"][:16] + "/information.html"
+        for entry in review.get("panorama_bindings", [])
+        if entry.get("source_page") == page["source_page"] and isinstance(entry.get("source_sha256"), str)
+    ]
+    paths = list(dict.fromkeys([page["path"], *sections, *panoramas, *page.get("additional_paths", [])]))
     if len(paths) > 32 or len(set(paths)) != len(paths):
         raise ValueError("Darstellungsprüfung benötigt begrenzte eindeutige eigene Zielseiten")
     return paths

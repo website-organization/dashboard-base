@@ -1,7 +1,6 @@
-import hashlib
-
 from PIL import Image
 from sqlalchemy import select
+import hashlib
 
 from app.database import database
 from app.models import WebsiteSourceResource
@@ -43,7 +42,7 @@ def prepare_model_assets(progress):
     for url in targets:
         receipt, metadata = receipts.get(url), stored.get(url)
         if receipt and receipt["status"] == "UNAVAILABLE" and metadata is None:
-            continue
+            receipt = None
         if receipt and metadata and receipt.get("resource_key") == model_resource_key(url, receipt):
             if (receipt["sha256"], receipt["bytes"], receipt["resource_key"]) != tuple(metadata):
                 raise ValueError("3D-Modelldaten stimmen nicht mit ihrem Archivnachweis überein")

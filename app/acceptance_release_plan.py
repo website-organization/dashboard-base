@@ -2,6 +2,7 @@ from app.acceptance_plan import prepare_acceptance_plan, prepare_static_acceptan
 from app.acceptance_report import acceptance_report, finish_check
 from app.acceptance_tools import acceptance_tools
 from app.agent_workspace import agent_workspace
+from app.function_contracts import prepare_function_contracts
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
@@ -17,11 +18,12 @@ def prepare_workspace_plan(progress, repository, workspace):
             "function_planning",
             lambda: prepare_source_function_plans(progress, workspace, shared_function_components(repository.root)),
         )
+    run_round_action(progress, 3, "function_contracts", lambda: prepare_function_contracts(progress, workspace))
     plan = run_round_action(progress, 3, "acceptance_plan", lambda: prepare_acceptance_plan(progress, workspace))
     if plan is None:
         plan = prepare_static_acceptance_plan(progress, workspace)
     plan["identity"]["tooling"] = run_round_action(progress, 3, "plan_tooling", lambda: acceptance_tools(repository))
-    progress.save("ACCEPTANCE_PLANNED", acceptance={**progress.state["acceptance"], "plan": plan})
+    progress.save("ACCEPTANCE_PLANNED", acceptance={**acceptance_report(progress.state), "plan": plan})
     evidence = {"plan_created": True, "complete": plan["complete"], "blocked_pages": plan.get("blocked_pages", {})}
     issues = [issue for entry in progress.state.get("round_findings", []) if entry["phase"] == 3 for issue in entry["feedback"].get("issues", [])]
     if not plan["complete"] and not issues:

@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
-from tempfile import TemporaryDirectory
-
 from sqlalchemy import select
+from tempfile import TemporaryDirectory
 
 from app.database import database
 from app.models import WebsiteSourceResource
@@ -71,7 +70,9 @@ def prepare_source_resources(progress, directory):
         "original_inventory_approved": False,
         "resume_stage": prior.get("resume_stage", resume_stage) if compatible else resume_stage,
     }
-    pending = sorted(urls - set(responses))
+    pending = sorted(
+        url for url in urls if responses.get(url, {}).get("status") != "CAPTURED" and responses.get(url, {}).get("http_status") not in {404, 410}
+    )
     if pending:
         progress.save("SOURCE_RESOURCES", original_resources=state)
     for start in range(0, len(pending), 16):
@@ -83,7 +84,10 @@ def prepare_source_resources(progress, directory):
             if successful:
                 store_original_resource_batch(progress.build_id, digest, archive, successful)
             now = datetime.now(UTC).isoformat()
-            responses.update({entry["url"]: {**entry, "checked_at": now} for entry in result})
+            for entry in result:
+                previous = responses.get(entry["url"], {})
+                if {key: value for key, value in previous.items() if key != "checked_at"} != entry:
+                    responses[entry["url"]] = {**entry, "checked_at": now}
             progress.save("SOURCE_RESOURCES", original_resources={**state, "responses": dict(responses)})
     complete = {
         **state,

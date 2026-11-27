@@ -1,3 +1,4 @@
+import { presentationIdentifier } from "./presentation-capture.js";
 import { lstat, mkdir, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -108,7 +109,8 @@ while (true) {
     const generated = new RegExp(`^[a-f0-9]{32}(?:\\.(?:json|partial|progress|progress\\.partial)|-(?:1440|390)-${artifacts})$`);
     for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {
       try {
-        await lstat(join(requests, name.slice(0, 32) + ".json"));
+        const owner = files.find((request) => name.startsWith(request.slice(0, 32)) || name.startsWith(presentationIdentifier(request.slice(0, 32))));
+        await lstat(join(requests, owner ?? name.slice(0, 32) + ".json"));
       } catch (error) {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") await unlink(join(responses, name));
         else throw error;

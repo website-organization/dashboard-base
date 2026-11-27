@@ -2,7 +2,6 @@ from copy import deepcopy
 from datetime import UTC, datetime
 
 from app.pipeline_failure_types import external_failure, round_failures
-from app.source_errors import SourceUnavailable
 from app.source_function_inventory import inventory_digest
 from app.website_validation import SiteValidationError
 
@@ -20,18 +19,7 @@ def record_round_finding(progress, phase, action, error):
         "phase": phase,
         "action": action,
         "feedback": feedback,
-        "external": external_failure(error)
-        or any(issue.get("external") for issue in feedback.get("issues", []))
-        or (
-            phase == 0
-            and action == "source_capture"
-            and isinstance(error, SourceUnavailable)
-            and sum(
-                all(issue in previous.get("findings", {}).get("issues", []) for issue in feedback.get("issues", []))
-                for previous in progress.state.get("pipeline", {}).get("rounds", [])[:-1]
-            )
-            >= 2
-        ),
+        "external": external_failure(error) or any(issue.get("external") for issue in feedback.get("issues", [])),
     }
     findings = [known for known in progress.state.get("round_findings", []) if known != entry] + [entry]
     progress.save("PIPELINE_FINDINGS", round_findings=findings)
@@ -59,7 +47,15 @@ def record_round_action(progress, phase, name, status, reused=False):
     actions = [entry for entry in record.get("actions", []) if entry["name"] != name]
     prior = next((entry for entry in record.get("actions", []) if entry["name"] == name), {})
     reused = reused or status == "COMPLETED" and prior.get("status") == "REUSED"
-    record["actions"] = [*actions, {"name": name, "status": status, "reused": reused}]
+    now = datetime.now(UTC).isoformat()
+    entry = {
+        "name": name,
+        "status": status,
+        "reused": reused,
+        "started_at": prior.get("started_at") or now,
+        "finished_at": None if status == "RUNNING" else now,
+    }
+    record["actions"] = [*actions, entry]
     progress.save("PIPELINE_ACTION", pipeline=pipeline)
 
 

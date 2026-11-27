@@ -1,4 +1,6 @@
 from app.database import database
+from app.function_contract_cache import cached_function_contracts
+from app.function_contract_failure import contract_failure
 from app.function_form_protocol import requested_function_forms
 from app.models import WebsiteFormBackend
 from app.source_function_inventory import inventory_digest
@@ -55,7 +57,10 @@ def approved_form_fields(review, backend, form):
     }
 
 
-def source_function_forms(review, plan, page):
+def source_function_forms(review, plan, page, findings=None):
+    cached = cached_function_contracts(review, plan, page, "forms")
+    if cached is not None:
+        return cached
     required = requested_function_forms(plan, page)
     if not required:
         return []
@@ -64,7 +69,11 @@ def source_function_forms(review, plan, page):
         raise ValueError("Formularprüfung benötigt den freigegebenen unveränderten eigenen Formularserver")
     result = []
     for identifier, selection in required.items():
-        form = selection["source"]
-        contract = {"id": identifier, "case_id": selection["case_id"], **approved_form_fields(review, backend, form)}
-        result.append({**contract, "contract_sha256": inventory_digest(contract)})
+        try:
+            form = selection["source"]
+            contract = {"id": identifier, "case_id": selection["case_id"], **approved_form_fields(review, backend, form)}
+            result.append({**contract, "contract_sha256": inventory_digest(contract)})
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            contract_failure(findings, page, "forms", identifier, error)
+
     return result

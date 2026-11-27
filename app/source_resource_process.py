@@ -1,13 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
+from pathlib import Path
 import hashlib
 import json
 import os
 import signal
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import suppress
-from pathlib import Path
 
+from app.resource_capture_checkpoint import partial_resource_checkpoint, save_resource_checkpoint
 from app.source_capture_archive import configure_source_capture, private_capture_directory
 from app.source_http import SourceHttpError, SourceUnavailable, fetch_public
 
@@ -76,9 +77,15 @@ def collect_public_resources(urls, archive_directory, timeout=115):
             os.killpg(process.pid, signal.SIGKILL)
         process.wait(timeout=5)
         if isinstance(error, subprocess.TimeoutExpired):
+            partial = partial_resource_checkpoint(archive_directory, urls)
+            if partial and resource_result(partial, urls):
+                return partial["resources"]
             raise SourceUnavailable("Originaldateisicherung überschreitet ihr Zeitlimit") from None
         raise
     if process.returncode or len(content) > 1048576:
+        if partial := partial_resource_checkpoint(archive_directory, urls):
+            if resource_result(partial, urls):
+                return partial["resources"]
         raise SourceUnavailable("Originaldateien konnten nicht vollständig gesichert werden")
     try:
         result = json.loads(content)
@@ -121,8 +128,12 @@ if __name__ == "__main__":
         if not isinstance(urls, list) or not 1 <= len(urls) <= 32 or any(not isinstance(url, str) or not 1 <= len(url) <= 4096 for url in urls):
             raise ValueError("Originaldateiauftrag ist unvollständig")
         configure_source_capture(request["archive_directory"])
+        result = []
         with ThreadPoolExecutor(max_workers=4) as executor:
-            result = list(executor.map(capture_original_resource, urls))
+            pending = [executor.submit(capture_original_resource, url) for url in urls]
+            for future in as_completed(pending):
+                result.append(future.result())
+                save_resource_checkpoint(request["archive_directory"], result)
         sys.stdout.write(json.dumps({"version": 1, "resources": result}, ensure_ascii=True))
     except (ValueError, KeyError, TypeError, SourceUnavailable):
         raise SystemExit(2) from None

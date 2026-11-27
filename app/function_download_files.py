@@ -1,6 +1,6 @@
+from pathlib import PurePosixPath
 import hashlib
 import re
-from pathlib import PurePosixPath
 
 from app.agent_files import maximum_file_text_bytes, website_path, website_text
 from app.document_download_information import check_document_download_information
@@ -56,7 +56,9 @@ def html_download_details(review, entry, original):
     planned = review.get("function_planning", {}).get("download_files", {}).get(entry["path"])
     release = review.get("validated_release")
     exports = review.get("validated_downloads", {})
-    if (
+    if review.get("contract_planning"):
+        exports = {"files": {entry["path"]: planned}}
+    elif (
         not isinstance(release, dict)
         or set(release) != {"version", "slug", "commit", "sequence", "source_tree"}
         or type(release["version"]) is not int

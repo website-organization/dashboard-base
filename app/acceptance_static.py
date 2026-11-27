@@ -25,6 +25,7 @@ static_failures = (*provider_failures, *round_failures, RunnerCommandError)
 def run_static_check(progress, workspace, repository, name, action):
     report = acceptance_report(progress.state)
     fingerprint = None
+    identity_issues = []
     try:
         tools = acceptance_tools(repository)
         fingerprint = check_fingerprint(progress.state, workspace, name, tools)
@@ -34,7 +35,7 @@ def run_static_check(progress, workspace, repository, name, action):
             record_round_action(progress, 4, name, "REUSED", reused=True)
             return report["checks"][name].get("result", {})
     except static_failures as error:
-        record_round_finding(progress, 4, name + "_identity", error)
+        identity_issues = record_round_finding(progress, 4, name + "_identity", error).get("issues", [])
     report["checks"][name]["status"] = "RUNNING"
     progress.save("ACCEPTANCE", acceptance=report)
     result, issues = None, []
@@ -46,10 +47,10 @@ def run_static_check(progress, workspace, repository, name, action):
     except static_failures as error:
         feedback = record_round_finding(progress, 4, name, error)
         issues.extend(feedback.get("issues", []))
-    phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)
+    issues.extend(identity_issues)
     if not issues:
         findings = [
-            {**entry, "resolved_by": name} if entry["phase"] == phase or entry["action"] in {name, name + "_identity"} else entry
+            {**entry, "resolved_by": name} if entry["phase"] == 4 and entry["action"] in {name, name + "_identity"} else entry
             for entry in progress.state.get("round_findings", [])
         ]
         progress.save("ACCEPTANCE", round_findings=findings)
@@ -81,8 +82,10 @@ def check_built_sources(progress, workspace, repository):
         for entry in workspace.snapshot():
             if "content" in entry:
                 collect_check(
-                    "file_style", entry["path"],
-                    lambda entry=entry: check_website_text_style(entry["content"], entry["path"]), issues,
+                    "file_style",
+                    entry["path"],
+                    lambda entry=entry: check_website_text_style(entry["content"], entry["path"]),
+                    issues,
                 )
         names = [
             f"all_websites/{repository.slug}/{name}"
@@ -90,8 +93,10 @@ def check_built_sources(progress, workspace, repository):
             if PurePosixPath(name).suffix in {".html", ".css", ".ts", ".tsx", ".json"}
         ]
         collect_check(
-            "prettier", "Website",
-            lambda: repository_check(lambda: repository.check_command("format", ["node_modules/.bin/prettier", "--check", *names])), issues,
+            "prettier",
+            "Website",
+            lambda: repository_check(lambda: repository.check_command("format", ["node_modules/.bin/prettier", "--check", *names])),
+            issues,
         )
         collect_check("prepared_files", "Website", lambda: verify_prepared_text_files(progress.state, workspace), issues)
         require_no_findings("formatting", issues)
@@ -99,7 +104,7 @@ def check_built_sources(progress, workspace, repository):
 
     def content():
         if progress.brief.get("update_request_id"):
-            return check_updated_website(workspace, progress.state["source"], progress.state.get("update_plan"))
+            return check_updated_website(workspace, progress.state.get("update_source", progress.state["source"]), progress.state.get("update_plan"))
         issues = []
         collect_check("download_information", "Website", lambda: function_download_files(progress.state, workspace), issues)
         result = collect_check(

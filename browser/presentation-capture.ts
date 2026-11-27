@@ -7,6 +7,7 @@ import type { SourceFunctionView } from "./function-proof.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { PresentationPage } from "./presentation-types.js";
+import { recordInformationFailure } from "./presentation-failure.js";
 import { PresentationCaptureFailure } from "./presentation-failure.js";
 import { waitPresentationReady } from "./presentation-ready.js";
 
@@ -74,12 +75,26 @@ export async function inspectOriginalPresentation(
   images: Map<string, string>,
   directory?: string,
 ): Promise<void> {
-  if (payload.information.aliases) await checkStaticAliases(page, task, payload.path, payload.information.aliases);
-  await checkOriginalInformation(page, task.origin, payload.information, images);
+  try {
+    if (payload.information.aliases) await checkStaticAliases(page, task, payload.path, payload.information.aliases);
+  } catch (error) {
+    recordInformationFailure(view, error);
+  }
+  try {
+    await checkOriginalInformation(page, task.origin, payload.information, images);
+  } catch (error) {
+    recordInformationFailure(view, error);
+  }
   if (!payload.presentation) return;
   if (!directory) throw new Error("FUNCTION_PRESENTATION_ARTIFACTS_MISSING");
   const artifacts = new PanoramaArtifacts(directory, presentationIdentifier(task.id));
   view.presentation = [];
   const paths = payload.presentation.paths ?? payload.information.paths;
-  for (const path of paths) view.presentation.push(await capturePresentation(page, path, task, view.width, artifacts));
+  for (const path of paths) {
+    try {
+      view.presentation.push(await capturePresentation(page, path, task, view.width, artifacts));
+    } catch (error) {
+      recordInformationFailure(view, error);
+    }
+  }
 }

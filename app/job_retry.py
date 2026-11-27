@@ -1,6 +1,7 @@
 from flask import abort
 from sqlalchemy import select
 
+from app.acceptance_function_retry import function_retry_state
 from app.database import database
 from app.generation_scope import retryable_generation_failure
 from app.models import JobLog, UpdateRequest, WebsiteBuild
@@ -29,14 +30,27 @@ def prepare_build_retry(job):
             select(WebsiteBuild).where(WebsiteBuild.id == job.payload["build_id"]).with_for_update().execution_options(populate_existing=True)
         )
         if build:
+            if resume_pipeline_build(build):
+                from app.queue import enqueue
+
+                number = build.review["pipeline"]["round"]
+                enqueue("BUILD", f"acceptance-resume:{build.id}:{number}", {"build_id": build.id})
+                database.session.add(JobLog(job_id=job.id, event="BUILD:PIPELINE_RESUME_REQUESTED"))
+                return
             review = dict(build.review or {})
             review["preview"] = {key: value for key, value in review.get("preview", {}).items() if key != "started_at"}
+            if review.get("pipeline", {}).get("status") == "BLOCKED":
+                review["pipeline"] = {**review["pipeline"], "status": "RUNNING", "blocked_reason": None}
+                review["round_findings"] = []
+                review.update(function_retry_state(review))
             execution = review.get("function_execution", {})
             if "pipeline" in review and execution.get("last_failure"):
                 review["function_execution"] = {
                     **execution,
                     "attempts": {key: count if key in execution.get("pages", {}) else 0 for key, count in execution.get("attempts", {}).items()},
                     "last_failure": None,
+                    "failures": {},
+                    "contract_findings": {},
                 }
             build.review = review
             database.session.add(JobLog(job_id=job.id, event="PREVIEW:RETRY_REQUESTED"))

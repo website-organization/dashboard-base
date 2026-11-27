@@ -1,5 +1,5 @@
 import type { JobAcceptancePlan } from "./JobAcceptancePlan";
-import type { JobAcceptanceReportRoundsInnerPhasesValue } from "./JobAcceptanceReportRoundsInnerPhasesValue";
+import type { JobPipelinePhase } from "./JobPipelinePhase";
 import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
 export interface JobAcceptanceReportRoundsInner {
   plan?: JobAcceptancePlan | null;
@@ -7,5 +7,5 @@ export interface JobAcceptanceReportRoundsInner {
   started_at: string;
   finished_at?: string;
   checks?: Array<JobAcceptanceCheck>;
-  phases: { [key: string]: JobAcceptanceReportRoundsInnerPhasesValue };
+  phases: { [key: string]: JobPipelinePhase };
 }

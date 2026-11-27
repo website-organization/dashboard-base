@@ -1,8 +1,7 @@
-import hashlib
 from pathlib import Path
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import defer
+import hashlib
 
 from app.agent_media import media_changes, source_media_plan
 from app.database import database
@@ -10,6 +9,7 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.panorama_projection import panorama_original_faces, project_original_face
+from app.source_archived_media import archived_source_images
 from app.website_limits import maximum_website_bytes
 from app.website_validation import SiteValidationError
 
@@ -27,7 +27,8 @@ def collect_original_media(entry):
 
 def media_assets(progress, workspace):
     response = progress.state["response"]
-    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], response)
+    source = {**progress.state["source"], "request_urls": progress.state.get("update_source", {}).get("request_urls", [])}
+    plan = source_media_plan(progress.state.get("media_plan", []), source, response)
     selected = {entry["path"]: entry["url"] for entry in plan}
     progress.verify(lock=True)
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)
@@ -44,7 +45,15 @@ def media_assets(progress, workspace):
     faces = panorama_original_faces(progress.state["source"])
     pending = [entry for entry in plan if entry["path"] not in retained]
     pending = [{**entry, "projection": faces[entry["url"]]} if entry["url"] in faces else entry for entry in pending]
-    with parallel_media(pending, collect_original_media) as downloads:
+    archived = archived_source_images(progress, {entry["url"] for entry in pending})
+
+    def collect(entry):
+        if entry["url"] not in archived:
+            return collect_original_media(entry)
+        metadata, content = archived[entry["url"]]
+        return project_original_face(metadata, content, entry["projection"]) if "projection" in entry else (metadata, content)
+
+    with parallel_media(pending, collect) as downloads:
         return receive_media(progress, workspace, plan, incoming, downloads)
 
 
@@ -101,7 +110,8 @@ def receive_media(progress, workspace, plan, incoming, downloads):
 
 def restore_cached_media(progress, workspace):
     response = progress.state.get("response", {"files": [], "delete": []})
-    plan = source_media_plan(progress.state.get("media_plan", []), progress.state["source"], response)
+    source = {**progress.state["source"], "request_urls": progress.state.get("update_source", {}).get("request_urls", [])}
+    plan = source_media_plan(progress.state.get("media_plan", []), source, response)
     selected = {entry["path"]: entry["url"] for entry in plan}
     progress.verify()
     cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()

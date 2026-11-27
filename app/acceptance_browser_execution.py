@@ -10,7 +10,7 @@ from app.website_pipeline_unavailable import provider_failures
 from app.website_validation import SiteValidationError
 
 
-def run_browser_acceptance(payload, build, customer, publication, started):
+def run_browser_acceptance(payload, build, customer, publication, started, finalize=True):
     from app.website_preview import PreviewUnavailable, preview_state
 
     try:
@@ -54,6 +54,8 @@ def run_browser_acceptance(payload, build, customer, publication, started):
             }
         )
         record_preview_check(build, "media_quality", publication, "FAILED", feedback, feedback["issues"])
+    if not finalize:
+        return
     progress = BuildProgress(payload)
     pending = [name for name, entry in progress.state["acceptance"]["checks"].items() if entry["status"] in {"PENDING", "RUNNING"}]
     finish_unavailable_checks(progress, pending, "Prüfpunkt blieb nach allen ausführbaren Prüfungen ohne vollständigen Nachweis")
@@ -61,3 +63,8 @@ def run_browser_acceptance(payload, build, customer, publication, started):
     if any(entry["status"] != "PASSED" for entry in build.review["acceptance"]["checks"].values()):
         schedule_acceptance_correction(payload)
         raise JobDeferred("ACCEPTANCE_CORRECTION_PENDING", 3)
+
+
+def check_busy_health_browser(payload, build, customer, publication, started):
+    if "pipeline" in build.review:
+        run_browser_acceptance(payload, build, customer, publication, started, finalize=False)

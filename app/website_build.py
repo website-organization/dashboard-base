@@ -1,10 +1,9 @@
-from pathlib import Path
-
 from flask import current_app
+from pathlib import Path
 
 from app.agent_context import build_context
 from app.build_progress import BuildProgress, build_lock
-from app.failed_pipeline_round import retry_round_state
+from app.pipeline_retry_state import retry_round_state
 from app.pipeline_round_actions import record_round_finding, round_failures
 from app.pipeline_round_completion import completed_round_feedback, finish_unavailable_checks
 from app.pipeline_round_recovery import finish_executable_round
@@ -66,7 +65,10 @@ def create_website(payload):
                         raise
                     phase = progress.state["pipeline"]["phase"]
                     record_round_finding(progress, phase, "build_or_publication", error)
-                    finish_executable_round(progress, repository, options["directory"])
+                    try:
+                        finish_executable_round(progress, repository, options["directory"])
+                    except round_failures as recovery_error:
+                        record_round_finding(progress, progress.state["pipeline"]["phase"], "remaining_steps", recovery_error)
                     if phase < 4 and repository.site.is_dir():
                         try:
                             commit = commit_generated_website(progress, repository)

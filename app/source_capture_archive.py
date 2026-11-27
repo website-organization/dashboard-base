@@ -1,10 +1,10 @@
+from pathlib import Path
 import hashlib
 import json
 import os
 import secrets
 import stat
 import threading
-from pathlib import Path
 
 capture_limit = 512 * 1024 * 1024
 capture_count_limit = 2048
@@ -26,7 +26,15 @@ def configure_source_capture(directory):
     global capture
     if capture is not None:
         raise ValueError("Originalarchiv wurde bereits für einen anderen Auftrag geöffnet")
-    capture = {"root": private_capture_directory(directory), "resources": {}, "bytes": 0}
+    root = private_capture_directory(directory)
+    from app.source_archive_manifest import open_source_archive
+
+    if (root / "index.json").exists():
+        _, manifest, _ = open_source_archive(root)
+        resources = {entry["key"]: entry for entry in manifest["resources"]}
+        capture = {"root": root, "resources": resources, "bytes": manifest["bytes"]}
+    else:
+        capture = {"root": root, "resources": {}, "bytes": 0}
 
 
 def capture_source_response(url, final_url, content_type, content):

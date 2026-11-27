@@ -19,6 +19,7 @@ export interface SourceFunctionView {
   collection_failures?: FunctionCollectionFailure[];
   presentation?: PresentationPage[];
   information_error?: string;
+  information_failures?: string[];
   information_geometry?: PresentationGeometryFailure;
 }
 

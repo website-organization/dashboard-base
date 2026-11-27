@@ -1,10 +1,9 @@
+from datetime import UTC, datetime
+from flask import current_app
 import hashlib
 import json
-from datetime import UTC, datetime
 
-from flask import current_app, g
-
-from app.acceptance_browser_execution import run_browser_acceptance
+from app.acceptance_browser_execution import check_busy_health_browser, run_browser_acceptance
 from app.acceptance_browser_gate import require_browser_prerequisites
 from app.acceptance_gate import acceptance_gate_error
 from app.acceptance_health import check_acceptance_health
@@ -14,47 +13,19 @@ from app.agent_context import AgentRequestError, build_context
 from app.build_progress import BuildProgress, build_lock, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import Customer, JobLog, WebsiteBuild
+from app.models import Customer, WebsiteBuild
 from app.pipeline_round_actions import record_round_finding, round_failures
-from app.preview_approval_state import matches_approval
 from app.preview_check_failure import defer_preview_correction
 from app.preview_requirements import matches_publication, required_artifact_checks
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
-from app.website_publication import PublicationUnavailable, published_website
+from app.website_publication import published_website
+from app.website_preview_state import preview_state
 
 
 class PreviewUnavailable(RuntimeError):
     pass
-
-
-def preview_state(build, customer, values):
-    check_job_lease(lock=True)
-    review = dict(build.review or {})
-    function_error = None
-    publication = None
-    try:
-        publication = published_website(customer.slug)
-        function_error = source_function_review_error(build, publication)
-        approved = values.get("health_status") == "PASSED" and function_error is None and matches_approval(build, publication)
-    except PublicationUnavailable:
-        approved = False
-        function_error = source_function_review_error(build, None)
-    if approved:
-        values = {**values, "status": "APPROVED", "manual_review": "PASSED"}
-    elif function_error and values.get("health_status") == "PASSED":
-        values = {**values, "status": "FUNCTIONS_PENDING", "manual_review": "PENDING", "function_error": function_error}
-    review["preview"] = {**review.get("preview", {}), **values}
-    if function_error is None:
-        review["preview"].pop("function_error", None)
-    build.review = review
-    eligible = values.get("health_status") == "PASSED" and function_error is None and acceptance_gate_error(build, publication) is None
-    customer.preview_status = "READY" if approved else "REVIEW_PENDING" if eligible else "PENDING"
-    envelope = g.get("job_envelope")
-    if envelope:
-        database.session.add(JobLog(job_id=envelope["id"], event="PREVIEW:" + values["status"]))
-    database.session.commit()
 
 
 def check_preview(payload):
@@ -95,6 +66,7 @@ def check_preview(payload):
         try:
             health = check_acceptance_health(build, customer, publication) if "pipeline" in review else perform_health(brief["slug"])
         except HealthAlreadyRunning:
+            check_busy_health_browser(payload, build, customer, publication, started)
             expired = (datetime.now(UTC) - datetime.fromisoformat(started)).total_seconds() >= current_app.config.get("WEBSITE_PUBLISH_TIMEOUT", 1800)
             preview_state(build, customer, {"status": "HEALTH_TIMEOUT" if expired else "HEALTH_PENDING", "started_at": started})
             if expired:

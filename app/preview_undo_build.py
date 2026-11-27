@@ -56,7 +56,7 @@ class UndoProgress(BuildProgress):
             raise UpdateUnavailable("Der vorherige Demo-Stand besitzt keinen passenden erfolgreichen Prüfnachweis")
         with agent_workspace(repository.slug, repository.site, directory=repository.root.parent) as workspace:
             workspace.snapshot()
-            checks = check_updated_website(workspace, update_source(workspace, ""))
+            checks = check_updated_website(workspace, update_source(workspace, ""), restored=True)
             checks.update(check_media_references(workspace))
         self.save("RESTORING", checks={**checks, "media": "PASSED", "formatting": "PASSED"}, restored_source_tree=source_tree)
 

@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext } from "playwright";
+import { blockedFunctionCase } from "./function-contract-cases.js";
 import { executeFunctionCase } from "./function-cases.js";
 import { executeFunctionCatalog } from "./catalog-execute.js";
 import { collectionRunner } from "./collection-execute.js";
@@ -14,6 +15,7 @@ import { recordInformationFailure } from "./presentation-failure.js";
 import type { FunctionPlanPayload } from "./function-plan.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
+import { PanoramaExecutionFailure } from "./panorama-failure.js";
 import { executePanorama } from "./panorama-execute.js";
 
 export async function sourceFunctionScenario(
@@ -53,13 +55,18 @@ export async function sourceFunctionScenario(
         const response = await page.goto(destination);
         if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
         view.checks = { ...view.checks, navigation: "PASSED", ...(await inspectFunctionPage(page)) };
-        await inspectOriginalPresentation(page, task, payload, view, images, directory);
-        view.checks.information = "PASSED";
       } catch (error) {
         recordInformationFailure(view, error);
         if (view.checks.navigation !== "PASSED") errors.push("FUNCTION_PAGE_PRESENTATION_FAILED");
       }
+      try {
+        await inspectOriginalPresentation(page, task, payload, view, images, directory);
+        view.checks.information = view.information_error ? "FAILED" : "PASSED";
+      } catch (error) {
+        recordInformationFailure(view, error);
+      }
       for (const scenario of payload.cases) {
+        if (blockedFunctionCase(view, payload, scenario)) continue;
         collections.reset();
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("FUNCTION_TASK_EXPIRED");
         view.cases.push(
@@ -70,7 +77,15 @@ export async function sourceFunctionScenario(
             async (target, identifier) => {
               const tour = payload.tours?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);
               if (!tour || !artifacts || !view.panoramas) throw new Error("FUNCTION_PANORAMA_SCOPE_MISSING");
-              view.panoramas.push(await executePanorama(page, target, tour, width, artifacts, images));
+              try {
+                view.panoramas.push(await executePanorama(page, target, tour, width, artifacts, images));
+              } catch (error) {
+                if (error instanceof PanoramaExecutionFailure) {
+                  view.panoramas.push(error.proof);
+                  view.information_failures = [...(view.information_failures ?? []), ...error.failures];
+                }
+                throw error;
+              }
             },
             async (target, identifier) => {
               const contract = payload.downloads?.find((entry) => entry.id === identifier && entry.case_id === scenario.id);

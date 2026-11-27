@@ -1,5 +1,6 @@
 import type { JobAcceptanceReport } from "./generated/models/JobAcceptanceReport";
 import { jobDate } from "./job-format";
+import { jobPipelinePhases } from "./job-pipeline-phases";
 import { jobAcceptancePlan } from "./job-acceptance-plan";
 
 const labels = { PENDING: "Ausstehend", RUNNING: "Läuft", PASSED: "Bestanden", FAILED: "Fehlgeschlagen", BLOCKED: "Nicht ausführbar" };
@@ -28,7 +29,7 @@ export function jobAcceptanceReport(report: JobAcceptanceReport | null | undefin
     phases.textContent = `Durchlauf ${round.number}: ${Object.values(round.phases)
       .map((phase) => `${phase.label}: ${phase.status === "BLOCKED" ? "Blockiert" : labels[phase.status]}`)
       .join(" → ")}`;
-    history.append(title, phases, jobAcceptancePlan(round.plan ?? null));
+    history.append(title, phases, jobPipelinePhases(round.phases), jobAcceptancePlan(round.plan ?? null));
     for (const check of round.checks ?? []) {
       for (const finding of check.findings) {
         const evidence = document.createElement("p");

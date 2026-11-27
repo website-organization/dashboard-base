@@ -1,17 +1,16 @@
+from PIL import Image
+from datetime import UTC, datetime, timedelta
+from flask import current_app
+from io import BytesIO
 import hashlib
 import os
 import re
 import stat
-from datetime import UTC, datetime, timedelta
-from io import BytesIO
-
-from flask import current_app
-from PIL import Image
 
 from app.mock_browser_files import browser_directories
 
 
-def read_browser_snapshot_content(current, width, image, checked_at):
+def read_browser_snapshot_content(current, width, image, checked_at, maximum_height=4096):
     name = image["file"]
     pattern = re.escape(current["id"]) + "-" + str(width) + r"-([0-9]{3})\.jpg"
     match = re.fullmatch(pattern, name) if isinstance(name, str) else None
@@ -37,7 +36,7 @@ def read_browser_snapshot_content(current, width, image, checked_at):
         if len(content) != attributes.st_size or hashlib.sha256(content).hexdigest() != image["sha256"]:
             raise ValueError("Rundgangsbild wurde seit seiner Aufnahme verändert")
     with Image.open(BytesIO(content)) as picture:
-        if picture.format != "JPEG" or picture.mode != "RGB" or not 64 <= picture.width <= 4096 or not 64 <= picture.height <= 4096:
+        if picture.format != "JPEG" or picture.mode != "RGB" or not 64 <= picture.width <= 4096 or not 64 <= picture.height <= maximum_height:
             raise ValueError("Rundgangsbild besitzt keine gültige tatsächliche RGB-JPEG-Messfläche")
         picture.verify()
     return content

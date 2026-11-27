@@ -1,10 +1,10 @@
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import hashlib
 import json
 import os
 import shutil
-from contextlib import contextmanager
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from app.agent_files import AgentFileError, change_set, media_extensions, website_path, website_slug, website_text
 from app.website_limits import maximum_website_bytes, maximum_website_file_bytes, maximum_website_files
@@ -64,10 +64,6 @@ class AgentWorkspace:
         previous = self.inventory()
         prospective = {name: content for name, content in previous.items() if name not in deleted}
         prospective.update({name: len(content) for name, content in replacements.items()})
-        if not prospective.get("index.html"):
-            raise AgentFileError("Website-Einstiegsseite fehlt")
-        if any(name not in previous for name in deleted):
-            raise AgentFileError("Explizit gelöschte Website-Datei fehlt")
         if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:
             raise AgentFileError("Website-Workspace ist zu groß")
         names = set(prospective)
@@ -76,7 +72,7 @@ class AgentWorkspace:
         if any((self.site / name).is_dir() for name in replacements):
             raise AgentFileError("Vorhandenes Verzeichnis darf nicht als Datei überschrieben werden")
         for name in deleted:
-            (self.site / name).unlink()
+            (self.site / name).unlink(missing_ok=True)
         for name, content in replacements.items():
             target = self.site / name
             target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

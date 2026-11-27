@@ -11,6 +11,8 @@ def acceptance_gate_error(build, publication):
     report = review["acceptance"]
     identity = report["plan"]["identity"]
     expected = {"original": digest(review.get("source", {})), "rebuild": digest(review.get("rebuild_plan"))}
+    expected["update"] = digest(review.get("update_plan"))
+    expected["contracts"] = digest(review.get("function_contracts"))
     expected["functions"] = digest(review.get("function_planning"))
     if any(identity.get(key) != value for key, value in expected.items()):
         return "Der Prüfplan gehört nicht mehr zur aktuellen Originalerfassung und Planung."

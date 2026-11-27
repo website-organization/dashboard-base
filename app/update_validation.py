@@ -1,12 +1,12 @@
-import re
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
+import re
 
 from app.agent_files import media_extensions
 from app.pipeline_check_collection import collect_check
-from app.update_content_assessment import assess_update_content
 from app.source_document import SourceDocument
 from app.source_preservation import form_signature
+from app.update_content_assessment import assess_update_content
 from app.website_validation import SiteValidationError
 
 
@@ -35,7 +35,7 @@ def update_source(workspace, request):
     return {"pages": pages, "documents": documents, "request_urls": urls, "request": request}
 
 
-def check_updated_website(workspace, source, plan=None):
+def check_updated_website(workspace, source, plan=None, restored=False):
     documents = website_documents(workspace)
     files = workspace.files()
     issues = []
@@ -62,7 +62,8 @@ def check_updated_website(workspace, source, plan=None):
                     issues.append({"path": path, "code": "local-link-broken"})
             elif link["url"] not in allowed:
                 issues.append({"path": path, "code": "unrequested-external-link"})
-    collect_check("update_content", "Website", lambda: assess_update_content(source, documents, plan), issues)
+    if not restored:
+        collect_check("update_content", "Website", lambda: assess_update_content(source, documents, plan), issues)
     if issues:
         raise SiteValidationError({"step": "update-content", "issues": issues})
     return {"update_scope": "PASSED", "local_links": "PASSED", "existing_forms": "PASSED", "viewport": "PASSED"}

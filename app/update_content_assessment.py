@@ -11,7 +11,8 @@ def assess_update_content(source, documents, plan):
         {
             **{name: {"type": "boolean"} for name in criteria},
             "findings": {
-                "type": "array", "maxItems": 100,
+                "type": "array",
+                "maxItems": 100,
                 "items": strict_object({"path": {"type": "string"}, "message": {"type": "string", "minLength": 1, "maxLength": 2000}}),
             },
         }
@@ -26,14 +27,19 @@ def assess_update_content(source, documents, plan):
             "Fehlende, umbenannte und zusätzliche Seiten vollständig berücksichtigen. "
             "Dokumentiere jeden offenen Fehler mit Pfad und konkreter Abweichung; bei Unsicherheit ist das betreffende Kriterium false. "
             "Diese Prüfung verändert keine Dateien; Browser- und Bildqualitätsprüfungen laufen unabhängig weiter.",
-            "request": source["request"], "original_documents": source["documents"], "actual_documents": documents, "plan": plan,
+            "request": source["request"],
+            "original_documents": source["documents"],
+            "rendered_original_documents": source.get("rendered_documents", {}),
+            "actual_documents": documents,
+            "plan": plan,
         },
         schema,
     )
     issues = [{"path": item["path"], "code": "update-content-mismatch", "message": item["message"]} for item in result["findings"]]
     issues.extend(
         {"path": "Website", "code": "update-" + name.replace("_", "-"), "message": "Unabhängiger Updateabgleich nicht bestanden"}
-        for name in criteria if result[name] is not True
+        for name in criteria
+        if result[name] is not True
     )
     if issues:
         raise SiteValidationError({"step": "content", "issues": issues})

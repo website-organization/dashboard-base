@@ -4,6 +4,7 @@ import { functionContext } from "./function-context.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { record, string } from "./function-values.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
+import { fullPageReference } from "./full-page-reference.js";
 import { waitPresentationReady } from "./presentation-ready.js";
 
 interface ReferenceTask {
@@ -39,7 +40,7 @@ export function updateReferenceTask(value: unknown, id: string): ReferenceTask {
 export async function executeUpdateReference(task: ReferenceTask, directory: string): Promise<unknown> {
   const browser = await chromium.launch(browserLaunchOptions());
   const artifacts = new PanoramaArtifacts(directory, task.id);
-  const views: { width: number; image: Awaited<ReturnType<PanoramaArtifacts["write"]>> }[] = [];
+  const views: { width: number; height: number; html: string; image: Awaited<ReturnType<PanoramaArtifacts["write"]>> }[] = [];
   let error: string | null = null;
   try {
     for (const width of [1440, 390]) {
@@ -56,8 +57,10 @@ export async function executeUpdateReference(task: ReferenceTask, directory: str
           await document.fonts.ready;
           scrollTo(0, 0);
         });
-        const content = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
-        views.push({ width, image: await artifacts.write(width, content) });
+        const reference = await fullPageReference(page);
+        const html = await page.content();
+        if (Buffer.byteLength(html) > 1_048_576) throw new Error("REFERENCE_DOCUMENT_LIMIT");
+        views.push({ width, height: reference.height, html, image: await artifacts.write(width, reference.content) });
       } finally {
         await context.close();
       }
@@ -68,7 +71,12 @@ export async function executeUpdateReference(task: ReferenceTask, directory: str
     await browser.close();
   }
   return {
-    id: task.id, path: task.path, source_tree: task.source_tree, checked_at: new Date().toISOString(),
-    status: error ? "FAILED" : "PASSED", error, views,
+    id: task.id,
+    path: task.path,
+    source_tree: task.source_tree,
+    checked_at: new Date().toISOString(),
+    status: error ? "FAILED" : "PASSED",
+    error,
+    views,
   };
 }

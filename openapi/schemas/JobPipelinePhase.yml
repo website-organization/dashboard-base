@@ -1,0 +1,13 @@
+type: object
+required: [label, status, started_at, finished_at, reused, actions]
+properties:
+  label: {type: string}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  reused: {type: boolean}
+  reason: {type: string, nullable: true}
+  findings: {type: string}
+  actions:
+    type: array
+    items: {$ref: JobPipelineAction.yml}

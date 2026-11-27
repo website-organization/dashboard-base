@@ -1,14 +1,13 @@
-import re
 from datetime import UTC, datetime
+import re
 
 from app.build_progress import check_job_lease
 from app.build_steps import updated_build_steps
 from app.database import database
 from app.function_case_protocol import validate_function_plan
+from app.function_inventory import function_inventory
 from app.function_page_reuse import page_execution_fingerprint, reusable_page
 from app.function_planning_state import function_planner_identity
-from app.rebuild_source_projection import planned_original_source
-from app.source_function_inventory import source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
 
@@ -21,7 +20,7 @@ def function_execution_context(build, publication):
         raise ValueError("Unabhängige Originalfunktionsplanung ist noch nicht vollständig")
     if type(planning.get("policy")) is not int or planning["policy"] != 1:
         raise ValueError("Unabhängige Originalfunktionsplanung besitzt keine gültige Prüfversion")
-    inventory = source_function_inventory(planned_original_source(review))
+    inventory = function_inventory(review)
     planner = function_planner_identity(review, function_instructions)
     if planning.get("source_sha256") != inventory["source_sha256"] or planning.get("planner_sha256") != planner:
         raise ValueError("Originalfunktionen benötigen eine aktuelle unabhängige Prüfplanung")

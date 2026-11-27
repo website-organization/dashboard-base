@@ -42,6 +42,7 @@ def source_media_plan(plan, source, response):
     entries = media_changes(plan)
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
     allowed.update(source_download_urls(source))
+    allowed.update(url for url in source.get("request_urls", []) if url.startswith(("https://", "http://")))
     endpoints = {media_endpoint(address) for address in allowed}
     allowed.update(
         link["url"]

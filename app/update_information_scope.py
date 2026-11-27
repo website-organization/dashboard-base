@@ -1,6 +1,6 @@
-import hashlib
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
+import hashlib
 
 from app.source_document import SourceDocument
 
@@ -25,7 +25,7 @@ def update_information_scope(review, page):
         path = unquote(address.path.lstrip("/"))
         if ".." in PurePosixPath(path).parts:
             raise ValueError("Updatebild verweist außerhalb der eigenen Website")
-        digest = artifact.get(path)
+        digest = review.get("candidate_files", {}).get(path) or artifact.get(path)
         if not digest and path in files:
             digest = hashlib.sha256(files[path].encode()).hexdigest()
         if not digest:

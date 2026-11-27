@@ -1,8 +1,8 @@
+from datetime import UTC, datetime, timedelta
 import hashlib
 import os
 import secrets
 import stat
-from datetime import UTC, datetime, timedelta
 
 from app.database import database
 from app.job_deferred import JobDeferred
@@ -40,7 +40,7 @@ def run_original_audit(progress):
     if resources.get("source_sha256") != digest or resources.get("coverage_complete") is not True:
         raise ValueError("Originalbrowser benötigt den aktuellen vollständig abgearbeiteten Dateibestand")
     identity = {
-        "policy": 2,
+        "policy": 3,
         "source_sha256": digest,
         "resources_sha256": inventory_digest(resources),
         "capture_mode": "ARCHIVED_RESPONSE_BODIES",

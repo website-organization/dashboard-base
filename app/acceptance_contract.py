@@ -22,6 +22,7 @@ checks = {
         (),
         "Der geprüfte Dateistand ergibt ein vollständiges versioniertes Website-Artefakt.",
     ),
+    "built_downloads": ("Inhalte gebauter Downloads", (), "Alle gebauten Downloads erhalten ihre ursprünglichen Informationen."),
     "publication": ("Geschützte Vorschau bereitstellen", ("selective_build",), "Die Vorschau liefert genau den geprüften Website-Stand."),
     "reachability": ("Erreichbarkeit", ("publication",), "Die veröffentlichte Vorschau ist vollständig erreichbar."),
     "preview_protection": ("Vorschau-Schutz", ("publication",), "Unberechtigte Aufrufe bleiben gesperrt; berechtigte Aufrufe funktionieren."),
@@ -37,7 +38,8 @@ def acceptance_ready(review):
     report = review.get("acceptance", {})
     plan = report.get("plan", {})
     return (
-        report.get("policy") == 1
+        not any(not entry.get("resolved_by") for entry in review.get("round_findings", []))
+        and report.get("policy") == 1
         and plan.get("complete") is True
         and plan.get("execution_ready", True) is True
         and {entry.get("id") for entry in plan.get("checks", []) if entry.get("required")} == set(checks)

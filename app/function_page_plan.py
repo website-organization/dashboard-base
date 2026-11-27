@@ -1,3 +1,4 @@
+from app.acceptance_criteria import criteria
 from app.function_case_protocol import validate_function_plan
 from app.function_map_contract import function_map_contract
 from app.function_plan_assessment import assessed_function_plan
@@ -25,7 +26,22 @@ def page_function_plan(
     required, retained = [], []
     for capability in inventory_page["capabilities"]:
         cacheable = capability["kind"] == "SCRIPT" and capability["source"].get("url") is not None
-        known = cache.get(inventory_digest(capability["source"])) if cacheable else None
+        known = (
+            cache.get(
+                inventory_digest(
+                    {
+                        "source": capability["source"],
+                        "original": original_page,
+                        "files": website_files,
+                        "components": components,
+                        "facts": information,
+                        "plan": approved_rebuild_plan,
+                    }
+                )
+            )
+            if cacheable
+            else None
+        )
         if known:
             retained.append({"id": capability["id"], "status": "SUPPORT_ONLY", "reason": known, "case_ids": []})
         else:
@@ -35,6 +51,7 @@ def page_function_plan(
     if required:
         prompt = {
             "instructions": function_instructions,
+            "acceptance_criteria": list(criteria),
             "inventory": inventory,
             "original_page": original_page,
             "website_files": website_files,
@@ -57,5 +74,16 @@ def page_function_plan(
     sources = {entry["id"]: entry for entry in required}
     for entry in generated["capabilities"]:
         if entry["status"] == "SUPPORT_ONLY" and sources[entry["id"]]["source"].get("url") is not None:
-            cache[inventory_digest(sources[entry["id"]]["source"])] = entry["reason"]
+            cache[
+                inventory_digest(
+                    {
+                        "source": sources[entry["id"]]["source"],
+                        "original": original_page,
+                        "files": website_files,
+                        "components": components,
+                        "facts": information,
+                        "plan": approved_rebuild_plan,
+                    }
+                )
+            ] = entry["reason"]
     return result

@@ -63,6 +63,7 @@ export interface OriginalAuditView {
   }[];
   errors: string[];
   screenshot: { file: string; sha256: string; bytes: number };
+  full_height?: number;
 }
 
 export interface OriginalAuditProof {

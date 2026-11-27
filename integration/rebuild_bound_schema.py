@@ -1,14 +1,11 @@
-import hashlib
 from copy import deepcopy
 from unittest import TestCase
 from unittest.mock import patch
 
-from app.rebuild_plan_assessment import assess_rebuild_proposal, assess_rebuild_review
+from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_bound_schema import bound_rebuild_plan_schema
 from app.rebuild_plan_errors import InvalidRebuildAssessment
-from app.rebuild_scope_policy import rebuild_scope_instructions
-from app.source_function_inventory import inventory_digest
-from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.rebuild_plan_fixture import rebuild_proposal
 
 
 class RebuildBoundSchemaCases(TestCase):
@@ -19,32 +16,6 @@ class RebuildBoundSchemaCases(TestCase):
             "groups": [{"kind": "TEXT", "items": [{"id": "original-text", "kind": "TEXT", "source": "Original"}]}],
             "capabilities": [],
         }
-
-    def test_first_proposal_and_separate_review_receive_the_same_bound_original_reading(self):
-        context = self.context()
-        image = b"original"
-        digest = hashlib.sha256(image).hexdigest()
-        asset = {"path": "assets/slide.jpg", "url": "https://site.test/slide.jpg", "sha256": digest}
-        binding = {"image_alternatives": [{"path": asset["path"], "file_sha256": digest}]}
-        source = {"id": "own-slide", "kind": "MEDIA", "source": {"url": asset["url"]}}
-        context.update(page_index=0, prepared_materials={"media": [asset], "interactions": [binding]})
-        context["visual_evidence"] = [{"bytes": len(image), "sha256": digest}]
-        context["groups"] = [{"kind": "MEDIA", "items": [source]}]
-        context["scope_policy_sha256"] = inventory_digest(rebuild_scope_instructions(context))
-        words = [{"path": asset["path"], "texts": ["aditec gmbh"], "uncertain": False}]
-        plan = rebuild_proposal(context)
-        with (
-            patch("app.rebuild_plan_assessment.read_original_image_words") as reader,
-            patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=[plan, rebuild_review()]) as assessor,
-        ):
-            result = assess_rebuild_proposal(context, [image], original_readings=words)
-            review = assess_rebuild_review(context, result, [image], original_readings=words)
-        reader.assert_not_called()
-        for call in assessor.call_args_list:
-            self.assertEqual(call.args[0]["independent_original_image_readings"], words)
-            self.assertTrue(call.args[0]["required_image_inspection"])
-        self.assertFalse(review["information_preserved"])
-        self.assertIn("aditec gmbh", review["findings"][0]["reason"])
 
     def test_actual_proposal_receives_empty_inventory_bounds_without_polluting_unrelated_identifier_fields(self):
         context = self.context()
@@ -109,19 +80,3 @@ class RebuildBoundSchemaCases(TestCase):
         items = [item for group in prompt["original"]["groups"] for item in group["items"]]
         self.assertEqual([item["position_index"] for item in items], list(range(33)))
         self.assertEqual(context, before)
-
-    def test_complete_long_passages_survive_and_clipped_legacy_prose_prevents_approval(self):
-        context = self.context()
-        proposal = rebuild_proposal(context)
-        sentence = "Alle gerichteten Übergänge im Panorama einschließlich der eigenen Rückwege erhalten. "
-        proposal["layout"] = (sentence * 23).strip()
-        self.assertGreater(len(proposal["layout"]), 1600)
-        with patch("app.rebuild_plan_assessment.assess_source_functions", return_value=proposal) as model:
-            self.assertEqual(assess_rebuild_proposal(context)["layout"], proposal["layout"])
-        self.assertNotIn("maxLength", model.call_args.args[1]["properties"]["layout"])
-        with patch("app.rebuild_plan_assessment.assess_source_functions", return_value=rebuild_review()):
-            self.assertFalse(assess_rebuild_review(context, proposal)["findings"])
-            proposal["layout"] = proposal["layout"][:1599] + "\u00ad"
-            review = assess_rebuild_review(context, proposal)
-        self.assertTrue(review["uncertain"])
-        self.assertEqual([item["subject"] for item in review["findings"]], ["plan.layout"])

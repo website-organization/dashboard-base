@@ -9,7 +9,7 @@ from app.agent_errors import (
     CodexUsageLimit,
 )
 from app.job_action_required import JobActionRequired
-from app.media_process import MediaHttpUnavailable, MediaUnavailable
+from app.media_process import MediaUnavailable
 from app.runner_commands import RunnerCommandError
 from app.source_errors import SourceFunctionUnavailable, SourceUnavailable
 from app.website_publication import PublicationUnavailable
@@ -47,4 +47,4 @@ round_failures = (
 
 
 def external_failure(error):
-    return isinstance(error, (*external_failures, PermissionError)) or (isinstance(error, MediaHttpUnavailable) and error.status in {401, 403})
+    return isinstance(error, external_failures)

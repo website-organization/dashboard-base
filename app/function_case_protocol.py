@@ -1,5 +1,5 @@
-import re
 from collections import Counter
+import re
 
 from app.function_catalog_protocol import requested_function_catalogs, validate_catalog_step
 from app.function_collection_protocol import requested_function_collections, validate_collection_step
@@ -62,12 +62,12 @@ def validate_function_case(value, paths):
             validate_catalog_step(step["value"])
         if kind == "locations":
             validate_collection_step(step["value"])
-        if kind == "frame" and not map_frame_url(step["value"]) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_/-]*\.html", step["value"]):
+        if kind == "frame" and not map_frame_url(step["value"]) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./-]*\.html", step["value"]):
             raise ValueError("Browser-Einbettungsprüfung benötigt einen eigenen lokalen HTML-Seitenpfad")
         if (
             kind == "frame"
             and not map_frame_url(step["value"])
-            and (len(step["value"]) > 150 or any(part in {"", ".."} for part in step["value"].split("/")))
+            and (len(step["value"]) > 150 or any(part in {"", ".", ".."} for part in step["value"].split("/")))
         ):
             raise ValueError("Browser-Einbettungsprüfung überschreitet den lokalen Seitenbereich")
         if kind in assertions:
@@ -87,7 +87,7 @@ def validate_function_plan(value, inventory):
         raise ValueError("Vollständiges Originalfunktions-Prüfprogramm fehlt")
     if not isinstance(value["cases"], list) or len(value["cases"]) > 128 or not isinstance(value["capabilities"], list):
         raise ValueError("Originalfunktions-Prüfprogramm überschreitet seine Grenzen")
-    paths = {page["path"] for page in inventory["pages"]}
+    paths = {path for page in inventory["pages"] for path in [page["path"], *page.get("additional_paths", [])]}
     cases = [validate_function_case(case, paths) for case in value["cases"]]
     identifiers = {case["id"] for case in cases}
     if len(cases) != len(identifiers):
@@ -95,7 +95,7 @@ def validate_function_plan(value, inventory):
         raise ValueError("Browser-Funktionsfälle besitzen doppelte Kennungen: " + ", ".join(repeated[:8]))
     required = {entry["id"]: entry for page in inventory["pages"] for entry in page["capabilities"]}
     case_paths = {case["id"]: case["path"] for case in cases}
-    required_paths = {entry["id"]: page["path"] for page in inventory["pages"] for entry in page["capabilities"]}
+    required_paths = {entry["id"]: entry["source"].get("target_path", page["path"]) for page in inventory["pages"] for entry in page["capabilities"]}
     recorded, referenced = set(), set()
     for entry in value["capabilities"]:
         if not isinstance(entry, dict) or set(entry) != {"id", "status", "reason", "case_ids"}:

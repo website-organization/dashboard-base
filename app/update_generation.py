@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 
 from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_static import check_built_sources
-from app.agent_apply import apply_agent_response
 from app.agent_files import AgentFileError
 from app.agent_generation import requested_changes
 from app.agent_media import source_media_plan
@@ -14,11 +13,12 @@ from app.models import Customer, UpdateRequest
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
+from app.update_baseline import inherit_update_baseline
 from app.update_context import authorized_update
 from app.update_planning import prepare_update_plan, update_reference_views
 from app.update_rebase import restart_update
 from app.update_validation import update_source
-from app.website_generation import saved_response
+from app.website_generation import apply_repair_response, saved_response
 from app.website_pipeline_preparation import begin_pipeline_round
 from app.website_pipeline_state import pipeline_phase
 
@@ -50,14 +50,15 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
     progress.verify()
     brief = {
         **progress.brief,
-        "current_website": progress.state["source"],
+        "current_website": progress.state.get("update_source", progress.state["source"]),
         "mail_attachments": attachments,
         "update_plan": progress.state.get("update_plan"),
     }
     if feedback:
         brief["validation_feedback"] = feedback
     response = requested_changes(progress, workspace, brief, feedback)
-    plan = apply_agent_response(workspace, progress.state["source"], response)
+    source = {**progress.state["source"], "request_urls": progress.state.get("update_source", {}).get("request_urls", [])}
+    plan = apply_repair_response(progress, workspace, response, source=source)
     progress.save(
         "GENERATED",
         response=saved_response(workspace, progress.state["base_names"]),
@@ -74,7 +75,7 @@ def generate_update(progress, repository, directory):
         raise WebsiteRepositoryConflict("Für die Änderung fehlt die bestehende Website")
     with agent_workspace(progress.brief["slug"], repository.site, directory=directory) as workspace:
         original = workspace.fingerprint()
-        if progress.state.get("base_fingerprint") not in {None, original}:
+        if (progress.state.get("expected_repository_fingerprint") or progress.state.get("base_fingerprint")) not in {None, original}:
             restart_update(progress, repository)
         begin_pipeline_round(progress)
         source = run_round_action(progress, 0, "update_source", lambda: update_source(workspace, progress.brief["requested_changes"]))
@@ -89,9 +90,9 @@ def generate_update(progress, repository, directory):
                 source_function_policy=1,
                 source_presentation_policy=1,
             )
+        if source:
+            run_round_action(progress, 0, "update_baseline", lambda: inherit_update_baseline(progress, repository, workspace, source))
         if progress.state.get("source", {}).get("pages"):
-            if "request" not in progress.state["source"]:
-                progress.save("SOURCE_READY", source={**progress.state["source"], "request": progress.brief["requested_changes"]})
             run_round_action(progress, 0, "update_references", lambda: update_reference_views(progress, repository))
         if "response" in progress.state:
             run_round_action(progress, 0, "restore_response", lambda: workspace.apply(progress.state["response"]))

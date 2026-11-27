@@ -1,12 +1,14 @@
+from app.acceptance_plan import prepare_static_acceptance_plan
 from app.acceptance_release_plan import prepare_release_plan
+from app.acceptance_report import acceptance_report
 from app.acceptance_static import check_built_sources
 from app.agent_workspace import agent_workspace
 from app.media_cache import media_assets, restore_cached_media
-from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
+from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding, round_failures, run_round_action
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.source_function_components import shared_function_components
 from app.source_initial_media import prepare_initial_media
-from app.website_pipeline_implementation import implement_initial_website
+from app.website_pipeline_implementation import finish_remaining_update, implement_initial_website
 from app.website_pipeline_state import pipeline_phase
 from app.website_snapshot import saved_response
 
@@ -19,7 +21,12 @@ def finish_executable_round(progress, repository, directory):
         if "response" in progress.state:
             run_round_action(progress, phase, "recover_candidate", lambda: workspace.apply(progress.state["response"]))
             run_round_action(progress, phase, "recover_media", lambda: restore_cached_media(progress, workspace))
-        finish_pipeline_phase(progress, phase)
+        if phase != 2:
+            finish_pipeline_phase(progress, phase)
+        elif progress.brief.get("update_request_id"):
+            finish_remaining_update(progress, workspace, repository)
+        else:
+            implement_initial_website(progress, workspace, repository, None, remaining=True)
         if phase < 2:
             if phase < 1:
                 pipeline_phase(progress, 1)
@@ -39,7 +46,9 @@ def finish_executable_round(progress, repository, directory):
                 attachments = run_round_action(progress, 2, "update_attachments", lambda: update_attachments(progress, workspace)) or []
                 run_round_action(progress, 2, "repository_setup", repository.prepare)
                 run_round_action(
-                    progress, 2, "update_generation",
+                    progress,
+                    2,
+                    "update_generation",
                     lambda: generate_update_changes(progress, workspace, attachments, progress.state.get("feedback")),
                 )
                 run_round_action(progress, 2, "media_materialization", lambda: media_assets(progress, workspace))
@@ -55,6 +64,14 @@ def finish_executable_round(progress, repository, directory):
                 implement_initial_website(
                     progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
                 )
-        prepare_release_plan(progress, repository, workspace)
+        if phase < 3:
+            try:
+                prepare_release_plan(progress, repository, workspace)
+            except round_failures as error:
+                record_round_finding(progress, 3, "remaining_test_plan", error)
+        if "plan" not in progress.state.get("acceptance", {}):
+            plan = prepare_static_acceptance_plan(progress, workspace)
+            progress.save("ACCEPTANCE_PLANNED", acceptance={**acceptance_report(progress.state), "plan": plan})
+        pipeline_phase(progress, 4)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)

@@ -3,6 +3,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { browserLaunchOptions } from "./launch.js";
 import { originalFile, originalResources } from "./original-task.js";
+import { fullPageReference } from "./full-page-reference.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
@@ -82,7 +83,12 @@ export async function executeOriginalAudit(
           scrollTo(0, 0);
         });
         const capturedDocument = await originalDom(page);
-        const screenshot = async () => artifacts.write(width, await page.screenshot({ type: "jpeg", quality: 75, animations: "disabled" }));
+        let fullHeight = 1000;
+        const screenshot = async () => {
+          const reference = await fullPageReference(page);
+          fullHeight = reference.height;
+          return artifacts.write(width, reference.content);
+        };
         let initial = payload.models || payload.booklet_pages ? null : await screenshot();
         const panorama = await originalPanorama(page, width);
         const slider = await originalSlider(page, requests);
@@ -99,7 +105,8 @@ export async function executeOriginalAudit(
           document: capturedDocument,
           requests,
           errors: [...new Set(errors)],
-          screenshot: model?.compositor ?? initial ?? (await screenshot()),
+          screenshot: initial ?? (await screenshot()),
+          full_height: fullHeight,
           ...(panorama ? { panorama } : {}),
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),

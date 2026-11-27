@@ -1,6 +1,7 @@
 from app.function_built_files import page_function_files
 from app.function_case_protocol import validate_function_plan
 from app.function_download_files import describe_download_files
+from app.function_inventory import function_inventory
 from app.function_map_contract import function_map_contract
 from app.function_page_plan import page_function_plan
 from app.function_planning_instructions import function_instructions
@@ -11,12 +12,12 @@ from app.pipeline_round_actions import record_round_finding, round_failures, run
 from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
 from app.source_function_evidence import source_function_evidence
-from app.source_function_inventory import inventory_digest, source_function_inventory
+from app.source_function_inventory import inventory_digest
 
 
 def prepare_source_function_plans(progress, workspace, components=None, artifact=None):
     original_source, site_sha256 = planned_original_source(progress.state), workspace.fingerprint()
-    inventory = source_function_inventory(original_source)
+    inventory = function_inventory(progress.state)
     information = [
         {key: entry[key] for key in ["url", "source_urls", "source_information"] if key in entry}
         for entry in progress.state.get("media_library", [])
@@ -45,6 +46,12 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
             download_urls = set(source_download_urls({"pages": [original]}))
             own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
             approved = function_rebuild_plan(progress.state, page["source_page"])
+            extra = [
+                {"path": capability["source"]["target_path"], "content": capability["source"]["html"]}
+                for capability in page["capabilities"]
+                if capability["source"].get("generated_page") and "html" in capability["source"]
+            ]
+            files.extend(entry for entry in extra if entry["path"] not in {file["path"] for file in files})
             inputs[key] = inventory_digest(
                 {
                     "policy": 1,
@@ -59,7 +66,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
                     **function_map_contract(page),
                 }
             )
-            if key in plans:
+            if key in plans and known_inputs.get(key) == inputs[key]:
                 validate_function_plan(plans[key], {"pages": [page]})
                 continue
             if key in known and known_inputs.get(key) == inputs[key]:
@@ -100,18 +107,17 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
             "blocked_pages": blocked,
         }
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
-    if (
-        inputs != saved.get("page_inputs", {})
-        or download_files != saved.get("download_files", {})
-        or components_sha256 != saved.get("components_sha256")
-        or form_backend != saved.get("form_backend")
-    ):
-        saved = {
-            **saved,
-            "page_inputs": inputs,
-            "download_files": download_files,
-            "components_sha256": components_sha256,
-            "form_backend": form_backend,
-        }
-        progress.save("FUNCTIONS_PLANNED", function_planning=saved)
-    return saved
+    result = {
+        **saved,
+        **identity,
+        "pages": plans,
+        "page_inputs": inputs,
+        "download_files": download_files,
+        "components_sha256": components_sha256,
+        "form_backend": form_backend,
+        "complete": len(plans) == len(inventory["pages"]) and not blocked,
+        "blocked_pages": blocked,
+    }
+    if result != saved:
+        progress.save("FUNCTIONS_PLANNED", function_planning=result)
+    return result

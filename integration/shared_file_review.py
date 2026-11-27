@@ -1,16 +1,15 @@
-import hashlib
-import json
+from PIL import Image
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
-
-from PIL import Image
+import hashlib
+import json
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
 from app.assessment_documents import prepare_assessment_documents
 from app.assessment_images import MissingImageInspection, verify_assessment_images
-from app.shared_file_materials import build_file_reviews
+from app.shared_file_materials import shared_file_analysis
 from app.shared_file_prompt import reviewed_file_prompt
 from app.shared_file_review import shared_file_identity, verify_file_coverage
 from app.source_document_server import SourceDocumentReader
@@ -37,12 +36,11 @@ class SharedFileReviewCases(TestCase):
             "identity": shared_file_identity(file),
             "analysis": {"groups": [self.group]},
             "rules": 1,
-            "review": {"complete": True, "findings": []},
         }
 
     def run_scope(self, file, page):
         context = {"prepared_materials": {"original_resource_texts": [file]}, "page_index": page, "page_content": f"Originalseite {page}"}
-        with build_file_reviews(self):
+        with shared_file_analysis(self):
             return reviewed_file_prompt(context, context)
 
     def test_exact_file_review_survives_restart_each_page_keeps_its_content_and_changed_bytes_require_another_review(self):
@@ -59,22 +57,21 @@ class SharedFileReviewCases(TestCase):
             self.run_scope({**self.file, "final_url": self.url + "?v=2"}, 1)
             self.assertEqual(assess.call_count, 3)
 
-    def test_first_page_receives_remaining_originals_and_next_page_reuses_the_completed_review(self):
+    def test_all_shared_files_are_analyzed_once_and_reused_for_each_page(self):
         other = {**self.file, "url": "second.css", "final_url": "second.css", "text": "p{color:blue}", "sha256": "b" * 64}
         context = {"prepared_materials": {"original_resource_texts": [self.file, other]}, "page_index": 0}
-        with build_file_reviews(self), patch("app.shared_file_materials.assess_shared_file", side_effect=self.assess) as assess:
+        with shared_file_analysis(self), patch("app.shared_file_materials.assess_shared_file", side_effect=self.assess) as assess:
             for _ in range(2):
                 prompt, docs = reviewed_file_prompt(context, context)
-                self.assertEqual(assess.call_count, 1)
-                self.assertEqual(len(docs), 1)
-                self.assertEqual(prompt["prepared_materials"]["original_resource_texts"][1]["text"], other["text"])
+                self.assertEqual(assess.call_count, 2)
+                self.assertEqual(len(docs), 2)
+                self.assertEqual(prompt["prepared_materials"]["original_resource_texts"][1]["text"], {"reviewed_file": shared_file_identity(other)})
             _, docs = reviewed_file_prompt({**context, "page_index": 1}, context)
             self.assertEqual(assess.call_count, 2)
             self.assertEqual(len(docs), 2)
 
     def test_no_reuse_of_incomplete_analysis_and_original_remains_required(self):
-        record = {**self.assess(self.file), "review": {"complete": False, "findings": ["Originalwirkung offen"]}}
-        with patch("app.shared_file_materials.assess_shared_file", return_value=record) as assess:
+        with patch("app.shared_file_materials.assess_shared_file", side_effect=ValueError("Analyse unvollständig")) as assess:
             for i in (0, 1):
                 prompt, docs = self.run_scope(self.file, i)
                 self.assertEqual(docs, {})

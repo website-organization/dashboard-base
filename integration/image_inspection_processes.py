@@ -1,20 +1,14 @@
-import hashlib
-import json
-import sys
+from PIL import Image
+from flask import Flask
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
-
-from flask import Flask
-from PIL import Image
+import json
+import sys
 
 from app.agent_assessment import assess_source_functions
 from app.assessment_images import MissingImageInspection
-from app.rebuild_plan_assessment import assess_rebuild_review
-from app.rebuild_plan_errors import InvalidRebuildAssessment
-from integration.rebuild_plan_fixture import rebuild_review
 
 
 class ImageInspectionProcessCases(TestCase):
@@ -69,24 +63,3 @@ class ImageInspectionProcessCases(TestCase):
                 self.assertEqual(assess_source_functions(self.prompt, {"type": "object"}, [self.image], document_input), {"approved": True})
         self.assertEqual(json.loads((self.root / "received-types.json").read_text()), ["text", "image"])
         self.assertFalse(list(self.root.glob("source-functions-*")))
-
-    def test_planning_review_requires_inspection_and_retries_missing_receipts_only_with_bounded_feedback(self):
-        context = {
-            "page_index": 0,
-            "source_sha256": "a" * 64,
-            "groups": [],
-            "capabilities": [],
-            "scope_policy_sha256": None,
-            "visual_evidence": [{"bytes": len(self.image), "sha256": hashlib.sha256(self.image).hexdigest()}],
-        }
-        with patch(
-            "app.rebuild_plan_assessment.assess_source_functions", side_effect=[MissingImageInspection("Read image"), rebuild_review()]
-        ) as model:
-            self.assertEqual(assess_rebuild_review(context, {"findings": []}, [self.image]), rebuild_review())
-            self.assertEqual(model.call_count, 2)
-            self.assertTrue(model.call_args.args[0]["required_image_inspection"])
-            self.assertEqual(model.call_args.args[0]["validation_feedback"]["message"], "Read image")
-        with patch("app.rebuild_plan_assessment.assess_source_functions", side_effect=MissingImageInspection("Read image")) as model:
-            with self.assertRaises(InvalidRebuildAssessment):
-                assess_rebuild_review(context, {"findings": []}, [self.image])
-            self.assertEqual(model.call_count, 2)

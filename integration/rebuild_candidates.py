@@ -2,14 +2,13 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
-from app.build_progress import BuildProgress, JobLeaseLost
 from app.database import database
 from app.job_build_progress import step_counts
 from app.job_deferred import JobDeferred
 from app.models import WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
-from app.rebuild_plan_execution import current_rebuild_contexts, prepare_rebuild_plans
+from app.rebuild_plan_execution import current_rebuild_contexts
 from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
 from app.source_audit_execution import prepare_original_audit
 from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
@@ -47,25 +46,6 @@ class RebuildCandidateCases(IntegrationCase):
         self.catalogue = prepare_original_catalogue(self.progress)
         self.workspace = AgentWorkspace(self.directory / "workspace", "own-source")
 
-    def test_unrelated_library_change_preserves_page_approval_and_requires_fresh_global_review(self):
-        with (
-            patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal) as proposals,
-            patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=lambda *arguments: rebuild_review()) as reviews,
-        ):
-            first = prepare_rebuild_plans(self.progress, self.workspace, [])
-            originals = {row.input_sha256: deepcopy(row.record) for row in database.session.query(WebsiteRebuildPlan).all()}
-            self.assertEqual((proposals.call_count, reviews.call_count), (2, 2))
-            proposals.side_effect = AssertionError("A new complete proposal must not replace the own compatible candidate")
-            second = prepare_rebuild_plans(self.progress, self.workspace, [{"path": "shared/own.ts", "content": "export const own = true;"}])
-            self.assertEqual((second["status"], proposals.call_count, reviews.call_count), ("APPROVED", 2, 3))
-            self.assertNotEqual(first["materials_sha256"], second["materials_sha256"])
-            rows = database.session.query(WebsiteRebuildPlan).all()
-            self.assertEqual(len(rows), 3)
-            for row in rows:
-                if row.input_sha256 in originals:
-                    self.assertEqual(row.record, originals[row.input_sha256])
-            self.assertEqual(first["pages"]["0"], second["pages"]["0"])
-
     def test_new_original_entry_routes_require_a_fresh_proposal_and_preserve_the_earlier_blockers(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
         plan = rebuild_proposal(context)
@@ -77,26 +57,6 @@ class RebuildCandidateCases(IntegrationCase):
         self.assertEqual(load_rebuild_candidate(self.build.id, context, previous), plan)
         self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, "static_alias_entries": {"canonical_file": "index.html"}}, previous))
         self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, record)
-
-    def test_restart_after_saved_global_proposal_only_repeats_its_interrupted_review(self):
-        with (
-            patch("app.rebuild_plan_execution.assess_rebuild_proposal", side_effect=rebuild_proposal) as proposals,
-            patch("app.rebuild_plan_execution.assess_rebuild_review", side_effect=[rebuild_review(), JobLeaseLost()]) as reviews,
-        ):
-            with self.assertRaises(JobLeaseLost):
-                prepare_rebuild_plans(self.progress, self.workspace, [])
-            database.session.remove()
-            resumed = BuildProgress({"build_id": self.progress.build_id})
-            self.assertEqual(step_counts(resumed.state)["rebuild_plan"][:2], (1, 2))
-            self.assertIn("1 zur unabhängigen Prüfung", step_counts(resumed.state)["rebuild_plan"][2])
-            proposals.reset_mock()
-            reviews.reset_mock()
-            reviews.side_effect = [rebuild_review()]
-            prepare_rebuild_plans(resumed, self.workspace, [])
-            proposals.assert_not_called()
-            reviews.assert_called_once()
-            self.assertIsNone(reviews.call_args.args[0]["page_index"])
-            self.assertEqual(step_counts(resumed.state)["rebuild_plan"][:2], (2, 2))
 
     def test_changed_original_identity_foreign_build_and_changed_stored_proposal_cannot_be_reused(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)

@@ -1,0 +1,9 @@
+type: object
+required: [name, status, reused]
+properties:
+  name: {type: string}
+  status: {type: string, enum: [RUNNING, COMPLETED, PASSED, FAILED, REUSED, BLOCKED]}
+  reused: {type: boolean}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  reason: {type: string, nullable: true}

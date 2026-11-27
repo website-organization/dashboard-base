@@ -11,7 +11,7 @@ def bound_function_plan_schema(inventory):
     capability.update(minItems=len(capabilities), maxItems=len(capabilities))
     capability["items"]["properties"]["id"]["enum"] = [entry["id"] for entry in capabilities]
     case = schema["properties"]["cases"]["items"]["properties"]
-    case["path"]["enum"] = sorted({page["path"] for page in pages})
+    case["path"]["enum"] = sorted({path for page in pages for path in [page["path"], *page.get("additional_paths", [])]})
     step = case["steps"]["items"]
     ordinary = deepcopy(step)
     ordinary["properties"]["kind"]["enum"].remove("tour")

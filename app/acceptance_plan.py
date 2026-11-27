@@ -1,10 +1,12 @@
 from copy import deepcopy
 
 from app.acceptance_contract import checks
+from app.acceptance_criteria import criteria
 from app.acceptance_methods import methods
 from app.acceptance_report import acceptance_report, digest
 from app.acceptance_tools import acceptance_tools
 from app.agent_workspace import agent_workspace
+from app.function_contracts import bind_function_contracts
 from app.pipeline_round_actions import run_round_action
 from app.source_routes import page_routes
 from app.website_validation import SiteValidationError
@@ -38,18 +40,22 @@ def prepare_acceptance_plan(progress, workspace):
         "artifact_files": digest(artifact.get("files", {})),
         "original": digest(source),
         "rebuild": digest(progress.state.get("rebuild_plan")),
+        "update": digest(progress.state.get("update_plan")),
         "website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint),
         "functions": digest(progress.state.get("function_planning")),
+        "contracts": digest(progress.state.get("function_contracts")),
     }
     function_planning = progress.state.get("function_planning", {})
     functions_complete = function_planning.get("complete") is True
     functions_complete = functions_complete and set(function_planning.get("pages", {})) == {str(index) for index in range(len(pages))}
     plan = {
         "policy": 1,
+        "criteria": list(criteria),
         "identity": identity,
         "originals": originals,
         "artifact": artifact,
         "function_plans": deepcopy(function_planning.get("pages", {})),
+        "function_contracts": deepcopy(progress.state.get("function_contracts", {})),
         "media_quality": {
             "step": 5,
             "planned_in_step": 4,
@@ -79,7 +85,14 @@ def prepare_acceptance_plan(progress, workspace):
                 if not entry["path"] or str(index) not in function_planning.get("pages", {})
             },
         },
-        "complete": bool(pages and functions_complete and identity["website"] and all(entry["path"] for entry in originals)),
+        "complete": bool(
+            pages
+            and functions_complete
+            and identity["website"]
+            and all(entry["path"] for entry in originals)
+            and len(progress.state.get("function_contracts", {})) == len(pages)
+            and not any(entry["issues"] for entry in progress.state.get("function_contracts", {}).values())
+        ),
         "execution_ready": bool(function_planning.get("pages")),
     }
     report = acceptance_report(progress.state)
@@ -110,14 +123,18 @@ def bind_acceptance_artifact(progress, repository):
     plan["identity"]["source_tree"] = artifact["identity"]["source_tree"]
     plan["artifact"] = artifact
     plan["identity"].update(artifact=artifact["identity"], artifact_files=digest(artifact["files"]))
+    contracts = bind_function_contracts(progress.state)
+    plan["function_contracts"] = contracts
+    plan["identity"]["contracts"] = digest(contracts)
     report["plan"] = plan
-    progress.save("ACCEPTANCE_ARTIFACT_BOUND", acceptance=report)
+    progress.save("ACCEPTANCE_ARTIFACT_BOUND", acceptance=report, function_contracts=contracts)
 
 
 def prepare_static_acceptance_plan(progress, workspace):
     findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == 3]
     return {
         "policy": 1,
+        "criteria": list(criteria),
         "identity": {"website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint)},
         "complete": False,
         "execution_ready": False,

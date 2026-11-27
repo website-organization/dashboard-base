@@ -1,12 +1,11 @@
+from PIL import Image
+from datetime import UTC, datetime, timedelta
+from flask import current_app
+from io import BytesIO
 import hashlib
 import os
 import re
 import stat
-from datetime import UTC, datetime, timedelta
-from io import BytesIO
-
-from flask import current_app
-from PIL import Image
 
 from app.source_catalog_contract import catalog_controls
 from app.source_catalog_observations import validate_original_catalog_observation
@@ -19,7 +18,7 @@ class OriginalRenderFailure(ValueError):
     pass
 
 
-def audit_screenshot(directory, current, width, image, checked_at):
+def audit_screenshot(directory, current, width, image, checked_at, height=1000):
     if not isinstance(image, dict) or set(image) != {"file", "sha256", "bytes"}:
         raise ValueError("Originalansicht benötigt ein vollständiges Browserbild")
     pattern = re.escape(current["id"]) + "-" + str(width) + r"-[0-9]{3}\.jpg"
@@ -42,7 +41,7 @@ def audit_screenshot(directory, current, width, image, checked_at):
     if len(content) != image["bytes"] or hashlib.sha256(content).hexdigest() != image["sha256"]:
         raise ValueError("Originalansicht wurde seit der Aufnahme verändert")
     with Image.open(BytesIO(content)) as picture:
-        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (width, 1000):
+        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (width, height) or not 1000 <= height <= 24000:
             raise ValueError("Originalansicht besitzt keine passende tatsächliche Desktop- oder Mobilfläche")
         picture.verify()
     return content
@@ -93,7 +92,7 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        optional = {"panorama", "slider", "lightbox", "catalog"}
+        optional = {"panorama", "slider", "lightbox", "catalog", "full_height"}
         if page.get("booklet_viewer"):
             optional.add("booklet")
         if page.get("model_viewer"):
@@ -122,5 +121,5 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             if not start <= observation["events"][0]["at"] <= observation["events"][-1]["at"] <= int(checked_at.timestamp() * 1000):
                 raise ValueError("Original-Panorama-Bedienung gehört nicht zur tatsächlichen Laufzeit des Browserauftrags")
-        results.append((view, audit_screenshot(responses, current, width, view["screenshot"], checked_at)))
+        results.append((view, audit_screenshot(responses, current, width, view["screenshot"], checked_at, view.get("full_height", 1000))))
     return results

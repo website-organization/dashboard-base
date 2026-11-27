@@ -7,7 +7,7 @@ from app.artifact_archive import stream_digest
 from app.database import database
 from app.models import WebsiteBuild
 from app.preview_requirements import required_artifact_checks
-from app.release_downloads import release_download_files
+from app.release_downloads import prepare_download_evidence
 from app.runner_commands import run_command
 from app.source_function_release import ensure_function_release_plan
 from app.website_publication import PublicationUnavailable
@@ -73,7 +73,12 @@ def prepare_checked_release(progress, repository, commit):
             raise PublicationUnavailable("Versionierter Vorschau-Build gehört nicht zum geprüften Commit")
         repository.validated_release = {"identity": expected, "files": release_files(root)}
     repository.check_scope()
-    downloads = {"identity": expected, "files": release_download_files(progress.state, repository)}
+    from app.artifact_dependencies import artifact_dependencies
+
+    progress.save("ARTIFACT_DEPENDENCIES", artifact_dependencies=artifact_dependencies(repository))
+    if "pipeline" in progress.state and not progress.state.get("recovery"):
+        progress.save("ARTIFACT_READY", validated_artifact=repository.validated_release)
+    downloads = prepare_download_evidence(progress, repository, expected)
     if (
         checks.get("selective_build") != "PASSED"
         or progress.state.get("validated_release") != expected
