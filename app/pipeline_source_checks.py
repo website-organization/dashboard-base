@@ -10,12 +10,6 @@ from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
 
-def require_phase_findings(progress, phase):
-    issues = [issue for entry in progress.state.get("round_findings", []) if entry["phase"] == phase for issue in entry["feedback"].get("issues", [])]
-    if issues:
-        raise SiteValidationError({"step": "pipeline-phase", "issues": issues})
-
-
 def check_captured_source(progress):
     source = progress.state.get("source", {"pages": []})
     if not progress.brief.get("update_request_id"):

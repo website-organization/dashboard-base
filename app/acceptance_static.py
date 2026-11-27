@@ -27,8 +27,11 @@ def run_static_check(progress, workspace, repository, name, action):
     fingerprint = None
     identity_issues = []
     try:
-        tools = acceptance_tools(repository)
-        fingerprint = check_fingerprint(progress.state, workspace, name, tools)
+        tools = acceptance_tools(repository, name)
+        fingerprint_review = progress.state
+        if name in {"media", "content"}:
+            fingerprint_review = {**fingerprint_review, "cached_resources": cached_resource_bindings(progress)}
+        fingerprint = check_fingerprint(fingerprint_review, workspace, name, tools)
         report, cached = prepare_check(progress.state, name, fingerprint)
         if cached:
             progress.save("ACCEPTANCE", acceptance=report)

@@ -1,8 +1,9 @@
-from datetime import UTC, datetime
 import copy
 import hashlib
 import json
+from datetime import UTC, datetime
 
+from app.acceptance_check_scope import check_context_fields, check_file_scope
 from app.acceptance_contract import checks
 from app.acceptance_methods import methods
 
@@ -28,32 +29,10 @@ def acceptance_report(review):
 
 
 def check_fingerprint(review, workspace, name, tools):
-    files = workspace.snapshot()
-    if name in {"capture", "planning"}:
-        files = []
-    if name in {"formatting", "lint"}:
-        files = [entry for entry in files if entry["path"].endswith((".html", ".css", ".ts", ".tsx", ".json"))]
-    context = (
-        {}
-        if name in {"formatting", "lint", "static_media_references"}
-        else {
-            key: review.get(key)
-            for key in (
-                "source",
-                "rebuild_plan",
-                "update_plan",
-                "media_plan",
-                "media_library",
-                "source_downloads",
-                "catalog_bindings",
-                "map_bindings",
-            )
-        }
-    )
-    if name == "capture":
-        context = {key: review.get(key) for key in ("source", "original_snapshot", "original_audit", "original_resources")}
-    elif name == "planning":
-        context = {key: review.get(key) for key in ("source", "rebuild_plan", "update_plan", "original_catalogue")}
+    files = check_file_scope(review, workspace.snapshot(), name)
+    context = {key: review.get(key) for key in check_context_fields(name)}
+    if name == "media" and isinstance(context.get("response"), dict):
+        context["response"] = {"files": [entry["path"] for entry in context["response"]["files"]], "delete": context["response"]["delete"]}
     if name in {"test_plan", "built_downloads"}:
         context["artifact"] = review.get("validated_artifact")
     phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)

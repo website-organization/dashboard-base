@@ -1,7 +1,7 @@
-from pathlib import PurePosixPath
-from urllib.parse import unquote, urlsplit
 import posixpath
 import re
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 from app.artifact_dependencies import ArtifactAddresses
 
@@ -14,9 +14,9 @@ def source_dependency_names(files, roots):
         if name in selected or name not in files:
             continue
         selected.add(name)
-        content = files[name].decode("utf-8")
         if not name.endswith((".html", ".css", ".ts", ".tsx", ".js", ".json")):
             continue
+        content = files[name].decode("utf-8")
         if re.search(r"(?:import|fetch)\(\s*[^\s\"']|new\s+(?:Worker|URL)\(|\.(?:src|href|poster|srcset)\s*=\s*[^\"'\s]", content):
             return set(files)
         parser = ArtifactAddresses()
@@ -34,8 +34,6 @@ def source_dependency_names(files, roots):
                 continue
             path = unquote(address.path)
             target = path.lstrip("/") if path.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
-            if target.endswith(".html") and target not in roots:
-                continue
             candidates = [target] if PurePosixPath(target).suffix else [target, target + ".ts", target + ".tsx", target + "/index.ts"]
             if not path.startswith((".", "/")):
                 candidates.extend([path, "node_modules/" + path, "node_modules/" + path + "/index.js"])
