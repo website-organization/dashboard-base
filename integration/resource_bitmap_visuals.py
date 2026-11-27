@@ -65,7 +65,7 @@ class ResourceBitmapVisualCases(IntegrationCase):
             "page_index": 0,
             "source_sha256": self.digest,
             "groups": [{"kind": kind, "items": [item for item in self.items if item["kind"] == kind]} for kind in ["MEDIA", "RESOURCE"]],
-            "prepared_materials": {"media": []},
+            "prepared_materials": {"original_image_references": []},
         }
         self.metadata = original_resource_visual_metadata(self.build.id, {"source": self.source}, {"items": self.items}, [])
         self.context["prepared_visual_evidence"] = self.metadata
@@ -116,7 +116,7 @@ class ResourceBitmapVisualCases(IntegrationCase):
     def test_existing_media_are_not_duplicated_and_only_explicit_unavailable_responses_can_be_absent(self):
         media = [{"url": self.resources[0]["url"]}]
         metadata = original_resource_visual_metadata(self.build.id, {"source": self.source}, {"items": self.items}, media)
-        context = {**self.context, "prepared_materials": {"media": media}, "prepared_visual_evidence": metadata}
+        context = {**self.context, "prepared_materials": {"original_image_references": media}, "prepared_visual_evidence": metadata}
         self.assertEqual(len(metadata[0]["members"]), 2)
         self.assertEqual(len(original_resource_visual_inputs(self.build.id, context)), 1)
         context = deepcopy(self.context)

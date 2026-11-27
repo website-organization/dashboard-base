@@ -18,22 +18,13 @@ def original_planning_materials(progress, workspace, components, catalogue):
     return {
         "policy": 1,
         "phase": "ORIGINAL_PLANNING",
-        "files": {},
         "repository_layout": prepared_repository_layout(workspace),
-        "module_sources": [],
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components, complete_library_limit=65536),
-        "media": [],
         "original_image_references": panoramas,
         "original_image_information": original_information_materials(progress),
         "original_download_information": original_download_materials(progress),
         "prepared_visuals": [*original_resource_visual_metadata(progress.build_id, review, catalogue, panoramas), *views],
-        "media_information_ready": False,
-        "panoramas": [],
-        "catalogs": [],
-        "location_collections": [],
-        "interactions": [],
-        "downloads": [],
         **planning_form_materials(review),
         **stored_model_frame_visuals(progress.build_id, review),
         **planning_map_handlers(progress.build_id, review["source"], catalogue),
@@ -61,14 +52,10 @@ def original_planning_methods(materials, original):
     return methods
 
 
-def planning_visuals_for_page(materials, page_index, paths):
-    kinds = {"PANORAMA_OVERVIEW", "ORIGINAL_BITMAP_OVERVIEW", "ORIGINAL_RESOURCE_BITMAP_OVERVIEW", "MAP_STYLE_OVERVIEW"}
+def planning_visuals_for_page(materials, page_index):
+    kinds = {"ORIGINAL_RESOURCE_BITMAP_OVERVIEW"}
     kinds.add("ORIGINAL_PANORAMA_TEXTURES")
-    return [
-        entry
-        for entry in materials.get("prepared_visuals", [])
-        if (entry.get("kind") in kinds and entry["page_index"] == page_index) or entry.get("path") in paths
-    ]
+    return [entry for entry in materials.get("prepared_visuals", []) if entry.get("kind") in kinds and entry["page_index"] == page_index]
 
 
 def original_planning_state(review, materials):

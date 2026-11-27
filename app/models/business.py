@@ -14,7 +14,7 @@ class WebsiteBuild(database.Model):
     __table_args__ = (UniqueConstraint("update_request_id", name="uq_website_build_update_request"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True)
-    status: Mapped[str] = mapped_column(String(20), default="PENDING")
+    status: Mapped[str] = mapped_column(String(64), default="PENDING")
     commit_sha: Mapped[str | None] = mapped_column(String(40))
     review: Mapped[dict | None] = mapped_column(JSONB)
     update_request_id: Mapped[int | None] = mapped_column(ForeignKey("update_requests.id", name="fk_website_build_update_request"))

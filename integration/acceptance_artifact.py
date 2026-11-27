@@ -2,13 +2,14 @@ from unittest.mock import patch
 
 from app.acceptance_browser_execution import run_browser_acceptance
 from app.acceptance_gate import acceptance_gate_error
+from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_report import acceptance_report, finish_check
 from app.database import database
-from app.function_built_files import page_function_files
 from app.job_acceptance_plan import job_acceptance_plan
 from app.job_deferred import JobDeferred
 from app.job_retry import prepare_build_retry
 from app.models import Customer, Job, WebsiteBuild
+from app.source_function_scope import page_function_files
 from app.website_build_commit import commit_generated_website
 from app.website_pipeline_state import initial_pipeline
 from app.website_preview import PreviewUnavailable
@@ -17,31 +18,34 @@ from integration.preview_release_fixtures import PreviewReleaseCase
 
 
 class AcceptanceArtifactCases(PreviewReleaseCase):
-    def test_test_plan_is_created_after_build_and_reused_for_exact_artifact(self):
+    def test_test_plan_is_created_before_checks_and_bound_to_the_exact_artifact(self):
         report = acceptance_report({})
-        for name in ("formatting", "media", "static_media_references", "lint", "content"):
-            report = finish_check(report, name, "PASSED", {})
         source = {"pages": [{"url": "https://example.org/", "text": ["Own isolated source"]}]}
         self.progress.save("PREPARED", source=source, pipeline=initial_pipeline(), acceptance=report)
         observations = []
 
-        def plan(progress, workspace, components, artifact):
-            self.assertTrue(progress.state["validated_artifact"]["files"]["index.html"])
-            self.assertEqual(progress.state["acceptance"]["checks"]["selective_build"]["status"], "PASSED")
+        def plan(progress, workspace, components):
+            self.assertNotIn("validated_artifact", progress.state)
+            self.assertNotEqual(progress.state["acceptance"]["checks"]["selective_build"]["status"], "PASSED")
             self.assertTrue(workspace.site.joinpath("index.html").is_file())
-            self.assertTrue(artifact["root"].joinpath("index.html").is_file())
-            material = next(entry for entry in page_function_files(workspace, "index.html", artifact=artifact) if entry["path"] == "index.html")
-            self.assertEqual(material["built"]["sha256"], artifact["files"]["index.html"])
+            material = next(entry for entry in page_function_files(workspace, "index.html") if entry["path"] == "index.html")
+            self.assertIn("content", material)
+            self.assertNotIn("built", material)
             observations.append(True)
             progress.save("FUNCTIONS_PLANNED", function_planning={"complete": True, "pages": {"0": {"cases": []}}})
 
         with self.repository(changed=False) as repository, patch("app.acceptance_release_plan.prepare_source_function_plans", side_effect=plan):
+            prepare_release_plan(self.progress, repository)
+            report = acceptance_report(self.progress.state)
+            for name in ("formatting", "media", "static_media_references", "lint", "content"):
+                report = finish_check(report, name, "PASSED", {})
+            self.progress.save("CHECKING", acceptance=report)
             commit = commit_generated_website(self.progress, repository)
             commit_generated_website(self.progress, repository)
             self.assertEqual(len(observations), 1)
             state = self.progress.state
             self.assertEqual(state["acceptance"]["plan"]["identity"]["artifact"]["commit"], commit)
-            self.assertTrue(state["acceptance"]["checks"]["test_plan"]["reused"])
+            self.assertEqual(state["acceptance"]["checks"]["test_plan"]["status"], "PASSED")
             archived = job_acceptance_plan({"acceptance": {"plan": state["acceptance"]["plan"]}})
             self.assertEqual(archived["pages"][0]["path"], "index.html")
             self.assertEqual(archived["pages"][0]["cases"], [])

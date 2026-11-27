@@ -53,9 +53,7 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
                     key = image["scene"]
                     if key not in faces:
                         try:
-                            faces[key] = original_panorama_reference(
-                                build.customer_id, build.review.get("source", {}), scene, build.review["media_library"], maximum_size=512
-                            )
+                            faces[key] = original_panorama_reference(build.customer_id, scene, build.review["media_library"], maximum_size=512)
                         except MediaUnavailable as error:
                             raise ValueError(str(error)) from error
                         if len(faces) > 4:

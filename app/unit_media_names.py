@@ -1,46 +1,19 @@
 media_test_names = {
     "smaller_original_mobile_placement_limits_the_preview_even_if_the_desktop_image_is_larger": "Originalbildgröße für Mobil und Desktop prüfen",
-    "measured_originals_keep_their_own_pixels_while_every_cached_positive_and_negative_variant_receipt_remains_validated": (
-        "Gemessene Originale und sämtliche Variantenbelege erhalten"
-    ),
     "verified_replacement_reference_survives_cleanup_without_authorizing_other_links_or_remote_download": "Belegte Ersatzdokument-Herkunft erhalten",
     "foreign_or_changed_recovery_metadata_and_missing_or_altered_pdf_never_authorize_reference": "Unbelegte Herkunftsfreigaben abweisen",
-    "small_original_keeps_its_directly_proven_medium_when_larger_does_not_cover_every_alias": "Bestehenden direkten Bildnachweis erhalten",
-    "largest_variant_is_selected_only_with_complete_direct_proof_for_every_original": "Jede Bildzuordnung einzeln belegen",
-    "negative_identical_byte_evidence_blocks_cached_shortcut_without_repeating_supported_comparisons": "Widersprechende Bildbelege sperren",
-    "named_candidates_preserve_origin_language_aspect_and_animated_frames": "Originalvarianten an Herkunft, Sprache und Bildgeometrie binden",
-    "verified_named_variant_reuses_only_exact_evidence_and_preserves_every_alias": "Nur exakt geprüfte Bildvarianten samt Herkunft wiederverwenden",
-    "named_variants_reject_factual_changes_and_unreadable_information_despite_larger_dimensions": "Unklare Bildinformationen sperren",
-    "negative_comparison_and_changed_original_bytes_never_unlock_alias_selection": "Abweichende Originalbilder nicht zusammenführen",
-    "authentic_larger_cube_can_be_proposed_for_unresolved_technical_sources_without_approving_them": (
-        "Größere echte Originale auch bei ungeklärten technischen Quellen prüfen"
-    ),
-    "larger_full_cube_is_only_proposed_and_duplicate_source_occurrences_do_not_repeat_the_proposal": (
-        "Größere Originalwürfel nur als Kandidat vorschlagen"
-    ),
-    "wrong_cube_direction_incomplete_faces_or_unapproved_target_images_do_not_become_authentic_candidates": (
-        "Ungeeignete Originalwürfel ausscheiden"
-    ),
-    "ambiguous_similar_candidates_are_not_arbitrarily_selected": "Ähnliche Originalwürfel nicht willkürlich auswählen",
     "transparent_facts_are_shown_on_light_and_dark_without_changing_opaque_or_alpha_source_pixels": (
         "Transparente Bildinformationen auf hell und dunkel pixelgetreu sichtbar machen"
     ),
     "temperature_unit_spacing_never_changes_numbers_units_or_other_factual_text": "Temperatureinheiten ohne Faktenänderung abgleichen",
     "line_wrapping_does_not_change_facts_but_changed_numbers_still_fail": "Bildtexte trotz Zeilenumbruch ohne Zahlenänderung abgleichen",
-    "portrait_comparison_requires_the_complete_original_frame_even_when_remaining_details_are_sharper": "Vollständigen Porträtinhalt verlangen",
-    "cached_portrait_rejects_observed_changed_aspect_and_legacy_policy_without_silently_reusing_it": "Verkürzte und alte Bildvarianten abweisen",
     "declared_cms_medium_images_resolve_larger_originals_without_changing_asset_mode_or_other_query_values": "Echte CMS-Originalauflösung ermitteln",
     "larger_cms_source_selection_keeps_original_aliases_and_rejects_incompatible_dimensions": "Kompatible Originalvarianten eindeutig zuordnen",
     "named_thumbnail_candidates_keep_origin_language_and_separate_evidence": "Größere Namensvarianten ohne pauschale Freigabe sammeln",
-    "canvas_normalization_removes_only_new_uniform_opposite_padding_without_resizing_image_content": "Neue leere Bildränder begrenzt entfernen",
-    "canvas_normalization_rejects_original_blank_edges_transparency_nonuniform_padding_and_wrong_content_aspect": "Originalränder erhalten",
-    "geometry_rejections_retry_once_but_never_skip_independent_visual_verification": "Bildformatfehler begrenzt korrigieren und unabhängig prüfen",
     "empty_original_image_contract_rejects_labels_handlers_sources_interactive_ancestors_and_ambiguous_references": "Leere Bildplätze prüfen",
     "only_exact_bounded_original_cms_missing_image_response_has_a_distinct_transport_failure": "Bestätigten CMS-Bildausfall exakt erkennen",
     "missing_image_scope_keeps_original_information_failure_evidence_and_exact_source_binding": "Bildausfälle an Originalinformationen binden",
     "image_recovery_requires_exact_original_cms_asset_declaration_without_mutating_source": "Defekte Bildpfade nur aus Originalmetadaten zuordnen",
-    "image_recovery_preserves_original_http_failure_and_binds_actual_verified_image": "Originalausfall und echtes CMS-Bild nachvollziehbar binden",
-    "image_recovery_rejects_transient_failures_unverified_replacements_and_missing_assets": "Unbelegte Bildersetzungen und temporäre Fehler abweisen",
     "document_recovery_preserves_original_failure_and_pins_publisher_evidence_target_bytes_and_metadata": "Belegte Ersatzdokumente sicher binden",
     "unregistered_urls_authentication_failures_rate_limits_and_temporary_failures_never_use_replacements": "Unbelegte Download-Ersetzungen abweisen",
     "missing_publisher_reference_changed_title_target_and_bytes_reject_recovery": "Geänderte Herausgeberbelege und Ersatzdateien abweisen",
@@ -64,10 +37,7 @@ media_test_names = {
     "media_visibility_preserves_hidden_flags_without_hiding_other_visible_uses": "Sichtbare und ausgeblendete Medien unterscheiden",
     "original_variants_use_only_declared_image_links_with_same_identity_type_and_aspect": "Größere deklarierte Originalvarianten passend auswählen",
     "native_images_are_bound_to_their_actual_job_and_never_take_other_fresh_outputs": "Bilddateien eindeutig an ihren nativen Auftrag binden",
-    "restorer_accepts_only_independently_verified_files_and_stops_after_two_rejections": "Nur unabhängig geprüfte Bilder übernehmen",
-    "independent_comparison_requires_every_identity_content_composition_and_sharpness_judgment": "Bildfreigabe an unabhängige Sichtprüfung binden",
     "quality_decisions_bind_exact_sources_and_protect_technical_originals": "Bildentscheidungen an Originale binden und technische Details schützen",
-    "restoration_accepts_only_new_owned_png_and_an_explicit_safe_decline": "Neue eigene PNG-Restaurierungen oder ausdrücklichen Verzicht übernehmen",
     "parallel_media_bounds_prefetch_and_preserves_plan_order": "Medien gleichzeitig mit begrenztem Vorlauf und fester Reihenfolge laden",
     "parallel_media_caller_failure_stops_prefetch_and_propagates_download_error": "Medienvorlauf bei Freigabe- oder Downloadfehler abbrechen",
     "srcset_keeps_only_valid_density_width_and_height_candidates": "Responsive Medienquellen nach gültigen Größenangaben auswählen",

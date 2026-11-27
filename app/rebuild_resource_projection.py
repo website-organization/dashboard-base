@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 
-from app.rebuild_measurement_columns import compact_column, encoded_size, restored_measurements
+from app.rebuild_measurement_columns import encoded_size
 from app.source_function_inventory import inventory_digest
 
 resource_format = (
@@ -78,27 +78,3 @@ def compact_resource_group(group):
     if inventory_digest(restored_resource_group(packed)) != inventory_digest(group):
         return group
     return packed
-
-
-def compact_resolved_imports(materials):
-    imports = materials.get("resolved_relative_imports")
-    if not isinstance(imports, list) or len(imports) < 2 or {"import_columns", "import_columns_format"} & materials.keys():
-        return materials
-    if not all(isinstance(entry, dict) for entry in imports):
-        return materials
-    fields = list(imports[0])
-    if not fields or not all(entry.keys() == imports[0].keys() for entry in imports):
-        return materials
-    columns = {key: compact_column([entry[key] for entry in imports]) for key in fields}
-    replacement = {
-        "import_columns": columns,
-        "import_columns_format": (
-            "Vollständige resolved_relative_imports in Originalreihenfolge: Jede Zeile verbindet die Werte desselben Index aller Spalten. "
-            "Bei Wörterbuchspalten gilt values[indices[index]]. Prüfe jede Zuordnung aus Aufrufer, Importpfad, Ziel und Dateiprüfsumme."
-        ),
-    }
-    if encoded_size(replacement) >= encoded_size({"resolved_relative_imports": imports}):
-        return materials
-    if inventory_digest(restored_measurements([columns])) != inventory_digest(imports):
-        return materials
-    return {**{key: value for key, value in materials.items() if key != "resolved_relative_imports"}, **replacement}

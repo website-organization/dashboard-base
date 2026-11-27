@@ -1,11 +1,4 @@
 source_navigation_test_names = {
-    "prepared_relative_imports_resolve_from_the_actual_repository_module_directory_and_preserve_inputs": (
-        "Vorbereitete Modulimporte aus dem tatsächlichen Repository-Pfad auflösen"
-    ),
-    "extra_parent_missing_or_ambiguous_targets_remain_unresolved_instead_of_inventing_a_valid_import": (
-        "Falsche und mehrdeutige Importziele ungeklärt lassen"
-    ),
-    "changed_module_bytes_or_unknown_repository_layout_cannot_produce_bound_import_evidence": "Modulimporte an unveränderte Quellen binden",
     "native_panorama_information_is_required_visually_without_widening_original_content_scope": (
         "Panorama-Informationsseiten vollständig visuell prüfen"
     ),

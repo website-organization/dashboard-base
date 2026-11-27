@@ -112,7 +112,7 @@ class PipelineRoundContractCases(TestCase):
             "findings": [],
             "blockers": [],
         }
-        with patch("app.rebuild_plan_storage.rebuild_scope_blockers", side_effect=AssertionError("No early quality gate")):
-            record = rebuild_record(plan, context, planning_only=True)
+        with patch("app.agent_assessment.assess_source_functions", side_effect=AssertionError("No early quality gate")):
+            record = rebuild_record(plan, context)
         self.assertEqual(record["status"], "PLANNED")
         self.assertIsNone(record["review"])

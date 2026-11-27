@@ -1,6 +1,5 @@
 from collections import defaultdict
 
-from app.rebuild_component_history import ComponentHistory
 from app.rebuild_dependency_cycles import scoped_dependency_cycles
 from app.rebuild_hidden_media import hidden_media_candidates
 from app.rebuild_missing_images import missing_image_decisions
@@ -18,7 +17,6 @@ from app.source_booklet_evidence import include_booklet_evidence
 from app.source_empty_links import removable_empty_links
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest, source_function_inventory
-from app.source_image_recovery_evidence import include_image_recovery_evidence
 from app.source_link_corrections import original_link_corrections
 from app.source_map_menu_evidence import include_map_menu_evidence
 from app.source_missing_images import missing_image_urls
@@ -51,7 +49,6 @@ class RebuildContexts:
         ):
             raise ValueError("Nachbauplan benötigt den unveränderten Originalpositionsbestand des aktuellen Browserabgleichs")
         self.limitations, self.materials = catalogue["limitations"], materials
-        self.component_history = ComponentHistory(materials, review.get("rebuild_plan") or {})
         self.positions, self.verified_plans, self.form_variants = defaultdict(list), {}, {}
         for item in catalogue["items"]:
             origins = defaultdict(list)
@@ -78,11 +75,7 @@ class RebuildContexts:
             missing["rendered_form_contracts"] = issues
         prepared = {"available_methods": ["STATIC_NATIVE"]}
         if self.materials:
-            prepared = scope_rebuild_materials(self.materials, original, page_index, self.component_history)
-        if prototypes := prepared.get("planning_prototypes"):
-            position_ids = {item["id"] for item in items}
-            if any(not set(entry["source_positions"]) <= position_ids for entry in prototypes):
-                raise ValueError("Nachbauentwurf verweist auf fremde Originalpositionen")
+            prepared = scope_rebuild_materials(self.materials, original, page_index)
         replacements, functions, related = scoped_dependency_cycles(self, page_index, original, functions)
         dependencies = [entry["page_index"] for entry in related if original is None or entry["embedded"] and not entry.get("cyclic_embedding")]
         embedded = embedded_original_evidence(self, related) if include_dependencies else []
@@ -117,7 +110,6 @@ class RebuildContexts:
         include_map_menu_evidence(context, self.review, original)
         include_model_viewer_evidence(context, self.review, original)
         include_model_frame_visuals(context, self.materials or {})
-        include_image_recovery_evidence(context, self.review, original)
         if original and (failed := missing_image_decisions(original, items, self.failed_images)):
             context["removable_failed_images"] = failed
         if page_index in self.static_aliases:

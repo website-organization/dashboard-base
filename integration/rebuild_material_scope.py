@@ -1,11 +1,8 @@
-import hashlib
 import json
 from unittest import TestCase
 
-from app.rebuild_material_scope import component_dependency_paths
 from app.rebuild_plan_materials import scope_rebuild_materials
 from app.rebuild_prompt import compact_rebuild_context, decoded_original_value
-from app.source_function_inventory import inventory_digest
 from app.test_cases.source_maps import original_map_fixture
 
 
@@ -44,85 +41,24 @@ class RebuildMaterialScopeCases(TestCase):
             "media": [],
             "form_backend": None,
         }
-        original = {"media": [], "interactive_elements": [], "links": []}
+        materials["phase"] = "ORIGINAL_PLANNING"
+        original = {"media": [], "interactive_elements": [], "links": [], "panoramas": [{}]}
         selected = scope_rebuild_materials(materials, original, 1)
         self.assertEqual(selected["components"], components)
         self.assertIn("SHARED_PANORAMA", selected["available_methods"])
-        other = scope_rebuild_materials(materials, original, 0)
-        self.assertEqual(
-            other["components"],
-            [
-                {
-                    "path": components[0]["path"],
-                    "sha256": hashlib.sha256(components[0]["content"].encode()).hexdigest(),
-                    "evidence_sha256": inventory_digest(components[0]),
-                }
-            ],
-        )
+        other = scope_rebuild_materials(materials, {**original, "panoramas": []}, 0)
+        self.assertEqual(other["components"], components)
+        self.assertNotIn("SHARED_PANORAMA", other["available_methods"])
         self.assertEqual(materials["components"], components)
         materials["form_backend"] = {"build_id": 1, "version": 1, "source_sha256": "a" * 64}
         unrelated = scope_rebuild_materials(materials, original, 0)
         self.assertIsNone(unrelated["form_backend"])
         self.assertNotIn("OWN_FORM_BACKEND", unrelated["available_methods"])
-        self.assertNotIn("content", unrelated["components"][0])
+        self.assertEqual(unrelated["components"], components)
         form_page = scope_rebuild_materials(materials, {**original, "forms": [{"method": "post"}]}, 0)
         self.assertEqual(form_page["form_backend"], materials["form_backend"])
         self.assertIn("OWN_FORM_BACKEND", form_page["available_methods"])
-        self.assertEqual(form_page["components"], components)
-        materials["location_collections"] = [{"source_page": 0, "module": "own-map.ts"}]
-        self.assertEqual(scope_rebuild_materials(materials, original, 0)["components"], components)
-        materials["location_collections"] = []
-        self.assertEqual(scope_rebuild_materials(materials, {**original, "embedded_maps": [{}]}, 0)["components"], components)
         self.assertEqual(scope_rebuild_materials(materials, None, None)["form_backend"], materials["form_backend"])
-
-    def test_component_scope_keeps_transitive_local_types_styles_and_vendor_identity_and_retains_unknown_dependencies(self):
-        entries = {
-            "shared/catalog.ts": 'import "./style.css"; import type { Own } from "./types"; import "own-engine";',
-            "shared/types.ts": "export type Own = string;",
-            "shared/style.css": "p { color: black; }",
-            "node_modules/own-engine/package.json": '{"name":"own-engine","main":"engine.js"}',
-            "node_modules/own-engine/engine.js": "void 0;",
-            "shared/unrelated.ts": "export const other = true;",
-        }
-        components = [{"path": path, "content": content} for path, content in entries.items()]
-        paths = component_dependency_paths(components, ["shared/catalog.ts"])
-        self.assertEqual(paths, set(entries) - {"shared/unrelated.ts"})
-        self.assertIsNone(component_dependency_paths(components, ["shared/missing.ts"]))
-        components[0]["content"] += ' import("./unresolved");'
-        self.assertIsNone(component_dependency_paths(components, ["shared/catalog.ts"]))
-
-    def test_scope_keeps_conditional_panorama_and_bound_map_media_and_own_downloads_without_borrowing_other_page_files(self):
-        original = {
-            "media": [],
-            "panoramas": [{"faces": ["https://own.example.invalid/face.jpg"]}],
-            "scripts": [],
-            "links": [{"url": "https://own.example.invalid/own.pdf"}],
-            "interactive_elements": [],
-        }
-        face = {"url": "https://own.example.invalid/face.jpg", "path": "media/face.png"}
-        point = {"url": "https://own.example.invalid/location.jpg", "path": "media/point.png", "sha256": "b" * 64}
-        download = {"url": "https://own.example.invalid/own.pdf", "path": "files/own.pdf", "kind": "FILE"}
-        files = {path: "a" * 64 for path in [face["path"], point["path"], download["path"], "tour/tour.ts", "map/data.ts", "other.ts"]}
-        materials = {
-            "components": [],
-            "files": files,
-            "original_views": {},
-            "original_resource_texts": [],
-            "panoramas": [{"source_page": 0, "module": "tour/tour.ts"}],
-            "catalogs": [],
-            "media": [face, point],
-            "location_collections": [{"source_page": 0, "module": "map/data.ts", "media": [{"path": point["path"], "sha256": point["sha256"]}]}],
-            "downloads": [download, {**download, "url": "https://own.example.invalid/unrelated.pdf"}],
-            "form_backend": None,
-        }
-        selected = scope_rebuild_materials(materials, original, 0)
-        self.assertEqual(selected["media"], [face, point])
-        self.assertEqual(selected["downloads"], [download])
-        self.assertEqual(set(selected["files"]), set(files) - {"other.ts"})
-        self.assertEqual(materials["files"], files)
-        materials["location_collections"][0]["media"][0]["sha256"] = "c" * 64
-        with self.assertRaisesRegex(ValueError, "gebundenen Bilder"):
-            scope_rebuild_materials(materials, original, 0)
 
     def test_shared_catalog_response_values_decode_exactly_without_losing_unique_control_fields_or_original_positions(self):
         repeated = [{"title": "Authentischer Produktname " * 30, "links": ["https://own.example.invalid/item"] * 10}]

@@ -86,29 +86,7 @@ def original_evidence_detail(job_id, page_index):
         "views": [{"width": row.width, "evidence": row.proof["view"], "screenshot_sha256": row.screenshot_sha256} for row in rows],
         **original_catalogue_evidence(build, page_index),
         "rebuild_plan": rebuild_plan_evidence(build, page_index),
-        "panorama_quality": original_panorama_quality(build, pages[page_index], digest),
-    }
-
-
-def original_panorama_quality(build, page, digest):
-    review = build.review or {}
-    quality = review.get("panorama_quality", {})
-    if quality.get("source_sha256") != digest:
-        return None
-    faces = {url for tour in page.get("panoramas", []) for scene in tour["scenes"] for url in scene["faces"]}
-    items = [item for item in quality.get("items", []) if item["url"] in faces]
-    if not items:
-        return None
-    variants = [value for value in review.get("panorama_authentic_variants", []) if faces & set(value.get("source", {}).get("faces", []))]
-    comparison = review.get("panorama_variant_assessment", {})
-    scenes = {scene.get("url") for tour in page.get("panoramas", []) for scene in tour["scenes"]}
-    return {
-        "policy": quality["policy"],
-        "items": items,
-        "total": len(items),
-        "ready": sum(item["status"] == "PASSED" for item in items),
-        **({"authentic_variants": variants} if variants else {}),
-        **({"authentic_comparison": comparison} if comparison.get("source_scene") and comparison["source_scene"] in scenes else {}),
+        "panorama_quality": None,
     }
 
 

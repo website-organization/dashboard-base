@@ -9,7 +9,7 @@ from app.source_function_tours import source_function_tours
 from app.source_panorama_localization import approved_panorama_loading, panorama_loading_localizations
 from app.test_cases import panorama_loading as loading_cases
 from integration.fixtures import approved_customer
-from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.rebuild_plan_fixture import rebuild_proposal
 from integration.support import IntegrationCase
 
 
@@ -51,16 +51,16 @@ class PanoramaLocalizationCases(IntegrationCase):
         }
         proposal = rebuild_proposal(context)
         proposal["capabilities"][0].update(method="SHARED_PANORAMA", implementation="Fortschritt mit „Rundgang wird geladen“ anzeigen.")
-        return context, proposal, rebuild_record(proposal, context, rebuild_review())
+        return context, proposal, rebuild_record(proposal, context)
 
     def test_native_plan_review_binds_the_explicit_own_label_and_rejects_a_missing_or_changed_localization(self):
         context, proposal, record = self.ready_record()
-        self.assertEqual(record["status"], "READY")
+        self.assertEqual(record["status"], "PLANNED")
         self.assertEqual(record["panorama_loading_localizations"], [self.localization])
         self.assertEqual(validated_rebuild_record(record, context), record)
         proposal["capabilities"][0]["implementation"] = "Beliebige selbst gewählte Beschriftung"
         with self.assertRaisesRegex(ValueError, "Ladeanzeige"):
-            rebuild_record(proposal, context, rebuild_review())
+            rebuild_record(proposal, context)
         changed = deepcopy(context)
         changed["panorama_loading_localizations"][0]["label"] = "Andere Beschriftung"
         with self.assertRaises(ValueError):

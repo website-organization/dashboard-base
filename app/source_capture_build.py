@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from app.source_capture_archive import private_capture_directory
-from app.source_function_inventory import source_function_inventory
+from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_snapshot import store_source_snapshot
 
 
@@ -13,7 +13,9 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
     private_capture_directory(archive)
     source = collect(progress.brief["source_url"], archive_directory=archive)
     progress.verify(lock=True)
-    progress.save("SOURCE_INVENTORY", source=source, original_dependencies=progress.state.get("original_dependencies", []))
+    previous_source = progress.state.get("source")
+    dependencies = progress.state.get("original_dependencies", []) if inventory_digest(previous_source) == inventory_digest(source) else []
+    progress.save("SOURCE_INVENTORY", source=source, original_dependencies=dependencies)
     snapshot = store_source_snapshot(progress.build_id, source, archive)
     progress.save(
         "SOURCE_READY",

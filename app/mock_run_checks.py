@@ -9,11 +9,11 @@ from app.models import Customer, Domain, Invoice, Job
 from app.payment_matching import invoice_problem
 
 
-def waiting(condition, kind=None, payload=None):
+def waiting(condition, kind=None, payload=None, failure_reason=None):
     if condition:
         return
     if kind and database.session.scalar(select(Job.id).where(Job.kind == kind, Job.payload == payload, Job.status == "FAILED")):
-        raise ValueError("Zugeordneter Geschäftsauftrag ist fehlgeschlagen")
+        raise ValueError(failure_reason or "Zugeordneter Geschäftsauftrag ist fehlgeschlagen")
     database.session.rollback()
     raise JobDeferred("MOCK_SCENARIO_PENDING", 5)
 

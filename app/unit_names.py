@@ -11,7 +11,6 @@ from app.unit_transport_names import transport_test_names
 from app.unit_workspace_names import workspace_test_names
 
 test_names = {
-    "built_html_and_release_changes_replan_affected_pages_even_with_identical_sources": "Funktionspläne an gebaute Dateien und Version binden",
     "table_state_isolation": "Tabellenfilter nach Admin und Tabelle getrennt speichern",
     "table_state_recovery": "Ungültige oder blockierte Tabellenfilter sicher zurücksetzen",
     "gmail_outbox_and_legacy_search_require_matching_unique_identity": "Gmail-Outbox und ältere Nachrichten nur eindeutig zuordnen",

@@ -1,3 +1,5 @@
+from app.website_pipeline_state import phases
+
 kind_labels = {
     "E2E_SEQUENCE": "E2E-Auswahl nacheinander ausführen",
     "BUILD": "Website erstellen",
@@ -29,6 +31,10 @@ wait_labels = {
     "MOCK_BROWSER_PENDING": "Wartet auf die Browserprüfung des Gesamttests",
     "MOCK_SCENARIO_PENDING": "Wartet auf den nächsten Testschritt",
     "PUBLICATION_PENDING": "Wartet auf die Veröffentlichung durch den Workflow",
+    "ACCEPTANCE_PREREQUISITES_PENDING": "Wartet auf Voraussetzungen der abschließenden Browserprüfung",
+    "SOURCE_INTERACTIONS_PENDING": "Originalinteraktionen werden vollständig erfasst",
+    "UPDATE_REFERENCE_CAPTURE_PENDING": "Referenzansichten für die Änderung werden erfasst",
+    "UPDATE_INTERACTIONS_PENDING": "Referenzinteraktionen für die Änderung werden erfasst",
     "SOURCE_FUNCTIONS_PENDING": "Originalfunktionen und Darstellung werden automatisch geprüft",
     "ACCEPTANCE_CORRECTION_PENDING": "Automatische Korrektur der erkannten Website-Befunde läuft",
     "SOURCE_AUDIT_PENDING": "Originalseiten werden automatisch auf Desktop und Mobil gerendert und abgeglichen",
@@ -60,13 +66,6 @@ stage_labels = {
     "VARIANTS_READY": "Geeignete Originalbildvarianten geprüft und gesichert",
     "SOURCE_IMAGE_INFO": "Informationen aus Originalgrafiken werden erfasst",
     "IMAGE_INFO_READY": "Original-Bildinformationen erfasst",
-    "SOURCE_MEDIA_QUALITY": "Bildschärfe und Bildvarianten werden geprüft",
-    "PANORAMA_QUALITY": "Originale und fertige Panoramaflächen werden unabhängig auf Schärfe geprüft",
-    "PANO_RESTORATION": "Unscharfe Panoramaflächen werden originalgetreu restauriert",
-    "PANO_QUALITY_READY": "Alle Panoramaflächen unabhängig auf Schärfe geprüft",
-    "FORMATTING": "Website-Dateien werden formatiert",
-    "SOURCE_CHECKS": "Inhalte, Medien und Dateien werden abgeglichen",
-    "SOURCE_CHECKS_READY": "Inhalte, Medien und Dateien abgeglichen",
     "FUNCTIONS_PLANNING": "Browserprüfung der erzeugten Website wird vorbereitet",
     "BUILDING": "Konkrete Vorschau-Version wird gebaut",
     "PENDING": "Website-Auftrag eingereiht",
@@ -78,7 +77,6 @@ stage_labels = {
     "FUNCTIONS_PLANNED": "Prüfung der Originalfunktionen vorbereitet",
     "GENERATING": "Website-Abschnitte werden erstellt",
     "GENERATED": "Website-Dateien erzeugt",
-    "FORMATTED": "Website-Dateien formatiert",
     "PREPARED": "Website-Prüfungen abgeschlossen",
     "PUSHED": "Website-Änderung veröffentlicht",
     "REPAIR_PENDING": "Website-Prüfungsfehler werden korrigiert",
@@ -120,6 +118,13 @@ def job_step(job, build):
             return wait_labels[job.wait_reason]
         return "Wartet auf den nächsten Versuch" if job.last_error else "Wartet auf die Ausführung"
     if build and job.status in {"RUNNING", "FAILED"}:
+        pipeline = (build.review or {}).get("pipeline")
+        if pipeline:
+            if pipeline.get("status") == "BLOCKED":
+                return "Pipeline wartet auf Klärung: " + str(pipeline.get("blocked_reason") or "Voraussetzung fehlt")
+            index = pipeline.get("phase")
+            if type(index) is int and 0 <= index < len(phases):
+                return f"Runde {pipeline['round']} · {phases[index]}"
         stage = (build.review or {}).get("stage", build.status)
         if stage in stage_labels:
             return stage_labels[stage]

@@ -46,6 +46,15 @@ def rebuild_plan_evidence(build, page_index):
     blockers = [entry for record in [page, shared] if record for entry in record["blockers"]]
     failures = state.get("failed_attempts", {})
     failure = failures.get(str(page_index)) or failures.get("global") or state.get("failed_attempt")
+    if isinstance(failure, dict) and set(failure) == {"validation_error"}:
+        failure = {
+            **failure,
+            "page_index": page_index if failures.get(str(page_index)) is failure else None,
+            "source_sha256": state["source_sha256"],
+            "candidate_json": "null",
+            "candidate_sha256": hashlib.sha256(b"null").hexdigest(),
+            "phase": "planning",
+        }
     if failure and failure["page_index"] not in {None, page_index}:
         failure = None
     if failure:

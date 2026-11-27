@@ -16,7 +16,7 @@ class OriginalPlanningBoundaryCases(rebuild_planning.RebuildPlanningCases):
         materials = result["materials"]
         self.assertEqual(materials["phase"], "ORIGINAL_PLANNING")
         for field in ("module_sources", "panoramas", "catalogs", "location_collections", "interactions"):
-            self.assertEqual(materials[field], [])
+            self.assertNotIn(field, materials)
         for call in self.proposals.call_args_list:
             self.assertEqual(call.args[0]["prepared_materials"]["phase"], "ORIGINAL_PLANNING")
 

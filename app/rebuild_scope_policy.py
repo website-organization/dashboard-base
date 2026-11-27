@@ -1,14 +1,12 @@
-from app.rebuild_scope_binding import bound_scope_instructions as bound_scope_instructions
 from app.rebuild_dependency_cycles import cycle_planning_instructions
-from app.rebuild_image_reading import original_word_reading_policy
 from app.rebuild_planning_phase import planning_phase_instructions
-from app.rebuild_variant_sources import variant_planning_instructions
+from app.rebuild_scope_binding import bound_scope_instructions as bound_scope_instructions
 from app.source_map_instructions import collection_planning_instructions
 from app.source_navigation_title import navigation_title_instructions
 
 
 def rebuild_scope_instructions(context):
-    instructions = variant_planning_instructions(context) + planning_phase_instructions(context)
+    instructions = planning_phase_instructions(context)
     if context.get("page_index") is not None and any(
         item.get("source", {}).get("content_state") in {"NAVIGATION_ONLY", "SPARSE"}
         for group in context.get("groups", [])
@@ -24,50 +22,12 @@ def rebuild_scope_instructions(context):
             "Prüfe unabhängig, ob die Orientierung im Hauptinhalt tatsächlich geplant ist. Weniger Weißraum oder bestehende Links "
             "allein in Kopfzeile, Breadcrumb oder Footer genügen dafür nicht. "
         )
-    if any(entry.get("image_alternatives") for entry in context.get("prepared_materials", {}).get("interactions", [])):
-        instructions += (
-            " image_alternatives bindet die eigenen Bilder der vorbereiteten Bilderfolge an Pfad und tatsächliche Dateiprüfsumme. "
-            "Plane für jeden dieser Pfade eine kurze Bildbeschreibung und sämtliche Bildinformationen wörtlich in implementation. "
-            "Halte Gruppenentscheidungen kompakt und verwende für vollständige "
-            "Bildbeschreibungen overrides der jeweiligen echten Originalpositionen statt sämtliche Texte in eine Gruppe zu drücken. "
-            "Verweise zwischen Gruppen und diesen Einzelentscheidungen sind erlaubt; keine Wörter, Sätze oder Dateipfade abschneiden. "
-            "Erforderliche Inhalte gehören vollständig in implementation, nicht nur in Abnahmekriterien oder künftige Korrekturaufträge. "
-            "Lies dafür sämtliche eigenen Originalbildreferenzen; bloße Zusagen späterer Beschreibungen sind nicht vollständig. "
-            "Erhalte alle gut lesbaren Besucherbotschaften, Namen, Jahreszahlen und Leistungslisten in der ursprünglichen Sprache. "
-            "Formuliere neue alt-Texte und erklärende figcaption-Sätze vollständig in der Inhaltssprache der Originalseite (DOCUMENT.language). "
-            "Zitierte Originalaufschriften behalten ihre Sprache. Prüfe jeden besuchersichtbaren Text getrennt von internen Plananweisungen. "
-            "Fordere eine Korrektur, wenn erklärende Texte nur in der Planungs- oder Menüsprache vorliegen. "
-            "Die unabhängige Prüfung liest die Bilder zunächst blind ohne Nachbauvorschlag und gleicht diese Originalwörter anschließend ab. "
-            f"Originalwort-Prüfpolitik{original_word_reading_policy}: Lesungsunsicherheit allein ist bei quell-, katalog- und bytegebunden "
-            "unverändert erhaltenen Originalpixeln kein Informationsverlust; die unabhängige Umsetzungsprüfung bleibt erforderlich. "
-            "Bloße Ziffernabstände und gleichwertige Striche in Jahresbereichen verändern keine Jahreszahlen oder Originalinformationen. "
-            "Bewahre dabei Wortabstände und Satzzeichen, statt Namen oder Beschriftungen sprachlich zu normalisieren. "
-            "Transkribiere ausschließlich vollständig erkennbare Originalwörter; ergänze angeschnittene Wörter nicht. "
-            "Dokumentiere angeschnittene oder durch Vordergrund überlagerte Textreste sachlich als Fragmente ohne geratenen Wortlaut. "
-            "Eine unveränderte, unbeschnittene Originalbitmap innerhalb der belegten Originaldarstellungsgröße erhält diese Fragmente. "
-            "Deren nachweislich nicht vollständig lesbare Transkription ist allein kein Informationsverlust und kein Planungsblocker. "
-            "Dies gilt nicht für fehlende lesbare Besucherinformationen, beschnittene oder ersetzte Bildteile oder unbelegte Vergrößerung. "
-            "Beschreibe wesentliche Bildinhalte sachlich. Unlesbare Miniaturanzeigen innerhalb fotografierter Geräte nicht erfinden; "
-            "deren Originalbild bleibt unverändert sichtbar. Fehlende relevante lesbare Informationen bleiben blockierend. "
-            "Der vorhandene mount liest alt aus eigenen img[data-source-slide-image] und die vollständigen Texte aus "
-            "figcaption[data-source-slide-information]; path ordnet beides eindeutig demselben eigenen Bild zu. "
-            "Die gemeinsame Komponente zeigt diese Texte in beschrifteten aufklappbaren Bildinformationen, ohne das Originalbild zu ersetzen. "
-            "Diese noch zu erzeugenden HTML-Einstiege sind zulässig, wenn du ihre vollständigen konkreten Texte und Einbindung jetzt planst. "
-            "Der nichtleere Text allein ist kein Informationsnachweis; prüfe unabhängig jede Aussage gegen das vollständige Originalbild. "
-        )
     if context.get("panorama_loading_localizations"):
         instructions += (
             " panorama_loading_localizations bindet die Original-Ladeanzeige an ihre gesicherte Skriptdatei und die belegte Seitensprache. "
             "language_sources nennt die gesicherten sprachgebenden Originalseiten; bei fehlender eigener Sprache ist nur eine "
             "eindeutige gemeinsame Seitensprache zulässig. Dokumentiere die Überarbeitung mit dem exakten label in implementation "
             "der eigenen SHARED_PANORAMA-Funktion. Fortschrittsprozent, Ressourcenende, Zurücksetzen und Schließen bleiben verbindlich. "
-        )
-    if any(entry.get("kind") == "ORIGINAL_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
-        instructions += (
-            " ORIGINAL_BITMAP_OVERVIEW zeigt sämtliche eigenen unveränderten Rasterbilder unbeschnitten und ohne Skalierung. "
-            "members bindet jede nummerierte Kachel an ihre Originaldatei, Pixelmaße und Prüfsummen. Prüfe auch Sliderbilder, "
-            "die in der Startansicht nicht gleichzeitig sichtbar sind. Die Übersicht ersetzt keinen Funktions- oder Schärfenachweis. "
-            "ORIGINAL_SIZE darf in der belegten Originaldarstellungsgröße bleiben; größere Darstellung benötigt einen eigenen Qualitätsbeleg. "
         )
     if any(entry.get("kind") == "ORIGINAL_RESOURCE_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
         instructions += (
@@ -116,7 +76,7 @@ def rebuild_scope_instructions(context):
             "Unterscheide unvergrößerte ORIGINAL_SIZE-Bilder von interaktiven Rundgängen und ihren Einbettungsrahmen. "
             "Bildobergrenzen gelten nicht pauschal für Rundgangsrahmen; deren Flächen besitzen eigene vollständige Medienqualitätsbelege. "
             "Plane Rahmen und eingebetteten Teilplan zusammen anhand der tatsächlichen Komponenten-CSS und Höhenanpassung. "
-            "Bei geprüften Teilseiten liefert embedded_original_evidence.prepared_materials deren echte Modul-, Komponenten- und Importbelege. "
+            "Bei Teilseiten liefert embedded_original_evidence.prepared_materials deren Originalbelege und vorhandene Komponentenquellen. "
             "Ein automatisch für Bild und vollständige Bedienung wachsender Rahmen darf nicht zugleich eine widersprechende starre "
             "historische Maximalhöhe erhalten. Prüfe dies ausdrücklich auch bei Ein-Szenen-Rundgängen ohne Hotspot-Übergänge. "
             "Begründe eine größere responsive Einbettung als REVISE oder eine tatsächlich umsetzbare kompakte Ersatzbedienung als REPLACE. "

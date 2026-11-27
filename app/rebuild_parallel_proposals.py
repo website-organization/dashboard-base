@@ -1,11 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
+
 from flask import current_app
 
 from app.pipeline_round_actions import record_round_finding, round_failures
 from app.rebuild_global_documents import planning_evidence_prompt
-from app.rebuild_image_reading import read_original_image_words
 from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_order import required_rebuild_pages
@@ -15,8 +15,7 @@ prefetched_rebuild_proposal = ContextVar("prefetched_rebuild_proposal", default=
 
 
 def generate_rebuild_proposal(context, images, evidence=None):
-    readings = read_original_image_words(context, images)
-    return assess_rebuild_proposal(context, images, original_readings=readings or None, evidence=evidence), readings
+    return assess_rebuild_proposal(context, images, evidence=evidence)
 
 
 def propose_in_application(application, context, images, evidence):
@@ -65,10 +64,14 @@ def prefetched_proposal(future):
 
 def execute_rebuild_scope(progress, contexts, prior, state, assess_scope, page_index, prepared=None):
     key = "global" if page_index is None else str(page_index)
+    context = {"page_index": page_index, "source_sha256": state["source_sha256"]}
     try:
         missing = [index for index in required_rebuild_pages(contexts, page_index) if index not in contexts.verified_plans]
     except round_failures as error:
         record_round_finding(progress, 1, "rebuild_scope_" + key, error)
+        state["pages"].pop(key, None)
+        state.setdefault("failed_attempts", {})[key] = InvalidRebuildAssessment(error, context, None, "dependencies").details
+        progress.save("REBUILD_PLANNING", rebuild_plan=state)
         return
     if missing:
         state.get("failed_attempts", {}).pop(key, None)
@@ -91,7 +94,7 @@ def execute_rebuild_scope(progress, contexts, prior, state, assess_scope, page_i
     except round_failures as error:
         record_round_finding(progress, 1, "rebuild_scope_" + key, error)
         state["pages"].pop(key, None)
-        state.setdefault("failed_attempts", {})[key] = {"validation_error": str(error)[:4000]}
+        state.setdefault("failed_attempts", {})[key] = InvalidRebuildAssessment(error, context, None, "planning").details
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
 
 

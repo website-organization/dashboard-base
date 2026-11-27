@@ -13,7 +13,7 @@ from app.source_function_forms import function_form_identity
 from app.source_function_inventory import inventory_digest
 from app.test_cases.source_fixtures import source_page
 from integration.fixtures import approved_customer
-from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.rebuild_plan_fixture import rebuild_proposal
 
 
 def dependency_fixture(case, children):
@@ -39,11 +39,10 @@ def dependency_fixture(case, children):
         "limitations": [],
     }
     materials = {
+        "phase": "ORIGINAL_PLANNING",
         "original_views": {},
         "original_resource_texts": [],
-        "media": [],
         "components": [],
-        "files": {},
         "form_backend": function_form_identity(review),
     }
     for index in range(len(pages)):
@@ -84,7 +83,3 @@ def dependency_proposal(context, images=()):
     for capability in proposal["capabilities"]:
         capability["method"] = "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"
     return proposal
-
-
-def dependency_review(context, plan, images):
-    return rebuild_review()

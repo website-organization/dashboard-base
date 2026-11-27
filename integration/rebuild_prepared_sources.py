@@ -1,4 +1,3 @@
-import hashlib
 import posixpath
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +7,6 @@ from unittest import TestCase
 from app.agent_workspace import AgentWorkspace
 from app.rebuild_module_sources import prepared_repository_layout
 from app.rebuild_plan_dependencies import related_original_pages
-from app.rebuild_plan_materials import scope_rebuild_materials
 
 
 class RebuildPreparedSourceCases(TestCase):
@@ -30,38 +28,6 @@ class RebuildPreparedSourceCases(TestCase):
             workspace.site = workspace.root.parent / "outside"
             with self.assertRaises(ValueError):
                 prepared_repository_layout(workspace)
-
-    def test_scope_supplies_only_its_actual_module_text_and_keeps_global_module_identity_outside_the_model_body(self):
-        own = {"path": "tour/scene.ts", "content": "export const scene = 1;", "sha256": "a" * 64}
-        other = {"path": "other/scene.ts", "content": "export const other = 2;", "sha256": "b" * 64}
-        for entry in [own, other]:
-            entry["sha256"] = hashlib.sha256(entry["content"].encode()).hexdigest()
-        materials = {
-            "components": [],
-            "files": {entry["path"]: entry["sha256"] for entry in [own, other]},
-            "module_sources": [own, other],
-            "original_views": {},
-            "original_resource_texts": [],
-            "panoramas": [{"source_page": 0, "module": own["path"]}],
-            "catalogs": [],
-            "media": [],
-            "form_backend": None,
-            "repository_layout": {
-                "site_root": "all_websites/own-source",
-                "shared_root": "shared",
-                "dependency_root": "node_modules",
-                "prepared_paths_relative_to": "site_root",
-                "component_paths_relative_to": "repository_root",
-            },
-        }
-        original = {"scripts": [], "links": [], "media": [], "interactive_elements": []}
-        self.assertEqual(scope_rebuild_materials(materials, original, 0)["module_sources"], [own])
-        self.assertEqual(scope_rebuild_materials(materials, None, None)["module_sources"], [])
-        for page in [0, None]:
-            self.assertEqual(
-                scope_rebuild_materials(materials, original if page == 0 else None, page)["repository_layout"], materials["repository_layout"]
-            )
-        self.assertEqual(materials["module_sources"], [own, other])
 
     def test_conditional_catalog_product_aliases_resolve_to_their_captured_local_page_without_inventing_other_targets(self):
         original = {

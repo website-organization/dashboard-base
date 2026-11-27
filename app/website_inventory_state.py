@@ -5,6 +5,9 @@ from app.preview_requirements import matches_publication
 def publication_status(publication, customer, build, failed_job, error):
     if error:
         return "FAILED", error
+    pipeline = (build.review or {}).get("pipeline", {}) if build else {}
+    if build and build.status != "PUSHED" and not failed_job and pipeline.get("status") == "RUNNING":
+        return "BUILD_PENDING", None
     if build and build.status in {"FAILED", "SOURCE_REVIEW", "VALIDATION_FAILED"}:
         cause = (
             "Originalfunktionen benötigen eine Prüfung."

@@ -2,6 +2,7 @@ from collections import Counter
 
 from app.build_steps import steps
 from app.job_descriptions import failure_description
+from app.job_pipeline_progress import pipeline_build_progress
 from app.job_viewer_progress import source_viewer_progress
 from app.media_process import MediaUnavailable
 from app.source_browser_progress import current_browser_pages
@@ -40,7 +41,6 @@ def step_counts(review):
         original_rendering += f" · Kartenmenüs auf Desktop und Mobil geprüft: {len(map_menus.get('pages', {}))}/{map_menus.get('total', len(maps))}"
         if map_menus.get("current"):
             original_rendering += " · " + map_menus.get("address", "")
-    panorama = review.get("panorama_quality", {})
     presentation = review.get("presentation_review", {}).get("current", {})
     current_visual = (
         f"; visuelle Prüfung: {presentation['path']} ({presentation['width']}px), {presentation['images']} Bildabschnitte" if presentation else ""
@@ -72,12 +72,6 @@ def step_counts(review):
             None,
             "Grafiken mit erfassten Informationen",
         ),
-        "media_quality": (len(library), None, "Bildvarianten vorbereitet"),
-        "panorama_quality": (
-            panorama.get("ready", 0),
-            panorama.get("total", 0),
-            f"Panoramaflächen vorbereitet; {panorama.get('blocked', 0)} ungeklärt; Darstellungsqualität folgt in Schritt 5",
-        ),
         "original_downloads": (
             max(len(review.get("source_downloads", [])), len(review.get("original_download_information", {}).get("downloads", {}))),
             download_total(source),
@@ -102,14 +96,14 @@ def job_build_progress(job, build):
     if build is None:
         return {"steps": [], "has_recorded_history": False}
     review = build.review or {}
+    if "pipeline" in review:
+        return pipeline_build_progress(job, review)
     saved, counts = review.get("build_steps", {}), step_counts(review)
     proof = review.get("source_functions", {}).get("status") == "PASSED"
     verified = proof and source_function_review_error(build, review.get("validated_release")) is None
     result = []
     for key, label in steps:
         if key == "original_maps" and not counts["original_maps"][1]:
-            continue
-        if key == "panorama_quality" and not counts["panorama_quality"][1]:
             continue
         record = dict(saved.get(key, {}))
         status, reason = record.get("status", "PENDING"), None

@@ -32,15 +32,3 @@ def rebuild_proposal(context, images=()):
         ],
         "blockers": [],
     }
-
-
-def rebuild_review():
-    return {
-        "coverage_complete": True,
-        "information_preserved": True,
-        "functions_feasible": True,
-        "media_sharpness_evidenced": True,
-        "improvement_explained": True,
-        "uncertain": False,
-        "findings": [],
-    }

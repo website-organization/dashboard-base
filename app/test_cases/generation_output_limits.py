@@ -17,38 +17,26 @@ from app.website_validation import SiteValidationError
 
 
 class GenerationOutputLimitCases(WorkspaceCase):
-    def test_invalid_file_output_retries_once_without_applying_files_or_spending_another_quality_repair(self):
+    def test_invalid_file_output_returns_bounded_feedback_without_an_internal_retry_or_applying_files(self):
         application = Flask(__name__)
         application.config.update(CODEX_BINARY="own-codex", CODEX_TIMEOUT=240)
-        before = self.workspace.files()
-        feedback = {"step": "presentation", "issues": [{"path": "style.css", "code": "missing-gradient"}]}
-        brief = {"task": "Behalte alle Originalinformationen", "validation_feedback": feedback}
-        response = {"files": [], "delete": [], "media": []}
-        for repeated in [False, True]:
-            progress = self.progress()
-            progress.state.update(stage="REPAIR_PENDING", repair_round=1)
-            invalid = AgentFileLimitError("style.css", {"lines": 154})
-            outcomes = [invalid, invalid if repeated else response]
-            raw = {"files": [{"path": "style.css", "lines": ["body {color:blue}"] * 154}, {"path": "other.css", "lines": ["Unrelated candidate"]}]}
-            (self.workspace.root / "agent-result.json").write_text(json.dumps(raw))
-            with application.app_context(), patch("app.agent_generation.generate_changes", side_effect=outcomes) as generated:
-                if repeated:
-                    with self.assertRaises(SiteValidationError) as failure:
-                        requested_changes(progress, self.workspace, brief, feedback)
-                    self.assertEqual(failure.exception.feedback["issues"][0]["actual"], {"lines": 154})
-                else:
-                    self.assertEqual(requested_changes(progress, self.workspace, brief, feedback), response)
-            self.assertEqual(generated.call_count, 2)
-            retry = generated.call_args_list[1].args[1]
-            self.assertEqual(retry["validation_feedback"], feedback)
-            self.assertEqual(retry["agent_output_feedback"]["issues"][0]["limits"]["lines"], 150)
-            self.assertTrue(retry["task"].startswith(brief["task"]))
-            self.assertEqual(retry["agent_output_feedback"]["unapplied_candidate"]["files"], [raw["files"][0]])
-            self.assertEqual((progress.state["repair_round"], progress.state["invalid_output_retries"]), (2, 1))
-            self.assertEqual(self.workspace.files(), before)
-            with application.app_context(), patch("app.agent_generation.generate_changes") as stopped, self.assertRaises(SiteValidationError):
-                requested_changes(progress, self.workspace, brief, feedback)
-            stopped.assert_not_called()
+        before, progress = self.workspace.files(), self.progress()
+        raw = {"files": [{"path": "style.css", "lines": ["body {color:blue}"] * 154}]}
+        (self.workspace.root / "agent-result.json").write_text(json.dumps(raw))
+        invalid = AgentFileLimitError("style.css", {"lines": 154})
+        with (
+            application.app_context(),
+            patch("app.agent_generation.generate_changes", side_effect=invalid) as generated,
+            self.assertRaises(SiteValidationError) as failure,
+        ):
+            requested_changes(progress, self.workspace, {"task": "Erhalte alle Originalinformationen"}, None)
+        generated.assert_called_once()
+        issue = failure.exception.feedback["issues"][0]
+        self.assertEqual(issue["actual"], {"lines": 154})
+        self.assertEqual(issue["limits"]["lines"], 150)
+        self.assertEqual(failure.exception.feedback["unapplied_candidate"]["files"], raw["files"])
+        self.assertNotIn("repair_round", progress.state)
+        self.assertEqual(self.workspace.files(), before)
 
     def test_invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files(self):
         result = self.workspace.root / "agent-result.json"
@@ -82,7 +70,7 @@ class GenerationOutputLimitCases(WorkspaceCase):
         progress.save = lambda stage, **values: state.update(stage=stage, **values)
         return progress
 
-    def test_output_limit_splits_current_batch_and_preserves_every_source_page(self):
+    def test_output_limit_records_failed_scope_and_continues_remaining_batches_without_local_splitting(self):
         progress, scopes = self.progress(), []
 
         def generate(current, workspace, brief, feedback):
@@ -94,22 +82,20 @@ class GenerationOutputLimitCases(WorkspaceCase):
 
         with patch("app.generation_batches.requested_changes", side_effect=generate):
             generate_batches(progress, self.workspace, saved_response)
-        self.assertEqual((scopes[0]["start"], scopes[0]["end"]), (0, 2))
-        self.assertEqual((scopes[1]["start"], scopes[1]["end"]), (0, 1))
-        self.assertEqual(progress.state["generation_batch_limit"], 1)
-        self.assertEqual(progress.state["generation_output_reductions"], 1)
+        self.assertEqual([(scope["start"], scope["end"]) for scope in scopes[:2]], [(0, 2), (2, 4)])
+        self.assertEqual(progress.state["generation_batch_limit"], 2)
+        self.assertNotIn("generation_output_reductions", progress.state)
+        self.assertEqual(len(progress.state["generation_failed_pages"]), 2)
         self.assertEqual(progress.state["generation_next_page"], 13)
-        self.assertEqual(len(self.workspace.files()), 13)
-        self.assertEqual(progress.state["stage"], "GENERATED")
+        self.assertEqual(len(self.workspace.files()), 12)
 
-    def test_single_page_output_limit_stops_without_inventing_progress_or_looping(self):
+    def test_single_page_output_limits_are_recorded_once_per_page_without_an_internal_retry_loop(self):
         progress = self.progress()
         progress.state["generation_batch_limit"] = 1
-        with (
-            patch("app.generation_batches.requested_changes", side_effect=CodexOutputLimit) as generate,
-            self.assertRaises(CodexOutputLimit),
-        ):
+        with patch("app.generation_batches.requested_changes", side_effect=CodexOutputLimit) as generate:
             generate_batches(progress, self.workspace, saved_response)
-        generate.assert_called_once()
-        self.assertNotIn("generation_next_page", progress.state)
-        self.assertNotIn("response", progress.state)
+        self.assertEqual(generate.call_count, 13)
+        self.assertEqual(progress.state["generation_next_page"], 13)
+        self.assertEqual(len(progress.state["generation_failed_pages"]), 13)
+        self.assertEqual(len(progress.state["round_findings"]), 13)
+        self.assertEqual(set(progress.state["response"]["delete"]), set())

@@ -7,7 +7,7 @@ def approved_empty_link_omissions(review, source):
     if not review or not review.get("original_catalogue", {}).get("kinds", {}).get("LIGHTBOX_UNAVAILABLE"):
         return {}
     state = review.get("rebuild_plan", {})
-    if state.get("status") != "APPROVED":
+    if state.get("status") not in {"PLANNED", "APPROVED"}:
         return {}
     if state.get("generation_source_sha256") != inventory_digest(source):
         raise ValueError("Auslassungsentscheidung benötigt den unveränderten geplanten Originalbestand")

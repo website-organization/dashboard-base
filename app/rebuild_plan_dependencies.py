@@ -44,22 +44,13 @@ def related_original_pages(contexts, original):
 def verified_embedded_materials(contexts, page_index):
     if not contexts.materials:
         return None
-    selected = scope_rebuild_materials(contexts.materials, contexts.source["pages"][page_index], page_index, contexts.component_history)
+    selected = scope_rebuild_materials(contexts.materials, contexts.source["pages"][page_index], page_index)
     fields = {
-        "files",
         "repository_layout",
-        "module_sources",
         "components_sha256",
         "components",
-        "resolved_relative_imports",
-        "panoramas",
-        "catalogs",
-        "location_collections",
-        "interactions",
         "available_methods",
         "form_backend",
-        "downloads",
-        "panorama_face_quality_index",
     }
     return deepcopy({key: value for key, value in selected.items() if key in fields})
 

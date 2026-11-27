@@ -1,14 +1,11 @@
 import json
 
 from app.rebuild_archive_tables import compact_archive_groups
-from app.rebuild_binding_projection import compact_binding_media
 from app.rebuild_booklet_projection import compact_booklet_projection
 from app.rebuild_catalog_comparison import catalog_content_comparison
 from app.rebuild_catalog_results import compact_catalog_results
-from app.rebuild_display_ranges import compact_display_materials
-from app.rebuild_map_module_projection import compact_prepared_map_sources
 from app.rebuild_position_references import compact_position_references
-from app.rebuild_resource_projection import compact_resolved_imports, compact_resource_group
+from app.rebuild_resource_projection import compact_resource_group
 from app.rebuild_shared_values import SharedOriginalValues
 from app.rebuild_visual_projection import compact_visual_projection
 from app.source_function_inventory import inventory_digest
@@ -130,9 +127,6 @@ def compact_rebuild_context(context):
             "Löse diesen Verweis auch für source_tree-Pfade auf. Prüfe jeden verschiedenen Ergebnissatz und seine Zuordnung zu allen Kategorien, "
             "Sprachen und Ansichten. Unterschiedliche Reihenfolgen, Linkziele oder Texte bleiben getrennte Ergebnisse."
         )
-    if "prepared_materials" in context:
-        materials = compact_resolved_imports(context["prepared_materials"])
-        result["prepared_materials"] = compact_display_materials(compact_binding_media(compact_prepared_map_sources(materials)))
     if values := shared.retained_values(capabilities):
         result["source_values"] = values
     if "embedded_original_evidence" in context:

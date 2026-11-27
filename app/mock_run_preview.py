@@ -17,11 +17,10 @@ def inspect_case_preview(case, updated=False):
         identifier = case.report["update_request_id"]
         if not build or build.update_request_id != identifier:
             waiting(False, "UPDATE", {"update_request_id": identifier})
-    if build and build.status in {"SOURCE_REVIEW", "VALIDATION_FAILED", "WAITING_REPLY", "FAILED"}:
-        raise ValueError("Mock-Erstellung konnte nicht automatisch abgeschlossen werden")
     kind = "UPDATE" if updated else "BUILD"
     payload = {"update_request_id": case.report["update_request_id"]} if updated else {"build_id": build.id} if build else {}
-    waiting(build is not None and build.status == "PUSHED", kind, payload)
+    reason = (build.review or {}).get("pipeline", {}).get("blocked_reason") if build else None
+    waiting(build is not None and build.status == "PUSHED", kind, payload, reason)
     state, _, _, publication, _ = review_context(case.slug)
     waiting(state["reason"] is None, "PREVIEW", {"build_id": build.id})
     key = "updated" if updated else "initial"

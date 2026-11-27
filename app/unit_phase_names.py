@@ -1,13 +1,23 @@
 phase_test_names = {
-    "closed_responsive_rules_strings_comments_and_escaped_selectors_are_not_mistaken_for_cut_off_css": "Gültige CSS-Blöcke unverändert zulassen",
-    "cut_off_blocks_comments_strings_and_mismatched_delimiters_report_actual_source_location": "Unvollständiges CSS genau lokalisieren",
-    "only_returned_css_is_checked_and_feedback_keeps_its_exact_file_and_line": "CSS-Rückmeldung an tatsächlich geänderte Datei binden",
-    "unclosed_css_is_repaired_in_its_own_batch_before_other_pages_copy_the_broken_design": "Unvollständiges CSS vor weiteren Seiten reparieren",
-    "persistently_unclosed_css_exhausts_existing_budget_without_advancing_or_gaining_more_attempts": "CSS-Fehler ohne zusätzliche Versuche sperren",
+    "unclosed_css_does_not_start_a_repair_loop_during_implementation": "CSS-Befunde erst in der gemeinsamen Prüfphase bearbeiten",
+    "invalid_batch_styles_and_missing_stylesheets_are_retained_for_the_unified_checks": "Defekte Styles für die gemeinsame Prüfung erhalten",
+    "file_limit_findings_preserve_the_batch_and_retry_only_failed_pages_in_the_next_round": (
+        "Fehlgeschlagene Abschnitte in der Folgeschleife korrigieren"
+    ),
+    "all_failed_batches_are_recorded_without_a_local_repair_loop_or_discarding_existing_files": (
+        "Alle Abschnittsfehler ohne lokale Korrekturschleife sammeln"
+    ),
+    "missing_entry_is_left_for_the_unified_checks_without_repeating_implementation": "Fehlende Einstiegsseite in der gemeinsamen Prüfung feststellen",
+    "empty_later_section_preserves_earlier_pages_and_does_not_trigger_local_repair": "Leere Folgeabschnitte ohne Verlust früherer Seiten erhalten",
+    "failed_initial_section_is_recorded_while_later_sections_still_generate": "Nach fehlerhaftem Startabschnitt weitere Seiten erzeugen",
+    "invalid_file_output_returns_bounded_feedback_without_an_internal_retry_or_applying_files": (
+        "Ungültige Ausgabe ohne internen Wiederholungsversuch melden"
+    ),
+    "output_limit_records_failed_scope_and_continues_remaining_batches_without_local_splitting": (
+        "Ausgabelimit sammeln und übrige Abschnitte weiter erzeugen"
+    ),
+    "single_page_output_limits_are_recorded_once_per_page_without_an_internal_retry_loop": "Ausgabelimit pro Seite ohne lokale Wiederholung erfassen",
     "invalid_candidate_feedback_keeps_own_templates_and_omits_linked_or_oversized_files": "Fehlgeschlagenen Entwurf begrenzt zurückgeben",
-    "file_limit_repair_narrows_only_its_pending_scope_and_restores_batch_size_after_real_progress": "Dateilimitfehler gezielt eingrenzen",
-    "narrowing_keeps_the_same_bounded_repair_budget_and_never_advances_a_failed_cursor": "Reparaturbudget beim Eingrenzen erhalten",
-    "invalid_batch_styles_and_missing_stylesheets_are_repaired_before_the_next_original_page_advances": "Defekte Styles vor weiteren Seiten beheben",
     "only_approved_pending_image_downloads_can_wait_and_the_final_media_check_still_requires_actual_files": (
         "Nur vorgesehene Medienabrufe bis zur vollständigen Dateiprüfung aufschieben"
     ),

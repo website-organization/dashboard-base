@@ -4,7 +4,6 @@ from unittest.mock import patch
 from app.generation_batches import generate_batches
 from app.generation_scope import batch_context, generation_batch_bytes, generation_batch_size
 from app.job_retry import build_retry_blocker
-from app.source_routes import page_routes
 from app.test_cases.source_fixtures import source_page
 from app.test_cases.workspace_fixtures import WorkspaceCase
 from app.website_generation import request_generation, saved_response
@@ -50,7 +49,7 @@ class GenerationBatchRepairCases(WorkspaceCase):
         files = [{"path": path, "content": "<p>Eigener Inhalt</p>"} for path in brief["generation_batch"]["paths"]]
         return {"files": files, "delete": [], "media": []}
 
-    def test_first_batch_repairs_missing_entry_with_same_complete_section_and_preserves_all_pages(self):
+    def test_missing_entry_is_left_for_the_unified_checks_without_repeating_implementation(self):
         (self.workspace.site / "index.html").unlink()
         progress, briefs = self.progress(), []
 
@@ -61,15 +60,11 @@ class GenerationBatchRepairCases(WorkspaceCase):
 
         with patch("app.generation_batches.requested_changes", side_effect=generate):
             request_generation(progress, self.workspace)
-        self.assertEqual(len(briefs), 3)
-        self.assertEqual(briefs[0]["generation_batch"], briefs[1]["generation_batch"])
-        self.assertEqual(briefs[1]["validation_feedback"]["generation_batch"], briefs[0]["generation_batch"])
-        self.assertEqual(briefs[1]["validation_feedback"]["returned_file_count"], 0)
-        self.assertEqual(briefs[2]["generation_batch"]["start"], generation_batch_size)
+        self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, generation_batch_size])
         self.assertEqual(progress.state["generation_next_page"], len(progress.state["source"]["pages"]))
-        self.assertEqual(set(self.workspace.files()), set(page_routes(progress.state["source"]).values()))
+        self.assertNotIn("index.html", self.workspace.files())
 
-    def test_empty_later_section_cannot_advance_checkpoint_or_discard_earlier_pages(self):
+    def test_empty_later_section_preserves_earlier_pages_and_does_not_trigger_local_repair(self):
         progress, briefs = self.progress(), []
 
         def generate(current, workspace, brief, feedback):
@@ -78,42 +73,23 @@ class GenerationBatchRepairCases(WorkspaceCase):
 
         with patch("app.generation_batches.requested_changes", side_effect=generate):
             generate_batches(progress, self.workspace, saved_response)
-        self.assertEqual(len(briefs), 3)
-        self.assertEqual(briefs[1]["generation_batch"], briefs[2]["generation_batch"])
-        self.assertEqual(briefs[2]["validation_feedback"]["issues"], [{"path": "pages/page-13.html", "code": "batch-page-missing"}])
-        self.assertEqual(len(self.workspace.files()), generation_batch_size + 1)
-
-    def test_exhausted_initial_section_stays_retryable_without_candidate_and_never_switches_to_global_generation(self):
-        (self.workspace.site / "index.html").unlink()
-        progress = self.progress()
-        with (
-            patch("app.generation_batches.requested_changes", return_value={"files": [], "delete": [], "media": []}) as generated,
-            self.assertRaises(SiteValidationError),
-        ):
-            request_generation(progress, self.workspace)
-        self.assertEqual(generated.call_count, 3)
-        self.assertEqual(progress.state["stage"], "VALIDATION_FAILED")
-        self.assertEqual(progress.state["repair_round"], 2)
-        self.assertNotIn("response", progress.state)
-        build = SimpleNamespace(status="VALIDATION_FAILED", commit_sha=None, review=progress.state)
-        self.assertIsNone(build_retry_blocker(build))
-        tagged = progress.state["validation_error"]
-        progress.state["validation_error"] = {key: value for key, value in tagged.items() if key != "generation_batch"}
-        self.assertIsNone(build_retry_blocker(build))
-        text = progress.state["source"]["pages"][0]["text"]
-        progress.state["source"]["pages"][0]["text"] = []
-        self.assertIsNotNone(build_retry_blocker(build))
-        progress.state["source"]["pages"][0]["text"] = text
-        progress.state["validation_error"] = tagged
-        progress.state["generation_next_page"] = 1
-        self.assertIsNotNone(build_retry_blocker(build))
-        progress.state.update(generation_next_page=0, generation_repair_round=0, repair_round=0)
-        feedback = progress.state["validation_error"]
-        progress.state["generation_feedback"] = None
-        with (
-            patch("app.website_generation.requested_changes", side_effect=AssertionError("Global generation must not run")),
-            patch("app.generation_batches.requested_changes", side_effect=lambda current, workspace, brief, feedback: self.response(brief)),
-        ):
-            request_generation(progress, self.workspace, feedback)
+        self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, generation_batch_size])
+        self.assertEqual(len(self.workspace.files()), generation_batch_size)
         self.assertEqual(progress.state["generation_next_page"], generation_batch_size + 1)
-        self.assertEqual(progress.state["generation_repair_round"], 0)
+
+    def test_failed_initial_section_is_recorded_while_later_sections_still_generate(self):
+        progress, briefs = self.progress(), []
+
+        def generate(current, workspace, brief, feedback):
+            briefs.append(brief)
+            if len(briefs) == 1:
+                raise SiteValidationError({"step": "agent-output", "issues": [{"path": "index.html", "code": "invalid-file-response"}]})
+            return self.response(brief)
+
+        with patch("app.generation_batches.requested_changes", side_effect=generate):
+            request_generation(progress, self.workspace)
+        self.assertEqual([brief["generation_batch"]["start"] for brief in briefs], [0, generation_batch_size])
+        self.assertEqual(progress.state["generation_next_page"], generation_batch_size + 1)
+        self.assertEqual(len(progress.state["generation_failed_pages"]), generation_batch_size)
+        self.assertEqual(len(progress.state["round_findings"]), 1)
+        self.assertEqual(progress.state["round_findings"][0]["phase"], 2)

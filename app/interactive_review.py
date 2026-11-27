@@ -21,11 +21,10 @@ def inspect_interactive_build(case, updated=False):
     if observe_update_question(case, identifier):
         return
     build = interactive_build(case, customer, updated)
-    if build and build.status in {"SOURCE_REVIEW", "VALIDATION_FAILED", "WAITING_REPLY", "FAILED"}:
-        raise ValueError("Die interaktive Website-Erstellung benötigt eine Fehlerprüfung")
     kind = "UPDATE" if build and build.update_request_id else "BUILD"
     payload = {"update_request_id": build.update_request_id} if kind == "UPDATE" else {"build_id": build.id} if build else {}
-    waiting(build is not None and build.status == "PUSHED", kind, payload)
+    reason = (build.review or {}).get("pipeline", {}).get("blocked_reason") if build else None
+    waiting(build is not None and build.status == "PUSHED", kind, payload, reason)
     completed = completed_admin_changes(case)
     if updated and build.update_request_id != case.report["update_request_id"]:
         case.report = {**case.report, "update_request_id": build.update_request_id}

@@ -10,7 +10,7 @@ def source_generation_instructions(brief):
         )
     if brief.get("website_rebuild_plan"):
         instructions += (
-            " Setze die freigegebenen seitenübergreifenden Entscheidungen aus website_rebuild_plan in jedem Erstellungsabschnitt um. "
+            " Setze die gespeicherten seitenübergreifenden Entscheidungen aus website_rebuild_plan in jedem Erstellungsabschnitt um. "
             "Kombiniere sie mit dem jeweiligen Seitenplan für lokale Inhalte, Sprache, Funktionen und Medien. "
         )
     if brief.get("interaction_bindings"):
@@ -67,7 +67,7 @@ def source_generation_instructions(brief):
         )
     if any(page.get("rebuild_plan") for page in brief.get("original_website", {}).get("pages", [])):
         instructions += (
-            " rebuild_plan enthält den vollständig geprüften Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
+            " rebuild_plan enthält den gespeicherten Nachbauplan dieser Originalseite samt begründeten Abweichungen. "
             "Setze Gruppenentscheidungen, Einzelabweichungen, Funktionsmethoden und Abnahmekriterien vollständig um. "
             "Übernimm konkret geplante sichtbare Erläuterungen unmittelbar am zugehörigen Bedienelement und auf allen vorgesehenen Breiten. "
             "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "

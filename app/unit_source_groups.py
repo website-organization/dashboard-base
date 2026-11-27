@@ -1,6 +1,5 @@
 from app.test_cases.assessment_documents import AssessmentDocumentCases
 from app.test_cases.download_received import DownloadReceivedCases
-from app.test_cases.function_built_plan import FunctionBuiltPlanCases
 from app.test_cases.function_case_protocol import FunctionCaseProtocolCases
 from app.test_cases.function_downloads import FunctionDownloadCases
 from app.test_cases.function_result_protocol import FunctionResultProtocolCases
@@ -10,7 +9,6 @@ from app.test_cases.panorama_loading import PanoramaLoadingCases
 from app.test_cases.panorama_snapshot import PanoramaSnapshotCases
 from app.test_cases.presentation_panorama_paths import PresentationPanoramaPathCases
 from app.test_cases.presentation_partitions import PresentationPartitionCases
-from app.test_cases.rebuild_module_imports import RebuildModuleImportCases
 from app.test_cases.rebuild_source_projection import RebuildSourceProjectionCases
 from app.test_cases.source_behavior import SourceBehaviorCases
 from app.test_cases.source_catalog import SourceCatalogCases, SourceCatalogTransportCases
@@ -77,10 +75,8 @@ source_groups = [
             PresentationPartitionCases,
             AssessmentDocumentCases,
             SourceImageCases,
-            RebuildModuleImportCases,
             RebuildSourceProjectionCases,
             SourceFunctionPlanCases,
-            FunctionBuiltPlanCases,
             SourceMapCases,
             SourceMapCollectionCases,
             SourceMapBindingCases,

@@ -1,10 +1,11 @@
+import copy
+from importlib import import_module
+from unittest.mock import patch
+
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from importlib import import_module
 from sqlalchemy import inspect
-from unittest.mock import patch
-import copy
 
 from app.agent_workspace import AgentWorkspace
 from app.build_progress import BuildProgress
@@ -91,5 +92,5 @@ class RebuildPlanningCases(IntegrationCase):
         self.assertEqual(saved["rebuild_plan"]["pending_dependencies"], [{"page_index": None, "waiting_for_pages": [0]}])
         self.proposals.side_effect = rebuild_proposal
         result = prepare_rebuild_plans(BuildProgress({"build_id": self.build.id}), self.workspace, [])
-        self.assertEqual(result["status"], "APPROVED")
+        self.assertEqual(result["status"], "PLANNED")
         self.assertNotIn("failed_attempts", result)

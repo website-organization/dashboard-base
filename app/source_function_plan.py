@@ -1,11 +1,10 @@
-from app.function_built_files import page_function_files
 from app.function_case_protocol import validate_function_plan
 from app.function_component_scope import scoped_function_components
 from app.function_download_files import describe_download_files
 from app.function_inventory import function_inventory
 from app.function_map_contract import function_map_contract
-from app.function_page_plan import page_function_plan
 from app.function_page_ownership import prepare_page_ownership
+from app.function_page_plan import page_function_plan
 from app.function_planning_instructions import function_instructions
 from app.function_planning_state import initial_function_planning
 from app.function_previous_plan import previous_function_plan
@@ -15,9 +14,10 @@ from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
 from app.source_function_evidence import source_function_evidence
 from app.source_function_inventory import inventory_digest
+from app.source_function_scope import page_function_files
 
 
-def prepare_source_function_plans(progress, workspace, components=None, artifact=None):
+def prepare_source_function_plans(progress, workspace, components=None):
     original_source, site_sha256 = planned_original_source(progress.state), workspace.fingerprint()
     run_round_action(progress, 3, "page_ownership", lambda: prepare_page_ownership(progress))
     inventory = function_inventory(progress.state)
@@ -34,7 +34,6 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
     form_backend, components_sha256, identity, saved, known, known_inputs, plans, support, inputs = initial_function_planning(
         progress.state, inventory, site_sha256, components, information, downloads, function_instructions
     )
-    plans, inputs = ({}, {}) if artifact is not None else (plans, inputs)
     revisions = list(saved.get("revisions", []))
     blocked = {}
     for page in inventory["pages"]:
@@ -46,7 +45,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
             urls = {entry["url"] for entry in original.get("media", [])}
             facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
             bindings = [entry for field in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in progress.state.get(field, [])]
-            files = page_function_files(workspace, page["path"], bindings, artifact)
+            files = page_function_files(workspace, page["path"], bindings)
             download_urls = set(source_download_urls({"pages": [original]}))
             own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
             approved = function_rebuild_plan(progress.state, page["source_page"])
@@ -56,7 +55,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
                 if capability["source"].get("generated_page") and "html" in capability["source"]
             ]
             for entry in extra:
-                for file in page_function_files(workspace, entry["path"], bindings, artifact):
+                for file in page_function_files(workspace, entry["path"], bindings):
                     if file["path"] not in {own["path"] for own in files}:
                         files.append(file)
             inputs[key] = inventory_digest(

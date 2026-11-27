@@ -4,7 +4,6 @@ from app.assessment_documents import assessment_document_policy
 from app.database import database
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_form_templates import form_plan_candidate
-from app.rebuild_image_reading import read_original_image_words
 from app.rebuild_original_materials import original_planning_materials
 from app.rebuild_parallel_proposals import execute_rebuild_scope, prefetched_rebuild_proposal, prepare_parallel_proposal, run_rebuild_scopes
 from app.rebuild_plan_assessment import assess_rebuild_proposal
@@ -49,7 +48,6 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     expected = current_rebuild_summary(progress.build_id, page_index, state["proposal_candidates"][key], state["pages"].get(key))
     record = load_rebuild_record(progress.build_id, context, expected)
     images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "PLANNED" else ()
-    image_evidence = {}
     if record is None:
         progress.verify()
         plan = (
@@ -58,14 +56,8 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
             else (load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context))
         )
         if plan is None:
-            if future := prefetched_rebuild_proposal.get():
-                plan, words = future.result()
-                image_evidence = {"original_readings": words} if words else {}
-            else:
-                words = read_original_image_words(context, images)
-                image_evidence = {"original_readings": words} if words else {}
-                plan = assess_rebuild_proposal(context, images, **image_evidence)
-        record = rebuild_record(plan, context, planning_only=True)
+            plan = future.result() if (future := prefetched_rebuild_proposal.get()) else assess_rebuild_proposal(context, images)
+        record = rebuild_record(plan, context)
         state["pages"][key] = store_rebuild_record(progress, context, record)
         progress.save("REBUILD_PLANNING", rebuild_plan=state)
     if expected is None:
@@ -90,7 +82,6 @@ def run_rebuild_plans(progress, workspace, components):
         "status": "PLANNING",
         "pages": dict(prior.get("pages", {})) if compatible else {},
         "materials": materials,
-        "component_registries": contexts.component_history.records,
         "pending_dependencies": [],
         "proposal_candidates": dict(prior.get("proposal_candidates", {})),
     }

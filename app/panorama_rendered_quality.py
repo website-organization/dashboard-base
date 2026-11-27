@@ -22,7 +22,7 @@ def attest_panorama_media(proof, current, build, page, checked_at):
 
                 def assess_scene(scene_url=scene_url, images=images, view=view):
                     if scene_url not in references:
-                        faces, _ = original_panorama_reference(build.customer_id, source, scenes[scene_url], build.review["media_library"], 1024)
+                        faces, _ = original_panorama_reference(build.customer_id, scenes[scene_url], build.review["media_library"], 1024)
                         references[scene_url] = reference_sheet(faces)
                     for first in range(0, len(images), 7):
                         batch = images[first : first + 7]

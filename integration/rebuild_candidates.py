@@ -11,7 +11,7 @@ from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_ca
 from app.rebuild_plan_execution import current_rebuild_contexts
 from app.rebuild_plan_storage import rebuild_record, store_rebuild_record
 from app.source_audit_execution import prepare_original_audit
-from integration.rebuild_plan_fixture import rebuild_proposal, rebuild_review
+from integration.rebuild_plan_fixture import rebuild_proposal
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
 
@@ -28,7 +28,7 @@ class RebuildCandidateCases(IntegrationCase):
 
         first = identity([relevant, other])
         self.assertNotEqual(first, identity([{**relevant, "content": "export const scale = false;"}, other]))
-        self.assertEqual(first, identity([relevant, {**other, "sha256": "c" * 64}]))
+        self.assertNotEqual(first, identity([relevant, {**other, "sha256": "c" * 64}]))
 
     def setUp(self):
         super().setUp()
@@ -50,7 +50,7 @@ class RebuildCandidateCases(IntegrationCase):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
         plan = rebuild_proposal(context)
         plan["blockers"] = [{"subject": "Funktion", "reason": "Früheres Modul ungeprüft", "next_action": "Aktuellen Modulstand prüfen"}]
-        record = rebuild_record(plan, context, rebuild_review())
+        record = rebuild_record(plan, context)
         store_rebuild_record(self.progress, context, record)
         database.session.commit()
         previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
@@ -64,7 +64,7 @@ class RebuildCandidateCases(IntegrationCase):
         store_rebuild_record(self.progress, context, record)
         database.session.commit()
         previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
-        for field in ["source_sha256", "coverage_sha256", "text_delivery", "linked_booklets", "linked_model_viewers", "verified_image_recoveries"]:
+        for field in ["source_sha256", "coverage_sha256", "text_delivery", "linked_booklets", "linked_model_viewers", "missing_source_information"]:
             with self.subTest(field=field):
                 self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, field: "changed"}, previous))
         with self.assertRaisesRegex(ValueError, "fehlt"):
@@ -81,25 +81,25 @@ class RebuildCandidateCases(IntegrationCase):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
         plan = rebuild_proposal(context)
         plan["blockers"] = [{"subject": "own-image", "reason": "Original image evidence missing", "next_action": "Provide own image evidence"}]
-        original = rebuild_record(plan, context, rebuild_review())
-        self.assertEqual(original["status"], "BLOCKED")
+        original = rebuild_record(plan, context)
+        self.assertEqual(original["status"], "PLANNED")
         counts = step_counts({"rebuild_plan": {"pages": {"0": original}, "total_scopes": 2, "pending_dependencies": [{"page_index": None}]}})
-        self.assertEqual(counts["rebuild_plan"][:2], (0, 2))
-        self.assertIn("1 ungeklärt · 1 abhängig von Teilplänen", counts["rebuild_plan"][2])
+        self.assertEqual(counts["rebuild_plan"][:2], (1, 2))
+        self.assertIn("0 ungeklärt · 1 abhängig von Teilplänen", counts["rebuild_plan"][2])
         store_rebuild_record(self.progress, context, original)
         database.session.commit()
         previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
         current = {**context, "prepared_materials": {"new_own_image_evidence": "present"}}
         candidate = load_rebuild_candidate(self.build.id, current, previous)
         rebuilt = rebuild_record(candidate, current)
-        self.assertEqual((rebuilt["status"], rebuilt["review"]), ("PROPOSED", None))
+        self.assertEqual((rebuilt["status"], rebuilt["review"]), ("PLANNED", None))
         self.assertEqual(candidate["blockers"], plan["blockers"])
         candidate["blockers"].clear()
         self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, original)
 
     def test_changed_context_requires_an_intact_previous_receipt_from_the_same_build_and_page(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
-        record = rebuild_record(rebuild_proposal(context), context, rebuild_review())
+        record = rebuild_record(rebuild_proposal(context), context)
         summary = store_rebuild_record(self.progress, context, record)
         database.session.commit()
         changed = rebuild_candidate_reference({**context, "scope_policy_sha256": "b" * 64})
