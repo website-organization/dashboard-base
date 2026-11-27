@@ -1,6 +1,7 @@
-from copy import deepcopy
-from sqlalchemy import select
 import hashlib
+from copy import deepcopy
+
+from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteAsset, WebsiteBuild
@@ -21,6 +22,9 @@ baseline_fields = (
     "interaction_bindings",
     "umap_backups",
     "panorama_loading_localizations",
+    "panorama_static_information",
+    "panorama_bindings",
+    "rebuild_plan",
     "original_snapshot",
     "original_catalogue",
     "source_image_recoveries",

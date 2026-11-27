@@ -1,7 +1,8 @@
-from PIL import Image
-from io import BytesIO
-from sqlalchemy import select
 import hashlib
+from io import BytesIO
+
+from PIL import Image
+from sqlalchemy import select
 
 from app.database import database
 from app.media_cache import restore_cached_media
@@ -9,6 +10,7 @@ from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.source_archived_media import archived_image_collector
+from app.source_function_inventory import inventory_digest
 from app.source_image_information import source_information_policy
 from app.source_image_recovery import declared_image_recoveries
 from app.source_image_urls import source_image_urls
@@ -69,7 +71,13 @@ def prepare_source_media(progress, workspace):
 
 def prepare_original_media(progress, workspace):
     missing_image_urls(progress.state)
-    if progress.state.get("source_media_library_policy") == 10:
+    identity = inventory_digest(
+        {
+            key: progress.state.get(key)
+            for key in ("source", "original_image_information", "original_audit", "original_resources", "source_image_recoveries")
+        }
+    )
+    if progress.state.get("source_media_library_policy") == 10 and progress.state.get("source_media_identity") == identity:
         restore_cached_media(progress, workspace)
         return
     progress.save("SOURCE_MEDIA")
@@ -79,7 +87,9 @@ def prepare_original_media(progress, workspace):
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
     visibility = source_image_visibility(progress.state["source"])
     information = progress.state.get("original_image_information", {}).get("images", {})
-    plan, library, incoming = [], [], {}
+    original_paths = {entry["path"] for entry in progress.state.get("media_library", [])}
+    plan = [entry for entry in progress.state.get("media_plan", []) if entry["path"] not in original_paths]
+    library, incoming = [], {}
     for asset in assets:
         progress.verify()
         content, path = asset.content, asset.path
@@ -110,6 +120,12 @@ def prepare_original_media(progress, workspace):
         "SOURCE_MEDIA_READY",
         source_media_version=10,
         source_media_library_policy=10,
+        source_media_identity=inventory_digest(
+            {
+                key: progress.state.get(key)
+                for key in ("source", "original_image_information", "original_audit", "original_resources", "source_image_recoveries")
+            }
+        ),
         source_information_policy=source_information_policy,
         media_plan=plan,
         media_library=library,

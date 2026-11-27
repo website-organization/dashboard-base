@@ -1,5 +1,5 @@
-from collections import Counter
 import re
+from collections import Counter
 
 from app.function_catalog_protocol import requested_function_catalogs, validate_catalog_step
 from app.function_collection_protocol import requested_function_collections, validate_collection_step
@@ -129,7 +129,7 @@ def validate_function_plan(value, inventory):
         raise ValueError("Originalfunktionen und ausführbare Browserfälle müssen vollständig zugeordnet sein")
     for page in inventory["pages"]:
         own = {
-            "cases": [case for case in cases if case["path"] == page["path"]],
+            "cases": [case for case in cases if case["path"] in {page["path"], *page.get("additional_paths", [])}],
             "capabilities": [entry for entry in value["capabilities"] if entry["id"] in {item["id"] for item in page["capabilities"]}],
         }
         requested_function_tours(own, page)

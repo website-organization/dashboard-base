@@ -7,10 +7,10 @@ def original_page_path(path):
     return re.sub(r"-(?:part|abschnitt)-[1-9][0-9]*\.html\Z", ".html", path)
 
 
-def source_page_documents(path, documents):
+def source_page_documents(path, documents, additional_paths=()):
     base = PurePosixPath(path)
     section = re.compile(re.escape(str(base.with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html")
-    found, pending = {}, [path]
+    found, pending = {}, [path, *additional_paths]
     while pending:
         current = pending.pop()
         if current in found or current not in documents:

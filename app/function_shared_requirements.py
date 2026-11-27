@@ -6,12 +6,7 @@ from app.source_routes import page_routes
 def shared_page_requirements(review):
     if review.get("update_plan"):
         return {"shared_changes": review["update_plan"].get("shared_changes", [])}
-    plan = rebuild_generation_plan(review, None)["plan"]
-    shared = {"SCRIPT", "STYLESHEET", "NAVIGATION", "CSS"}
-    return {
-        "layout": plan["layout"],
-        "groups": [entry for entry in plan["groups"] if entry["kind"].startswith("SHARED_") or entry["kind"] in shared],
-    }
+    return rebuild_generation_plan(review, None)
 
 
 def page_presentation_plan(review, page_index):

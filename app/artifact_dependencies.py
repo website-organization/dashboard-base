@@ -1,9 +1,9 @@
-from html.parser import HTMLParser
-from pathlib import PurePosixPath
-from urllib.parse import unquote, urlsplit
 import hashlib
 import posixpath
 import re
+from html.parser import HTMLParser
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 
 class ArtifactAddresses(HTMLParser):
@@ -48,7 +48,7 @@ def artifact_dependencies(repository):
             relative = unquote(address.path)
             candidates = [relative.lstrip("/"), posixpath.normpath(posixpath.join(posixpath.dirname(name), relative))]
             for target in candidates:
-                if target in files and (not target.endswith(".html") or name.endswith(".html") and target == name):
+                if target in files:
                     found.add(target)
         dynamic = re.search(r"(?:import|fetch)\(\s*[^\s\"']|new\s+(?:Worker|URL)\(|\.(?:src|href|poster|srcset)\s*=\s*[^\"'\s]", text)
         dependencies[name] = sorted(files) if dynamic or uncertain else sorted(found)
@@ -66,8 +66,13 @@ def page_artifact_files(review, page, plan):
     for case in plan["cases"]:
         for step in case["steps"]:
             value = step.get("value", "")
-            if isinstance(value, str) and value.lstrip("/").split("#")[0] in files:
-                roots.add(value.lstrip("/").split("#")[0])
+            if isinstance(value, str) and step["kind"] in {"url", "frame"}:
+                address = urlsplit(value)
+                target = unquote(address.path.lstrip("/") or "index.html")
+                if target.endswith("/"):
+                    target += "index.html"
+                if target in files:
+                    roots.add(target)
     pending, selected = list(roots), set()
     while pending:
         name = pending.pop()

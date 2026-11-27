@@ -5,12 +5,11 @@ from app.pipeline_check_collection import collect_check
 from app.rebuild_static_aliases import static_alias_link_issues
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
-from app.source_document import SourceDocument
 from app.source_empty_link_decisions import approved_empty_link_omissions
 from app.source_errors import SourceFunctionUnavailable as SourceFunctionUnavailable
 from app.source_form_signature import form_signature
+from app.source_generated_documents import generated_source_documents
 from app.source_map_mounts import check_map_mounts
-from app.source_navigation_forms import original_navigation_forms
 from app.source_original_links import original_link_targets
 from app.source_page_scope import source_page_documents
 from app.source_recovery_links import recovery_reference_links
@@ -39,20 +38,12 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
     collect_check("catalog_mounts", "Website", lambda: check_catalog_mounts(workspace, source, catalog_bindings), issues)
     collect_check("map_mounts", "Website", lambda: check_map_mounts(workspace, source, map_bindings), issues)
     omissions = collect_check("original_omissions", "Website", lambda: approved_empty_link_omissions(review, source), issues) or {}
-    documents, navigations = {}, {}
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)
     languages = {routes[page["url"]]: page.get("language", "").casefold() for page in source["pages"]}
     allowed_navigation = original_link_targets(source)
-    for name, content in files.items():
-        if not name.endswith(".html"):
-            continue
-        parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
-        parser.feed(content.decode("utf-8"))
-        parser.close()
-        documents[name] = parser.document()
-        navigations[name] = original_navigation_forms(content.decode("utf-8"), name, allowed_navigation)
+    documents, navigations = generated_source_documents(files, allowed_navigation, issues)
     issues.extend(static_alias_link_issues(review, source, routes, documents))
     original_links, original_forms, runtime_links = set(), set(), False
     original_links.update(allowed_navigation | recovery_reference_links(workspace, source, resource_bindings))
@@ -60,10 +51,16 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         runtime_texts = {normalized_text(value) for value in source_runtime_texts(page)}
         runtime_links |= bool(panorama_runtime_texts(page))
         path = routes[page["url"]]
-        own = source_page_documents(path, documents).values()
+        additional = [
+            name
+            for name, entry in (review or {}).get("generated_page_ownership", {}).get("pages", {}).items()
+            if page_index in entry.get("source_pages", [])
+        ]
+        own_documents = source_page_documents(path, documents, additional)
+        own = own_documents.values()
         visible = normalized_text(" ".join(value for document in own for value in document["text"]))
         links = {target for document in own for link in document["links"] for target in preserved_link_targets(link["url"], resources)}
-        links.update(address for name in source_page_documents(path, documents) for address in navigations[name].values())
+        links.update(address for name in own_documents for address in navigations[name].values())
         forms = {form_signature(form) for document in own for form in document["forms"]}
         if path not in documents:
             issues.append({"path": path, "code": "original-page-missing", "source_page": page_index})

@@ -1,9 +1,9 @@
-from email.message import Message
-from urllib.parse import urldefrag, urlsplit
 import hashlib
 import json
 import re
 import time
+from email.message import Message
+from urllib.parse import urldefrag, urlsplit
 
 from app.source_capture_checkpoint import checkpoint_pages, finish_capture
 from app.source_capture_enrichment import enrich_captured_page
@@ -88,7 +88,10 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
         if origin is None:
             origin = target
         if (target.scheme, target.hostname, target.port) != (origin.scheme, origin.hostname, origin.port):
-            raise SourceUnavailable("Verknüpfte Seite verlässt die freigegebene Website")
+            deferred.append(requested_url)
+            findings.append(requested_url + ": Verknüpfte Seite verlässt die freigegebene Website")
+            checkpoint(findings=findings)
+            continue
         canonical = urldefrag(page["url"])[0]
         if existing is None:
             existing = next((entry for entry in pages if entry["url"] == canonical), None)
@@ -111,7 +114,7 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
             pages.append(page)
         collected.add(canonical)
         checkpoint([requested_url])
-        failures = enrich_captured_page(page, reader, deadline, caches, lambda: checkpoint([requested_url]))
+        failures = enrich_captured_page(page, reader, deadline, caches, lambda requested_url=requested_url: checkpoint([requested_url]))
         if failures:
             deferred.append(requested_url)
         links = [*page["links"], *({"url": address} for address in embedded_document_addresses(page))]

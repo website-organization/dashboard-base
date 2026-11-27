@@ -1,22 +1,25 @@
+import hashlib
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
-import hashlib
 
 from app.source_document import SourceDocument
 
 
 def update_information_scope(review, page):
     files = {entry["path"]: entry["content"] for entry in review.get("response", {}).get("files", [])}
-    content = files.get(page["path"])
-    if content is None:
-        raise ValueError("Gesicherter Updatekandidat enthält die zu prüfende Seite nicht")
-    parser = SourceDocument("https://website.invalid/" + page["path"], include_hidden=False)
-    parser.feed(content)
-    parser.close()
-    document = parser.document()
+    paths = list(dict.fromkeys([page["path"], *page.get("additional_paths", [])]))
+    documents = []
+    for path in paths:
+        content = files.get(path)
+        if content is None:
+            raise ValueError("Gesicherter Updatekandidat enthält die zu prüfende Seite nicht: " + path)
+        parser = SourceDocument("https://website.invalid/" + path, include_hidden=False)
+        parser.feed(content)
+        parser.close()
+        documents.append(parser.document())
     artifact = review.get("validated_artifact", {}).get("files", {})
     media = {}
-    for entry in document.get("media", []):
+    for entry in [entry for document in documents for entry in document.get("media", [])]:
         if entry.get("initially_hidden") or entry.get("kind") not in {"img", "image", "source", "poster", "background"}:
             continue
         address = urlsplit(entry["url"])
@@ -31,4 +34,8 @@ def update_information_scope(review, page):
         if not digest:
             raise ValueError("Sichtbares Updatebild fehlt im geprüften Artefakt: " + path)
         media[digest] = {"sha256": digest, "native_width": None, "native_height": None}
-    return {"paths": [page["path"]], "texts": document.get("text", []), "media": list(media.values())}
+    return {
+        "paths": paths,
+        "texts": list(dict.fromkeys(text for document in documents for text in document.get("text", []))),
+        "media": list(media.values()),
+    }

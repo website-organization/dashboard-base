@@ -50,21 +50,34 @@ def load_original_catalogue(review, build_id):
 
 def prepare_original_catalogue(progress):
     try:
-        if progress.state.get("original_catalogue"):
+        _, source, audit, resources = original_catalogue_context(progress.state)
+        summary = progress.state.get("original_catalogue", {})
+        identity = {"source_sha256": source, "audit_sha256": inventory_digest(audit), "resources_sha256": inventory_digest(resources)}
+        if summary and all(summary.get(key) == value for key, value in identity.items()):
             return load_original_catalogue(progress.state, progress.build_id)
         progress.save("ORIGINAL_CATALOGUING")
         catalogue = capture_original_catalogue(progress.state, progress.build_id)
         if len(json.dumps(catalogue, ensure_ascii=True).encode()) > 64 * 1024 * 1024:
             raise ValueError("Originalpositionsbestand überschreitet seine gesicherte Größenbegrenzung")
         summary = original_catalogue_summary(catalogue)
-        database.session.add(
-            WebsiteOriginalCatalogue(
-                build_id=progress.build_id,
-                source_sha256=catalogue["source_sha256"],
-                catalogue_sha256=summary["sha256"],
-                catalogue=catalogue,
+        existing = database.session.scalar(
+            select(WebsiteOriginalCatalogue).where(
+                WebsiteOriginalCatalogue.build_id == progress.build_id,
+                WebsiteOriginalCatalogue.source_sha256 == catalogue["source_sha256"],
+                WebsiteOriginalCatalogue.catalogue_sha256 == summary["sha256"],
             )
         )
+        if existing is None:
+            database.session.add(
+                WebsiteOriginalCatalogue(
+                    build_id=progress.build_id,
+                    source_sha256=catalogue["source_sha256"],
+                    catalogue_sha256=summary["sha256"],
+                    catalogue=catalogue,
+                )
+            )
+        elif existing.catalogue != catalogue:
+            raise ValueError("Originalpositionsbestand besitzt widersprüchliche Inhalte zur gleichen Prüfsumme")
         progress.save("ORIGINAL_CATALOGUED", original_catalogue=summary)
         return catalogue
     except (ValueError, TypeError, KeyError) as error:

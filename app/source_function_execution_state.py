@@ -1,5 +1,5 @@
-from datetime import UTC, datetime
 import re
+from datetime import UTC, datetime
 
 from app.build_progress import check_job_lease
 from app.build_steps import updated_build_steps
@@ -9,9 +9,9 @@ from app.function_inventory import function_inventory
 from app.function_page_reuse import page_execution_fingerprint, reusable_page
 from app.function_partial_reuse import reusable_partial_cases, reusable_partial_views
 from app.function_planning_state import function_planner_identity
+from app.source_function_inventory import inventory_digest
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
-from app.source_function_inventory import inventory_digest
 
 
 def function_execution_context(build, publication):
@@ -55,16 +55,16 @@ def function_execution_context(build, publication):
     saved = review.get("function_execution", {})
     execution = dict(saved) if saved.get("identity") == identity else {"identity": identity, "pages": {}, "current": None, "attempts": {}}
     execution["pages"] = dict(execution["pages"])
-    execution["page_inputs"] = {
-        str(page["source_page"]): page_execution_fingerprint(review, page, plans[str(page["source_page"])])
-        for page in inventory["pages"]
-        if str(page["source_page"]) in plans
-    }
-    execution["page_dependencies"] = {
-        str(page["source_page"]): page_execution_fingerprint(review, page, plans[str(page["source_page"])], include_plan=False)
-        for page in inventory["pages"]
-        if str(page["source_page"]) in plans
-    }
+    execution["page_inputs"], execution["page_dependencies"] = {}, {}
+    for page in inventory["pages"]:
+        key = str(page["source_page"])
+        if key not in plans:
+            continue
+        try:
+            execution["page_inputs"][key] = page_execution_fingerprint(review, page, plans[key])
+            execution["page_dependencies"][key] = page_execution_fingerprint(review, page, plans[key], include_plan=False)
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            execution.setdefault("reuse_unavailable", []).append({"source_page": key, "message": str(error)[:2000]})
     execution["case_plans"] = {key: plan["cases"] for key, plan in plans.items()}
     execution["plan_hashes"] = {key: inventory_digest(plan) for key, plan in plans.items()}
     if saved.get("identity") != identity:

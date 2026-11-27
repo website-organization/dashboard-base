@@ -69,12 +69,16 @@ events = {
 
 def updated_build_steps(state, stage, now):
     records = dict(state.get("build_steps", {}))
-    if stage == "PREPARED" and records.get("repairs", {}).get("status") == "RUNNING":
+    if state.get("pipeline", {}).get("status") == "PASSED" and records.get("repairs", {}).get("status") == "RUNNING":
         records["repairs"] = {**records["repairs"], "status": "PASSED", "updated_at": now, "finished_at": now}
     selected = events.get(stage)
     if selected is None:
         return records
     key, status = selected
+    if stage == "GENERATED" and any(
+        entry["phase"] == 2 and entry["action"] == "generation_batch" and not entry.get("resolved_by") for entry in state.get("round_findings", [])
+    ):
+        status = "FAILED"
     if stage == "FUNCTIONS_PLANNED" and state.get("function_planning", {}).get("complete") is True:
         status = "PASSED"
     previous = records.get(key, {})
@@ -84,7 +88,7 @@ def updated_build_steps(state, stage, now):
         "status": status,
         "started_at": started,
         "updated_at": now,
-        "finished_at": now if status == "PASSED" else None,
+        "finished_at": now if status in {"PASSED", "FAILED"} else None,
         "attempts": previous.get("attempts", 0) + int(restarting),
     }
     return records

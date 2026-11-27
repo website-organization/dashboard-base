@@ -10,6 +10,8 @@ from app.source_function_inventory import inventory_digest
 def page_execution_fingerprint(review, page, plan, include_plan=True):
     files = review.get("validated_artifact", {}).get("files", {})
     selected = page_artifact_files(review, page, plan)
+    if any(step["kind"] == "frame" and step["value"].startswith(("https://", "http://")) for case in plan["cases"] for step in case["steps"]):
+        return None
     return (
         inventory_digest(
             {

@@ -3,7 +3,10 @@ from copy import deepcopy
 
 def function_retry_state(review):
     execution = deepcopy(review.get("function_execution", {}))
-    failures = {**execution.get("failures", {}), **execution.get("contract_findings", {})}
+    failures = deepcopy(execution.get("failures", {}))
+    for key, issues in execution.get("contract_findings", {}).items():
+        if issues:
+            failures["contract:" + key] = {"issues": issues}
     if not failures:
         return {}
     keys = {str(key).split(":")[-1] for key in failures}
@@ -12,7 +15,7 @@ def function_retry_state(review):
     planning = deepcopy(review.get("function_planning", {}))
     previous = {**review.get("function_planning_previous", {}), **deepcopy(planning.get("pages", {}))}
     planning_errors = {
-        key
+        str(key).split(":")[-1]
         for key, failure in failures.items()
         if isinstance(failure, dict)
         and failure.get("code") == "cached-proof-invalid"
@@ -34,6 +37,6 @@ def function_retry_state(review):
         "function_execution": execution,
         "function_planning_corrections": {
             **review.get("function_planning_corrections", {}),
-            **{key: deepcopy(failures[key]) for key in planning_errors},
+            **{key: {"issues": [failure for name, failure in failures.items() if str(name).split(":")[-1] == key]} for key in planning_errors},
         },
     }
