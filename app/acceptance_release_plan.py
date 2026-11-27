@@ -1,5 +1,6 @@
 from app.acceptance_plan import prepare_acceptance_plan
 from app.acceptance_report import acceptance_report, finish_check
+from app.acceptance_tools import acceptance_tools
 from app.agent_workspace import agent_workspace
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.source_function_components import shared_function_components
@@ -17,6 +18,8 @@ def prepare_workspace_plan(progress, repository, workspace):
             lambda: prepare_source_function_plans(progress, workspace, shared_function_components(repository.root)),
         )
     plan = prepare_acceptance_plan(progress, workspace)
+    plan["identity"]["tooling"] = run_round_action(progress, 3, "plan_tooling", lambda: acceptance_tools(repository))
+    progress.save("ACCEPTANCE_PLANNED", acceptance={**progress.state["acceptance"], "plan": plan})
     evidence = {"plan_created": True, "complete": plan["complete"], "blocked_pages": plan.get("blocked_pages", {})}
     issues = [issue for entry in progress.state.get("round_findings", []) if entry["phase"] == 3 for issue in entry["feedback"].get("issues", [])]
     if not plan["complete"] and not issues:

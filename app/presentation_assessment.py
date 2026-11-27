@@ -1,6 +1,7 @@
 import hashlib
 
 from app.agent_assessment import assess_source_functions
+from app.pipeline_check_collection import collect_check, require_no_findings
 from app.presentation_partitions import (
     combined_presentation_assessment,
     image_partition_instructions,
@@ -67,14 +68,19 @@ def assess_presentation(context, images):
         raise ValueError("Visuelle Endprüfung benötigt exakt ihre tatsächlichen Original- und Zielbildbytes")
     ranges = presentation_image_ranges(images)
     if len(ranges) > 1:
-        parts = [
-            {
-                "first_tile": start,
-                "end_tile": end,
-                "review": assess_presentation(presentation_partition_context(context, start, end), [images[0], *images[start + 1 : end + 1]]),
-            }
-            for start, end in ranges
-        ]
+        parts, findings = [], []
+        for start, end in ranges:
+            decision = collect_check(
+                "presentation_partition",
+                context["target"]["path"],
+                lambda start=start, end=end: assess_presentation(
+                    presentation_partition_context(context, start, end), [images[0], *images[start + 1 : end + 1]]
+                ),
+                findings,
+            )
+            if decision:
+                parts.append({"first_tile": start, "end_tile": end, "review": decision})
+        require_no_findings("presentation_partitions", findings)
         value = combined_presentation_assessment(parts, presentation_criteria)
         decision = {"input_sha256": inventory_digest(context), "assessment_sha256": inventory_digest(value), "assessment": value, "partitions": parts}
         validate_presentation_decision(context, decision)

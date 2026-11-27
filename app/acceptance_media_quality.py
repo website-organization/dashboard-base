@@ -7,12 +7,6 @@ from app.website_validation import SiteValidationError
 
 def rendered_media_evidence(build, publication):
     review = build.review
-    if build.update_request_id:
-        execution = review.get("function_execution", {})
-        pages = execution.get("pages", {})
-        if execution.get("failures") or not pages:
-            raise ValueError("Darstellungs- und Medienprüfungen des Updates sind noch nicht vollständig bestanden")
-        return {"viewports": [1440, 390], "pages": len(pages), "publication": publication}
     if review.get("source_presentation_policy") != 1:
         issue = {"path": "Website", "code": "media-quality-proof-missing", "message": "Desktop- und Mobilaufnahmen fehlen im Medienprüfplan"}
         raise SiteValidationError({"step": "media_quality", "issues": [issue]})

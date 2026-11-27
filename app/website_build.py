@@ -5,7 +5,8 @@ from flask import current_app
 from app.agent_context import build_context
 from app.build_progress import BuildProgress, build_lock
 from app.failed_pipeline_round import retry_round_state
-from app.job_action_required import JobActionRequired
+from app.pipeline_round_actions import record_round_finding, round_failures
+from app.pipeline_round_completion import completed_round_feedback, finish_unavailable_checks
 from app.preview_publish import publish_checked_preview
 from app.repository_publish import published_build
 from app.update_rebase import restore_published_update
@@ -13,7 +14,6 @@ from app.website_build_commit import commit_generated_website
 from app.website_generation import generate_website
 from app.website_pipeline_state import next_pipeline_round
 from app.website_repository import website_repository
-from app.website_validation import SiteValidationError
 from app.worker import IntegrationUnavailable
 
 
@@ -48,26 +48,30 @@ def create_website(payload):
                 restore_demo(payload, repository)
                 return
             commit = published_build(repository, progress.marker)
-            while not commit:
+            while True:
                 try:
-                    if generate_website(progress, repository, options["directory"]) is False:
+                    if not commit and generate_website(progress, repository, options["directory"]) is False:
                         from app.website_updates import unchanged_update
 
                         unchanged_update(progress)
                         return
-                    commit = commit_generated_website(progress, repository)
-                except SiteValidationError as error:
-                    if progress.state.get("repair_round", 0) >= 2 and "pipeline" not in progress.state:
-                        progress.save("VALIDATION_FAILED", validation_error=error.feedback)
+                    if not commit:
+                        commit = commit_generated_website(progress, repository)
+                    restore_published_update(progress, commit)
+                    publish_checked_preview(progress, repository, commit)
+                    break
+                except round_failures as error:
+                    if "pipeline" not in progress.state:
                         raise
-                    pipeline = next_pipeline_round(progress.state, error.feedback)
-                    progress.save(
-                        "REPAIR_PENDING", feedback=error.feedback, validation_error=error.feedback, pipeline=pipeline, **retry_round_state()
-                    )
-                    if pipeline["status"] == "BLOCKED":
-                        raise JobActionRequired(pipeline["blocked_reason"]) from error
+                    phase = progress.state["pipeline"]["phase"]
+                    record_round_finding(progress, phase, "build_or_publication", error)
+                    report = progress.state.get("acceptance", {}).get("checks", {})
+                    missing = [name for name, check in report.items() if check["status"] in {"PENDING", "RUNNING"}]
+                    finish_unavailable_checks(progress, missing, "Artefakt konnte nicht bereitgestellt werden: " + str(error)[:2000])
+                    feedback = completed_round_feedback(progress)
+                    pipeline = next_pipeline_round(progress.state, feedback)
+                    progress.save("REPAIR_PENDING", feedback=feedback, validation_error=feedback, pipeline=pipeline, **retry_round_state())
+                    commit = None
                     repository.git("reset", "--hard", "origin/main")
                     repository.validated_release = None
-            restore_published_update(progress, commit)
-            publish_checked_preview(progress, repository, commit)
             progress.complete(commit, repository.git("rev-parse", f"{commit}:all_websites/{progress.brief['slug']}"))

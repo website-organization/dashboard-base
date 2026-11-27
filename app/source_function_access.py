@@ -87,7 +87,6 @@ def valid_source_function_authorization(customer, publication, token, form_backe
     selected = select(WebsiteBuild.id).where(
         WebsiteBuild.id == value["build_id"],
         WebsiteBuild.customer_id == customer.id,
-        WebsiteBuild.update_request_id.is_(None),
         WebsiteBuild.status == "PUSHED",
         WebsiteBuild.review["source_function_policy"].astext == "1",
         WebsiteBuild.review["source_tree"].astext == publication["source_tree"],

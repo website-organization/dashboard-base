@@ -5,6 +5,7 @@ from app.build_progress import check_job_lease
 from app.build_steps import updated_build_steps
 from app.database import database
 from app.function_case_protocol import validate_function_plan
+from app.function_page_reuse import page_execution_fingerprint, reusable_page
 from app.function_planning_state import function_planner_identity
 from app.rebuild_source_projection import planned_original_source
 from app.source_function_inventory import source_function_inventory
@@ -40,7 +41,7 @@ def function_execution_context(build, publication):
             plan = validate_function_plan(plans[key], {"pages": [page]})
             unresolved = [entry["id"] for entry in plan["capabilities"] if entry["status"] == "UNSUPPORTED"]
             if unresolved:
-                issues[key] = {"path": page["path"], "code": "unsupported-function", "capabilities": unresolved}
+                issues["unsupported:" + key] = {"path": page["path"], "code": "unsupported-function", "capabilities": unresolved}
         except (ValueError, KeyError, TypeError) as error:
             issues[key] = {"path": page["path"], "code": "check-not-executable", "message": str(error)[:4000]}
     identity = {
@@ -51,6 +52,21 @@ def function_execution_context(build, publication):
     saved = review.get("function_execution", {})
     execution = dict(saved) if saved.get("identity") == identity else {"identity": identity, "pages": {}, "current": None, "attempts": {}}
     execution["pages"] = dict(execution["pages"])
+    execution["page_inputs"] = {
+        str(page["source_page"]): page_execution_fingerprint(review, page, plans[str(page["source_page"])])
+        for page in inventory["pages"]
+        if str(page["source_page"]) in plans
+    }
+    if saved.get("identity") != identity:
+        for page in inventory["pages"]:
+            key = str(page["source_page"])
+            if key in plans:
+                try:
+                    result = reusable_page(build, execution, page, plans[key])
+                    if result:
+                        execution["pages"][key] = result
+                except (ValueError, KeyError, TypeError, OSError):
+                    execution.setdefault("reuse_unavailable", []).append(key)
     execution["attempts"] = dict(execution.get("attempts", {}))
     execution["failures"] = {**execution.get("failures", {}), **issues}
     current = execution.get("current")

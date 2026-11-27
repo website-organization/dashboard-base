@@ -1,12 +1,13 @@
 from urllib.parse import unquote, urldefrag, urlsplit
 
 from app.form_feedback import form_repair_feedback
-from app.job_action_required import JobActionRequired
+from app.pipeline_check_collection import collect_check
 from app.rebuild_static_aliases import static_alias_link_issues
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_document import SourceDocument
 from app.source_empty_link_decisions import approved_empty_link_omissions
+from app.source_errors import SourceFunctionUnavailable as SourceFunctionUnavailable
 from app.source_form_signature import form_signature
 from app.source_map_mounts import check_map_mounts
 from app.source_navigation_forms import original_navigation_forms
@@ -22,10 +23,6 @@ from app.source_umap_contract import missing_umap_maps
 from app.website_validation import SiteValidationError
 
 
-class SourceFunctionUnavailable(JobActionRequired):
-    pass
-
-
 def check_source_functions(source):
     maps = missing_umap_maps(source)
     if maps:
@@ -38,10 +35,11 @@ def check_source_functions(source):
 
 
 def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=(), review=None):
-    check_catalog_mounts(workspace, source, catalog_bindings)
-    check_map_mounts(workspace, source, map_bindings)
-    omissions = approved_empty_link_omissions(review, source)
-    documents, navigations, issues = {}, {}, []
+    issues = []
+    collect_check("catalog_mounts", "Website", lambda: check_catalog_mounts(workspace, source, catalog_bindings), issues)
+    collect_check("map_mounts", "Website", lambda: check_map_mounts(workspace, source, map_bindings), issues)
+    omissions = collect_check("original_omissions", "Website", lambda: approved_empty_link_omissions(review, source), issues) or {}
+    documents, navigations = {}, {}
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)

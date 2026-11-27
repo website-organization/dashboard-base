@@ -104,6 +104,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     requested_collections = requested_function_collections(plan, page)
     build = database.session.get(WebsiteBuild, build_id)
     review = build.review
+    findings = collect_function_attestations(proof, current, build, plan, page, checked_at)
     tours = source_function_tours(review, plan, page) if requested_tours else []
     downloads = source_function_downloads(review, plan, page) if requested_downloads else []
     forms = source_function_forms(review, plan, page) if requested_forms else []
@@ -126,8 +127,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         require_presentation_review=False,
     )
     if checked["status"] != "PASSED":
-        raise ValueError("Automatische Browser-Funktionsprüfung enthält ungeklärte oder fehlgeschlagene Fähigkeiten")
-    findings = collect_function_attestations(proof, current, build, plan, page, checked_at)
+        findings.append({"path": page["path"], "code": "browser-incomplete", "message": str(checked)[:4000]})
     if findings:
         raise SiteValidationError({"step": "browser", "issues": findings})
     if tours or downloads or forms or presentation_paths(review, page) is not None:

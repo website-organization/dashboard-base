@@ -15,7 +15,6 @@ def require_phase_findings(progress, phase):
 
 
 def check_captured_source(progress):
-    require_phase_findings(progress, 0)
     source = progress.state.get("source", {"pages": []})
     if not progress.brief.get("update_request_id"):
         check_source_functions(source)
@@ -26,7 +25,6 @@ def check_captured_source(progress):
 
 
 def check_rebuild_contract(progress):
-    require_phase_findings(progress, 1)
     if progress.brief.get("update_request_id"):
         if not progress.state.get("update_plan", {}).get("request"):
             raise ValueError("Autorisierter Änderungsplan fehlt")

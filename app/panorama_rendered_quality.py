@@ -2,6 +2,7 @@ from app.database import database
 from app.models import WebsiteImageQuality
 from app.panorama_authentic_reference import original_panorama_reference
 from app.panorama_snapshot import read_browser_snapshot_content
+from app.pipeline_check_collection import collect_check
 from app.rendered_media_quality import assess_rendered_media, quality_passed, quality_program, reference_sheet, rendered_media_policy
 from app.source_function_inventory import inventory_digest
 from app.website_validation import SiteValidationError
@@ -18,29 +19,44 @@ def attest_panorama_media(proof, current, build, page, checked_at):
             for image in tour["images"]:
                 pending.setdefault(image["scene"], []).append(image)
             for scene_url, images in pending.items():
-                if scene_url not in references:
-                    faces, _ = original_panorama_reference(build.customer_id, source, scenes[scene_url], build.review["media_library"], 1024)
-                    references[scene_url] = reference_sheet(faces)
-                for first in range(0, len(images), 7):
-                    batch = images[first : first + 7]
-                    context = {
-                        "publication": build.review["function_execution"]["identity"],
-                        "source_sha256": inventory_digest(source),
-                        "scene_sha256": inventory_digest(scenes[scene_url]),
-                        "source_page": page["source_page"],
-                        "path": page["path"],
-                        "width": view["width"],
-                        "scene": scene_url,
-                        "images": [{key: image[key] for key in ("scene", "phase", "pose", "sha256")} for image in batch],
-                    }
-                    captures = [read_browser_snapshot_content(current, view["width"], image, checked_at) for image in batch]
-                    try:
-                        receipt = assess_rendered_media(build, context, [references[scene_url], *captures])
-                    except SiteValidationError as error:
-                        findings.extend(error.feedback["issues"])
-                        continue
-                    for image in batch:
-                        image["comparison"]["media_quality"] = receipt
+
+                def assess_scene(scene_url=scene_url, images=images, view=view):
+                    if scene_url not in references:
+                        faces, _ = original_panorama_reference(build.customer_id, source, scenes[scene_url], build.review["media_library"], 1024)
+                        references[scene_url] = reference_sheet(faces)
+                    for first in range(0, len(images), 7):
+                        batch = images[first : first + 7]
+                        context = {
+                            "publication": build.review["function_execution"]["identity"],
+                            "source_sha256": inventory_digest(source),
+                            "scene_sha256": inventory_digest(scenes[scene_url]),
+                            "source_page": page["source_page"],
+                            "path": page["path"],
+                            "width": view["width"],
+                            "scene": scene_url,
+                            "images": [{key: image[key] for key in ("scene", "phase", "pose", "sha256")} for image in batch],
+                        }
+                        captures = collect_check(
+                            "panorama_captures",
+                            page["path"],
+                            lambda batch=batch: [read_browser_snapshot_content(current, view["width"], image, checked_at) for image in batch],
+                            findings,
+                        )
+                        if captures is None:
+                            continue
+                        receipt = collect_check(
+                            "panorama_media",
+                            page["path"],
+                            lambda context=context, captures=captures: assess_rendered_media(build, context, [references[scene_url], *captures]),
+                            findings,
+                        )
+                        if receipt is None:
+                            continue
+                        for image in batch:
+                            if "comparison" in image:
+                                image["comparison"]["media_quality"] = receipt
+
+                collect_check("panorama_scene", page["path"], assess_scene, findings)
     if findings:
         raise SiteValidationError({"step": "media_quality", "issues": findings})
 

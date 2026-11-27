@@ -6,10 +6,14 @@ from app.website_form_inheritance import inherit_form_backend
 from app.website_pipeline_state import pipeline_phase
 
 
-def prepare_pipeline_round(progress, workspace, repository, capture=None):
+def begin_pipeline_round(progress):
     pipeline_phase(progress, 0)
     if progress.state.get("round_actions_started") != progress.state["pipeline"]["round"]:
         progress.save("PIPELINE_ROUND_STARTED", round_findings=[], round_actions_started=progress.state["pipeline"]["round"])
+
+
+def prepare_pipeline_round(progress, workspace, repository, capture=None):
+    begin_pipeline_round(progress)
     if capture:
         run_round_action(progress, 0, "source_capture", capture)
     if not progress.state.get("source", {}).get("pages"):

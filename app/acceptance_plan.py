@@ -3,18 +3,23 @@ from copy import deepcopy
 from app.acceptance_contract import checks
 from app.acceptance_methods import methods
 from app.acceptance_report import acceptance_report, digest
+from app.acceptance_tools import acceptance_tools
+from app.agent_workspace import agent_workspace
+from app.pipeline_round_actions import run_round_action
 from app.source_routes import page_routes
+from app.website_validation import SiteValidationError
 
 
 def prepare_acceptance_plan(progress, workspace):
     source = progress.state.get("source", {})
     pages = source.get("pages", [])
-    routes = page_routes(source) if pages else {}
+    routes = run_round_action(progress, 3, "plan_routes", lambda: page_routes(source)) if pages else {}
+    routes = routes or {}
     originals = [
         {
             "source_page": index,
-            "source_url": page["url"],
-            "path": routes[page["url"]],
+            "source_url": page.get("url"),
+            "path": routes.get(page.get("url")),
             "language": page.get("language"),
             "text": digest(page.get("text", [])),
             "links": digest(page.get("links", [])),
@@ -33,7 +38,7 @@ def prepare_acceptance_plan(progress, workspace):
         "artifact_files": digest(artifact.get("files", {})),
         "original": digest(source),
         "rebuild": digest(progress.state.get("rebuild_plan")),
-        "website": workspace.fingerprint(),
+        "website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint),
         "functions": digest(progress.state.get("function_planning")),
     }
     function_planning = progress.state.get("function_planning", {})
@@ -66,8 +71,15 @@ def prepare_acceptance_plan(progress, workspace):
             }
             for name, (_, dependencies, expected) in checks.items()
         ],
-        "blocked_pages": function_planning.get("blocked_pages", {}),
-        "complete": bool(pages and functions_complete),
+        "blocked_pages": {
+            **function_planning.get("blocked_pages", {}),
+            **{
+                str(index): {"reason": "Originalseitenroute oder ausführbarer Prüfplan fehlt"}
+                for index, entry in enumerate(originals)
+                if not entry["path"] or str(index) not in function_planning.get("pages", {})
+            },
+        },
+        "complete": bool(pages and functions_complete and identity["website"] and all(entry["path"] for entry in originals)),
         "execution_ready": bool(function_planning.get("pages")),
     }
     report = acceptance_report(progress.state)
@@ -79,7 +91,23 @@ def prepare_acceptance_plan(progress, workspace):
 def bind_acceptance_artifact(progress, repository):
     report = acceptance_report(progress.state)
     plan = deepcopy(report["plan"])
+    with agent_workspace(repository.slug, repository.site) as workspace:
+        fingerprint = workspace.fingerprint()
+    if not plan["identity"].get("website") or fingerprint != plan["identity"]["website"]:
+        issue = {"path": "Website", "code": "test-plan-source-changed", "message": "Website wurde nach der Prüfplanerstellung verändert"}
+        raise SiteValidationError({"step": "test_plan", "issues": [issue]})
+    tooling = report["plan"]["identity"].get("tooling")
+    if tooling != acceptance_tools(repository):
+        raise SiteValidationError(
+            {
+                "step": "test_plan",
+                "issues": [
+                    {"path": "Website", "code": "test-plan-tooling-changed", "message": "Build- und Prüfwerkzeuge wurden seit der Planung geändert"}
+                ],
+            }
+        )
     artifact = repository.validated_release
+    plan["identity"]["source_tree"] = artifact["identity"]["source_tree"]
     plan["artifact"] = artifact
     plan["identity"].update(artifact=artifact["identity"], artifact_files=digest(artifact["files"]))
     report["plan"] = plan

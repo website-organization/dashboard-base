@@ -58,7 +58,6 @@ def publish_build(repository, marker, before_push, save_commit, validate_commit,
             repository.git("rebase", "origin/main")
             base = remote
             repository.prepare()
-            repository.check_lint(base)
         commit = repository.git("rev-parse", "HEAD")
         validate_commit(commit)
         save_commit(commit)

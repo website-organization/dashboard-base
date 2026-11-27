@@ -9,18 +9,20 @@ def check_release(progress, repository, commit, action):
         return action()
     cached = repository.validated_release
     if cached and cached["identity"]["commit"] == commit:
-        return action()
+        release = action()
+        bind_acceptance_artifact(progress, repository)
+        return release
     report, _ = prepare_check(progress.state, "selective_build", digest({"commit": commit}))
     report["checks"]["selective_build"]["status"] = "RUNNING"
     progress.save("ACCEPTANCE", acceptance=report)
     try:
         release = action()
+        bind_acceptance_artifact(progress, repository)
     except round_failures as error:
         feedback = record_round_finding(progress, 4, "selective_build", error)
         report = finish_check(acceptance_report(progress.state), "selective_build", "FAILED", feedback, feedback)
         progress.save("ACCEPTANCE", acceptance=report)
         raise SiteValidationError(correction_feedback(progress.state)) from error
-    bind_acceptance_artifact(progress, repository)
     report = finish_check(acceptance_report(progress.state), "selective_build", "PASSED", release)
     progress.save("ACCEPTANCE", acceptance=report)
     return release

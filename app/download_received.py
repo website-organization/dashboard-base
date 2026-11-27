@@ -8,6 +8,7 @@ from flask import current_app
 
 from app.download_proof_contract import validate_download_structure
 from app.mock_browser_files import browser_directories
+from app.pipeline_check_collection import collect_check, require_no_findings
 
 
 def read_download_proof(current, width, proof, checked_at):
@@ -37,15 +38,21 @@ def read_download_proof(current, width, proof, checked_at):
 
 def attest_download_results(proof, current, contracts, checked_at):
     expected = {contract["id"]: contract for contract in contracts}
-    used, total = set(), 0
+    used, total, findings = set(), 0, []
     for view in proof["views"]:
-        for download in view["downloads"]:
-            validate_download_structure(download, expected[download["id"]])
-            if download["file"] in used:
-                raise ValueError("Eine Download-Datei darf nicht für mehrere Browseraktionen wiederverwendet werden")
-            used.add(download["file"])
-            total += download["bytes"]
-            if len(used) > 256 or total > 256 * 1024 * 1024:
-                raise ValueError("Downloadnachweise überschreiten die begrenzte Auftragsgröße")
-            read_download_proof(current, view["width"], download, checked_at)
-            download["comparison"] = {"policy": 1, "status": "PASSED"}
+        for download in view.get("downloads", []):
+
+            def attest_download(download=download, view=view):
+                nonlocal total
+                validate_download_structure(download, expected[download["id"]])
+                if download["file"] in used:
+                    raise ValueError("Eine Download-Datei darf nicht für mehrere Browseraktionen wiederverwendet werden")
+                used.add(download["file"])
+                total += download["bytes"]
+                if len(used) > 256 or total > 256 * 1024 * 1024:
+                    raise ValueError("Downloadnachweise überschreiten die begrenzte Auftragsgröße")
+                read_download_proof(current, view["width"], download, checked_at)
+                download["comparison"] = {"policy": 1, "status": "PASSED"}
+
+            collect_check("download", str(download.get("id", "Website")), attest_download, findings)
+    require_no_findings("downloads", findings)

@@ -18,6 +18,8 @@ def presentation_paths(review, page):
         return None
     if type(policy) is not int or policy != 1:
         raise ValueError("Darstellungsprüfung besitzt keine gültige Prüfversion")
+    if review.get("update_plan"):
+        return [page["path"]]
     paths = source_information_scope(review, page)["paths"] + panorama_presentation_paths(review, page)
     if len(paths) > 32 or len(set(paths)) != len(paths):
         raise ValueError("Darstellungsprüfung benötigt begrenzte eindeutige eigene Zielseiten")
@@ -26,6 +28,10 @@ def presentation_paths(review, page):
 
 def original_presentation_context(build, page, width, target):
     review = build.review
+    if build.update_request_id:
+        from app.update_presentation_context import update_presentation_context
+
+        return update_presentation_context(build, page, width, target)
     source_sha256 = inventory_digest(review["source"])
     rows = database.session.scalars(
         select(WebsiteOriginalView)

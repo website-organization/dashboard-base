@@ -7,26 +7,45 @@ from app.document_download_information import check_document_download_informatio
 from app.download_filename import valid_download_filename
 from app.source_document_downloads import prepared_document_download
 from app.source_routes import page_routes
+from app.website_validation import SiteValidationError
 
 
-def function_download_files(review, workspace):
+def function_download_files(review, workspace, verify_information=True):
     documents = [entry for entry in review.get("source_downloads", []) if entry.get("kind") == "HTML_PAGE"]
     if not documents:
         return {}
     routes = page_routes(review["source"])
-    names, result = workspace.inventory(), {}
+    names, result, issues = workspace.inventory(), {}, []
     for entry in documents:
-        if not prepared_document_download(entry, entry["url"], routes):
-            raise ValueError("HTML-Export benötigt seine aktuellen ursprünglichen Antwort-Metadaten")
-        path = website_path(entry["path"])
-        if not path.endswith(".html") or path not in names:
-            raise ValueError("HTML-Export benötigt seine vollständig erstellte eigene Seite")
-        content = (workspace.site / path).read_bytes()
-        website_text(content.decode("utf-8"))
-        if not content:
-            raise ValueError("HTML-Export darf kein leeres eigenes Dokument enthalten")
-        check_document_download_information(review, entry["url"], path, content)
-        result[path] = {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
+        try:
+            if not prepared_document_download(entry, entry["url"], routes):
+                raise ValueError("HTML-Export benötigt seine aktuellen ursprünglichen Antwort-Metadaten")
+            path = website_path(entry["path"])
+            if not path.endswith(".html") or path not in names:
+                raise ValueError("HTML-Export benötigt seine vollständig erstellte eigene Seite")
+            content = (workspace.site / path).read_bytes()
+            website_text(content.decode("utf-8"))
+            if not content:
+                raise ValueError("HTML-Export darf kein leeres eigenes Dokument enthalten")
+            if verify_information:
+                check_document_download_information(review, entry["url"], path, content)
+            result[path] = {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            issues.append({"path": entry.get("path", "Website"), "code": "download-information-invalid", "message": str(error)[:4000]})
+    if issues:
+        raise SiteValidationError({"step": "download_information", "issues": issues})
+    return result
+
+
+def describe_download_files(review, workspace):
+    result = {}
+    for entry in review.get("source_downloads", []):
+        if entry.get("kind") != "HTML_PAGE":
+            continue
+        path = workspace.site / website_path(entry["path"])
+        if path.is_file() and not path.is_symlink():
+            content = path.read_bytes()
+            result[entry["path"]] = {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
     return result
 
 

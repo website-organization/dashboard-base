@@ -12,6 +12,13 @@ def validate_presentation_records(build_id, review, page, views):
     if presentation_paths(review, page) is None:
         return
     build = database.session.get(WebsiteBuild, build_id)
+    if review.get("update_plan"):
+        plans = {entry["path"]: entry for entry in review["update_plan"]["pages"]}
+        page_plan_sha = inventory_digest(plans[page["path"]])
+        global_plan_sha = inventory_digest(review["update_plan"])
+    else:
+        page_plan_sha = review["rebuild_plan"]["pages"][str(page["source_page"])]["record_sha256"]
+        global_plan_sha = review["rebuild_plan"]["pages"]["global"]["record_sha256"]
     for view in views:
         for target in view["presentation"]:
             attestation = target.get("review")
@@ -34,8 +41,8 @@ def validate_presentation_records(build_id, review, page, views):
                 or context["width"] != view["width"]
                 or context["target"] != bounded
                 or context["publication"] != review["function_execution"]["identity"]
-                or context["rebuild_record_sha256"] != review["rebuild_plan"]["pages"][str(page["source_page"])]["record_sha256"]
-                or context.get("website_rebuild_record_sha256") != review["rebuild_plan"]["pages"]["global"]["record_sha256"]
+                or context["rebuild_record_sha256"] != page_plan_sha
+                or context.get("website_rebuild_record_sha256") != global_plan_sha
                 or context["assessment_program_sha256"] != presentation_program_sha256()
             ):
                 raise ValueError("Visuelle Darstellungsprüfung gehört zu einer anderen Seite, Veröffentlichung oder Prüfversion")

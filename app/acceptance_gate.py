@@ -16,6 +16,8 @@ def acceptance_gate_error(build, publication):
         return "Der Prüfplan gehört nicht mehr zur aktuellen Originalerfassung und Planung."
     if not publication:
         return "Der gemeinsam geprüfte Website-Stand ist noch nicht veröffentlicht."
+    if identity.get("source_tree") != publication.get("source_tree"):
+        return "Der eingefrorene Prüfplan gehört zu einem anderen Quellbaum."
     if identity.get("artifact") != review.get("validated_release") or any(
         (identity.get("artifact") or {}).get(key) != publication.get(key) for key in ("commit", "sequence", "source_tree")
     ):

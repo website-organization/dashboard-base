@@ -11,11 +11,13 @@ from app.acceptance_health import check_acceptance_health
 from app.acceptance_preview import finish_acceptance, record_preview_check
 from app.acceptance_wait import await_acceptance_build
 from app.agent_context import AgentRequestError, build_context
-from app.build_progress import build_lock, check_job_lease
+from app.build_progress import BuildProgress, build_lock, check_job_lease
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, WebsiteBuild
+from app.pipeline_round_actions import record_round_finding, round_failures
 from app.preview_approval_state import matches_approval
+from app.preview_check_failure import defer_preview_correction
 from app.preview_requirements import matches_publication, required_artifact_checks
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
@@ -72,16 +74,20 @@ def check_preview(payload):
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde seit dem Build geändert")
         checks = review.get("checks", {})
         if any(checks.get(name) != "PASSED" for name in required_artifact_checks(build)):
-            raise PreviewUnavailable("Verbindliche Build-Prüfungen sind nicht vollständig bestanden")
+            defer_preview_correction(payload, build, "selective_build", "Verbindlicher Build-Nachweis fehlt")
         started = review.get("preview", {}).get("started_at") or datetime.now(UTC).isoformat()
-        publication = published_website(brief["slug"])
+        try:
+            publication = published_website(brief["slug"])
+        except round_failures as error:
+            record_round_finding(BuildProgress(payload), 4, "publication", error)
+            defer_preview_correction(payload, build, "publication", str(error))
         matches = matches_publication(build, publication)
         if not matches:
             limit = current_app.config.get("WEBSITE_PUBLISH_TIMEOUT", 1800)
             expired = (datetime.now(UTC) - datetime.fromisoformat(started)).total_seconds() >= limit
             preview_state(build, customer, {"status": "PUBLICATION_TIMEOUT" if expired else "PUBLICATION_PENDING", "started_at": started})
             if expired:
-                raise PreviewUnavailable("Website-Veröffentlichung wurde nicht rechtzeitig bestätigt")
+                defer_preview_correction(payload, build, "publication", "Website-Veröffentlichung wurde nicht rechtzeitig bestätigt")
             raise JobDeferred("PUBLICATION_PENDING")
         record_preview_check(build, "publication", publication, "PASSED", publication)
         if "pipeline" not in review:
@@ -92,8 +98,14 @@ def check_preview(payload):
             expired = (datetime.now(UTC) - datetime.fromisoformat(started)).total_seconds() >= current_app.config.get("WEBSITE_PUBLISH_TIMEOUT", 1800)
             preview_state(build, customer, {"status": "HEALTH_TIMEOUT" if expired else "HEALTH_PENDING", "started_at": started})
             if expired:
-                raise PreviewUnavailable("Website-Prüfung blieb zu lange durch eine andere Prüfung belegt") from None
+                defer_preview_correction(payload, build, "reachability", "Website-Prüfung blieb zu lange durch eine andere Prüfung belegt")
             raise JobDeferred("HEALTH_BUSY", 10) from None
+        except round_failures as error:
+            progress = BuildProgress(payload)
+            record_round_finding(progress, 4, "health", error)
+            for name in ("reachability", "preview_protection"):
+                record_preview_check(build, name, publication, "FAILED", str(error))
+            health = None
         require_browser_prerequisites(payload, build)
         if "pipeline" in review:
             run_browser_acceptance(payload, build, customer, publication, started)
@@ -107,11 +119,18 @@ def check_preview(payload):
         if not unchanged:
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde während der Prüfung geändert")
-        current = published_website(brief["slug"])
+        try:
+            current = published_website(brief["slug"])
+        except round_failures as error:
+            record_round_finding(BuildProgress(payload), 4, "publication", error)
+            defer_preview_correction(payload, build, "publication", str(error))
         result = health_record(health, current)
         passed = result["status"] == "PASSED" and not result["stale"] and matches_publication(build, current)
-        if passed:
-            finish_acceptance(build, current)
+        if not passed:
+            defer_preview_correction(payload, build, "reachability", "Website-Erreichbarkeit oder Vorschau-Schutz ist nicht bestätigt")
+        if not finish_acceptance(build, current):
+            reason = acceptance_gate_error(build, current) or source_function_review_error(build, current) or "Automatische Abnahme unvollständig"
+            defer_preview_correction(payload, build, "test_plan", reason)
         preview_state(
             build,
             customer,

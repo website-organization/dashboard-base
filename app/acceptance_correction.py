@@ -2,18 +2,18 @@ import secrets
 from copy import deepcopy
 
 from app.acceptance_function_retry import function_retry_state
-from app.acceptance_report import acceptance_report, correction_feedback, invalidate_checks
+from app.acceptance_report import acceptance_report, invalidate_checks
 from app.build_progress import BuildProgress
 from app.database import database
 from app.models import Customer, WebsiteBuild
+from app.pipeline_round_completion import completed_round_feedback
 from app.queue import enqueue
 from app.website_pipeline_state import next_pipeline_round
 
 
 def schedule_acceptance_correction(payload):
     progress = BuildProgress(payload)
-    feedback = correction_feedback(progress.state)
-    feedback["issues"].extend(issue for entry in progress.state.get("round_findings", []) for issue in entry["feedback"].get("issues", []))
+    feedback = completed_round_feedback(progress)
     completed_round = progress.state["pipeline"]["round"]
     pipeline = next_pipeline_round(progress.state, feedback)
     report = acceptance_report(progress.state)

@@ -1,4 +1,4 @@
-import type { Browser } from "playwright";
+import type { Browser, BrowserContext } from "playwright";
 import { executeFunctionCase } from "./function-cases.js";
 import { executeFunctionCatalog } from "./catalog-execute.js";
 import { collectionRunner } from "./collection-execute.js";
@@ -32,7 +32,7 @@ export async function sourceFunctionScenario(
     const formSession = payload.forms?.length ? new FunctionFormSession(payload.forms) : undefined;
     const collections = new CollectionSession(payload.collections ?? [], task.origin);
     const features = { downloads: payload.downloads, forms: formSession, maps: payload.maps, collections };
-    const context = await functionContext(browser, task, width, errors, images, features);
+    let context: BrowserContext | undefined;
     const view: SourceFunctionView = {
       width,
       cases: [],
@@ -40,6 +40,7 @@ export async function sourceFunctionScenario(
     };
     views.push(view);
     try {
+      context = await functionContext(browser, task, width, errors, images, features);
       const page = await context.newPage();
       if (payload.tours?.length) view.panoramas = [];
       if (payload.downloads?.length) view.downloads = [];
@@ -105,7 +106,12 @@ export async function sourceFunctionScenario(
       recordInformationFailure(view, error);
       view.checks.resources = "FAILED";
     } finally {
-      await context.close();
+      try {
+        await context?.close();
+      } catch (error) {
+        recordInformationFailure(view, error);
+        view.checks.resources = "FAILED";
+      }
     }
   }
   return views;

@@ -1,6 +1,6 @@
 from app.function_built_files import page_function_files
 from app.function_case_protocol import validate_function_plan
-from app.function_download_files import function_download_files
+from app.function_download_files import describe_download_files
 from app.function_map_contract import function_map_contract
 from app.function_page_plan import page_function_plan
 from app.function_planning_instructions import function_instructions
@@ -22,9 +22,9 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
         for entry in progress.state.get("media_library", [])
         if entry.get("source_information")
     ]
-    download_files = run_round_action(progress, 3, "function_download_files", lambda: function_download_files(progress.state, workspace)) or {}
+    download_files = run_round_action(progress, 3, "function_download_files", lambda: describe_download_files(progress.state, workspace)) or {}
     downloads = [
-        {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
+        {**entry, **({"generated": download_files.get(entry["path"])} if entry.get("kind") == "HTML_PAGE" else {})}
         for entry in progress.state.get("source_downloads", [])
     ]
     form_backend, components_sha256, identity, saved, known, known_inputs, plans, support, inputs = initial_function_planning(

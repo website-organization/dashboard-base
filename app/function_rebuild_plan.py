@@ -2,7 +2,13 @@ from app.rebuild_generation_plan import rebuild_generation_plan
 
 
 def function_rebuild_plan(review, page_index):
-    plan = rebuild_generation_plan(review, page_index)
+    if review.get("update_plan"):
+        page = review["source"]["pages"][page_index]
+        path = page.get("target_path")
+        own = next((entry for entry in review["update_plan"]["pages"] if entry["path"] == path), None)
+        plan = {"plan": own, "website_plan": review["update_plan"]}
+    else:
+        plan = rebuild_generation_plan(review, page_index)
     failure = review.get("function_planning_corrections", {}).get(str(page_index))
     if not failure:
         return plan
