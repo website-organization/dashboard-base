@@ -37,7 +37,7 @@ def required_build_checks(build):
 
 def required_artifact_checks(build):
     if "pipeline" in (build.review or {}):
-        return {"implementation", "formatting", "lint", "media", "static_media_references", "selective_build"}
+        return {"selective_build"}
     return required_build_checks(build)
 
 

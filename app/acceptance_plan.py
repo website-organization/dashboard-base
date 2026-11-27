@@ -66,15 +66,21 @@ def prepare_acceptance_plan(progress, workspace):
             }
             for name, (_, dependencies, expected) in checks.items()
         ],
-        "complete": bool(
-            pages
-            and functions_complete
-            and artifact.get("identity") == progress.state.get("validated_release")
-            and artifact.get("files")
-            and all((workspace.site / entry["path"]).is_file() and entry["path"] in artifact["files"] for entry in originals)
-        ),
+        "blocked_pages": function_planning.get("blocked_pages", {}),
+        "complete": bool(pages and functions_complete),
+        "execution_ready": bool(function_planning.get("pages")),
     }
     report = acceptance_report(progress.state)
     report["plan"] = plan
     progress.save("ACCEPTANCE_PLANNED", acceptance=report)
     return plan
+
+
+def bind_acceptance_artifact(progress, repository):
+    report = acceptance_report(progress.state)
+    plan = deepcopy(report["plan"])
+    artifact = repository.validated_release
+    plan["artifact"] = artifact
+    plan["identity"].update(artifact=artifact["identity"], artifact_files=digest(artifact["files"]))
+    report["plan"] = plan
+    progress.save("ACCEPTANCE_ARTIFACT_BOUND", acceptance=report)

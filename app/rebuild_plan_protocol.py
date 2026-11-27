@@ -41,7 +41,7 @@ def validate_plan_action(entry, kind, removable=False):
         raise ValueError("Nachbauplan darf ursprüngliche Informationen oder Besucherfunktionen nicht ersatzlos entfernen")
 
 
-def validate_rebuild_plan(value, context):
+def assess_rebuild_plan_contract(value, context):
     fields = {"page_index", "overview", "layout", "improvements", "groups", "overrides", "capabilities", "findings", "blockers"}
     if not isinstance(value, dict) or set(value) != fields or value["page_index"] != context["page_index"]:
         raise ValueError("Nachbauplan gehört nicht zum vollständigen beauftragten Originalbereich")
@@ -123,4 +123,16 @@ def validate_rebuild_plan(value, context):
     validate_embedded_record_references(value, context)
     validate_panorama_plan_facts(value, context)
     validate_loading_localization_plan(value, context)
+    return {"input_sha256": inventory_digest(context), "plan_sha256": inventory_digest(value), "plan": value}
+
+
+def validate_rebuild_plan(value, context):
+    fields = {"page_index", "overview", "layout", "improvements", "groups", "overrides", "capabilities", "findings", "blockers"}
+    if not isinstance(value, dict) or set(value) != fields or value["page_index"] != context["page_index"]:
+        raise ValueError("Lesbarer Nachbauplan des eigenen Originalbereichs erforderlich")
+    if len(json.dumps(value, allow_nan=False).encode()) > 262144:
+        raise ValueError("Nachbauplan überschreitet den technischen Übergabeumfang")
+    for key in ("groups", "overrides", "capabilities", "findings", "blockers", "improvements"):
+        if not isinstance(value[key], list):
+            raise ValueError("Nachbauplan benötigt strukturierte Listen: " + key)
     return {"input_sha256": inventory_digest(context), "plan_sha256": inventory_digest(value), "plan": value}

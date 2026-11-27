@@ -50,7 +50,11 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     image_evidence = {}
     if record is None:
         progress.verify()
-        plan = load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context)
+        plan = (
+            None
+            if context.get("previous_pipeline_findings")
+            else (load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context))
+        )
         if plan is None:
             if future := prefetched_rebuild_proposal.get():
                 plan, words = future.result()

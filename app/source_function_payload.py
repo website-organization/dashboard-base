@@ -15,7 +15,9 @@ def source_function_payload(build, inventory, plan, page):
         "plan_sha256": inventory_digest(plan),
         "path": page["path"],
         "cases": plan["cases"],
-        "information": source_information_scope(build.review, page),
+        "information": source_information_scope(build.review, page)
+        if not build.update_request_id
+        else {"paths": [page["path"]], "texts": [], "media": []},
     }
     paths = presentation_paths(build.review, page)
     if paths is not None:

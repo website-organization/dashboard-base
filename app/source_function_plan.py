@@ -7,6 +7,7 @@ from app.function_planning_instructions import function_instructions
 from app.function_planning_state import initial_function_planning
 from app.function_previous_plan import previous_function_plan
 from app.function_rebuild_plan import function_rebuild_plan
+from app.pipeline_round_actions import record_round_finding, round_failures, run_round_action
 from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
 from app.source_function_evidence import source_function_evidence
@@ -21,7 +22,7 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
         for entry in progress.state.get("media_library", [])
         if entry.get("source_information")
     ]
-    download_files = function_download_files(progress.state, workspace)
+    download_files = run_round_action(progress, 3, "function_download_files", lambda: function_download_files(progress.state, workspace)) or {}
     downloads = [
         {**entry, **({"generated": download_files[entry["path"]]} if entry.get("kind") == "HTML_PAGE" else {})}
         for entry in progress.state.get("source_downloads", [])
@@ -31,54 +32,58 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
     )
     plans, inputs = ({}, {}) if artifact is not None else (plans, inputs)
     revisions = list(saved.get("revisions", []))
+    blocked = {}
     for page in inventory["pages"]:
         key = str(page["source_page"])
-        if key in plans and key in inputs:
-            validate_function_plan(plans[key], {"pages": [page]})
-            continue
         progress.verify()
-        original = original_source["pages"][page["source_page"]]
-        urls = {entry["url"] for entry in original.get("media", [])}
-        facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
-        bindings = [entry for field in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in progress.state.get(field, [])]
-        files = page_function_files(workspace, page["path"], bindings, artifact)
-        download_urls = set(source_download_urls({"pages": [original]}))
-        own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
-        approved = function_rebuild_plan(progress.state, page["source_page"])
-        inputs[key] = inventory_digest(
-            {
-                "policy": 1,
-                "page": page,
-                "original": original,
-                "files": files,
-                "components": components,
-                "facts": facts,
-                "manufacturer_evidence": source_function_evidence(page),
-                "original_downloads": own_downloads,
-                "approved_rebuild_plan": approved,
-                **function_map_contract(page),
-            }
-        )
-        if key in plans:
-            validate_function_plan(plans[key], {"pages": [page]})
-            continue
-        if key in known and known_inputs.get(key) == inputs[key]:
-            plans[key] = validate_function_plan(known[key], {"pages": [page]})
-        else:
-            changes = []
-            plans[key] = page_function_plan(
-                page,
-                original,
-                files,
-                support,
-                components,
-                facts,
-                own_downloads,
-                approved,
-                known.get(key, previous_function_plan(progress.state, key)),
-                changes,
+        try:
+            original = original_source["pages"][page["source_page"]]
+            urls = {entry["url"] for entry in original.get("media", [])}
+            facts = [entry for entry in information if urls & {entry["url"], *entry.get("source_urls", [])}]
+            bindings = [entry for field in ["catalog_bindings", "map_bindings", "interaction_bindings"] for entry in progress.state.get(field, [])]
+            files = page_function_files(workspace, page["path"], bindings, artifact)
+            download_urls = set(source_download_urls({"pages": [original]}))
+            own_downloads = [entry for entry in downloads if entry["url"] in download_urls]
+            approved = function_rebuild_plan(progress.state, page["source_page"])
+            inputs[key] = inventory_digest(
+                {
+                    "policy": 1,
+                    "page": page,
+                    "original": original,
+                    "files": files,
+                    "components": components,
+                    "facts": facts,
+                    "manufacturer_evidence": source_function_evidence(page),
+                    "original_downloads": own_downloads,
+                    "approved_rebuild_plan": approved,
+                    **function_map_contract(page),
+                }
             )
-            revisions.extend({"page": key, "round": progress.state.get("pipeline", {}).get("round"), **change} for change in changes)
+            if key in plans:
+                validate_function_plan(plans[key], {"pages": [page]})
+                continue
+            if key in known and known_inputs.get(key) == inputs[key]:
+                plans[key] = validate_function_plan(known[key], {"pages": [page]})
+            else:
+                changes = []
+                plans[key] = page_function_plan(
+                    page,
+                    original,
+                    files,
+                    support,
+                    components,
+                    facts,
+                    own_downloads,
+                    approved,
+                    known.get(key, previous_function_plan(progress.state, key)),
+                    changes,
+                )
+                revisions.extend({"page": key, "round": progress.state.get("pipeline", {}).get("round"), **change} for change in changes)
+        except round_failures as error:
+            feedback = record_round_finding(progress, 3, "function_plan_" + key, error)
+            blocked[key] = feedback
+            plans.pop(key, None)
+            inputs.pop(key, None)
         if workspace.fingerprint() != site_sha256:
             raise ValueError("Website hat sich während der unabhängigen Funktionsplanung geändert")
         saved = {
@@ -91,7 +96,8 @@ def prepare_source_function_plans(progress, workspace, components=None, artifact
             "support_scripts": support,
             "revisions": revisions,
             "download_files": download_files,
-            "complete": len(plans) == len(inventory["pages"]),
+            "complete": len(plans) == len(inventory["pages"]) and not blocked,
+            "blocked_pages": blocked,
         }
         progress.save("FUNCTIONS_PLANNED", function_planning=saved)
     if (

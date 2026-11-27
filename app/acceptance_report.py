@@ -41,7 +41,10 @@ def check_fingerprint(review, workspace, name, tools):
     )
     if name == "test_plan":
         context["artifact"] = review.get("validated_artifact")
-    return digest({"policy": 1, "files": files, "context": context, "tools": tools})
+    phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)
+    if phase is not None:
+        context["round_findings"] = [entry for entry in review.get("round_findings", []) if entry["phase"] == phase]
+    return digest({"policy": 2, "files": files, "context": context, "tools": tools})
 
 
 def prepare_check(review, name, fingerprint):

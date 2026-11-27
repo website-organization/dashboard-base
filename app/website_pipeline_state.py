@@ -22,7 +22,7 @@ def pipeline_phase(progress, phase, identity=None):
     records = pipeline["rounds"][-1]["phases"]
     current = records.get(str(pipeline["phase"]))
     if current and pipeline["phase"] != phase and current["status"] == "RUNNING":
-        current.update(status="PASSED", finished_at=now)
+        current.update(status="BLOCKED", finished_at=now, reason="Schritt wurde ohne Abschluss verlassen")
     previous = records.get(str(phase), {})
     records[str(phase)] = {
         "label": phases[phase],
@@ -44,7 +44,6 @@ def next_pipeline_round(review, feedback):
     ] or feedback
     candidate = (feedback.get("unapplied_candidate") or {}).get("response_sha256") or review.get("response")
     signature = digest({"problems": problems, "candidate": candidate})
-    repeated = pipeline.get("failure_signature") == signature
     if pipeline["rounds"]:
         previous = pipeline["rounds"][-1]
         report = acceptance_report(review)
@@ -53,12 +52,12 @@ def next_pipeline_round(review, feedback):
         if selected:
             selected.update(status="FAILED", finished_at=previous["finished_at"])
     pipeline.update(
-        round=pipeline["round"] if repeated else pipeline["round"] + 1,
-        phase=pipeline["phase"] if repeated else 0,
-        status="BLOCKED" if repeated else "RUNNING",
+        round=pipeline["round"] + 1,
+        phase=0,
+        status="RUNNING",
         findings=feedback,
         failure_signature=signature,
-        blocked_reason="Dieselben Befunde bestehen nach der gezielten Korrektur unverändert fort." if repeated else None,
+        blocked_reason=None,
     )
     return pipeline
 

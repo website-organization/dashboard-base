@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_static import check_built_sources
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
@@ -8,8 +9,8 @@ from app.failed_pipeline_round import retry_round_state, review_failed_round
 from app.generation_batches import generate_batches
 from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
-from app.job_action_required import JobActionRequired
 from app.media_cache import restore_cached_media
+from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding, round_failures, run_round_action
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_capture_build import prepare_source_capture
@@ -87,9 +88,7 @@ def generate_website(progress, repository, directory):
         if progress.state.get("base_fingerprint") not in {None, fingerprint}:
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
         pipeline_phase(progress, 0)
-        if "source" not in progress.state:
-            prepare_source_capture(progress, workspace, repository, directory, collect_source)
-        elif "base_names" not in progress.state:
+        if "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.inventory()))
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
@@ -98,23 +97,37 @@ def generate_website(progress, repository, directory):
             restore_cached_media(progress, workspace)
         while True:
             try:
-                prepare_pipeline_round(progress, workspace, repository)
+
+                def capture():
+                    return prepare_source_capture(progress, workspace, repository, directory, collect_source)
+
+                available = prepare_pipeline_round(progress, workspace, repository, capture if "original_snapshot" not in progress.state else None)
+                if not available:
+                    prepare_release_plan(progress, repository, workspace)
+                    check_built_sources(progress, workspace, repository)
+                    raise SiteValidationError({"step": "capture", "issues": [{"path": "Website", "code": "source-missing"}]})
                 if "response" not in progress.state or progress.state.get("feedback") or pending_generation(progress.state):
                     repository.prepare()
-                    request_generation(progress, workspace, progress.state.get("feedback"))
-                prepare_panorama_bindings(progress, workspace, repository)
-                prepare_catalog_bindings(progress, workspace, repository)
-                prepare_map_bindings(progress, workspace, repository)
-                prepare_interaction_bindings(progress, workspace, repository)
-                prepare_source_links(progress, workspace, saved_response)
+                    run_round_action(progress, 2, "generation", lambda: request_generation(progress, workspace, progress.state.get("feedback")))
+                actions = {
+                    "panorama_bindings": lambda: prepare_panorama_bindings(progress, workspace, repository),
+                    "catalog_bindings": lambda: prepare_catalog_bindings(progress, workspace, repository),
+                    "map_bindings": lambda: prepare_map_bindings(progress, workspace, repository),
+                    "interaction_bindings": lambda: prepare_interaction_bindings(progress, workspace, repository),
+                    "source_links": lambda: prepare_source_links(progress, workspace, saved_response),
+                }
+                for name, action in actions.items():
+                    run_round_action(progress, 2, name, action)
+                finish_pipeline_phase(progress, 2)
+                repository.receive(workspace)
+                prepare_release_plan(progress, repository, workspace)
                 checks = check_built_sources(progress, workspace, repository)
                 progress.save("SOURCE_CHECKS_READY")
-            except SiteValidationError as error:
-                feedback = review_failed_round(progress, workspace, repository, error.feedback)
+            except round_failures as error:
+                feedback = record_round_finding(progress, progress.state["pipeline"]["phase"], "round_execution", error)
+                feedback = review_failed_round(progress, workspace, repository, feedback)
                 pipeline = next_pipeline_round(progress.state, feedback)
                 progress.save("REPAIR_PENDING", feedback=feedback, validation_error=feedback, pipeline=pipeline, **retry_round_state())
-                if pipeline["status"] == "BLOCKED":
-                    raise JobActionRequired(pipeline["blocked_reason"]) from error
                 continue
             progress.save("PREPARED", checks=checks)
             return

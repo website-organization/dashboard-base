@@ -35,6 +35,7 @@ def assess_rebuild_proposal(context, images=(), previous_attempt=None, *, origin
     prompt = {
         "instructions": rebuild_instructions + bound_scope_instructions(context),
         "original": original,
+        "previous_pipeline_findings": context.get("previous_pipeline_findings", []),
         **navigation_restoration_hints(context),
         **variant_comparison_regions(context),
         **planning_asset_destinations(context),

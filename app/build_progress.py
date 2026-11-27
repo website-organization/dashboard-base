@@ -81,7 +81,7 @@ class BuildProgress:
         self.verify(lock=True)
         self.state = {**self.state, **values, "stage": stage}
         if "pipeline" in self.state:
-            if stage in {"SOURCE_REVIEW", "VALIDATION_FAILED", "ACCEPTANCE_BLOCKED"}:
+            if stage == "ACCEPTANCE_BLOCKED":
                 reason = self.state["pipeline"].get("blocked_reason") or self.state.get("source_review") or self.state.get("validation_error")
                 reason = reason or "Automatische Abnahme benötigt Klärung."
                 self.state["pipeline"] = {**self.state["pipeline"], "status": "BLOCKED", "blocked_reason": str(reason)[:4000]}

@@ -1,5 +1,6 @@
 from urllib.parse import parse_qs, urldefrag, urlsplit, urlunsplit
 
+from app.agent_files import website_path
 from app.source_http import SourceUnavailable
 from app.source_link_corrections import original_link_corrections
 
@@ -7,7 +8,7 @@ from app.source_link_corrections import original_link_corrections
 def page_routes(source):
     routes = {}
     for index, page in enumerate(source["pages"]):
-        path = "index.html" if index == 0 else f"pages/page-{index + 1}.html"
+        path = website_path(page["target_path"]) if "target_path" in page else "index.html" if index == 0 else f"pages/page-{index + 1}.html"
         for address in [page["url"], *page.get("aliases", [])]:
             canonical = urldefrag(address)[0]
             if canonical in routes and routes[canonical] != path:

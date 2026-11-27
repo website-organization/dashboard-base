@@ -10,22 +10,17 @@ from app.rebuild_source_projection import planned_original_source
 from app.source_function_inventory import source_function_inventory
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
-from app.source_image_information import source_information_ready
 
 
 def function_execution_context(build, publication):
     review, planning = build.review or {}, (build.review or {}).get("function_planning")
     if type(review.get("source_function_policy")) is not int or review["source_function_policy"] != 1:
         raise ValueError("Automatische Originalfunktionsprüfung besitzt keine gültige Prüfversion")
-    if not source_information_ready(review):
-        raise ValueError("Original-Bildinformationen besitzen noch keinen aktuellen unabhängigen Nachweis")
-    if not isinstance(planning, dict) or planning.get("complete") is not True:
+    if not isinstance(planning, dict):
         raise ValueError("Unabhängige Originalfunktionsplanung ist noch nicht vollständig")
     if type(planning.get("policy")) is not int or planning["policy"] != 1:
         raise ValueError("Unabhängige Originalfunktionsplanung besitzt keine gültige Prüfversion")
     inventory = source_function_inventory(planned_original_source(review))
-    if not inventory["capture_complete"]:
-        raise ValueError("Originalfunktionen einschließlich eingebetteter Inhalte sind noch nicht vollständig erfasst")
     planner = function_planner_identity(review, function_instructions)
     if planning.get("source_sha256") != inventory["source_sha256"] or planning.get("planner_sha256") != planner:
         raise ValueError("Originalfunktionen benötigen eine aktuelle unabhängige Prüfplanung")
@@ -34,14 +29,20 @@ def function_execution_context(build, publication):
     if review.get("source_tree") != publication.get("source_tree"):
         raise ValueError("Automatische Originalfunktionsprüfung gehört nicht zur veröffentlichten Website")
     plans = planning.get("pages")
-    if not isinstance(plans, dict) or set(plans) != {str(page["source_page"]) for page in inventory["pages"]}:
+    if not isinstance(plans, dict) or not set(plans) <= {str(page["source_page"]) for page in inventory["pages"]}:
         raise ValueError("Unabhängige Originalfunktionsplanung enthält fehlende oder fremde Seiten")
     issues = {}
+    if not inventory["capture_complete"]:
+        issues["capture"] = {"path": "Website", "code": "source-incomplete"}
     for page in inventory["pages"]:
-        plan = validate_function_plan(plans[str(page["source_page"])], {"pages": [page]})
-        unresolved = [entry["id"] for entry in plan["capabilities"] if entry["status"] == "UNSUPPORTED"]
-        if unresolved:
-            issues[str(page["source_page"])] = {"path": page["path"], "code": "unsupported-function", "capabilities": unresolved}
+        key = str(page["source_page"])
+        try:
+            plan = validate_function_plan(plans[key], {"pages": [page]})
+            unresolved = [entry["id"] for entry in plan["capabilities"] if entry["status"] == "UNSUPPORTED"]
+            if unresolved:
+                issues[key] = {"path": page["path"], "code": "unsupported-function", "capabilities": unresolved}
+        except (ValueError, KeyError, TypeError) as error:
+            issues[key] = {"path": page["path"], "code": "check-not-executable", "message": str(error)[:4000]}
     identity = {
         "build_id": build.id,
         **{name: publication[name] for name in ["commit", "sequence", "source_tree"]},

@@ -29,7 +29,7 @@ def website_documents(workspace):
 def update_source(workspace, request):
     documents = website_documents(workspace)
     urls = message_urls(request)
-    pages = [{"media": [{"url": url} for url in urls if url.startswith(("http://", "https://"))]}]
+    pages = [{**page, "target_path": path} for path, page in documents.items()]
     return {"pages": pages, "documents": documents, "request_urls": urls}
 
 

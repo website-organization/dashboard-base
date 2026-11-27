@@ -45,7 +45,7 @@ def validate_source_function_review(review, proof, build_id, publication):
     if proof["source_tree"] != review.get("source_tree") or not re.fullmatch(r"[a-f0-9]{40}", str(proof["source_tree"])):
         raise ValueError("Automatischer Funktionsnachweis gehört nicht zum geprüften Quellbaum.")
     source, planning = planned_original_source(review), review.get("function_planning")
-    if not source_information_ready(review):
+    if not review.get("update_plan") and not source_information_ready(review):
         raise ValueError("Original-Bildinformationen benötigen aktuelle übereinstimmende unabhängige Lesungen.")
     if not isinstance(source, dict) or not isinstance(planning, dict) or planning.get("complete") is not True:
         raise ValueError("Vollständige unabhängige Originalfunktionsplanung fehlt.")

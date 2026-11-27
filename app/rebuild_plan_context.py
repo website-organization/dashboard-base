@@ -88,6 +88,7 @@ class RebuildContexts:
         if embedded:
             prepared["available_methods"] = [*prepared["available_methods"], "LOCAL_FRAME_WITH_OWN_VERIFIED_PAGE"]
         context = {
+            "previous_pipeline_findings": self.review.get("rebuild_plan_corrections", {}).get(str(page_index), []),
             **self.identity,
             "page_index": page_index,
             "coverage_sha256": inventory_digest([{key: item[key] for key in ["id", "origins"]} for item in items]),

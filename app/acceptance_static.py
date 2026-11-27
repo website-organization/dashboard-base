@@ -1,20 +1,22 @@
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from app.acceptance_report import acceptance_report, check_fingerprint, correction_feedback, finish_check, prepare_check
+from app.acceptance_report import acceptance_report, check_fingerprint, finish_check, prepare_check
 from app.function_download_files import function_download_files
 from app.implementation_check import check_implementation
 from app.media_cache import cached_resource_bindings, media_assets
 from app.media_references import check_media_references
+from app.pipeline_round_actions import round_failures, run_round_action
+from app.pipeline_source_checks import check_captured_source, check_rebuild_contract, require_phase_findings
 from app.prepared_text_cache import verify_prepared_text_files
+from app.runner_commands import RunnerCommandError
 from app.source_preservation import check_source_preservation
+from app.update_validation import check_updated_website
 from app.website_form_transfer import transferred_source
-from app.website_format import format_website
 from app.website_pipeline_unavailable import provider_failures
-from app.website_snapshot import saved_response
 from app.website_validation import SiteValidationError
 
-static_failures = (*provider_failures, ValueError)
+static_failures = (*provider_failures, *round_failures, RunnerCommandError)
 
 
 def acceptance_tools(repository):
@@ -60,18 +62,28 @@ def run_static_check(progress, workspace, repository, name, action):
 
 
 def check_built_sources(progress, workspace, repository):
-    implementation = run_static_check(progress, workspace, repository, "implementation", lambda: check_implementation(progress, workspace))
+    def implementation_check():
+        require_phase_findings(progress, 2)
+        return check_implementation(progress, workspace)
+
+    implementation = run_static_check(progress, workspace, repository, "implementation", implementation_check)
     media = run_static_check(progress, workspace, repository, "media", lambda: media_assets(progress, workspace))
     repository.receive(workspace)
-    repository.prepare()
+    run_round_action(progress, 4, "repository_setup", repository.prepare)
 
     def formatting():
-        result = format_website(repository, workspace)
+        names = [
+            f"all_websites/{repository.slug}/{name}"
+            for name in workspace.inventory()
+            if PurePosixPath(name).suffix in {".html", ".css", ".ts", ".tsx", ".json"}
+        ]
+        repository.check_command("format", ["node_modules/.bin/prettier", "--check", *names])
         verify_prepared_text_files(progress.state, workspace)
-        progress.save("FORMATTED", response=saved_response(workspace, progress.state["base_names"]), formatting=result)
         return {"formatting": "PASSED"}
 
     def content():
+        if progress.brief.get("update_request_id"):
+            return check_updated_website(workspace, progress.state["source"])
         function_download_files(progress.state, workspace)
         return check_source_preservation(
             workspace,
@@ -83,6 +95,8 @@ def check_built_sources(progress, workspace, repository):
         )
 
     actions = {
+        "capture": lambda: check_captured_source(progress),
+        "planning": lambda: check_rebuild_contract(progress),
         "static_media_references": lambda: check_media_references(workspace),
         "content": content,
         "lint": repository.check_lint,
@@ -90,8 +104,6 @@ def check_built_sources(progress, workspace, repository):
     formatted = run_static_check(progress, workspace, repository, "formatting", formatting)
     results = {"implementation": implementation, "media": media, "formatting": formatted}
     results.update({name: run_static_check(progress, workspace, repository, name, action) for name, action in actions.items()})
-    if any(value is None for name, value in results.items() if name != "content"):
-        raise SiteValidationError(correction_feedback(progress.state))
     checks = {key: value for result in results.values() if result is not None for key, value in result.items()}
     if results["content"] is None:
         checks.update(dict.fromkeys(("original_text", "original_links", "original_forms", "viewport"), "FAILED"))

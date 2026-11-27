@@ -82,7 +82,11 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
     if proof["status"] == "FAILED":
         if not isinstance(proof["error"], str) or not re.fullmatch(r"FUNCTION_[A-Z_]{1,60}", proof["error"]):
             raise ValueError("Fehlgeschlagene Browserprüfung besitzt keinen eindeutigen begrenzten Fehler")
-        retain_failed_presentation(proof, current, build_id, plan, inventory, page, checked_at)
+        retained_issues = []
+        try:
+            retain_failed_presentation(proof, current, build_id, plan, inventory, page, checked_at)
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            retained_issues.append({"path": page["path"], "code": "check-not-executable", "check": "presentation", "message": str(error)[:2000]})
         details = function_failure_details(proof, plan)
         if any(view.get("collection_failures") for view in proof.get("views", []) if isinstance(view, dict)):
             review = database.session.get(WebsiteBuild, build_id).review
@@ -90,7 +94,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         issue = {"path": page["path"], "code": proof["error"], "message": details, "request_id": current["id"]}
         build = database.session.get(WebsiteBuild, build_id)
         findings = collect_function_attestations(proof, current, build, plan, page, checked_at, partial=True)
-        raise SiteValidationError({"step": "browser", "issues": [issue, *findings]})
+        raise SiteValidationError({"step": "browser", "issues": [issue, *retained_issues, *findings]})
     if proof["status"] != "PASSED" or proof["error"] is not None:
         raise ValueError("Browser-Funktionsprüfung hat keinen eindeutigen erfolgreichen Abschluss")
     result = {name: proof[name] for name in ["source_sha256", "plan_sha256", "views"]}

@@ -2,7 +2,6 @@ from sqlalchemy import select
 
 from app.acceptance_preview import record_preview_check
 from app.database import database
-from app.job_action_required import JobActionRequired
 from app.models import WebsiteHealth
 from app.website_health import health_record, perform_health
 
@@ -26,12 +25,4 @@ def check_acceptance_health(build, customer, publication):
         record_preview_check(build, "publication", publication, "FAILED", {"expected_release": release, "responses": responses})
     record_preview_check(build, "reachability", publication, "PENDING" if wrong_version else "PASSED" if reachable else "FAILED", health.result)
     record_preview_check(build, "preview_protection", publication, "PENDING" if wrong_version else "PASSED" if protected else "FAILED", health.result)
-    if not reachable or not protected or wrong_version:
-        reason = "; ".join(current["failures"]) or "Erreichbarkeit oder Vorschau-Schutz besitzt keinen gültigen Nachweis."
-        if wrong_version:
-            reason = "Der HTTP-Prüfbeleg gehört zu einer anderen veröffentlichten Website-Version."
-        pipeline = {**build.review.get("pipeline", {}), "status": "BLOCKED", "blocked_reason": reason}
-        build.review = {**build.review, "pipeline": pipeline}
-        database.session.commit()
-        raise JobActionRequired(reason)
     return health

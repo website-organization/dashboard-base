@@ -45,6 +45,7 @@ def rebuild_candidate_reference(context):
         "linked_model_viewers",
         "verified_image_recoveries",
         "missing_source_information",
+        "previous_pipeline_findings",
     )
     original.update({key: inventory_digest(context[key]) for key in evidence if context.get(key)})
     materials = context.get("prepared_materials") or {}
