@@ -53,16 +53,15 @@ def matching_information(first, second):
     return set(first) == set(second)
 
 
-def independently_read_information(progress, assets, read, candidate=False, text_only=False, enlargement_factors=(4, 6)):
+def independently_read_information(progress, assets, read, enlargement_factors=(4, 6)):
     if (
         len(enlargement_factors) != 2
         or len(set(enlargement_factors)) != 2
         or any(type(value) is not int or not 1 <= value <= 8 for value in enlargement_factors)
     ):
         raise ValueError("Bildlesungen benötigen zwei verschiedene begrenzte Vergrößerungsfaktoren")
-    pixels = "candidate pixels, possibly generated" if candidate else "original pixels, never generated restorations"
     instructions = (
-        f" Inputs contain only nearest-neighbor enlarged {pixels}. "
+        " Inputs contain only nearest-neighbor enlarged original pixels, never generated restorations. "
         "Transparent graphics are shown twice side by side on white and black, using the same unchanged source pixels and alpha. "
         "These backgrounds are inspection aids, not new source information. Read both halves; transcribe each original line only once. "
         "Read every letter independently; do not replace unusual names or street names with more common words."
@@ -73,7 +72,7 @@ def independently_read_information(progress, assets, read, candidate=False, text
     for _ in range(2):
         digests = [asset.source_sha256 for asset in pending]
         metadata = [{"source_sha256": asset.source_sha256, "url": asset.source_url} for asset in pending]
-        prompt = original_image_information_prompt(metadata, candidate=candidate) + instructions
+        prompt = original_image_information_prompt(metadata) + instructions
         unresolved = {digest: previous[digest] for digest in digests if digest in previous}
         if unresolved:
             prompt += " Previous readings disagreed. Reinspect the pixels independently; do not copy a reading or invent agreement. " + json.dumps(
@@ -84,8 +83,6 @@ def independently_read_information(progress, assets, read, candidate=False, text
             progress.verify()
             images = [enlarged_information_image(asset.content, factor) for asset in pending]
             reading = image_information_result(read(images, prompt, image_information_schema(digests)), digests)
-            if text_only and any(value["kind"] != "TEXT_GRAPHIC" for value in reading.values()):
-                return None
             readings.append(reading)
         progress.verify()
         confirmed.update(

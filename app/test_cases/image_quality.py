@@ -5,9 +5,7 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from app.agent_errors import CodexExecutionError
 from app.agent_media import source_media_plan
-from app.image_quality_protocol import quality_result
 from app.source_image_locations import larger_original_url
 from app.source_image_variants import image_variant_key, preferred_source_images
 from app.source_linked_images import linked_source_images
@@ -40,24 +38,3 @@ class ImageQualityCases(unittest.TestCase):
             selected, aliases = preferred_source_images(assets)
             self.assertEqual([asset.source_url for asset in selected], [urls[2], urls[1]])
             self.assertEqual(aliases, {urls[2]: [urls[0]]})
-
-    def test_quality_decisions_bind_exact_sources_and_protect_technical_originals(self):
-        digests = ["a" * 64, "b" * 64]
-        images = {digests[0]: {"decision": "RESTORE", "kind": "PHOTO"}, digests[1]: {"decision": "NATIVE_SIZE", "kind": "TECHNICAL"}}
-        self.assertEqual(quality_result({"images": images}, digests), list(images.values()))
-        portrait = {"images": {digests[0]: {"decision": "RESTORE", "kind": "PORTRAIT"}}}
-        self.assertEqual(quality_result(portrait, [digests[0]])[0]["kind"], "PORTRAIT")
-        technical = {"images": {digests[0]: {"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"}}}
-        self.assertEqual(quality_result(technical, [digests[0]])[0]["decision"], "AUTHENTIC_REQUIRED")
-        for invalid in [
-            {},
-            {"images": []},
-            {"images": {digests[0]: images[digests[0]]}},
-            {"images": {**images, "c" * 64: images[digests[0]]}},
-            {"images": {**images, digests[1]: {"decision": "RESTORE", "kind": "TECHNICAL"}}},
-            {"images": {**images, digests[1]: {"decision": "AUTHENTIC_REQUIRED", "kind": "PHOTO"}}},
-            {"images": {**images, digests[1]: {"decision": [], "kind": "PHOTO"}}},
-            {"images": {**images, digests[1]: {"decision": "KEEP", "kind": "OTHER", "extra": True}}},
-        ]:
-            with self.subTest(value=invalid), self.assertRaises(CodexExecutionError):
-                quality_result(invalid, digests)

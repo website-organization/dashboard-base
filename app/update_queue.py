@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from flask import g
 from sqlalchemy import select, text
@@ -75,8 +75,6 @@ def prepare_update(payload):
         return None
     started = request.started_at or datetime.now(UTC)
     request.started_at = started
-    if datetime.now(UTC) - started > timedelta(hours=2):
-        raise UpdateUnavailable("Änderungsauftrag hat sein Bearbeitungszeitlimit überschritten")
     previous = database.session.scalar(
         select(UpdateRequest.id).where(
             UpdateRequest.customer_id == customer.id,

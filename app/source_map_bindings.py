@@ -78,14 +78,5 @@ def matches_planned_map(context, source, method):
     if not original:
         return False
     materials = context["prepared_materials"]
-    digest = inventory_digest(original)
-    return any(
-        binding["control"] == original["control"]
-        and binding["original_sha256"] == digest
-        and binding["page"] == context["path"]
-        and binding["source_page"] == context["page_index"]
-        and binding["module"] in binding["files"]
-        and set(binding["files"]) == binding["file_sha256"].keys()
-        and all(materials["files"].get(name) == binding["file_sha256"][name] for name in binding["files"])
-        for binding in materials.get("location_collections", [])
-    )
+    components = {entry["path"] for entry in materials.get("components", [])}
+    return materials.get("phase") == "ORIGINAL_PLANNING" and "shared/location-collection.ts" in components

@@ -11,7 +11,7 @@ from app.agent_context import AgentRequestError, build_context
 from app.build_steps import updated_build_steps
 from app.database import database
 from app.models import Job, JobLog, WebsiteAsset, WebsiteBuild
-from app.queue import enqueue
+from app.queue import enqueue_build_preview
 
 
 class BuildAlreadyRunning(RuntimeError):
@@ -118,7 +118,7 @@ class BuildProgress:
         record.status, record.commit_sha, record.review = "PUSHED", commit, self.state
         if "pipeline" not in self.state:
             database.session.execute(update(WebsiteAsset).where(WebsiteAsset.build_id == self.build_id).values(content=None))
-        enqueue("PREVIEW", f"preview-build:{self.build_id}", {"build_id": self.build_id})
+        enqueue_build_preview(self.build_id)
         envelope = g.get("job_envelope")
         if envelope:
             database.session.add(JobLog(job_id=envelope["id"], event="BUILD:PUSHED"))

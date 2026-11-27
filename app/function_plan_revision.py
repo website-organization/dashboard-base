@@ -9,7 +9,8 @@ from app.source_function_inventory import inventory_digest
 revision_instructions = (
     "Überarbeite den vorhandenen unabhängigen Prüfplan gezielt statt ihn neu zu schreiben. "
     "Der Änderungsvertrag ersetzt nur das Ausgabeformat; die Vollständigkeitsregeln gelten für den zusammengesetzten Plan. "
-    "Prüfe anhand des aktuellen Originals, Nachbauplans, gebauten HTML und der Skripte, welche bestehenden Fälle weiterhin gültig sind. "
+    "Prüfe anhand des aktuellen Originals, Nachbauplans und umgesetzten HTML-, Style- und Skriptquellcodes, "
+    "welche bestehenden Fälle weiterhin gültig sind. "
     "Übernimm unveränderte Fälle über retained_cases ausschließlich per Kennung; ihre Schritte werden bytegleich übernommen. "
     "Gib unter cases nur tatsächlich korrigierte Fälle mit gleicher Kennung und zusätzlich benötigte neue Fälle aus. "
     "Gib unter capabilities nur neue oder geänderte Zuordnungen aus. Nicht genannte bestehende Zuordnungen bleiben erhalten. "

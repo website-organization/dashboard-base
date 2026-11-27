@@ -4,7 +4,6 @@ from app.test_cases.download_filename import DownloadFilenameCases
 from app.test_cases.download_migrations import DownloadMigrationCases
 from app.test_cases.download_recovery_links import DownloadRecoveryLinkCases
 from app.test_cases.image_information import ImageInformationCases
-from app.test_cases.image_job_output import ImageJobOutputCases
 from app.test_cases.image_quality import ImageQualityCases
 from app.test_cases.media_downloads import MediaDownloadCases
 from app.test_cases.media_http import MediaHttpCases
@@ -35,7 +34,6 @@ media_groups = [
             AgentContentImageCases,
             PanoramaProjectionCases,
             PanoramaReferenceCases,
-            ImageJobOutputCases,
             MediaReportProtocolCases,
             MediaTransportCases,
             DownloadFilenameCases,

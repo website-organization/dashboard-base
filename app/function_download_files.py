@@ -1,6 +1,6 @@
-from pathlib import PurePosixPath
 import hashlib
 import re
+from pathlib import PurePosixPath
 
 from app.agent_files import maximum_file_text_bytes, website_path, website_text
 from app.document_download_information import check_document_download_information
@@ -10,7 +10,7 @@ from app.source_routes import page_routes
 from app.website_validation import SiteValidationError
 
 
-def function_download_files(review, workspace, verify_information=True):
+def function_download_files(review, workspace):
     documents = [entry for entry in review.get("source_downloads", []) if entry.get("kind") == "HTML_PAGE"]
     if not documents:
         return {}
@@ -27,8 +27,7 @@ def function_download_files(review, workspace, verify_information=True):
             website_text(content.decode("utf-8"))
             if not content:
                 raise ValueError("HTML-Export darf kein leeres eigenes Dokument enthalten")
-            if verify_information:
-                check_document_download_information(review, entry["url"], path, content)
+            check_document_download_information(review, entry["url"], path, content)
             result[path] = {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
         except (ValueError, KeyError, TypeError, OSError) as error:
             issues.append({"path": entry.get("path", "Website"), "code": "download-information-invalid", "message": str(error)[:4000]})

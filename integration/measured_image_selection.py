@@ -2,7 +2,6 @@ import hashlib
 from unittest.mock import patch
 
 from app.database import database
-from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteImageQuality
 from app.source_image_locations import larger_original_url
 from app.source_media_preparation import prepare_source_media
@@ -18,7 +17,7 @@ def measured_original_survives_larger_candidate(case):
     record = WebsiteImageQuality(
         customer_id=case.customer.id,
         source_sha256=digest,
-        policy=image_quality_policy,
+        policy=7,
         assessment={"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"},
     )
     database.session.add(record)
@@ -56,7 +55,7 @@ class MeasuredRestoredImageCases(OriginalDisplayCase):
         record = WebsiteImageQuality(
             customer_id=self.customer.id,
             source_sha256=self.digest,
-            policy=image_quality_policy,
+            policy=7,
             assessment={"decision": "RESTORE", "kind": "PHOTO"},
             content=content,
             sha256=hashlib.sha256(content).hexdigest(),
@@ -69,4 +68,4 @@ class MeasuredRestoredImageCases(OriginalDisplayCase):
         entry = self.progress.state["media_library"][0]
         self.assertEqual((entry["quality"], entry["sha256"]), ("ORIGINAL_SIZE", self.digest))
         self.assertEqual(self.workspace.files()[entry["path"]], self.content)
-        self.assertEqual(database.session.get(WebsiteImageQuality, (self.customer.id, self.digest, image_quality_policy)).content, content)
+        self.assertEqual(database.session.get(WebsiteImageQuality, (self.customer.id, self.digest, 7)).content, content)

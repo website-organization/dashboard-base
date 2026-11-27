@@ -96,7 +96,7 @@ def planning_map_handlers(build_id, source, catalogue):
 
 
 def scope_map_handlers(selected, page):
-    for key in ("original_map_handlers", "original_map_print_layouts", "original_map_replays"):
+    for key in ("original_map_handlers",):
         if key in selected:
             records = [record for record in selected.pop(key) if page in record["pages"]]
             if records:

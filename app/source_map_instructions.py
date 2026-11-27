@@ -46,28 +46,6 @@ def collection_planning_instructions(context):
             "Eine im Original ausgefallene Aktion wird durch dessen Einbettung nicht repariert. Benenne ihren Befund, begründe eine erreichbare "
             "Alternative und prüfe deren fachliche Gleichwertigkeit. Ein lokaler Favorit ersetzt keinen belegten kontoweiten Stern. "
         )
-    if materials.get("original_map_print_layouts"):
-        result += (
-            " original_map_print_layouts enthält gebundene Originaldialoge mit beobachteter Skalierung und verfügbaren Papierformaten. "
-            "Nutze die gemessenen Blattgrößen, die Originalbedienung und die verknüpften lokalen Druckmodule, um den Druck konkret zu planen. "
-            "Ordne Papier, Ausrichtung, Maßstab, Markierungen, Beschriftungen, Farben und Quellenangabe prüfbaren Ausgabekriterien zu. "
-            "Die Dialogmessung dokumentiert keine fertige Druckdatei. Die endgültige Druckqualität ist an der erzeugten Website abzunehmen. "
-            "local_print_samples belegt gezielte Ausgaben der festgeschriebenen lokalen Komponente. Die Datensätze trennen echte Kacheln "
-            "und Platzhalter für Archivlücken. Plane für jede Ausgabe sichtbare Kartenkacheln und die Ausgabeprüfung nach der Generierung. "
-        )
-    if materials.get("original_map_replays"):
-        result += (
-            " original_map_replays enthält Browserabläufe mit exakt zugeordneten archivierten Antworten ohne Internet. "
-            "Behandle fehlende Archivbytes als unbekanntes Live-Ergebnis. Nutze belegte Menüzustände, konfigurierte Anbieter, "
-            "tatsächlich angeforderte Kacheln und sichtbare Ergebnisse für einzelne Besucheraufgaben. "
-            "Prüfe konkret, welche Aufgaben lokal und welche über den exakt gebundenen Originalrahmen ausführbar geplant sind. "
-            "Unterscheide öffentliche Bedienelemente von Funktionen des Anbieterprogramms, die im öffentlichen Originalrahmen "
-            "keinen belegten Einstieg haben. Sowohl die Originalsichtbarkeit als auch die Grenzen des Replays sind zu dokumentieren. "
-            "Originalhintergründe mit besonderem Zweck erhalten eine konkrete Zuordnung mit Attribution und Zoomgrenzen. "
-            "Nutze die zugehörigen Quellpfade und Bedienproben. Der Nachweis gilt für diese Darstellungen und belegten Zoomstufen. "
-            "Bewerte die Machbarkeit des Plans anhand nachgewiesener Bausteine und genauer Integrationsschritte. "
-            "Fordere keine Ausgabedatei der noch zu generierenden Website, wenn die Ausgabe erst als Abnahmekriterium geplant ist. "
-        )
     return result
 
 

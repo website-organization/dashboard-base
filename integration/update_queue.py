@@ -10,7 +10,7 @@ from app.job_deferred import JobDeferred
 from app.models import Job, JobLog, WebsiteBuild
 from app.queue import claim, enqueue
 from app.update_context import UpdateAuthorizationError
-from app.update_queue import UpdateUnavailable, prepare_update, update_lock, update_request
+from app.update_queue import prepare_update, update_lock, update_request
 from app.website_updates import update_problem
 from integration.update_queue_fixtures import UpdateQueueCase
 
@@ -56,7 +56,7 @@ class ActualUpdateQueueCases(UpdateQueueCase):
                 self.assertIsNone(prepare_update(payload))
                 self.assertEqual(request.status, status)
 
-    def test_per_customer_sequence_completed_build_and_two_hour_boundary_use_real_rows(self):
+    def test_per_customer_sequence_completed_build_and_elapsed_waiting_use_real_rows(self):
         first, second, foreign = self.request(), self.request(2), self.request(3, self.other)
         with self.subTest(previous_own_pending_blocks_without_build=True):
             with self.assertRaisesRegex(JobDeferred, "UPDATE_ORDER_PENDING"):
@@ -76,12 +76,6 @@ class ActualUpdateQueueCases(UpdateQueueCase):
                 database.session.commit()
                 with patch("app.update_queue.datetime") as clock:
                     clock.now.return_value = now
-                    if difference > 0:
-                        with self.assertRaises(UpdateUnavailable):
-                            prepare_update({"update_request_id": second.id})
-                        database.session.rollback()
-                        self.assertEqual(second.status, "PENDING")
-                        continue
                     identifier = prepare_update({"update_request_id": second.id})
                 build = database.session.get(WebsiteBuild, identifier)
                 self.assertEqual((build.customer_id, second.status), (self.customer.id, "BUILDING"))

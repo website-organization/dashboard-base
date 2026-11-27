@@ -10,6 +10,7 @@ from app.source_audit_receipt import OriginalRenderFailure, original_audit_recei
 from app.source_audit_storage import store_original_audit, stored_original_audit
 from app.source_booklet_actions import booklet_runtime_variants, booklet_targets
 from app.source_booklet_replay import booklet_binding, booklet_navigation, booklet_replay_archive
+from app.source_browser_round import original_browser_round
 from app.source_function_execution import remove_function_request
 from app.source_function_files import publish_function_payload
 from app.source_function_inventory import inventory_digest
@@ -38,6 +39,7 @@ def prepare_booklet_browser(progress, workspace):
         for url, row in pages.items():
             stored_original_audit(progress.build_id, bindings[url], 0, row)
         state = {"source_sha256": scope, "pages": pages, "unavailable": {}, "current": None}
+    state = original_browser_round(state, progress.state)
     if state.get("complete"):
         return
     for url, document in sorted(targets.items()):

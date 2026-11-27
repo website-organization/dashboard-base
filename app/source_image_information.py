@@ -42,7 +42,7 @@ def source_information_ready(state):
     return required <= covered
 
 
-def source_image_information(progress, assets, requested, aliases, text_only=False):
+def source_image_information(progress, assets, requested, aliases):
     if not assets:
         return {}
     customer_id = database.session.get(WebsiteBuild, progress.build_id).customer_id
@@ -82,12 +82,10 @@ def source_image_information(progress, assets, requested, aliases, text_only=Fal
         batch, pending = pending[:2], pending[2:]
         progress.verify()
         try:
-            information = independently_read_information(progress, batch, image_quality_call, text_only=text_only)
+            information = independently_read_information(progress, batch, image_quality_call)
         except ImageInformationConflict as error:
             retain(error.confirmed)
             raise
-        if information is None:
-            return {}
         retain(information)
     if any(item["uncertain"] for item in records.values()):
         raise MediaUnavailable("Original-Bildinformationen sind noch nicht vollständig und sicher lesbar")

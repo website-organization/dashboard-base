@@ -36,8 +36,6 @@ media_test_names = {
     "information_graphics_are_not_silently_discarded_when_a_generation_batch_is_too_large": "Informationsbilder niemals stillschweigend auslassen",
     "media_visibility_preserves_hidden_flags_without_hiding_other_visible_uses": "Sichtbare und ausgeblendete Medien unterscheiden",
     "original_variants_use_only_declared_image_links_with_same_identity_type_and_aspect": "Größere deklarierte Originalvarianten passend auswählen",
-    "native_images_are_bound_to_their_actual_job_and_never_take_other_fresh_outputs": "Bilddateien eindeutig an ihren nativen Auftrag binden",
-    "quality_decisions_bind_exact_sources_and_protect_technical_originals": "Bildentscheidungen an Originale binden und technische Details schützen",
     "parallel_media_bounds_prefetch_and_preserves_plan_order": "Medien gleichzeitig mit begrenztem Vorlauf und fester Reihenfolge laden",
     "parallel_media_caller_failure_stops_prefetch_and_propagates_download_error": "Medienvorlauf bei Freigabe- oder Downloadfehler abbrechen",
     "srcset_keeps_only_valid_density_width_and_height_candidates": "Responsive Medienquellen nach gültigen Größenangaben auswählen",

@@ -1,7 +1,6 @@
 import hashlib
 from unittest.mock import patch
 
-from app.image_quality_cache import image_quality_policy
 from app.media_process import MediaHttpUnavailable
 from app.source_media_preparation import cached_source_images, prepare_source_media
 from integration.image_quality import own_quality_image
@@ -55,7 +54,7 @@ class ActualImageRecoveryCases(MediaCacheCase):
             ]
         }
         self.progress.state.pop("response")
-        self.progress.save("SOURCE_READY", source=source, media_plan=[], source_media_version=image_quality_policy, source_media_library_policy=1)
+        self.progress.save("SOURCE_READY", source=source, media_plan=[], source_media_version=7, source_media_library_policy=1)
         with patch("app.source_image_recovery.collect_public_media", side_effect=[MediaHttpUnavailable(404), self.collect(candidate)]) as fetch:
             prepare_source_media(self.progress, self.workspace)
         self.assertEqual(fetch.call_count, 2)

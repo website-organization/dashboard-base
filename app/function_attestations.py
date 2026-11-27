@@ -33,7 +33,7 @@ def collect_function_attestations(proof, current, build, plan, page, checked_at,
                 ),
             )
         )
-    actions.append(("presentation", lambda: attest_presentation_results(proof, current, build, page, checked_at, partial=partial)))
+    actions.append(("presentation", lambda: attest_presentation_results(proof, current, build, page, checked_at)))
     findings = []
     for name, execute in actions:
         if partial and not any(view.get(name) for view in proof["views"]):

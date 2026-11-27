@@ -3,7 +3,6 @@ import os
 import shutil
 import signal
 import subprocess
-import time
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -13,11 +12,10 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
-from app.image_job_output import native_image_result
 from app.media_formats import verified_image
 
 
-def image_quality_call(images, prompt, schema, generate=False):
+def image_quality_call(images, prompt, schema):
     if not 1 <= len(images) <= 8 or sum(map(len, images)) > 40 * 1024 * 1024:
         raise CodexExecutionError("Bildprüfung benötigt höchstens acht Referenzen und 40 MiB")
     configuration = current_app.config
@@ -36,18 +34,15 @@ def image_quality_call(images, prompt, schema, generate=False):
         schema_file, output = root / "schema.json", root / "result.json"
         schema_file.write_text(json.dumps(schema))
         schema_file.chmod(0o600)
-        command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, paths, image_generation=generate)
-        if generate:
-            command.insert(2, "--json")
-        started = time.time()
+        command = codex_command(binary, SimpleNamespace(root=root), schema_file, output, paths)
         environment = codex_environment(configuration.get("CODEX_HOME"))
-        with TemporaryFile() as diagnostics, TemporaryFile() as events:
+        with TemporaryFile() as diagnostics:
             process = subprocess.Popen(
                 command,
                 env=environment,
                 cwd=root,
                 stdin=subprocess.PIPE,
-                stdout=events if generate else subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
                 stderr=diagnostics,
                 start_new_session=True,
             )
@@ -62,11 +57,9 @@ def image_quality_call(images, prompt, schema, generate=False):
                 raise
             if process.returncode:
                 raise cli_failure(diagnostics)
-            generated = native_image_result(events, environment["CODEX_HOME"], started) if generate else None
         if output.is_symlink() or not output.is_file() or output.stat().st_size > 32768:
             raise CodexExecutionError("Begrenzte strukturierte Bildprüfung fehlt")
         try:
-            value = json.loads(output.read_text())
-            return generated if generate else value
+            return json.loads(output.read_text())
         except (ValueError, UnicodeError):
             raise CodexExecutionError("Bildprüfung liefert ungültige Metadaten") from None

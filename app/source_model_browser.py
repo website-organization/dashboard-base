@@ -9,6 +9,7 @@ from app.source_audit_archive import release_original_archive
 from app.source_audit_execution import original_archive_available
 from app.source_audit_receipt import OriginalRenderFailure, original_audit_receipt
 from app.source_audit_storage import store_original_audit, stored_original_audit
+from app.source_browser_round import original_browser_round
 from app.source_function_execution import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_inventory import inventory_digest
@@ -37,9 +38,10 @@ def run_model_browser(progress, workspace):
         state = dict(prior)
     else:
         previous = prior.get("pages", {}) if prior.get("documents") == archive_scope else {}
-        pages = {url: row for url, row in previous.items() if url in bindings and row.get("binding") == bindings[url]}
+        pages = {url: row for url, row in previous.items() if url in bindings and row.get("binding") == bindings[url] and "failure" not in row}
         state = {"source_sha256": source, "documents": archive_scope, "pages": pages, "unavailable": {}, "current": None}
     requests, responses = browser_directories()
+    state = original_browser_round(state, progress.state)
     if state.get("complete"):
         return
     prepare_visible_model_labels(progress, state)

@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.database import database
 from app.job_action_required import JobActionRequired
-from app.job_history import end_attempt, start_attempt
+from app.job_history import end_attempt, requeue_job, start_attempt
 from app.models import Job, JobLog
 
 kinds = {
@@ -37,6 +37,15 @@ def enqueue(kind, key, payload):
     statement = insert(Job).values(kind=kind, deduplication_key=key, payload=payload)
     database.session.execute(statement.on_conflict_do_nothing(index_elements=["deduplication_key"]))
     return database.session.scalar(select(Job.id).where(Job.deduplication_key == key))
+
+
+def enqueue_build_preview(build_id):
+    identifier = enqueue("PREVIEW", f"preview-build:{build_id}", {"build_id": build_id})
+    job = database.session.scalar(select(Job).where(Job.id == identifier).with_for_update().execution_options(populate_existing=True))
+    if job.status == "FAILED":
+        requeue_job(job)
+        database.session.add(JobLog(job_id=job.id, event="PREVIEW:BUILD_RESUMED"))
+    return identifier
 
 
 def claim():

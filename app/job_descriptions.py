@@ -90,7 +90,7 @@ error_labels = {
     "CodexUnavailable": "Der Website-Agent ist nicht verfügbar.",
     "CodexTimeout": "Der Website-Agent hat das Zeitlimit überschritten.",
     "CodexModelUnavailable": "Das eingerichtete Modell ist für den Website-Agenten nicht verfügbar.",
-    "CodexRateLimited": "Der KI-Dienst begrenzt derzeit weitere Anfragen.",
+    "CodexUsageLimit": "Der KI-Dienst begrenzt derzeit weitere Anfragen.",
     "AgentFileError": "Die erzeugten Website-Dateien erfüllen die erlaubte Struktur oder Dateigrenzen nicht.",
     "SourceFunctionUnavailable": "Die Funktionen der Ausgangswebsite konnten nicht zuverlässig übernommen werden.",
     "SiteValidationError": "Die erzeugte Website hat die vorgeschriebene Prüfung nicht bestanden.",

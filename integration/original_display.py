@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from app.build_progress import BuildProgress
 from app.database import database
-from app.image_quality_cache import image_quality_policy
 from app.media_process import MediaUnavailable
 from app.models import WebsiteImageQuality
 from app.source_function_inventory import inventory_digest
@@ -19,7 +18,7 @@ class OriginalDisplayCases(OriginalDisplayCase):
         record = WebsiteImageQuality(
             customer_id=self.customer.id,
             source_sha256=self.digest,
-            policy=image_quality_policy,
+            policy=7,
             assessment={"decision": "AUTHENTIC_REQUIRED", "kind": "TECHNICAL"},
         )
         database.session.add(record)

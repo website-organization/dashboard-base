@@ -10,7 +10,7 @@ def presentation_identifier(identifier):
     return hashlib.sha256((identifier + ":presentation").encode()).hexdigest()[:32]
 
 
-def attest_presentation_results(proof, current, build, page, checked_at, partial=False):
+def attest_presentation_results(proof, current, build, page, checked_at):
     paths = presentation_paths(build.review, page)
     if paths is None:
         return
