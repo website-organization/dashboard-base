@@ -11,8 +11,6 @@ export function reusedFunctionCases(value: unknown, cases: FunctionCase[]): Reco
       const saved = record(entry);
       const scenario = cases.find((item) => item.id === saved.id);
       if (!scenario || ids.has(scenario.id)) throw new Error("FUNCTION_REUSED_CASE_SCOPE");
-      if (scenario.steps.some((step) => ["tour", "download", "form", "catalog", "locations", "frame"].includes(step.kind)))
-        throw new Error("FUNCTION_REUSED_CASE_SCOPE");
       if (saved.status !== "PASSED" || saved.completed_steps !== scenario.steps.length || saved.failed_step !== null || saved.error !== null)
         throw new Error("FUNCTION_REUSED_CASE_RESULT");
       if (typeof saved.duration_ms !== "number" || !Number.isInteger(saved.duration_ms) || saved.duration_ms < 0 || saved.duration_ms > 600000)

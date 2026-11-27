@@ -1,5 +1,5 @@
-from datetime import UTC, datetime, timedelta
 import secrets
+from datetime import UTC, datetime, timedelta
 
 from app.database import database
 from app.job_deferred import JobDeferred
@@ -12,6 +12,7 @@ from app.preview_health_access import health_authorization
 from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt
+from app.update_interaction_capture import receive_update_interactions, update_interaction_resume
 from app.update_rendered_baseline import rendered_update_document
 from app.website_publication import published_website
 
@@ -39,6 +40,10 @@ def capture_update_references(progress, repository, tree, references, missing):
                 checked_at = datetime.fromisoformat(proof["checked_at"])
                 if checked_at.tzinfo is None or checked_at > datetime.now(UTC) + timedelta(seconds=1):
                     raise ValueError("Update-Ausgangsaufnahme besitzt keine gültige tatsächliche Aufnahmezeit")
+                if not receive_update_interactions(progress, current, proof["views"]):
+                    progress.save("UPDATE_INTERACTIONS", update_reference_capture=None)
+                    remove_function_request(requests, current["id"])
+                    raise JobDeferred("UPDATE_INTERACTIONS_PENDING", 1)
                 original = dict(progress.state.get("update_source", {}))
                 rendered = dict(original.get("rendered_documents", {}))
                 own = dict(rendered.get(current["path"], {}))
@@ -91,6 +96,7 @@ def capture_update_references(progress, repository, tree, references, missing):
         "slug": repository.slug,
         "origin": preview_url(repository.slug),
         "authorization": health_authorization(customer, publication),
+        "interaction_resume": update_interaction_resume(progress.state, path, tree),
         **{key: current[key] for key in ("id", "path", "source_tree", "expires_at")},
     }
     publish_browser_request(requests, current["id"], task)

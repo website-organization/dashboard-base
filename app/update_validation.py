@@ -1,9 +1,9 @@
+import re
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
-import re
 
 from app.agent_files import media_extensions
-from app.pipeline_check_collection import collect_check
+from app.pipeline_check_collection import collect_check, require_no_findings
 from app.source_document import SourceDocument
 from app.source_preservation import form_signature
 from app.update_content_assessment import assess_update_content
@@ -17,14 +17,22 @@ def message_urls(text):
     return sorted(urls)
 
 
-def website_documents(workspace):
+def website_documents(workspace, findings=None):
     documents = {}
+    issues = [] if findings is None else findings
     for name, content in workspace.files().items():
-        if name.endswith(".html"):
+        if not name.endswith(".html"):
+            continue
+
+        def parse_document(name=name, content=content):
             parser = SourceDocument("https://website.invalid/" + name, include_hidden=False)
             parser.feed(content.decode("utf-8"))
             parser.close()
             documents[name] = parser.document()
+
+        collect_check("update_document", name, parse_document, issues)
+    if findings is None:
+        require_no_findings("update_documents", issues)
     return documents
 
 
@@ -36,9 +44,9 @@ def update_source(workspace, request):
 
 
 def check_updated_website(workspace, source, plan=None, restored=False):
-    documents = website_documents(workspace)
-    files = workspace.files()
     issues = []
+    documents = website_documents(workspace, issues)
+    files = workspace.files()
     allowed = set(source["request_urls"]) | {link["url"] for page in source["documents"].values() for link in page["links"]}
     original_forms = {form_signature(form) for page in source["documents"].values() for form in page["forms"]}
     forms = {form_signature(form) for page in documents.values() for form in page["forms"]}

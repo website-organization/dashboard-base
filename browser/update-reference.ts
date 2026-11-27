@@ -1,3 +1,4 @@
+import { originalInteractions, type OriginalInteractionResume, type OriginalInteractions } from "./original-interactions.js";
 import { chromium } from "playwright";
 import { browserLaunchOptions } from "./launch.js";
 import { functionContext } from "./function-context.js";
@@ -17,11 +18,17 @@ interface ReferenceTask {
   path: string;
   source_tree: string;
   expires_at: string;
+  interaction_resume?: Record<string, OriginalInteractionResume>;
 }
 
 export function updateReferenceTask(value: unknown, id: string): ReferenceTask {
   const task = record(value);
-  if (Object.keys(task).sort().join() !== "authorization,build_id,expires_at,id,kind,origin,path,slug,source_tree")
+  if (
+    Object.keys(task)
+      .filter((key) => key !== "interaction_resume")
+      .sort()
+      .join() !== "authorization,build_id,expires_at,id,kind,origin,path,slug,source_tree"
+  )
     throw new Error("REFERENCE_TASK_FIELDS");
   if (task.kind !== "update-reference" || task.id !== id || !/^[a-f0-9]{32}$/.test(id)) throw new Error("REFERENCE_TASK_ID");
   if (typeof task.build_id !== "number" || !Number.isSafeInteger(task.build_id) || task.build_id < 1) throw new Error("REFERENCE_TASK_BUILD");
@@ -40,7 +47,13 @@ export function updateReferenceTask(value: unknown, id: string): ReferenceTask {
 export async function executeUpdateReference(task: ReferenceTask, directory: string): Promise<unknown> {
   const browser = await chromium.launch(browserLaunchOptions());
   const artifacts = new PanoramaArtifacts(directory, task.id);
-  const views: { width: number; height: number; html: string; image: Awaited<ReturnType<PanoramaArtifacts["write"]>> }[] = [];
+  const views: {
+    width: number;
+    height: number;
+    html: string;
+    image: Awaited<ReturnType<PanoramaArtifacts["write"]>>;
+    interactions: OriginalInteractions;
+  }[] = [];
   let error: string | null = null;
   try {
     for (const width of [1440, 390]) {
@@ -60,7 +73,9 @@ export async function executeUpdateReference(task: ReferenceTask, directory: str
         const reference = await fullPageReference(page);
         const html = await page.content();
         if (Buffer.byteLength(html) > 1_048_576) throw new Error("REFERENCE_DOCUMENT_LIMIT");
-        views.push({ width, height: reference.height, html, image: await artifacts.write(width, reference.content) });
+        const image = await artifacts.write(width, reference.content);
+        const interactions = await originalInteractions(page, [], task.interaction_resume?.[String(width)]);
+        views.push({ width, height: reference.height, html, image, interactions });
       } finally {
         await context.close();
       }

@@ -9,14 +9,21 @@ from app.source_function_inventory import inventory_digest
 from app.website_form_verification import form_verification_serializer
 
 
-def attest_form_results(proof, current, contracts, review, checked_at):
+def attest_form_results(proof, current, contracts, review, checked_at, reused=None):
     required = {entry["id"]: entry for entry in contracts}
     release = review.get("validated_release", {})
     publication = {name: release.get(name) for name in ["commit", "sequence", "source_tree"]}
     expires = datetime.fromisoformat(current["expires_at"])
     nonces, findings = set(), []
     for view in proof["views"]:
-        collect_check("form_structure", "Website", lambda view=view: validate_form_view(view.get("forms", []), required, attested=False), findings)
+        skipped = {entry["id"] for entry in (reused or {}).get(str(view["width"]), [])}
+        own = {key: value for key, value in required.items() if value["case_id"] not in skipped}
+        collect_check(
+            "form_structure",
+            "Website",
+            lambda view=view, own=own: validate_form_view(view.get("forms", []), own, attested=False),
+            findings,
+        )
         for value in view.get("forms", []):
 
             def attest_form(value=value):

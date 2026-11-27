@@ -6,6 +6,7 @@ from app.rebuild_plan_protocol import assess_rebuild_plan_contract
 from app.rebuild_plan_storage import load_rebuild_record
 from app.source_function_inventory import source_function_inventory
 from app.source_preservation import check_source_functions
+from app.update_interaction_capture import update_interactions_complete
 from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
 
@@ -19,6 +20,16 @@ def check_captured_source(progress):
     inventory = source_function_inventory(source)
     if not source.get("pages") or not inventory["capture_complete"]:
         raise ValueError("Originalseiten oder erfasste Bedienzustände sind unvollständig")
+    missing = [
+        str(index)
+        for index in range(len(source["pages"]))
+        if progress.state.get("original_audit", {}).get("pages", {}).get(str(index), {}).get("interaction_complete") is not True
+    ]
+    if progress.brief.get("update_request_id"):
+        if not update_interactions_complete(progress.state):
+            raise ValueError("Bedienzustände des unveränderten Update-Ausgangsstands sind noch nicht vollständig erfasst")
+    elif missing:
+        raise ValueError("Allgemeine Originalzustände sind noch nicht vollständig abgearbeitet: " + ", ".join(missing))
     return {"capture": "PASSED"}
 
 

@@ -68,4 +68,5 @@ def prepare_original_downloads(progress):
     for url in requested:
         collect_check("original_download", url, lambda url=url: prepare(url), issues)
     require_no_findings("original_downloads", issues)
+    progress.save("ORIG_DOWNLOADS_DONE", original_download_information={"policy": 1, "source_sha256": digest, "downloads": saved})
     return saved

@@ -46,7 +46,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
   if (
     Object.keys(payload)
-      .filter((key) => !["catalogs", "models", "booklet_pages", "booklet_actions", "map_frame_url"].includes(key))
+      .filter((key) => !["catalogs", "models", "booklet_pages", "booklet_actions", "map_frame_url", "interaction_resume"].includes(key))
       .sort()
       .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
   )
@@ -57,6 +57,14 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
     throw new Error("ORIGINAL_PAYLOAD_SCOPE");
   if (!Array.isArray(payload.aliases) || payload.aliases.length > 2048 || !payload.aliases.every(publicAddress))
     throw new Error("ORIGINAL_PAYLOAD_ALIASES");
+  if ("interaction_resume" in payload) {
+    const resumes = record(payload.interaction_resume);
+    for (const [width, value] of Object.entries(resumes)) {
+      const resume = record(value);
+      if (!["1440", "390"].includes(width) || !digest(resume.previous_sha256) || !Array.isArray(resume.continuation))
+        throw new Error("ORIGINAL_INTERACTION_RESUME");
+    }
+  }
   if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
   if ("map_frame_url" in payload && (!string(payload.map_frame_url, 4096) || payload.map_frame_url.split("#")[0] !== payload.url))
     throw new Error("ORIGINAL_PAYLOAD_MAP_MENUS");

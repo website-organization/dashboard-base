@@ -1,5 +1,6 @@
 from app.database import database
 from app.function_attestations import collect_function_attestations
+from app.function_case_reuse_evidence import merge_reused_case_evidence
 from app.function_catalog_protocol import requested_function_catalogs
 from app.function_collection_protocol import requested_function_collections
 from app.function_download_protocol import requested_function_downloads
@@ -26,6 +27,7 @@ def complete_function_receipt(proof, current, build_id, plan, inventory, page, c
     build = database.session.get(WebsiteBuild, build_id)
     review = build.review
     findings = collect_function_attestations(proof, current, build, plan, page, checked_at)
+    merge_reused_case_evidence(proof, current, build)
     merge_reused_views(proof, current, build)
     tours = source_function_tours(review, plan, page) if requested_tours else []
     downloads = source_function_downloads(review, plan, page) if requested_downloads else []
@@ -38,31 +40,14 @@ def complete_function_receipt(proof, current, build_id, plan, inventory, page, c
         inventory,
         page,
         tours=tours,
-        require_image_comparison=False,
         downloads=downloads,
-        require_download_comparison=False,
         forms=forms,
-        require_form_comparison=False,
         catalogs=catalogs,
         collections=collections,
         presentation_paths=presentation_paths(review, page),
-        require_presentation_review=False,
     )
     if checked["status"] != "PASSED":
         findings.append({"path": page["path"], "code": "browser-incomplete", "message": str(checked)[:4000]})
     if findings:
         raise SiteValidationError({"step": "browser", "issues": findings})
-    if tours or downloads or forms or presentation_paths(review, page) is not None:
-        validate_function_results(
-            result,
-            plan,
-            inventory,
-            page,
-            tours=tours,
-            downloads=downloads,
-            forms=forms,
-            catalogs=catalogs,
-            collections=collections,
-            presentation_paths=presentation_paths(review, page),
-        )
     return result

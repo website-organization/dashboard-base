@@ -1,8 +1,9 @@
+from app.function_generated_downloads import generated_download_source
 from app.source_document import SourceDocument
 from app.source_function_inventory import control_requires_case
 
 
-def add_generated_controls(owner, entry, ownership):
+def add_generated_controls(owner, entry, ownership, review):
     path = entry["path"]
     parser = SourceDocument("https://website.invalid/" + path, include_hidden=False)
     parser.feed(entry["content"])
@@ -21,6 +22,7 @@ def add_generated_controls(owner, entry, ownership):
     existing = {capability["id"] for capability in owner["capabilities"]}
     number = 0
     for source in sources:
+        source = generated_download_source(review, owner, source)
         while f"p{owner['source_page']}:control{number}" in existing:
             number += 1
         identifier = f"p{owner['source_page']}:control{number}"

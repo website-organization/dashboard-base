@@ -9,6 +9,7 @@ from app.function_inventory import function_inventory
 from app.function_page_reuse import page_execution_fingerprint, reusable_page
 from app.function_partial_reuse import reusable_partial_cases, reusable_partial_views
 from app.function_planning_state import function_planner_identity
+from app.pipeline_failure_types import round_failures
 from app.source_function_inventory import inventory_digest
 from app.source_function_plan import function_instructions
 from app.source_function_review import completed_original_links
@@ -76,13 +77,13 @@ def function_execution_context(build, publication):
                     if result:
                         execution["pages"][key] = result
                     else:
-                        cases = reusable_partial_cases(build, inventory, page, plans[key])
+                        cases = reusable_partial_cases(build, inventory, page, plans[key], execution)
                         if cases:
                             execution.setdefault("reused_cases", {})[key] = cases
                         views = reusable_partial_views(build, execution, inventory, page, plans[key])
                         if views:
                             execution.setdefault("reused_views", {})[key] = views
-                except (ValueError, KeyError, TypeError, OSError):
+                except round_failures:
                     execution.setdefault("reuse_unavailable", []).append(key)
     execution["attempts"] = dict(execution.get("attempts", {}))
     execution["failures"] = {**execution.get("failures", {}), **issues}

@@ -11,6 +11,7 @@ from app.original_catalogue_sliders import catalogue_slider_states
 from app.source_catalog_contract import catalog_controls
 from app.source_catalog_observations import catalog_observation_policy
 from app.source_function_inventory import inventory_digest
+from app.source_interaction_observations import catalogue_interaction_states
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_preparation import captured_original_resources
 
@@ -73,6 +74,7 @@ def capture_original_catalogue(review, build_id):
             catalogue_slider_states(catalogue, index, row.width, row.proof["view"])
             catalogue_lightbox_states(catalogue, index, row.width, row.proof["view"])
             catalogue_catalog_states(catalogue, index, row.width, row.proof["view"])
+            catalogue_interaction_states(catalogue, index, row.width, row.proof["view"])
         for position, value in enumerate(summary["findings"]):
             catalogue.finding(index, position, value)
     for entry in resources.get("index", []):

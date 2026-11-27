@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { browserLaunchOptions } from "./launch.js";
 import { originalFile, originalResources } from "./original-task.js";
 import { fullPageReference } from "./full-page-reference.js";
+import { originalInteractions } from "./original-interactions.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
@@ -90,6 +91,10 @@ export async function executeOriginalAudit(
           return artifacts.write(width, reference.content);
         };
         let initial = payload.models || payload.booklet_pages ? null : await screenshot();
+        const interactions =
+          payload.models || payload.booklet_pages || payload.map_frame_url
+            ? undefined
+            : await originalInteractions(page, requests, payload.interaction_resume?.[String(width)]);
         const panorama = await originalPanorama(page, width);
         const slider = await originalSlider(page, requests);
         const lightbox = await originalLightbox(page, requests);
@@ -103,6 +108,7 @@ export async function executeOriginalAudit(
         proof.views.push({
           width,
           document: capturedDocument,
+          ...(interactions ? { interactions } : {}),
           requests,
           errors: [...new Set(errors)],
           screenshot: initial ?? (await screenshot()),

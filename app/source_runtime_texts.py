@@ -13,7 +13,7 @@ def panorama_navigation_texts(page):
 
 
 def source_runtime_texts(page):
-    return catalog_runtime_texts(page) | panorama_runtime_texts(page)
+    return catalog_runtime_texts(page) | panorama_runtime_texts(page) | set(page.get("observed_state_texts", []))
 
 
 def panorama_runtime_texts(page):

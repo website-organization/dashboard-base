@@ -27,6 +27,7 @@ baseline_fields = (
     "rebuild_plan",
     "original_snapshot",
     "original_catalogue",
+    "original_audit",
     "source_image_recoveries",
     "missing_source_images",
 )

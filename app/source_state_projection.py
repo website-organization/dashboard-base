@@ -1,6 +1,12 @@
-def mark_conditional_original_media(catalogue, projection):
+def mark_conditional_original_information(catalogue, projection):
     initial, conditional = set(), set()
+    initial_texts, conditional_texts = {}, {}
     for item in catalogue["items"]:
+        if item["kind"] == "TEXT":
+            for origin in item["origins"]:
+                if origin.get("collection") == "rendered" and origin.get("field") == "texts":
+                    target = conditional_texts if "state" in origin else initial_texts
+                    target.setdefault(str(origin["page"]), set()).add(item["source"])
         if item["kind"] != "RENDERED_MEDIA":
             continue
         media = item["source"]
@@ -17,6 +23,10 @@ def mark_conditional_original_media(catalogue, projection):
             identity = int(page), value["source"]["url"]
             if identity in conditional and identity not in initial:
                 value.setdefault("initially_hidden_pages", []).append(int(page))
+    projection["runtime_texts"] = {page: sorted(texts - initial_texts.get(page, set())) for page, texts in conditional_texts.items()}
+    projection["conditional_media"] = {
+        page: sorted(url for index, url in conditional - initial if index == int(page)) for page in projection["pages"]
+    }
     return projection
 
 

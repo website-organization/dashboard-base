@@ -1,9 +1,11 @@
 from copy import deepcopy
 
+from app.function_case_reuse_evidence import reusable_case_evidence
 from app.function_page_reuse import page_execution_fingerprint
 from app.function_result_protocol import function_result, validate_function_results
 from app.media_quality_reuse import rebind_media_quality
 from app.panorama_rendered_quality import validate_panorama_media
+from app.pipeline_failure_types import round_failures
 from app.presentation_attestation import validate_presentation_records
 from app.presentation_context import presentation_paths
 from app.presentation_reuse import rebind_presentation_views
@@ -46,7 +48,7 @@ def reusable_partial_views(build, execution, inventory, page, plan):
             review = {**build.review, "function_execution": execution}
             validate_presentation_records(build.id, review, page, [view])
             validate_panorama_media(review, build.customer_id, page, [view])
-        except (ValueError, KeyError, TypeError, OSError):
+        except round_failures:
             continue
         selected.append(view)
     return selected
@@ -61,7 +63,7 @@ def merge_reused_views(proof, current, build):
     proof["views"].extend(deepcopy(views))
 
 
-def reusable_partial_cases(build, inventory, page, plan):
+def reusable_partial_cases(build, inventory, page, plan, execution):
     previous = build.review.get("function_execution", {})
     key = str(page["source_page"])
     fingerprint = page_execution_fingerprint(build.review, page, plan, include_plan=False)
@@ -70,7 +72,8 @@ def reusable_partial_cases(build, inventory, page, plan):
     receipt = bound_partial_receipt(previous, key)
     cases = {entry["id"]: entry for entry in plan["cases"]}
     old_cases = {entry["id"]: entry for entry in previous.get("case_plans", {}).get(key, [])}
-    selected = {}
+    selected, evidence = {}, {}
+    payload = build.review.get("function_contracts", {}).get(key, {}).get("payload", {})
     for view in receipt.get("views", []):
         if view.get("width") not in {1440, 390}:
             continue
@@ -79,19 +82,22 @@ def reusable_partial_cases(build, inventory, page, plan):
         values = []
         for result in view.get("cases", []):
             scenario = cases.get(result.get("id"))
-            if (
-                scenario is None
-                or old_cases.get(scenario["id"]) != scenario
-                or any(step["kind"] in {"tour", "download", "form", "catalog", "locations", "frame"} for step in scenario["steps"])
-            ):
+            if scenario is None or old_cases.get(scenario["id"]) != scenario:
                 continue
             try:
                 if function_result(result, scenario)["status"] == "PASSED":
+                    special = reusable_case_evidence(build, execution, page, scenario, view, payload)
+                    for field, proofs in special.items():
+                        evidence.setdefault(str(view["width"]), {}).setdefault(field, []).extend(proofs)
                     values.append(deepcopy(result))
-            except (ValueError, KeyError, TypeError):
+            except round_failures:
                 continue
         if values:
             selected[str(view["width"])] = values
+    if evidence:
+        execution.setdefault("reused_case_evidence", {})[key] = evidence
+    if selected:
+        execution.setdefault("reused_case_origins", {})[key] = {"from": previous.get("identity"), "fingerprint": fingerprint}
     return selected
 
 

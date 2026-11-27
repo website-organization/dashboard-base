@@ -21,7 +21,17 @@ def collect_function_attestations(proof, current, build, plan, page, checked_at,
         )
     if requested_function_forms(plan, page):
         actions.append(
-            ("forms", lambda: attest_form_results(proof, current, source_function_forms(build.review, plan, page), build.review, checked_at))
+            (
+                "forms",
+                lambda: attest_form_results(
+                    proof,
+                    current,
+                    source_function_forms(build.review, plan, page),
+                    build.review,
+                    checked_at,
+                    reused=build.review.get("function_execution", {}).get("reused_cases", {}).get(str(page["source_page"]), {}),
+                ),
+            )
         )
     actions.append(("presentation", lambda: attest_presentation_results(proof, current, build, page, checked_at, partial=partial)))
     findings = []
@@ -36,8 +46,11 @@ def collect_function_attestations(proof, current, build, plan, page, checked_at,
         except round_failures as error:
             findings.append(
                 {
-                    "path": page["path"], "code": "check-not-executable", "check": name,
-                    "message": str(error)[:2000], "external": external_failure(error),
+                    "path": page["path"],
+                    "code": "check-not-executable",
+                    "check": name,
+                    "message": str(error)[:2000],
+                    "external": external_failure(error),
                 }
             )
     return findings

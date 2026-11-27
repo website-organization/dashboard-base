@@ -4,13 +4,15 @@ import secrets
 import stat
 
 from app.database import database
+from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories
+from app.source_audit_archive import owned_audit_directory, publish_original_archive, release_original_archive
 from app.source_audit_page import capture_original_page
 from app.source_audit_storage import stored_original_audit
-from app.source_audit_archive import owned_audit_directory, publish_original_archive, release_original_archive
 from app.source_errors import SourceUnavailable
 from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
+from app.source_interaction_program import interaction_program_sha256
 from app.source_observation_pages import refresh_original_observation_pages
 from app.source_preservation import SourceFunctionUnavailable
 
@@ -34,7 +36,8 @@ def run_original_audit(progress):
     if resources.get("source_sha256") != digest or resources.get("coverage_complete") is not True:
         raise ValueError("Originalbrowser benötigt den aktuellen vollständig abgearbeiteten Dateibestand")
     identity = {
-        "policy": 3,
+        "policy": 4,
+        "interaction_program_sha256": interaction_program_sha256(),
         "source_sha256": digest,
         "resources_sha256": inventory_digest(resources),
         "capture_mode": "ARCHIVED_RESPONSE_BODIES",
@@ -76,7 +79,8 @@ def run_original_audit(progress):
         if key in state["pages"]:
             try:
                 stored_original_audit(progress.build_id, digest, index, state["pages"][key])
-                continue
+                if state["pages"][key].get("interaction_complete") is True:
+                    continue
             except (ValueError, TypeError, KeyError, OSError):
                 state["pages"].pop(key, None)
                 state["complete"] = False
@@ -96,6 +100,9 @@ def run_original_audit(progress):
     if state.get("failures"):
         reasons = [entry["url"] + ": " + entry["reason"] for entry in state["failures"].values()]
         raise SourceFunctionUnavailable("Originalbrowser-Befunde: " + "; ".join(reasons)[:4000])
+    if any(summary.get("interaction_complete") is not True for summary in state["pages"].values()):
+        progress.save("SOURCE_AUDIT", original_audit=state)
+        raise JobDeferred("SOURCE_INTERACTIONS_PENDING", 1)
     if not state.get("complete"):
         state["complete"], state["original_inventory_approved"] = True, False
         progress.save("SOURCE_DOM_READY", original_audit=state)

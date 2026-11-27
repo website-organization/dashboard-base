@@ -1,13 +1,15 @@
-from datetime import UTC, datetime, timedelta
-from flask import current_app
 import json
 import os
 import re
 import stat
+from datetime import UTC, datetime, timedelta
+
+from flask import current_app
 
 from app.database import database
 from app.function_attestations import collect_function_attestations
 from app.function_case_failure import failed_case_expectation
+from app.function_case_reuse_evidence import merge_reused_case_evidence
 from app.function_partial_reuse import merge_reused_views
 from app.models import WebsiteBuild
 from app.presentation_failed import retain_failed_presentation
@@ -84,6 +86,7 @@ def source_function_receipt(proof, current, build_id, plan, inventory, page):
         issue = {"path": page["path"], "code": proof["error"], "message": details, "request_id": current["id"]}
         build = database.session.get(WebsiteBuild, build_id)
         findings = collect_function_attestations(proof, current, build, plan, page, checked_at, partial=True)
+        merge_reused_case_evidence(proof, current, build)
         merge_reused_views(proof, current, build)
         raise SiteValidationError({"step": "browser", "issues": [issue, *retained_issues, *findings]})
     if proof["status"] != "PASSED" or proof["error"] is not None:

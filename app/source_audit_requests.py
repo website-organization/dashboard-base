@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from app.source_scripts import script_origin
 
-runtime_resource_types = {"script", "stylesheet", "font", "image"}
+runtime_resource_types = {"script", "stylesheet", "font", "image", "document", "media", "xhr", "fetch", "manifest", "texttrack"}
 request_resource_types = runtime_resource_types | {"document", "media", "texttrack", "xhr", "fetch", "eventsource", "websocket", "manifest", "other"}
 
 

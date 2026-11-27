@@ -23,7 +23,7 @@ def commit_generated_website(progress, repository):
         validate(commit)
         remember(commit)
         return commit
-    return publish_build(
+    commit = publish_build(
         repository,
         progress.marker,
         progress.verify,
@@ -32,3 +32,6 @@ def commit_generated_website(progress, repository):
         lambda: build_publication_guard(progress),
         candidate_commit=candidate,
     )
+    tree = repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}")
+    progress.save("COMMITTED", commit_sha=commit, repository_source_tree=tree, expected_repository_tree=tree)
+    return commit

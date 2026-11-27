@@ -1,3 +1,4 @@
+import type { OriginalInteractions, OriginalInteractionResume } from "./original-interactions.js";
 import type { ModelObservation } from "./original-model.js";
 import type { OriginalMapMenus } from "./original-map-menus.js";
 import type { BookletTarget } from "./original-booklet-targets.js";
@@ -19,6 +20,7 @@ export interface OriginalAuditPayload {
   aliases: string[];
   document_sha256: string;
   catalogs?: OriginalCatalogTarget[];
+  interaction_resume?: Record<string, OriginalInteractionResume>;
   map_frame_url?: string;
   booklet_pages?: string[];
   booklet_actions?: BookletTarget[];
@@ -45,6 +47,7 @@ export interface OriginalDom {
 
 export interface OriginalAuditView {
   width: number;
+  interactions?: OriginalInteractions;
   booklet?: BookletObservation;
   model?: ModelObservation;
   map_menus?: OriginalMapMenus;

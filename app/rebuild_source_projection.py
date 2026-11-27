@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from urllib.parse import quote, urljoin, urlsplit
 
 from app.source_function_inventory import control_requires_case, inventory_digest
-from app.source_state_projection import mark_conditional_original_media, projected_original_media
+from app.source_state_projection import mark_conditional_original_information, projected_original_media
 from app.source_text_normalization import normalized_text
 
 
@@ -61,7 +61,7 @@ def native_original_projection(source, catalogue):
                 values[item["id"]] = {"kind": kind, "source": value}
                 selected[field].append(item["id"])
         pages[str(index)] = selected
-    return mark_conditional_original_media(
+    return mark_conditional_original_information(
         catalogue,
         {
             "source_sha256": inventory_digest(source),
@@ -81,6 +81,10 @@ def apply_original_projection(source, projection):
         raise ValueError("Gerenderte Originalergänzungen enthalten fehlende oder fremde Originalseiten")
     projected = copy.deepcopy(source)
     for index, page in enumerate(projected["pages"]):
+        if texts := projection.get("runtime_texts", {}).get(str(index)):
+            page["observed_state_texts"] = list(texts)
+        conditional = set(projection.get("conditional_media", {}).get(str(index), []))
+        page["media"] = [{**entry, "initially_hidden": True} if entry["url"] in conditional else entry for entry in page["media"]]
         selections = projection["pages"][str(index)]
         if set(selections) != {"text", "links", "media", "interactive_elements"}:
             raise ValueError("Gerenderte Originalergänzungen benötigen alle Inhaltssparten")

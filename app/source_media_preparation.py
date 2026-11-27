@@ -9,6 +9,7 @@ from app.media_cache import restore_cached_media
 from app.media_downloads import parallel_media
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
+from app.rebuild_source_projection import planned_original_source
 from app.source_archived_media import archived_image_collector
 from app.source_function_inventory import inventory_digest
 from app.source_image_information import source_information_policy
@@ -21,13 +22,14 @@ from app.source_prepared_image import prepared_image_entry
 
 
 def cached_source_images(progress):
-    urls, required = source_image_urls(progress.state["source"]), set(source_image_urls(progress.state["source"], variants=False))
+    source = planned_original_source(progress.state)
+    urls, required = source_image_urls(source), set(source_image_urls(source, variants=False))
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/original-%"))
     cached = database.session.scalars(query).all()
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
     total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()
-    recoveries = declared_image_recoveries(progress.state["source"])
+    recoveries = declared_image_recoveries(source)
     pending = source_image_requests(progress.state, urls, required, original, recoveries)
     with parallel_media(pending, archived_image_collector(progress, urls)) as downloads:
         for url, result in downloads:
@@ -85,7 +87,7 @@ def prepare_original_media(progress, workspace):
     receipts = original_display_receipts(progress, assets)
     assets, aliases = preferred_source_images(assets, receipts)
     progress.save("SOURCE_IMAGES_READY", source_images_collected=len(assets), source_images_total=len(assets))
-    visibility = source_image_visibility(progress.state["source"])
+    visibility = source_image_visibility(planned_original_source(progress.state))
     information = progress.state.get("original_image_information", {}).get("images", {})
     original_paths = {entry["path"] for entry in progress.state.get("media_library", [])}
     plan = [entry for entry in progress.state.get("media_plan", []) if entry["path"] not in original_paths]

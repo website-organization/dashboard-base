@@ -95,7 +95,11 @@ def validate_function_plan(value, inventory):
         raise ValueError("Browser-Funktionsfälle besitzen doppelte Kennungen: " + ", ".join(repeated[:8]))
     required = {entry["id"]: entry for page in inventory["pages"] for entry in page["capabilities"]}
     case_paths = {case["id"]: case["path"] for case in cases}
-    required_paths = {entry["id"]: entry["source"].get("target_path", page["path"]) for page in inventory["pages"] for entry in page["capabilities"]}
+    required_paths = {
+        entry["id"]: {entry["source"]["target_path"]} if entry["source"].get("target_path") else {page["path"], *page.get("additional_paths", [])}
+        for page in inventory["pages"]
+        for entry in page["capabilities"]
+    }
     recorded, referenced = set(), set()
     for entry in value["capabilities"]:
         if not isinstance(entry, dict) or set(entry) != {"id", "status", "reason", "case_ids"}:
@@ -121,7 +125,7 @@ def validate_function_plan(value, inventory):
             raise ValueError("Nicht vorliegender Skriptcode darf nicht als geprüftes Unterstützungsskript gelten")
         if status == "CASES_REQUIRED" and not selected or status != "CASES_REQUIRED" and selected:
             raise ValueError("Originalfunktion besitzt keinen passenden ausführbaren Prüfnachweis")
-        if any(case_paths[case] != required_paths[identifier] for case in selected):
+        if any(case_paths[case] not in required_paths[identifier] for case in selected):
             raise ValueError("Originalfunktion muss auf ihrer eigenen Seite tatsächlich geprüft werden")
         recorded.add(identifier)
         referenced.update(selected)

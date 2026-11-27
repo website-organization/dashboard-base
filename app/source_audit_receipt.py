@@ -1,14 +1,16 @@
-from PIL import Image
-from datetime import UTC, datetime, timedelta
-from flask import current_app
-from io import BytesIO
 import hashlib
 import os
 import re
 import stat
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
+
+from flask import current_app
+from PIL import Image
 
 from app.source_catalog_contract import catalog_controls
 from app.source_catalog_observations import validate_original_catalog_observation
+from app.source_interaction_observations import validate_interaction_observation
 from app.source_lightbox_observations import original_lightbox_controls, validate_original_lightbox_observation
 from app.source_panorama_observations import validate_original_panorama_observation
 from app.source_slider_observations import requires_slider_observation, validate_original_slider_observation
@@ -92,7 +94,7 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        optional = {"panorama", "slider", "lightbox", "catalog", "full_height"}
+        optional = {"panorama", "slider", "lightbox", "catalog", "full_height", "interactions"}
         if page.get("booklet_viewer"):
             optional.add("booklet")
         if page.get("model_viewer"):
@@ -101,6 +103,8 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
             optional.add("map_menus")
         if not isinstance(view, dict) or not required <= set(view) <= required | optional or type(view["width"]) is not int:
             raise ValueError("Originalbrowser benötigt vollständige eindeutig zugeordnete Ansichten")
+        if not any(page.get(key) for key in ("booklet_viewer", "model_viewer", "map_viewer")):
+            validate_interaction_observation(view, page)
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
         if (
