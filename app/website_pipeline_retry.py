@@ -17,8 +17,7 @@ def resume_pipeline_build(build):
             feedback["issues"].extend(issue for issue in finding["feedback"].get("issues", []) if issue not in feedback["issues"])
     if not feedback["issues"]:
         feedback = {"step": "resume", "issues": [{"path": "Website", "code": "resume-after-blocker", "message": review.get("source_review")}]}
-    previous = {**review, "pipeline": {**review["pipeline"], "failure_signature": None}}
-    pipeline = next_pipeline_round(previous, feedback)
+    pipeline = next_pipeline_round(review, feedback)
     build.status = "REPAIR_PENDING"
     build.commit_sha = None
     build.review = {

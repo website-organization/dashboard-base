@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.models import WebsiteSourceResource
+from app.source_browser_round import original_resource_round
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
 from app.source_model_geometry import model_asset_addresses
@@ -41,15 +42,21 @@ def prepare_model_viewer_documents(progress, directory):
         raise ValueError("Die verlinkten 3D-Ansichten überschreiten die Anzahl sicherbarer Originaldateien")
     identity = inventory_digest({"linked_model_documents": 1, "source_sha256": inventory_digest(progress.state["source"]), "urls": addresses})
     prior = progress.state.get("linked_model_documents", {})
+    if prior.get("archive_identity") != identity:
+        prior = {}
+    prior = original_resource_round({**prior, "resources": prior.get("documents", {})}, progress.state)
     facts = archived_viewer_facts(progress.build_id, identity, addresses)
     if prior.get("archive_identity") == identity:
-        for url, old in prior["documents"].items():
+        for url, old in prior["resources"].items():
             if url not in addresses:
                 raise ValueError("Gesicherter 3D-Befund gehört nicht zu den erfassten Linkzielen")
             if old.get("status") == "UNAVAILABLE":
                 facts.setdefault(url, old)
             elif old.get("document_sha256") != facts.get(url, {}).get("document_sha256"):
                 raise ValueError("Gesichertes 3D-Originaldokument fehlt oder wurde ausgetauscht")
+    current = {"archive_identity": identity, "pipeline_round": progress.state.get("pipeline", {}).get("round", 0), "documents": facts}
+    if prior.get("failed_resource_rounds"):
+        current["failed_resource_rounds"] = prior["failed_resource_rounds"]
     pending = [url for url in addresses if url not in facts]
     for start in range(0, len(pending), 16):
         batch = pending[start : start + 16]
@@ -64,8 +71,8 @@ def prepare_model_viewer_documents(progress, directory):
             facts.update({entry["url"]: entry for entry in results if entry["status"] == "UNAVAILABLE"})
             if not set(batch) <= facts.keys():
                 raise ValueError("Verlinkte 3D-Originaldokumente wurden nicht vollständig gebunden")
-            progress.save("SOURCE_RESOURCES", linked_model_documents={"archive_identity": identity, "documents": dict(facts)})
-    current = {"archive_identity": identity, "documents": facts}
+            progress.save("SOURCE_RESOURCES", linked_model_documents={**current, "documents": dict(facts)})
+    current["documents"] = facts
     if current != progress.state.get("linked_model_documents"):
         progress.save("SOURCE_RESOURCES", linked_model_documents=current)
 

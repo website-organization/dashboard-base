@@ -1,7 +1,7 @@
 from copy import deepcopy
 from datetime import UTC, datetime
 
-from app.acceptance_report import acceptance_report, digest
+from app.acceptance_report import acceptance_report
 
 phases = ("Erfassung", "Planung", "Umsetzung", "Prüfplan", "Prüfen")
 
@@ -39,12 +39,6 @@ def pipeline_phase(progress, phase, identity=None):
 
 def next_pipeline_round(review, feedback):
     pipeline = deepcopy(review.get("pipeline") or initial_pipeline())
-    issues = feedback.get("issues", [])
-    problems = [
-        {key: issue.get(key) for key in ("path", "code", "message", "width", "scene", "phase", "source_page", "check")} for issue in issues
-    ] or feedback
-    candidate = (feedback.get("unapplied_candidate") or {}).get("response_sha256") or review.get("response")
-    signature = digest({"problems": problems, "candidate": candidate})
     if pipeline["rounds"]:
         previous = pipeline["rounds"][-1]
         report = acceptance_report(review)
@@ -57,7 +51,6 @@ def next_pipeline_round(review, feedback):
         phase=0,
         status="RUNNING",
         findings=feedback,
-        failure_signature=signature,
         blocked_reason=None,
     )
     return pipeline

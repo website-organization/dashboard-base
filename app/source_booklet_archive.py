@@ -10,6 +10,7 @@ from app.models import WebsiteSourceResource
 from app.source_booklet_contents import booklet_contents
 from app.source_booklet_documents import booklet_document, linked_booklets
 from app.source_booklet_media import verify_booklet_media
+from app.source_browser_round import original_resource_round
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
 from app.source_resource_preparation import captured_original_resources
@@ -68,7 +69,8 @@ def prepare_linked_booklets(progress, directory):
     previous = progress.state.get("linked_booklets", {})
     state = {"archive_identity": identity, "documents": {}, "resources": {}}
     if previous.get("archive_identity") == identity:
-        state["resources"] = dict(previous["resources"])
+        state = {**previous, "documents": {}, "resources": dict(previous["resources"])}
+    state = original_resource_round(state, progress.state)
     resources = state["resources"]
     collect_booklet_resources(progress, directory, state, urls)
     for url in urls:
