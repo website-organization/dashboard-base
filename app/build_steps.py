@@ -35,6 +35,7 @@ events = {
     "ORIGINAL_INFO_READY": ("original_information", "PASSED"),
     "SOURCE_MEDIA_QUALITY": ("media_quality", "RUNNING"),
     "SOURCE_MEDIA_READY": ("original_images", "PASSED"),
+    "SOURCE_MEDIA_PARTIAL": ("original_images", "FAILED"),
     "PANORAMA_QUALITY": ("panorama_quality", "RUNNING"),
     "PANO_RESTORATION": ("panorama_quality", "RUNNING"),
     "PANO_QUALITY_READY": ("panorama_quality", "PASSED"),

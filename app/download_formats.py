@@ -40,4 +40,10 @@ def verified_download(content_type, content, url):
         return selected, file_types[selected], content
     if mime == "application/octet-stream" and not content.startswith(b"%PDF-"):
         return ".bin", mime, content
-    return verified_media(content_type, content)
+    try:
+        extension, kind, verified = verified_media(content_type, content)
+        return (extension, kind, content) if verified == content else (".bin", "application/octet-stream", content)
+    except (ValueError, OSError):
+        if mime.startswith("image/") or mime == "application/pdf":
+            raise
+        return ".bin", "application/octet-stream", content

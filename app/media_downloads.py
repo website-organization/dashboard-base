@@ -23,3 +23,23 @@ def parallel_media(entries, collect):
         finally:
             for future in pending:
                 future.cancel()
+
+
+@contextmanager
+def settled_media(entries, collect):
+    def receive(entry):
+        from app.pipeline_failure_types import round_failures
+
+        try:
+            return entry, collect(entry), None
+        except round_failures as error:
+            return entry, None, error
+
+    with parallel_media(entries, receive) as results:
+        yield results
+
+
+def media_result(result, error):
+    if error is not None:
+        raise error
+    return result

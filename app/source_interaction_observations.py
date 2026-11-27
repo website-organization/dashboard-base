@@ -42,7 +42,7 @@ def validate_interaction_observation(view, page):
         for action in state["actions"]:
             if not isinstance(action, dict) or set(action) != {"selector", "kind", "value"}:
                 raise ValueError("Originalzustandsaktion ist unvollständig")
-            if action["kind"] not in {"click", "hover", "select", "press", "fill"}:
+            if action["kind"] not in {"click", "hover", "select", "press", "fill", "unavailable"}:
                 raise ValueError("Originalzustandsaktion besitzt keine begrenzte lesende Bedienung")
             if any(not isinstance(action[key], str) or len(action[key]) > 8192 for key in ("selector", "value")):
                 raise ValueError("Originalzustandsaktion überschreitet ihre Eingabegrenzen")

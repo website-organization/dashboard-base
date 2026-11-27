@@ -74,7 +74,7 @@ def run_source_function_checks(build, customer, publication):
                     result = source_function_receipt(receipt, current, build.id, plan, inventory, page)
                 except SiteValidationError as error:
                     execution.setdefault("partial_pages", {})[key] = receipt
-                    failed_function_execution(build, execution, current, page["path"], error, requests, repairable=True)
+                    failed_function_execution(build, execution, current, page["path"], error, requests)
                     continue
                 except (ValueError, TypeError, KeyError, OSError) as error:
                     if receipt is not None:

@@ -2,12 +2,13 @@ import hashlib
 
 from app.agent_media import source_media_plan
 from app.media_cache import cached_resource_bindings
+from app.rebuild_source_projection import planned_original_source
 from app.website_validation import SiteValidationError
 
 
 def inspect_media_assets(progress, workspace):
     plan = source_media_plan(
-        progress.state.get("media_plan", []), progress.state.get("source", {"pages": []}), progress.state.get("response", {"files": [], "delete": []})
+        progress.state.get("media_plan", []), planned_original_source(progress.state), progress.state.get("response", {"files": [], "delete": []})
     )
     expected = {entry["path"]: entry for entry in cached_resource_bindings(progress)}
     issues = []

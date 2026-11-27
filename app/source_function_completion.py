@@ -9,6 +9,7 @@ from app.function_partial_reuse import merge_reused_views
 from app.function_result_protocol import validate_function_results
 from app.function_tour_protocol import requested_function_tours
 from app.models import WebsiteBuild
+from app.pipeline_check_collection import collect_check
 from app.presentation_context import presentation_paths
 from app.source_function_catalogs import source_function_catalogs
 from app.source_function_collections import source_function_collections
@@ -34,19 +35,24 @@ def complete_function_receipt(proof, current, build_id, plan, inventory, page, c
     forms = source_function_forms(review, plan, page) if requested_forms else []
     catalogs = source_function_catalogs(review, plan, page, build_id) if requested_catalogs else []
     collections = source_function_collections(review, plan, page) if requested_collections else []
-    checked = validate_function_results(
-        result,
-        plan,
-        inventory,
-        page,
-        tours=tours,
-        downloads=downloads,
-        forms=forms,
-        catalogs=catalogs,
-        collections=collections,
-        presentation_paths=presentation_paths(review, page),
+    checked = collect_check(
+        "browser_result",
+        page["path"],
+        lambda: validate_function_results(
+            result,
+            plan,
+            inventory,
+            page,
+            tours=tours,
+            downloads=downloads,
+            forms=forms,
+            catalogs=catalogs,
+            collections=collections,
+            presentation_paths=presentation_paths(review, page),
+        ),
+        findings,
     )
-    if checked["status"] != "PASSED":
+    if checked is not None and checked["status"] != "PASSED":
         findings.append({"path": page["path"], "code": "browser-incomplete", "message": str(checked)[:4000]})
     if findings:
         raise SiteValidationError({"step": "browser", "issues": findings})

@@ -4,7 +4,7 @@ from app.source_function_execution_state import save_function_execution
 from app.website_validation import SiteValidationError
 
 
-def failed_function_execution(build, execution, current, path, message, requests, repairable=False):
+def failed_function_execution(build, execution, current, path, message, requests):
     remove_function_request(requests, current["id"])
     execution["current"] = None
     execution["last_failure"] = {"path": path, "message": str(message)[:2000]}
