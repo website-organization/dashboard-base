@@ -1,7 +1,10 @@
 from datetime import UTC, datetime
-from sqlalchemy import select
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
+from sqlalchemy import select
+
+from app.agent_media import source_media_urls
 from app.database import database
 from app.models import WebsiteSourceResource
 from app.source_function_inventory import inventory_digest
@@ -43,12 +46,16 @@ def captured_original_resources(build_id, source_sha256, urls):
     return result
 
 
-def prepare_source_resources(progress, directory):
+def prepare_source_resources(progress, directory, update=False):
     source = progress.state["source"]
     digest = inventory_digest(source)
-    if progress.state.get("original_snapshot", {}).get("source_sha256") != digest:
+    if not update and progress.state.get("original_snapshot", {}).get("source_sha256") != digest:
         raise ValueError("Originaldateisicherung benötigt den aktuellen gesicherten Originalbestand")
-    index = original_resource_index(source, progress.state.get("original_dependencies", []))
+    additional = [url for url in progress.state.get("update_source", {}).get("request_urls", []) if url.startswith(("https://", "http://"))]
+    requested = sorted(source_media_urls({"pages": [], "request_urls": additional}))
+    index = original_resource_index(source, progress.state.get("original_dependencies", []), requested)
+    if update:
+        index = [entry for entry in index if urlsplit(entry["url"]).hostname != "website.invalid"]
     urls = {entry["url"] for entry in index}
     prior = progress.state.get("original_resources", {})
     compatible = prior.get("policy") == 1 and type(prior.get("policy")) is int and prior.get("source_sha256") == digest

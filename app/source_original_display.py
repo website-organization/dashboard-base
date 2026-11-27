@@ -45,7 +45,12 @@ def source_display_receipts(review, catalogue, assets):
             )
     result = {}
     for asset in assets:
-        if asset.source_url not in observations or asset.source_url in excluded or asset.content_type == "image/svg+xml":
+        if (
+            asset.source_url not in observations
+            or asset.source_url in excluded
+            or asset.content_type == "image/svg+xml"
+            or asset.source_url in review.get("source_image_recoveries", {})
+        ):
             continue
         if "-sharp." in asset.path or not asset.path.startswith("assets/original-"):
             continue

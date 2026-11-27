@@ -80,6 +80,8 @@ def capture_update_references(progress, repository, tree, references, missing):
         if datetime.fromisoformat(current["expires_at"]) > datetime.now(UTC):
             raise JobDeferred("UPDATE_REFERENCE_CAPTURE_PENDING", 3)
         remove_function_request(requests, current["id"])
+        progress.save("UPDATE_REFERENCE_FAILED", update_reference_capture=None)
+        raise ValueError("Update-Ausgangsaufnahme hat ihr Zeitlimit überschritten")
     path = missing[0].split(":", 1)[1]
     build = database.session.get(WebsiteBuild, progress.build_id)
     customer = database.session.get(Customer, build.customer_id)

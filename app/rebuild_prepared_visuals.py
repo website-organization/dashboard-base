@@ -1,14 +1,10 @@
 from app.rebuild_model_frames import model_frame_kind, original_model_frame_input
 from app.rebuild_original_panoramas import original_panorama_inputs, original_panorama_overview
 from app.rebuild_panorama_visuals import panorama_visual_input
-from app.rebuild_visual_assets import own_visual_asset, visual_asset_metadata
+from app.rebuild_visual_assets import own_visual_asset
 from app.resource_bitmap_frames import resource_bitmap_kind
 from app.resource_bitmap_visuals import original_resource_visual_inputs
 from app.source_media_overview import original_bitmap_media, original_bitmap_overview_input
-
-
-def prepared_visual_metadata(media, inventory, source_hashes):
-    return [visual_asset_metadata(entry, inventory, source_hashes) for entry in media if entry.get("quality") in {"RESTORE", "REBUILD"}]
 
 
 def prepared_visual_inputs(build_id, context):

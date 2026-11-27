@@ -8,12 +8,11 @@ from PIL import Image
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.models import WebsiteAsset, WebsiteBuild
-from app.rebuild_panorama_visuals import panorama_visual_metadata
 from app.rebuild_plan_visuals import rebuild_visual_inputs, rebuild_visual_metadata, validate_rebuild_visual_arguments
-from app.rebuild_prepared_visuals import prepared_visual_metadata
 from app.source_audit_execution import prepare_original_audit
 from app.source_function_inventory import inventory_digest
 from integration.fixtures import approved_customer
+from integration.legacy_visual_metadata import panorama_visual_metadata, prepared_visual_metadata
 from integration.source_audit_fixture import original_audit_fixture, original_audit_proof, publish_original_audit_proof
 from integration.support import IntegrationCase
 

@@ -38,8 +38,7 @@ def media_endpoint(address):
     return parsed.scheme, parsed.netloc, parsed.path
 
 
-def source_media_plan(plan, source, response):
-    entries = media_changes(plan)
+def source_media_urls(source):
     allowed = {entry["url"] for page in source["pages"] for entry in page["media"]}
     allowed.update(source_download_urls(source))
     allowed.update(url for url in source.get("request_urls", []) if url.startswith(("https://", "http://")))
@@ -52,6 +51,12 @@ def source_media_plan(plan, source, response):
     )
     allowed.update(address for url in list(allowed) if (address := larger_original_url(url)))
     allowed.update(address for url in list(allowed) if (address := cms_quality_candidate(url)))
+    return allowed
+
+
+def source_media_plan(plan, source, response):
+    entries = media_changes(plan)
+    allowed = source_media_urls(source)
     occupied = {entry["path"] for entry in response["files"]} | set(response["delete"])
     if len(entries) + len(response["files"]) + len(response["delete"]) > maximum_website_files:
         raise AgentFileError("Zu viele kombinierte Website-Dateiänderungen")

@@ -2,7 +2,7 @@ from sqlalchemy import select
 
 from app.database import database
 from app.media_downloads import media_result, settled_media
-from app.media_process import MediaUnavailable, collect_public_media
+from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset, WebsiteBuild
 from app.panorama_asset_preparation import bind_panorama_asset, save_panorama_asset
 from app.panorama_media_cache import archived_panorama_inputs, discard_obsolete_panorama_media
@@ -14,7 +14,9 @@ from app.source_function_inventory import inventory_digest
 
 def collect_panorama_face(entry):
     url, geometry, archived = entry
-    metadata, content = archived if archived is not None else collect_public_media(url)
+    if archived is None:
+        raise MediaUnavailable("Panoramafläche fehlt im Erfassungsarchiv; die nächste Erfassung muss sie sichern: " + url)
+    metadata, content = archived
     projected, output = project_original_face(metadata, content, geometry)
     return url, (projected, output, content)
 

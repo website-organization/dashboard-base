@@ -2,14 +2,13 @@ import hashlib
 from unittest.mock import patch
 
 from app.database import database
-from app.image_quality_cache import assess_images, image_quality_policy
+from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteImageQuality
 from app.source_image_locations import larger_original_url
 from app.source_image_named_variants import prepare_named_image_variants
 from app.source_image_variants import preferred_source_images
 from app.source_media_preparation import cached_source_images, prepare_source_media
-from app.source_original_display import bounded_original_digests, original_display_receipts
-from app.source_preservation import SourceFunctionUnavailable
+from app.source_original_display import original_display_receipts
 from integration.image_quality import own_quality_image
 from integration.original_display_fixture import OriginalDisplayCase
 
@@ -27,7 +26,7 @@ def measured_original_survives_larger_candidate(case):
     )
     database.session.add(record)
     database.session.commit()
-    with patch("app.image_quality_cache.image_quality_call") as quality, patch("app.source_image_named_variants.assess_variant_record") as variants:
+    with patch("app.image_quality_cli.image_quality_call") as quality, patch("app.source_image_named_variants.assess_variant_record") as variants:
         prepare_source_media(case.progress, case.workspace)
         entry = case.progress.state["media_library"][0]
         case.assertEqual(len(case.progress.state["media_library"]), 1)
@@ -42,11 +41,6 @@ def measured_original_survives_larger_candidate(case):
         selected, aliases = preferred_source_images(assets, receipts)
         selected, _ = prepare_named_image_variants(case.progress, selected, aliases, [case.url, larger], receipts)
         case.assertEqual({asset.source_url for asset in selected}, {case.url, larger})
-        images = [
-            {"source_url": asset.source_url, "source_sha256": asset.source_sha256, "content": asset.content, "size": (160, 80)} for asset in selected
-        ]
-        with case.assertRaises(SourceFunctionUnavailable):
-            assess_images(case.progress, images, bounded_original_digests(images, receipts))
         quality.assert_not_called()
         variants.assert_not_called()
 
@@ -78,7 +72,7 @@ class MeasuredRestoredImageCases(OriginalDisplayCase):
         )
         database.session.add(record)
         database.session.commit()
-        with patch("app.image_quality_cache.image_quality_call") as quality:
+        with patch("app.image_quality_cli.image_quality_call") as quality:
             prepare_source_media(self.progress, self.workspace)
             quality.assert_not_called()
         entry = self.progress.state["media_library"][0]

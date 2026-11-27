@@ -3,7 +3,7 @@ from io import BytesIO
 
 from PIL import Image, ImageDraw, ImageOps
 
-from app.rebuild_visual_assets import own_visual_asset, visual_asset_fields, visual_asset_metadata
+from app.rebuild_visual_assets import own_visual_asset, visual_asset_fields
 
 overview_fields = {"kind", "policy", "page_index", "members", "sha256", "bytes", "width", "height"}
 
@@ -25,41 +25,6 @@ def panorama_overview(members, contents):
     output = BytesIO()
     image.save(output, format="JPEG", quality=90, subsampling=0)
     return output.getvalue(), image.size
-
-
-def panorama_visual_metadata(media, source, inventory, source_hashes, read):
-    library = {entry["url"]: entry for entry in media}
-    result = []
-    for page_index, page in enumerate(source["pages"]):
-        members = []
-        for tour_index, tour in enumerate(page.get("panoramas", [])):
-            for scene_index, scene in enumerate(tour["scenes"]):
-                if len(scene["faces"]) != 6:
-                    raise ValueError("Panorama-Planungsübersicht benötigt alle sechs Richtungen jeder Originalszene")
-                for face, url in enumerate(scene["faces"]):
-                    entry = library.get(url)
-                    if not entry or entry.get("quality") != "ORIGINAL_PROJECTION":
-                        raise ValueError("Panorama-Planungsübersicht benötigt jede vorbereitete Originalfläche")
-                    members.append({**visual_asset_metadata(entry, inventory, source_hashes), "tour": tour_index, "scene": scene_index, "face": face})
-        for offset in range(0, len(members), 18):
-            group = members[offset : offset + 18]
-            contents = [read(entry["path"]) for entry in group]
-            if any(hashlib.sha256(content).hexdigest() != entry["sha256"] for content, entry in zip(contents, group, strict=True)):
-                raise ValueError("Panorama-Planungsübersicht erhielt veränderte vorbereitete Bilddateien")
-            content, size = panorama_overview(group, contents)
-            result.append(
-                {
-                    "kind": "PANORAMA_OVERVIEW",
-                    "policy": 1,
-                    "page_index": page_index,
-                    "members": group,
-                    "sha256": hashlib.sha256(content).hexdigest(),
-                    "bytes": len(content),
-                    "width": size[0],
-                    "height": size[1],
-                }
-            )
-    return result
 
 
 def panorama_visual_input(build_id, entry, context):

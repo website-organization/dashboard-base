@@ -5,12 +5,13 @@ from sqlalchemy import select
 
 from app.database import database
 from app.media_formats import verified_media
+from app.media_missing_image import missing_image_response
 from app.models import WebsiteSourceResource
+from app.source_archive_image_inputs import archived_image_input
 from app.source_function_inventory import inventory_digest
-from app.source_image_recovery import collect_source_image
 
 
-def archived_source_images(progress, urls, tolerant=False):
+def archived_source_images(progress, urls, tolerant=False, images_only=True):
     identity = inventory_digest(progress.state["source"])
     rows = database.session.scalars(
         select(WebsiteSourceResource).where(
@@ -19,15 +20,20 @@ def archived_source_images(progress, urls, tolerant=False):
             WebsiteSourceResource.url.in_(list(urls)),
         )
     ).all()
-    archived = {}
+    archived, identities = {}, {}
     for row in rows:
         try:
-            if not row.content_type.startswith("image/"):
-                continue
             if hashlib.sha256(row.content).hexdigest() != row.sha256 or len(row.content) != row.size:
                 raise ValueError("Archiviertes Originalbild wurde verändert")
-            if row.url in archived and (isinstance(archived[row.url], Exception) or archived[row.url][0]["source_sha256"] != row.sha256):
+            identity = (row.sha256, row.final_url, row.content_type)
+            if row.url in identities and identities[row.url] != identity:
                 raise ValueError("Originalbild besitzt mehrere nicht eindeutig zugeordnete Archivversionen")
+            identities[row.url] = identity
+            if missing := missing_image_response(row.final_url, row.content_type, row.content):
+                archived[row.url] = ({"source_unavailable": missing}, b"")
+                continue
+            if images_only and not row.content_type.startswith("image/"):
+                continue
             extension, kind, content = verified_media(row.content_type, row.content)
             metadata = {
                 "extension": extension,
@@ -44,13 +50,13 @@ def archived_source_images(progress, urls, tolerant=False):
     return archived
 
 
-def collect_archived_image(archived, request):
-    if request[0] in archived:
-        if isinstance(archived[request[0]], Exception):
-            raise archived[request[0]]
-        return request[0], archived[request[0]]
-    return collect_source_image(request)
+def collect_archived_image(archived, responses, request):
+    return archived_image_input(archived, responses, request)
 
 
 def archived_image_collector(progress, urls, archived=None):
-    return partial(collect_archived_image, archived_source_images(progress, urls) if archived is None else archived)
+    return partial(
+        collect_archived_image,
+        archived_source_images(progress, urls) if archived is None else archived,
+        dict(progress.state.get("original_resources", {}).get("responses", {})),
+    )

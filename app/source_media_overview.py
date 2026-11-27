@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 
 from PIL import Image, ImageDraw
 
-from app.rebuild_visual_assets import own_visual_asset, visual_asset_fields, visual_asset_metadata
+from app.rebuild_visual_assets import own_visual_asset, visual_asset_fields
 from app.source_media_layout import bitmap_label_height, bitmap_overview_layout
 
 bitmap_qualities = {"KEEP", "NATIVE_SIZE", "ORIGINAL_SIZE", "ORIGINAL"}
@@ -50,26 +50,6 @@ def bitmap_overview(members, contents):
     output = BytesIO()
     image.save(output, format="PNG")
     return output.getvalue(), image.size
-
-
-def original_bitmap_overviews(media, inventory, source_hashes, read, page_index):
-    members = [visual_asset_metadata(entry, inventory, source_hashes) for entry in original_bitmap_media(media)]
-    result = []
-    for group in bitmap_overview_groups(members):
-        content, size = bitmap_overview(group, [read(member["path"]) for member in group])
-        result.append(
-            {
-                "kind": "ORIGINAL_BITMAP_OVERVIEW",
-                "policy": 1,
-                "page_index": page_index,
-                "members": group,
-                "sha256": hashlib.sha256(content).hexdigest(),
-                "bytes": len(content),
-                "width": size[0],
-                "height": size[1],
-            }
-        )
-    return result
 
 
 def original_bitmap_overview_input(build_id, entry, context):

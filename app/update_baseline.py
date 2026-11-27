@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.database import database
 from app.models import WebsiteAsset, WebsiteBuild
 from app.source_function_inventory import inventory_digest
+from app.update_resource_baseline import inherit_resource_baseline
 
 baseline_fields = (
     "media_plan",
@@ -26,6 +27,8 @@ baseline_fields = (
     "panorama_bindings",
     "rebuild_plan",
     "original_snapshot",
+    "original_resources",
+    "source_image_unavailable",
     "original_catalogue",
     "original_audit",
     "source_image_recoveries",
@@ -35,6 +38,9 @@ baseline_fields = (
 
 def inherit_update_baseline(progress, repository, workspace, current):
     if progress.state.get("update_source"):
+        previous = baseline_evidence_build(progress.state, progress.build_id)
+        if previous is not None:
+            inherit_resource_baseline(progress, previous)
         return
     tree = repository.git("rev-parse", f"HEAD:all_websites/{repository.slug}")
     build = database.session.get(WebsiteBuild, progress.build_id)
@@ -52,6 +58,7 @@ def inherit_update_baseline(progress, repository, workspace, current):
     if previous is None or not (previous.review or {}).get("source", {}).get("pages"):
         progress.save("UPDATE_BASELINE", update_source=current)
         return
+    inherit_resource_baseline(progress, previous)
     review = previous.review
     fields = {key: deepcopy(review[key]) for key in baseline_fields if key in review}
     assets = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == previous.id)).all()

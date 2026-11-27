@@ -1,13 +1,15 @@
 from urllib.parse import urldefrag
 
+from app.agent_media import source_media_urls
 from app.source_capture_archive import capture_count_limit
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
+from app.source_image_recovery import declared_image_recoveries
 from app.source_linked_images import linked_source_images
 from app.source_runtime_resources import original_runtime_positions
 
 
-def original_resource_index(source, observations=None):
+def original_resource_index(source, observations=None, additional_urls=()):
     resources = {}
     runtime = list(original_runtime_positions(source, observations or []))
     for index, page in enumerate(source["pages"]):
@@ -17,6 +19,11 @@ def original_resource_index(source, observations=None):
             ("linked_image", position, url)
             for position, url in enumerate(linked_source_images({"pages": [page]}, [entry["url"] for entry in page.get("media", [])]))
         )
+        positions.extend(("media_candidate", position, url) for position, url in enumerate(sorted(source_media_urls({"pages": [page]}))))
+        recoveries = declared_image_recoveries({"pages": [page]})
+        positions.extend(("image_recovery", original, entry["url"]) for original, entry in recoveries.items())
+        if index == 0:
+            positions.extend(("requested_media", position, url) for position, url in enumerate(additional_urls))
         positions.extend(("script", position, entry["url"]) for position, entry in enumerate(page.get("scripts", [])) if entry.get("url"))
         positions.extend(
             ("catalog", {"state": state["id"], "position": position}, entry["url"])

@@ -7,24 +7,13 @@ from app.agent_media import media_changes, source_media_plan
 from app.database import database
 from app.media_asset_preparation import receive_media_asset
 from app.media_downloads import media_result, settled_media
-from app.media_process import MediaHttpUnavailable, collect_public_media
+from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.panorama_projection import panorama_original_faces, project_original_face
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.rebuild_source_projection import planned_original_source
-from app.source_archived_media import archived_source_images
-from app.website_validation import SiteValidationError
-
-
-def collect_original_media(entry):
-    try:
-        metadata, content = collect_public_media(entry["url"])
-        return project_original_face(metadata, content, entry["projection"]) if "projection" in entry else (metadata, content)
-    except MediaHttpUnavailable as error:
-        if error.status not in {404, 410}:
-            raise
-        issue = {"path": entry["path"], "code": "original-media-unavailable", "http_status": error.status}
-        raise SiteValidationError({"step": "media", "issues": [issue]}) from None
+from app.source_archived_media import archived_image_collector, archived_source_images
+from app.source_image_recovery import declared_image_recoveries
 
 
 def media_assets(progress, workspace):
@@ -46,14 +35,16 @@ def media_assets(progress, workspace):
     faces = panorama_original_faces(progress.state["source"])
     pending = [entry for entry in plan if entry["path"] not in retained]
     pending = [{**entry, "projection": faces[entry["url"]]} if entry["url"] in faces else entry for entry in pending]
-    archived = archived_source_images(progress, {entry["url"] for entry in plan}, tolerant=True)
+    recoveries = declared_image_recoveries(source)
+    urls = {entry["url"] for entry in plan} | {entry["url"] for entry in recoveries.values()}
+    archived = archived_source_images(progress, urls, tolerant=True, images_only=False)
+    collector = archived_image_collector(progress, urls, archived)
 
     def collect(entry):
-        if entry["url"] not in archived:
-            return collect_original_media(entry)
-        if isinstance(archived[entry["url"]], Exception):
-            raise archived[entry["url"]]
-        metadata, content = archived[entry["url"]]
+        _, result = collector((entry["url"], False, recoveries.get(entry["url"])))
+        if result is None or result[0].get("source_unavailable"):
+            raise MediaUnavailable("Geplantes Originalmedium ist laut Erfassungsarchiv nicht verfügbar: " + entry["url"])
+        metadata, content = result
         return project_original_face(metadata, content, entry["projection"]) if "projection" in entry else (metadata, content)
 
     pending_by_path = {entry["path"]: entry for entry in pending}

@@ -14,6 +14,7 @@ from app.pipeline_repository_baseline import remember_repository_baseline, repos
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
+from app.source_resource_preparation import prepare_source_resources
 from app.update_baseline import inherit_update_baseline
 from app.update_context import authorized_update
 from app.update_planning import prepare_update_plan, update_reference_views
@@ -95,6 +96,7 @@ def generate_update(progress, repository, directory):
         if source:
             run_round_action(progress, 0, "update_baseline", lambda: inherit_update_baseline(progress, repository, workspace, source))
         if progress.state.get("source", {}).get("pages"):
+            run_round_action(progress, 0, "update_resources", lambda: prepare_source_resources(progress, workspace.root, update=True))
             run_round_action(progress, 0, "update_references", lambda: update_reference_views(progress, repository))
         if "response" in progress.state:
             run_round_action(progress, 0, "restore_response", lambda: workspace.apply(progress.state["response"]))

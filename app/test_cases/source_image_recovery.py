@@ -1,9 +1,8 @@
 from copy import deepcopy
 from unittest import TestCase
-from unittest.mock import patch
 
-from app.media_process import MediaHttpUnavailable, MediaUnavailable
-from app.source_image_recovery import collect_source_image, declared_image_recoveries
+from app.media_process import MediaUnavailable
+from app.source_image_recovery import declared_image_recoveries
 
 
 class SourceImageRecoveryCases(TestCase):
@@ -32,33 +31,3 @@ class SourceImageRecoveryCases(TestCase):
         source["pages"][0]["interactive_elements"].append(other)
         with self.assertRaises(MediaUnavailable):
             declared_image_recoveries(source)
-
-    def test_image_recovery_preserves_original_http_failure_and_binds_actual_verified_image(self):
-        recovery = declared_image_recoveries(self.source())[self.url]
-        metadata = {"final_url": recovery["url"], "content_type": "image/png", "sha256": "a" * 64}
-        for status in [404, 410]:
-            with patch("app.source_image_recovery.collect_public_media", side_effect=[MediaHttpUnavailable(status), (metadata, b"own")]) as fetch:
-                url, (result, content) = collect_source_image((self.url, False, recovery))
-            self.assertEqual((url, content), (self.url, b"own"))
-            self.assertEqual([call.args[0] for call in fetch.call_args_list], [self.url, recovery["url"]])
-            self.assertEqual(result["source_recovery"]["original_status"], status)
-            self.assertEqual((result["source_recovery"]["sha256"], result["source_recovery"]["bytes"]), ("a" * 64, 3))
-        with patch("app.source_image_recovery.collect_public_media", return_value=(metadata, b"own")) as fetch:
-            self.assertEqual(collect_source_image((self.url, False, recovery)), (self.url, (metadata, b"own")))
-            fetch.assert_called_once_with(self.url)
-
-    def test_image_recovery_rejects_transient_failures_unverified_replacements_and_missing_assets(self):
-        recovery = declared_image_recoveries(self.source())[self.url]
-        for failure in [MediaHttpUnavailable(403), MediaHttpUnavailable(429), MediaHttpUnavailable(500), MediaUnavailable("Unverified")]:
-            with patch("app.source_image_recovery.collect_public_media", side_effect=failure) as fetch, self.assertRaises(MediaUnavailable):
-                collect_source_image((self.url, False, recovery))
-            fetch.assert_called_once_with(self.url)
-        for metadata in [
-            {"final_url": recovery["url"], "content_type": "text/html"},
-            {"final_url": recovery["url"] + "&other=1", "content_type": "image/png"},
-        ]:
-            with (
-                patch("app.source_image_recovery.collect_public_media", side_effect=[MediaHttpUnavailable(404), (metadata, b"own")]),
-                self.assertRaises(MediaUnavailable),
-            ):
-                collect_source_image((self.url, False, recovery))

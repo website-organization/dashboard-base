@@ -6,10 +6,10 @@ from PIL import Image
 
 from app.database import database
 from app.models import WebsiteAsset, WebsiteBuild
-from app.rebuild_original_media import original_media_visual_metadata
 from app.rebuild_prepared_visuals import prepared_visual_inputs
-from app.source_media_overview import bitmap_overview, bitmap_overview_groups, original_bitmap_overview_input, original_bitmap_overviews
+from app.source_media_overview import bitmap_overview, bitmap_overview_groups, original_bitmap_overview_input
 from integration.fixtures import approved_customer
+from integration.legacy_visual_metadata import original_bitmap_overviews, original_media_visual_metadata
 from integration.support import IntegrationCase
 
 

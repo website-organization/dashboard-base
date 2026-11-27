@@ -25,13 +25,14 @@ def cached_source_images(progress, findings=None):
     total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()
     recoveries = declared_image_recoveries(source)
-    archived = archived_source_images(progress, urls, tolerant=True)
+    archived = archived_source_images(progress, [*urls, *(entry["url"] for entry in recoveries.values())], tolerant=True)
     for url, value in archived.items():
         if (
             isinstance(value, Exception)
             or url in original
             and (
-                original[url].source_sha256 != value[0]["source_sha256"]
+                value[0].get("source_unavailable")
+                or original[url].source_sha256 != value[0]["source_sha256"]
                 or original[url].sha256 != value[0]["sha256"]
                 or original[url].content is None
                 or hashlib.sha256(original[url].content).hexdigest() != original[url].sha256

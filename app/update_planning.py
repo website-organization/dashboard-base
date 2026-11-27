@@ -1,41 +1,68 @@
 from app.agent_assessment import assess_source_functions
 from app.agent_files import website_path
+from app.database import database
 from app.function_plan_schema import strict_object
+from app.mock_browser_files import browser_directories
+from app.pipeline_check_collection import require_no_findings
+from app.pipeline_failure_types import round_failures
 from app.pipeline_round_actions import record_round_action
+from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
 from app.update_interaction_capture import update_interactions_complete
 from app.update_reference_capture import capture_update_references
 
 
 def update_reference_views(progress, repository):
+    tree = repository.git("rev-parse", f"HEAD:all_websites/{repository.slug}")
     if (
-        progress.state.get("update_reference_tree")
+        progress.state.get("update_reference_tree") == tree
         and progress.state.get("update_reference_full_page") is True
         and update_interactions_complete(progress.state)
     ):
         return
-    tree = repository.git("rev-parse", f"HEAD:all_websites/{repository.slug}")
-    references = {key: value for key, value in progress.state.get("update_reference_views", {}).items() if value.get("full_page")}
+    references = {
+        key: value
+        for key, value in progress.state.get("update_reference_views", {}).items()
+        if value.get("full_page") and value.get("source_tree") == tree
+    }
     paths = progress.state.get("update_source", progress.state["source"])["documents"]
-    missing = [
-        f"{width}:{path}"
-        for width in (1440, 390)
-        for path in paths
-        if f"{width}:{path}" not in references
-        or progress.state.get("update_interaction_capture", {}).get("pages", {}).get(path, {}).get(str(width), {}).get("complete") is not True
-    ]
-    if missing:
-        references = capture_update_references(progress, repository, tree, references, missing)
+    identity = {"source_tree": tree, "round": progress.state["pipeline"]["round"]}
+    previous = progress.state.get("update_reference_failures", {})
+    failures = dict(previous.get("pages", {})) if previous.get("identity") == identity else {}
+    while True:
         missing = [
             f"{width}:{path}"
             for width in (1440, 390)
             for path in paths
-            if f"{width}:{path}" not in references
-            or progress.state.get("update_interaction_capture", {}).get("pages", {}).get(path, {}).get(str(width), {}).get("complete") is not True
+            if path not in failures
+            and (
+                f"{width}:{path}" not in references
+                or progress.state.get("update_interaction_capture", {}).get("pages", {}).get(path, {}).get(str(width), {}).get("complete") is not True
+            )
         ]
-        if missing:
-            return update_reference_views(progress, repository)
-    progress.save("UPDATE_REFERENCES", update_reference_views=references, update_reference_tree=tree, update_reference_full_page=True)
+        if not missing:
+            break
+        current = progress.state.get("update_reference_capture") or {}
+        path = current.get("path", missing[0].split(":", 1)[1])
+        try:
+            references = capture_update_references(progress, repository, tree, references, missing)
+        except round_failures as error:
+            database.session.rollback()
+            pending = progress.state.get("update_reference_capture")
+            if pending:
+                remove_function_request(browser_directories()[0], pending["id"])
+            progress.save("UPDATE_REFERENCE_FAILED", update_reference_capture=None)
+            failures[path] = str(error)[:4000]
+            progress.save("UPDATE_REFERENCE_FAILED", update_reference_failures={"identity": identity, "pages": failures})
+    issues = [{"path": path, "code": "check-not-executable", "check": "update_reference", "message": reason} for path, reason in failures.items()]
+    require_no_findings("update_references", issues)
+    progress.save(
+        "UPDATE_REFERENCES",
+        update_reference_views=references,
+        update_reference_tree=tree,
+        update_reference_full_page=True,
+        update_reference_failures={"identity": identity, "pages": {}},
+    )
 
 
 def prepare_update_plan(progress, workspace):

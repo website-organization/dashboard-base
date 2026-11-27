@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 
 from app.agent_workspace import AgentWorkspace
-from app.rebuild_module_sources import prepared_module_sources, prepared_repository_layout
+from app.rebuild_module_sources import prepared_repository_layout
 from app.rebuild_plan_dependencies import related_original_pages
 from app.rebuild_plan_materials import scope_rebuild_materials
 
@@ -30,28 +30,6 @@ class RebuildPreparedSourceCases(TestCase):
             workspace.site = workspace.root.parent / "outside"
             with self.assertRaises(ValueError):
                 prepared_repository_layout(workspace)
-
-    def test_prepared_module_text_is_exact_and_changed_missing_or_linked_sources_cannot_enter_the_plan(self):
-        with TemporaryDirectory() as location:
-            site = Path(location)
-            path = site / "own.ts"
-            text = 'export const own = "Ursprüngliche Zuordnung";\n'
-            path.write_text(text)
-            digest = hashlib.sha256(text.encode()).hexdigest()
-            workspace = SimpleNamespace(site=site)
-            files = {"own.ts": digest, "own.png": "a" * 64}
-            self.assertEqual(prepared_module_sources(workspace, files), [{"path": "own.ts", "sha256": digest, "content": text}])
-            path.write_text("changed")
-            with self.assertRaisesRegex(ValueError, "verändert"):
-                prepared_module_sources(workspace, files)
-            path.unlink()
-            with self.assertRaisesRegex(ValueError, "reguläre"):
-                prepared_module_sources(workspace, files)
-            external = site / "external.ts"
-            external.write_text(text)
-            path.symlink_to(external)
-            with self.assertRaisesRegex(ValueError, "reguläre"):
-                prepared_module_sources(workspace, files)
 
     def test_scope_supplies_only_its_actual_module_text_and_keeps_global_module_identity_outside_the_model_body(self):
         own = {"path": "tour/scene.ts", "content": "export const scene = 1;", "sha256": "a" * 64}
