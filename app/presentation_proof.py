@@ -3,12 +3,16 @@ import re
 from app.presentation_assessment import validated_presentation_assessment
 
 
-def presentation_view(value, paths, attested=False):
+def presentation_view(value, paths, attested=False, allow_partial=False):
     if not isinstance(value, list) or len(value) != len(paths) or not paths or len(paths) > 32:
         raise ValueError("Darstellungsnachweis benötigt sämtliche eigenen Zielseiten")
     observed, files, total = [], set(), 0
     for page in value:
-        if not isinstance(page, dict) or set(page) not in [
+        fields = set(page) - ({"capture_error"} if allow_partial else set()) if isinstance(page, dict) else set()
+        partial = isinstance(page, dict) and "capture_error" in page
+        if partial and (attested or not isinstance(page["capture_error"], str) or not 0 < len(page["capture_error"]) <= 2000):
+            raise ValueError("Unvollständige Zielaufnahme besitzt keinen begrenzten Fehlernachweis")
+        if not isinstance(page, dict) or fields not in [
             {"path", "height", "viewport_height", "tiles"},
             {"path", "height", "viewport_height", "tiles", "review"},
         ]:
@@ -17,7 +21,7 @@ def presentation_view(value, paths, attested=False):
         if type(height) is not int or not 1000 <= height <= 24000 or type(viewport) is not int or viewport != 1000:
             raise ValueError("Darstellungsnachweis besitzt keine gültige Messfläche")
         tiles = page["tiles"]
-        if not isinstance(tiles, list) or not 1 <= len(tiles) <= 32:
+        if not isinstance(tiles, list) or not (0 if partial else 1) <= len(tiles) <= 32:
             raise ValueError("Darstellungsnachweis benötigt begrenzte vollständige Bildabschnitte")
         bottom, previous = 0, -1
         for tile in tiles:
@@ -37,7 +41,7 @@ def presentation_view(value, paths, attested=False):
             files.add(image["file"])
             total += image["bytes"]
             bottom, previous = top + viewport, top
-        if bottom != height:
+        if bottom != height and not partial:
             raise ValueError("Darstellungsnachweis zeigt nicht die vollständige Seitenhöhe")
         if attested:
             review = page.get("review")

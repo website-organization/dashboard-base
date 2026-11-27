@@ -39,7 +39,7 @@ def retain_failed_presentation(proof, current, build_id, plan, inventory, page, 
         own = [target.get("path") for target in targets if isinstance(target, dict)]
         if not own or any(path not in paths for path in own):
             raise ValueError("Fehlgeschlagene Zielaufnahme gehört nicht zur eigenen Originalseite")
-        for target in presentation_view(targets, own):
+        for target in presentation_view(targets, own, allow_partial=True):
             if "review" in target:
                 raise ValueError("Browser darf fehlgeschlagene Zielaufnahmen nicht selbst freigeben")
             bounded = {

@@ -23,7 +23,12 @@ function backgroundScale(size: string, width: number, height: number, nativeWidt
   return Math.max(horizontal === null ? 0 : horizontal / nativeWidth, vertical === null ? 0 : vertical / nativeHeight) || 1;
 }
 
-export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], images: Map<string, string>): Promise<string[]> {
+export async function checkOriginalMedia(
+  page: Page,
+  expected: FunctionMedia[],
+  images: Map<string, string>,
+  failures: string[] = [],
+): Promise<string[]> {
   const rendered = await page.evaluate(() => {
     const result: { url: string; width: number; height: number; background: string | null }[] = [];
     for (const node of document.querySelectorAll("*")) {
@@ -77,29 +82,34 @@ export async function checkOriginalMedia(page: Page, expected: FunctionMedia[], 
     if (!digest) continue;
     const original = required.get(digest);
     if (!original) continue;
-    if (original.native_width !== null && original.native_height !== null) {
-      let width = media.width;
-      let height = media.height;
-      if (media.background !== null) {
-        let natural = dimensions.get(media.url);
-        if (!natural) {
-          natural = await page.evaluate(async (url) => {
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-            return { width: image.naturalWidth, height: image.naturalHeight };
-          }, media.url);
-          dimensions.set(media.url, natural);
-        }
-        const factor = backgroundScale(media.background, width, height, natural.width, natural.height);
-        width = natural.width * factor;
-        height = natural.height * factor;
-      }
-      const [maximumWidth, maximumHeight] = original.viewport_limits?.[String(viewport)] ?? [original.native_width, original.native_height];
-      const scale = Math.max(width / maximumWidth, height / maximumHeight);
-      if (scale > 1.01) throw new Error("FUNCTION_NATIVE_IMAGE_ENLARGED");
-    }
     visible.add(digest);
+    try {
+      if (original.native_width !== null && original.native_height !== null) {
+        let width = media.width;
+        let height = media.height;
+        if (media.background !== null) {
+          let natural = dimensions.get(media.url);
+          if (!natural) {
+            natural = await page.evaluate(async (url) => {
+              const image = new Image();
+              image.src = url;
+              await image.decode();
+              return { width: image.naturalWidth, height: image.naturalHeight };
+            }, media.url);
+            dimensions.set(media.url, natural);
+          }
+          const factor = backgroundScale(media.background, width, height, natural.width, natural.height);
+          width = natural.width * factor;
+          height = natural.height * factor;
+        }
+        const [maximumWidth, maximumHeight] = original.viewport_limits?.[String(viewport)] ?? [original.native_width, original.native_height];
+        const scale = Math.max(width / maximumWidth, height / maximumHeight);
+        if (scale > 1.01) throw new Error("FUNCTION_NATIVE_IMAGE_ENLARGED");
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "FUNCTION_NATIVE_IMAGE_SIZE_UNVERIFIED";
+      failures.push(`${digest}: ${reason}: ${media.width}x${media.height}`);
+    }
   }
   return [...visible];
 }

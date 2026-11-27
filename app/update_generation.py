@@ -10,6 +10,7 @@ from app.database import database
 from app.mail_media_process import message_media
 from app.media_cache import media_assets, restore_cached_media
 from app.models import Customer, UpdateRequest
+from app.pipeline_repository_baseline import remember_repository_baseline, repository_baseline_matches
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
@@ -75,8 +76,9 @@ def generate_update(progress, repository, directory):
         raise WebsiteRepositoryConflict("Für die Änderung fehlt die bestehende Website")
     with agent_workspace(progress.brief["slug"], repository.site, directory=directory) as workspace:
         original = workspace.fingerprint()
-        if (progress.state.get("expected_repository_fingerprint") or progress.state.get("base_fingerprint")) not in {None, original}:
+        if not repository_baseline_matches(progress, repository, workspace):
             restart_update(progress, repository)
+        remember_repository_baseline(progress, repository)
         begin_pipeline_round(progress)
         source = run_round_action(progress, 0, "update_source", lambda: update_source(workspace, progress.brief["requested_changes"]))
         attachments = run_round_action(progress, 0, "update_attachments", lambda: update_attachments(progress, workspace)) or []

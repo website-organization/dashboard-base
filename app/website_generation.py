@@ -9,6 +9,7 @@ from app.generation_batches import generate_batches
 from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
 from app.media_cache import restore_cached_media
+from app.pipeline_repository_baseline import remember_repository_baseline, repository_baseline_matches
 from app.pipeline_round_actions import record_round_action, run_round_action
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
@@ -73,9 +74,9 @@ def generate_website(progress, repository, directory):
 
         return generate_update(progress, repository, directory)
     with agent_workspace(progress.brief["slug"], repository.site if repository.site.exists() else None, directory=directory) as workspace:
-        fingerprint = workspace.fingerprint()
-        if (progress.state.get("expected_repository_fingerprint") or progress.state.get("base_fingerprint")) not in {None, fingerprint}:
+        if not repository_baseline_matches(progress, repository, workspace):
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
+        remember_repository_baseline(progress, repository)
         begin_pipeline_round(progress)
         if "base_names" not in progress.state:
             progress.save(progress.state["stage"], base_names=list(workspace.inventory()))

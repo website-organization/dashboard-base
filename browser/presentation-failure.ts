@@ -1,3 +1,4 @@
+import { OriginalInformationFailure } from "./function-information.js";
 import type { SourceFunctionView } from "./function-proof.js";
 
 export interface PresentationGeometryFailure {
@@ -20,5 +21,6 @@ export function recordInformationFailure(view: SourceFunctionView, error: unknow
   const reason = error instanceof Error ? error.message : "FUNCTION_INFORMATION_CHECK_FAILED";
   view.information_error = /^FUNCTION_[A-Z_]{1,60}$/.test(reason) ? reason : "FUNCTION_INFORMATION_CHECK_FAILED";
   view.information_failures = [...(view.information_failures ?? []), view.information_error];
+  if (error instanceof OriginalInformationFailure) view.information_failures.push(...error.findings.slice(0, 512));
   if (error instanceof PresentationCaptureFailure) view.information_geometry = error.geometry;
 }

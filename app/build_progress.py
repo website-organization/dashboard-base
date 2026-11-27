@@ -110,6 +110,8 @@ class BuildProgress:
             "stage": "PUSHED",
             "commit_sha": commit,
             "source_tree": source_tree or self.state.get("source_tree"),
+            "repository_source_tree": source_tree or self.state.get("source_tree"),
+            "expected_repository_tree": source_tree or self.state.get("source_tree"),
             "pushed_at": self.state.get("pushed_at") or datetime.now(UTC).isoformat(),
         }
         record = database.session.get(WebsiteBuild, self.build_id)
