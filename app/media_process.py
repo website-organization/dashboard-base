@@ -10,6 +10,7 @@ from pathlib import Path
 
 from app.agent_files import media_extensions
 from app.download_filename import response_download_filename, valid_download_filename
+from app.download_formats import verified_download
 from app.media_formats import verified_media
 from app.media_missing_image import missing_image_response, valid_missing_image_response
 from app.source_http import SourceHttpError, fetch_public
@@ -112,7 +113,9 @@ if __name__ == "__main__":
             sys.stdout.buffer.write(json.dumps(failure, ensure_ascii=True).encode())
             raise SystemExit(2)
         original = hashlib.sha256(content).hexdigest()
-        extension, content_type, content = verified_media(content_type, content)
+        extension, content_type, content = (
+            verified_download(content_type, content, final) if response_metadata is not None else verified_media(content_type, content)
+        )
         metadata = {
             "extension": extension,
             "content_type": content_type,

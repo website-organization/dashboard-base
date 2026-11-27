@@ -23,7 +23,9 @@ class SourceHttpError(SourceUnavailable):
 
 
 class SourceNotHtml(SourceUnavailable):
-    pass
+    def __init__(self, message, final_url=None, content_type=None):
+        super().__init__(message)
+        self.final_url, self.content_type = final_url, content_type
 
 
 def public_address(url):
@@ -105,8 +107,8 @@ def fetch_public(
             if encoding not in ({"identity", "gzip", "x-gzip"} if allow_gzip else {"identity"}):
                 raise SourceUnavailable("Website-Antwort ist nicht direkt lesbar")
             content_type = response.getheader("Content-Type", "")
-            if html_only and content_type.partition(";")[0].strip().lower() != "text/html":
-                raise SourceNotHtml("Verlinkte Ressource ist keine HTML-Seite")
+            non_html = html_only and content_type.partition(";")[0].strip().lower() != "text/html"
+            response_limit = 20 * 1024 * 1024 if non_html else maximum_bytes
             chunks, total = [], 0
             while True:
                 remaining = deadline - time.monotonic()
@@ -114,24 +116,26 @@ def fetch_public(
                     raise SourceUnavailable("Website-Zeitlimit überschritten")
                 if connection.sock:
                     connection.sock.settimeout(min(10, remaining))
-                chunk = response.read1(min(65536, maximum_bytes + 1 - total))
+                chunk = response.read1(min(65536, response_limit + 1 - total))
                 if not chunk:
                     break
                 chunks.append(chunk)
                 total += len(chunk)
-                if total > maximum_bytes:
+                if total > response_limit:
                     raise SourceUnavailable("Website-Antwort ist zu groß")
             if response.length not in {None, 0}:
                 raise SourceUnavailable("Website-Antwort ist unvollständig")
             content = b"".join(chunks)
             if encoding in {"gzip", "x-gzip"}:
                 with gzip.GzipFile(fileobj=BytesIO(content)) as decoded:
-                    content = decoded.read(maximum_bytes + 1)
-                if len(content) > maximum_bytes:
+                    content = decoded.read(response_limit + 1)
+                if len(content) > response_limit:
                     raise SourceUnavailable("Entpackte Medienantwort ist zu groß")
             if response_metadata is not None:
                 response_metadata["content_disposition"] = response.getheader("Content-Disposition", "")
-            capture_source_response(url, current, content_type, content)
+            capture_source_response(url, current, content_type, content, response.getheader("Content-Disposition", ""))
+            if non_html:
+                raise SourceNotHtml("Verlinkte Ressource ist keine HTML-Seite", current, content_type)
             return current, content_type, content
         except (OSError, EOFError, http.client.HTTPException, UnicodeError, ValueError, zlib.error):
             raise SourceUnavailable("Website konnte nicht vollständig eingelesen werden") from None

@@ -18,9 +18,10 @@ def binary_download_filename(record, element, page_url):
         if not valid_download_filename(attribute) or attribute != attribute.strip():
             raise ValueError("Originaler Download-Dateiname ist nicht eindeutig begrenzt")
         extension = PurePosixPath(attribute).suffix.lower()
-        if record.get("content_type") != "application/pdf" or extension not in {"", ".pdf"}:
+        expected = record.get("extension")
+        if not isinstance(expected, str) or extension not in {"", expected}:
             raise ValueError("Download-Attribut benötigt seinen gesonderten ursprünglichen Dateityp-Nachweis")
-        filename = attribute + (".pdf" if not extension else "")
+        filename = attribute + (expected if not extension else "")
     else:
         filename = response_download_filename("", final)
     if not valid_download_filename(filename):

@@ -33,8 +33,18 @@ def open_source_archive(directory):
 def source_archive_entries(root, manifest):
     known, total = set(), 0
     for entry in manifest["resources"]:
-        if not isinstance(entry, dict) or set(entry) != {"url", "final_url", "sha256", "key", "bytes", "content_type"}:
+        if not isinstance(entry, dict) or not {"url", "final_url", "sha256", "key", "bytes", "content_type"} <= set(entry) <= {
+            "url",
+            "final_url",
+            "sha256",
+            "key",
+            "bytes",
+            "content_type",
+            "content_disposition",
+        }:
             raise ValueError("Originalressource besitzt unvollständige Herkunftsdaten")
+        if not isinstance(entry.get("content_disposition", ""), str) or len(entry.get("content_disposition", "")) > 4096:
+            raise ValueError("Originalressource besitzt keinen begrenzten Download-Dateinamen")
         for name in ["sha256", "key"]:
             if not isinstance(entry[name], str) or not re.fullmatch(r"[a-f0-9]{64}", entry[name]):
                 raise ValueError("Originalressource besitzt keine eindeutige Prüfsumme")

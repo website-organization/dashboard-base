@@ -4,8 +4,10 @@ from sqlalchemy import select
 
 from app.database import database
 from app.media_process import MediaUnavailable
-from app.models import WebsiteAsset
+from app.models import WebsiteAsset, WebsiteSourceResource
 from app.original_download_archive import captured_download
+from app.pipeline_check_collection import collect_check, require_no_findings
+from app.source_download_archive import archived_source_download
 from app.source_download_urls import source_download_urls
 from app.source_function_inventory import inventory_digest
 from app.source_resource_storage import check_original_storage_limit, store_original_resource
@@ -22,9 +24,10 @@ def prepare_original_downloads(progress):
     saved = dict(prior.get("downloads", {})) if prior.get("source_sha256") == digest and prior.get("policy") == 1 else {}
     compatible = progress.state.get("source_downloads_policy") == 2 and progress.state.get("source_downloads_source_sha256") == digest
     records = {entry["url"]: entry for entry in progress.state.get("source_downloads", [])} if compatible else {}
-    for url in requested:
+
+    def prepare(url):
         if url in saved and captured_download(progress, url) is not None:
-            continue
+            return
         progress.verify()
         record = records.get(url)
         assets = database.session.scalars(
@@ -41,14 +44,28 @@ def prepare_original_downloads(progress):
             metadata = {key: value for key, value in record.items() if key not in {"url", "path", "kind", "bytes"}}
             content = asset.content
         else:
-            metadata, content = collect_source_download(url)
+            metadata, content = archived_source_download(progress, url) or collect_source_download(url)
         sha256 = hashlib.sha256(content).hexdigest()
         if sha256 != metadata["sha256"] or sha256 != metadata["source_sha256"]:
             raise ValueError("Originaldownload besitzt keine unveränderten gesicherten Bytes")
-        entry = {"url": metadata["final_url"], "final_url": metadata["final_url"], "sha256": sha256}
+        entry = {"url": url, "final_url": metadata["final_url"], "sha256": sha256}
         entry.update(key=inventory_digest(entry), bytes=len(content), content_type=metadata["content_type"])
+        existing = database.session.scalar(
+            select(WebsiteSourceResource).where(
+                WebsiteSourceResource.build_id == progress.build_id,
+                WebsiteSourceResource.source_sha256 == digest,
+                WebsiteSourceResource.resource_key == entry["key"],
+            )
+        )
+        if existing is not None:
+            entry["content_type"] = existing.content_type
         store_original_resource(progress.build_id, digest, entry, content)
         check_original_storage_limit(progress.build_id)
-        saved[url] = {"metadata": metadata, "resource_key": entry["key"]}
+        saved[url] = {"metadata": metadata, "resource_key": entry["key"], "archive_content_type": entry["content_type"]}
         progress.save("ORIG_DOWNLOAD_READY", original_download_information={"policy": 1, "source_sha256": digest, "downloads": saved})
+
+    issues = []
+    for url in requested:
+        collect_check("original_download", url, lambda url=url: prepare(url), issues)
+    require_no_findings("original_downloads", issues)
     return saved

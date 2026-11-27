@@ -74,6 +74,15 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
         except SourceNotHtml:
             if not pages:
                 raise
+            for original in pages:
+                for link in original.get("links", []):
+                    if urldefrag(link["url"])[0] == requested_url:
+                        link["download"] = True
+                for element in original.get("interactive_elements", []):
+                    attributes = element.get("attributes", {})
+                    if element.get("tag") == "a" and urldefrag(attributes.get("href", ""))[0] == requested_url:
+                        attributes["data-original-download"] = "true"
+            checkpoint()
             continue
         except SourceUnavailable as error:
             if isinstance(error, SourceHttpError) and error.status in {404, 410}:

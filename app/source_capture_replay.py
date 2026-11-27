@@ -1,7 +1,7 @@
-from pathlib import Path
 import hashlib
 import os
 import stat
+from pathlib import Path
 
 from app import source_capture_archive
 
@@ -30,5 +30,5 @@ def replay_captured_response(url, maximum_bytes, html_only, response_metadata):
     if len(content) != entry["bytes"] or hashlib.sha256(content).hexdigest() != entry["sha256"]:
         raise SourceUnavailable("Gesicherte Originalantwort wurde verändert")
     if response_metadata is not None:
-        response_metadata["content_disposition"] = ""
+        response_metadata["content_disposition"] = entry.get("content_disposition", "")
     return entry["final_url"], entry["content_type"], content

@@ -1,10 +1,10 @@
-from pathlib import Path
 import hashlib
 import json
 import os
 import secrets
 import stat
 import threading
+from pathlib import Path
 
 capture_limit = 512 * 1024 * 1024
 capture_count_limit = 2048
@@ -37,13 +37,15 @@ def configure_source_capture(directory):
         capture = {"root": root, "resources": {}, "bytes": 0}
 
 
-def capture_source_response(url, final_url, content_type, content):
+def capture_source_response(url, final_url, content_type, content, content_disposition=""):
     if capture is None:
         return
     if not isinstance(content, bytes) or len(content) > 20 * 1024 * 1024:
         raise ValueError("Originalarchiv benötigt begrenzte unveränderte Antwortdaten")
     if not isinstance(content_type, str) or len(content_type) > 256:
         raise ValueError("Originalantwort besitzt keinen begrenzten Inhaltstyp")
+    if not isinstance(content_disposition, str) or len(content_disposition) > 4096:
+        raise ValueError("Originalantwort besitzt keinen begrenzten Download-Dateinamen")
     digest = hashlib.sha256(content).hexdigest()
     identity = {"url": url, "final_url": final_url, "sha256": digest}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
@@ -63,7 +65,13 @@ def capture_source_response(url, final_url, content_type, content):
             descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             with os.fdopen(descriptor, "wb") as output:
                 output.write(content)
-        capture["resources"][key] = {**identity, "key": key, "bytes": len(content), "content_type": content_type}
+        capture["resources"][key] = {
+            **identity,
+            "key": key,
+            "bytes": len(content),
+            "content_type": content_type,
+            "content_disposition": content_disposition,
+        }
         capture["bytes"] += len(content)
         index = {"version": 1, "bytes": capture["bytes"], "resources": list(capture["resources"].values())}
         temporary = capture["root"] / (secrets.token_hex(16) + ".pending")

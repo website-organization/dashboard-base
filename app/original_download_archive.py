@@ -28,7 +28,11 @@ def captured_download(progress, url):
     )
     if row is None or row.sha256 != metadata["sha256"] or hashlib.sha256(row.content).hexdigest() != row.sha256:
         raise MediaUnavailable("Gesicherter Originaldownload fehlt oder wurde verändert")
-    if row.size != len(row.content) or row.content_type != metadata["content_type"] or row.final_url != metadata["final_url"]:
+    if (
+        row.size != len(row.content)
+        or row.content_type != saved.get("archive_content_type", metadata["content_type"])
+        or row.final_url != metadata["final_url"]
+    ):
         raise MediaUnavailable("Gesicherter Originaldownload widerspricht seiner Herkunft")
     return metadata, row.content
 
