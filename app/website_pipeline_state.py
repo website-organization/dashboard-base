@@ -30,7 +30,8 @@ def pipeline_phase(progress, phase, identity=None):
         "started_at": previous.get("started_at") or now,
         "finished_at": None,
         "identity": identity,
-        "reused": previous.get("identity") == identity and identity is not None,
+        "reused": False,
+        "actions": previous.get("actions", []),
     }
     pipeline.update(phase=phase, status="RUNNING", blocked_reason=None)
     progress.save("PIPELINE_PHASE", pipeline=pipeline)

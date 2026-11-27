@@ -25,9 +25,9 @@ def attest_panorama_results(proof, current, build_id, plan, page, checked_at):
     findings = []
     total = 0
     for view in proof["views"]:
-        for value in view["panoramas"]:
-            tour = specifications[value["id"]]
+        for value in view.get("panoramas", []):
             try:
+                tour = specifications[value["id"]]
                 validate_panorama_structure(value, tour)
             except (ValueError, KeyError, TypeError) as error:
                 findings.append({"path": page["path"], "code": "panorama-proof-invalid", "message": str(error)[:2000]})

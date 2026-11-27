@@ -7,8 +7,8 @@ from app.source_function_inventory import inventory_digest
 
 def rebuild_generation_plan(review, page_index):
     state = review.get("rebuild_plan", {})
-    if state.get("status") not in {"APPROVED", "PLANNED"}:
-        return None
+    if not state.get("pages"):
+        raise ValueError("Generierung benötigt einen gespeicherten Nachbauplan")
     expected = state.get("pages", {}).get("global" if page_index is None else str(page_index))
     if not isinstance(expected, dict) or state.get("source_sha256") != inventory_digest(review["source"]):
         raise ValueError("Generierung benötigt den aktuellen freigegebenen Nachbauplan ihrer Originalseite")

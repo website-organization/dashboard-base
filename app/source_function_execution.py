@@ -31,8 +31,7 @@ def run_source_function_checks(build, customer, publication):
     inventory, plans, execution = function_execution_context(build, publication)
     save_function_execution(build, execution)
     requests, responses = browser_directories()
-    required = {str(page["source_page"]) for page in inventory["pages"]}
-    if not set(execution["pages"]) <= required:
+    if not set(execution["pages"]) <= {str(page["source_page"]) for page in inventory["pages"]}:
         raise ValueError("Automatischer Funktionsnachweis enthält fremde Originalseiten")
     for page in inventory["pages"]:
         key = str(page["source_page"])
@@ -69,6 +68,7 @@ def run_source_function_checks(build, customer, publication):
                 failed_function_execution(build, execution, current, page["path"], "Browsernachweis darf keine Verknüpfung sein", requests)
                 continue
             if response.exists():
+                receipt = None
                 try:
                     receipt = read_function_receipt(response)
                     result = source_function_receipt(receipt, current, build.id, plan, inventory, page)
@@ -77,6 +77,8 @@ def run_source_function_checks(build, customer, publication):
                     failed_function_execution(build, execution, current, page["path"], error, requests, repairable=True)
                     continue
                 except (ValueError, TypeError, KeyError, OSError) as error:
+                    if receipt is not None:
+                        execution.setdefault("partial_pages", {})[key] = receipt
                     failed_function_execution(build, execution, current, page["path"], error, requests)
                     continue
                 execution["pages"][key], execution["current"] = result, None

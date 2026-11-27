@@ -2,13 +2,15 @@ from pathlib import PurePosixPath
 
 from app.acceptance_report import acceptance_report, check_fingerprint, finish_check, prepare_check
 from app.acceptance_tools import acceptance_tools
+from app.agent_files import check_website_text_style
+from app.agent_workspace import agent_workspace
 from app.function_download_files import function_download_files
 from app.implementation_check import check_implementation
 from app.media_cache import cached_resource_bindings
 from app.media_inventory_check import inspect_media_assets
 from app.media_references import check_media_references
 from app.pipeline_check_collection import collect_check, require_no_findings
-from app.pipeline_round_actions import record_round_finding, round_failures
+from app.pipeline_round_actions import record_round_action, record_round_finding, round_failures
 from app.pipeline_source_checks import check_captured_source, check_rebuild_contract
 from app.prepared_text_cache import verify_prepared_text_files
 from app.runner_commands import RunnerCommandError
@@ -29,6 +31,7 @@ def run_static_check(progress, workspace, repository, name, action):
         report, cached = prepare_check(progress.state, name, fingerprint)
         if cached:
             progress.save("ACCEPTANCE", acceptance=report)
+            record_round_action(progress, 4, name, "REUSED", reused=True)
             return report["checks"][name].get("result", {})
     except static_failures as error:
         record_round_finding(progress, 4, name + "_identity", error)
@@ -44,15 +47,19 @@ def run_static_check(progress, workspace, repository, name, action):
         feedback = record_round_finding(progress, 4, name, error)
         issues.extend(feedback.get("issues", []))
     phase = {"capture": 0, "planning": 1, "implementation": 2, "test_plan": 3}.get(name)
-    issues.extend(
-        issue for entry in progress.state.get("round_findings", []) if entry["phase"] == phase for issue in entry["feedback"].get("issues", [])
-    )
+    if not issues:
+        findings = [
+            {**entry, "resolved_by": name} if entry["phase"] == phase or entry["action"] in {name, name + "_identity"} else entry
+            for entry in progress.state.get("round_findings", [])
+        ]
+        progress.save("ACCEPTANCE", round_findings=findings)
     status = "FAILED" if issues else "PASSED"
     report = finish_check(
         acceptance_report(progress.state), name, status, {"fingerprint": fingerprint}, {"step": name, "issues": issues} if issues else None
     )
     report["checks"][name].update(fingerprint=fingerprint, result=result)
     progress.save("ACCEPTANCE", acceptance=report)
+    record_round_action(progress, 4, name, status)
     return result if status == "PASSED" else None
 
 
@@ -63,19 +70,36 @@ def check_built_sources(progress, workspace, repository):
     implementation = run_static_check(progress, workspace, repository, "implementation", implementation_check)
     media = run_static_check(progress, workspace, repository, "media", lambda: inspect_media_assets(progress, workspace))
 
+    def repository_check(action):
+        with agent_workspace(repository.slug, repository.site) as copied:
+            if copied.fingerprint() != workspace.fingerprint():
+                raise ValueError("Repository und eingefrorener Prüfkandidat unterscheiden sich; dieser Repository-Prüfpunkt ist nicht ausführbar")
+        return action()
+
     def formatting():
+        issues = []
+        for entry in workspace.snapshot():
+            if "content" in entry:
+                collect_check(
+                    "file_style", entry["path"],
+                    lambda entry=entry: check_website_text_style(entry["content"], entry["path"]), issues,
+                )
         names = [
             f"all_websites/{repository.slug}/{name}"
             for name in workspace.inventory()
             if PurePosixPath(name).suffix in {".html", ".css", ".ts", ".tsx", ".json"}
         ]
-        repository.check_command("format", ["node_modules/.bin/prettier", "--check", *names])
-        verify_prepared_text_files(progress.state, workspace)
+        collect_check(
+            "prettier", "Website",
+            lambda: repository_check(lambda: repository.check_command("format", ["node_modules/.bin/prettier", "--check", *names])), issues,
+        )
+        collect_check("prepared_files", "Website", lambda: verify_prepared_text_files(progress.state, workspace), issues)
+        require_no_findings("formatting", issues)
         return {"formatting": "PASSED"}
 
     def content():
         if progress.brief.get("update_request_id"):
-            return check_updated_website(workspace, progress.state["source"])
+            return check_updated_website(workspace, progress.state["source"], progress.state.get("update_plan"))
         issues = []
         collect_check("download_information", "Website", lambda: function_download_files(progress.state, workspace), issues)
         result = collect_check(
@@ -99,7 +123,7 @@ def check_built_sources(progress, workspace, repository):
         "planning": lambda: check_rebuild_contract(progress),
         "static_media_references": lambda: check_media_references(workspace),
         "content": content,
-        "lint": repository.check_lint,
+        "lint": lambda: repository_check(repository.check_lint),
     }
     formatted = run_static_check(progress, workspace, repository, "formatting", formatting)
     results = {"implementation": implementation, "media": media, "formatting": formatted}

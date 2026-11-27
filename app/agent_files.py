@@ -56,9 +56,16 @@ def website_text(value):
         raise AgentFileError("Ungültiger UTF-8-Inhalt") from None
     lines = value.splitlines()
     actual = {"bytes": len(encoded), "lines": len(lines), "longest_line": max(map(len, lines), default=0)}
-    if actual["bytes"] > maximum_file_text_bytes or actual["lines"] > maximum_file_lines or actual["longest_line"] > maximum_line_characters:
+    if actual["bytes"] > maximum_file_text_bytes:
         raise AgentFileLimitError(actual=actual)
     return encoded
+
+
+def check_website_text_style(value, path):
+    lines = value.splitlines()
+    actual = {"lines": len(lines), "longest_line": max(map(len, lines), default=0)}
+    if actual["lines"] > maximum_file_lines or actual["longest_line"] > maximum_line_characters:
+        raise AgentFileLimitError(path, actual)
 
 
 def change_set(value):

@@ -49,13 +49,12 @@ class WebsiteRepository:
         return {"lint": "PASSED", "selective_build": "PENDING", "browser": "PENDING"}
 
     def check_build(self, base=None):
-        self.check_lint(base)
         self.check_command("build", ["just", "build-site", self.slug])
         self.check_scope()
         entry = self.root / "dist" / self.slug / "index.html"
         if not entry.is_file() or entry.is_symlink() or not entry.stat().st_size:
             raise AgentFileError("Selektiver Website-Build ohne Einstiegsseite")
-        return {"lint": "PASSED", "selective_build": "PASSED", "browser": "PENDING"}
+        return {"selective_build": "PASSED", "browser": "PENDING"}
 
     def prepare(self):
         self.check_scope()

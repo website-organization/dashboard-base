@@ -6,20 +6,29 @@ from app.website_pipeline_unavailable import blocked_pipeline
 
 def finish_unavailable_checks(progress, names, reason):
     report = acceptance_report(progress.state)
+    changed = False
     for name in names:
         entry = report["checks"][name]
         if entry["status"] not in {"PENDING", "RUNNING"}:
             continue
-        issue = {"path": "Website", "code": "check-not-executable", "check": name, "message": reason}
-        report = finish_check(report, name, "BLOCKED", {"execution": "NOT_EXECUTED", "reason": reason}, {"step": name, "issues": [issue]})
-    progress.save("ROUND_CHECKS_COMPLETED", acceptance=report)
+        dependencies = [key for key in entry["dependencies"] if report["checks"][key]["status"] != "PASSED"]
+        detail = "Voraussetzungen nicht bestanden: " + ", ".join(dependencies) if dependencies else str(reason)
+        detail = name + ": " + detail
+        evidence = {**entry.get("evidence", {}), "execution": "PARTIAL" if entry["status"] == "RUNNING" else "NOT_EXECUTED"}
+        evidence.update(reason=detail, dependencies=dependencies, previous_status=entry["status"])
+        issue = {"path": "Website", "code": "check-not-executable", "check": name, "message": detail}
+        report = finish_check(report, name, "BLOCKED", evidence, {"step": name, "issues": [issue]})
+        changed = True
+    if changed:
+        progress.save("ROUND_CHECKS_COMPLETED", acceptance=report)
 
 
 def completed_round_feedback(progress):
     feedback = correction_feedback(progress.state)
-    feedback["issues"].extend(issue for entry in progress.state.get("round_findings", []) for issue in entry["feedback"].get("issues", []))
+    unresolved = [entry for entry in progress.state.get("round_findings", []) if not entry.get("resolved_by")]
+    feedback["issues"].extend(issue for entry in unresolved for issue in entry["feedback"].get("issues", []))
     finish_pipeline_phase(progress, 4)
-    external = [entry for entry in progress.state.get("round_findings", []) if entry.get("external")]
+    external = [entry for entry in unresolved if entry.get("external")]
     if external:
         reason = "; ".join(issue.get("message", issue["code"]) for entry in external for issue in entry["feedback"].get("issues", []))
         pipeline = blocked_pipeline(progress.state, JobActionRequired(reason))

@@ -4,8 +4,9 @@ from app.agent_assessment import assess_source_functions
 from app.database import database
 from app.function_plan_schema import strict_object
 from app.models import WebsiteBuild, WebsitePresentationView
-from app.pipeline_failure_types import PipelinePrerequisiteUnavailable
+from app.pipeline_round_actions import record_round_action
 from app.source_function_inventory import inventory_digest
+from app.update_reference_capture import capture_update_references
 
 
 def update_reference_views(progress, repository):
@@ -21,7 +22,7 @@ def update_reference_views(progress, repository):
         )
         .order_by(WebsiteBuild.id.desc())
     ).all()
-    references = {}
+    references = dict(progress.state.get("update_reference_views", {}))
     for build in builds:
         rows = database.session.scalars(select(WebsitePresentationView).where(WebsitePresentationView.build_id == build.id)).all()
         for row in rows:
@@ -34,7 +35,10 @@ def update_reference_views(progress, repository):
     paths = progress.state["source"]["documents"]
     missing = [f"{width}:{path}" for width in (1440, 390) for path in paths if f"{width}:{path}" not in references]
     if missing:
-        raise PipelinePrerequisiteUnavailable("Gesicherte Ausgangsansichten des Updates fehlen für: " + ", ".join(missing)[:2000])
+        references = capture_update_references(progress, repository, tree, references, missing)
+        missing = [f"{width}:{path}" for width in (1440, 390) for path in paths if f"{width}:{path}" not in references]
+        if missing:
+            return update_reference_views(progress, repository)
     progress.save("UPDATE_REFERENCES", update_reference_views=references, update_reference_tree=tree)
 
 
@@ -53,7 +57,10 @@ def prepare_update_plan(progress, workspace):
     request = progress.brief["requested_changes"]
     prior = progress.state.get("update_plan", {})
     source_sha = inventory_digest(progress.state["source"])
-    if prior.get("source_sha256") == source_sha and prior.get("request") == request and not progress.state.get("feedback"):
+    feedback = progress.state.get("feedback") or {}
+    plan_errors = [issue for issue in feedback.get("issues", []) if issue.get("code") == "update-plan-invalid" or issue.get("check") == "planning"]
+    if prior.get("source_sha256") == source_sha and prior.get("request") == request and not plan_errors:
+        record_round_action(progress, 1, "update_plan", "REUSED", reused=True)
         return prior
     before = workspace.fingerprint()
     plan = assess_source_functions(

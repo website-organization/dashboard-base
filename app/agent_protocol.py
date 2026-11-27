@@ -5,8 +5,7 @@ from app.agent_files import (
     AgentFileError,
     AgentFileLimitError,
     AgentResponseError,
-    maximum_file_lines,
-    maximum_line_characters,
+    maximum_file_text_bytes,
     media_extensions,
     scoped_changes,
     text_extensions,
@@ -17,7 +16,7 @@ from app.source_text_references import expand_source_text
 
 
 def file_content_schema():
-    return {"type": "string", "maxLength": maximum_file_lines * (maximum_line_characters + 2)}
+    return {"type": "string", "maxLength": maximum_file_text_bytes}
 
 
 def path_schema(text=False, media=False):

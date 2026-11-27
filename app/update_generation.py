@@ -79,25 +79,28 @@ def generate_update(progress, repository, directory):
         begin_pipeline_round(progress)
         source = run_round_action(progress, 0, "update_source", lambda: update_source(workspace, progress.brief["requested_changes"]))
         attachments = run_round_action(progress, 0, "update_attachments", lambda: update_attachments(progress, workspace)) or []
-        if "source" not in progress.state:
+        if source and not progress.state.get("source", {}).get("pages"):
             progress.save(
                 "SOURCE_READY",
-                source=source or {"pages": [], "documents": {}},
+                source=source,
                 base_fingerprint=original,
                 base_sha=repository.git("rev-parse", "HEAD"),
                 base_names=list(workspace.files()),
                 source_function_policy=1,
                 source_presentation_policy=1,
             )
-        run_round_action(progress, 0, "update_references", lambda: update_reference_views(progress, repository))
+        if progress.state.get("source", {}).get("pages"):
+            if "request" not in progress.state["source"]:
+                progress.save("SOURCE_READY", source={**progress.state["source"], "request": progress.brief["requested_changes"]})
+            run_round_action(progress, 0, "update_references", lambda: update_reference_views(progress, repository))
+        if "response" in progress.state:
+            run_round_action(progress, 0, "restore_response", lambda: workspace.apply(progress.state["response"]))
+            run_round_action(progress, 0, "restore_media", lambda: restore_cached_media(progress, workspace))
         finish_pipeline_phase(progress, 0)
         pipeline_phase(progress, 1)
         run_round_action(progress, 1, "update_plan", lambda: prepare_update_plan(progress, workspace))
         finish_pipeline_phase(progress, 1)
         pipeline_phase(progress, 2)
-        if "response" in progress.state:
-            run_round_action(progress, 2, "restore_response", lambda: workspace.apply(progress.state["response"]))
-            run_round_action(progress, 2, "restore_media", lambda: restore_cached_media(progress, workspace))
         if "response" not in progress.state or progress.state.get("feedback"):
             run_round_action(progress, 2, "repository_setup", repository.prepare)
             run_round_action(

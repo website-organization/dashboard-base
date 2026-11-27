@@ -4,6 +4,7 @@ from app.function_download_protocol import requested_function_downloads
 from app.function_form_protocol import requested_function_forms
 from app.function_tour_protocol import requested_function_tours
 from app.panorama_received import attest_panorama_results
+from app.pipeline_failure_types import external_failure, round_failures
 from app.presentation_received import attest_presentation_results
 from app.source_function_downloads import source_function_downloads
 from app.source_function_forms import source_function_forms
@@ -32,6 +33,11 @@ def collect_function_attestations(proof, current, build, plan, page, checked_at,
             execute()
         except SiteValidationError as error:
             findings.extend(error.feedback.get("issues", []))
-        except (ValueError, KeyError, TypeError, OSError) as error:
-            findings.append({"path": page["path"], "code": "check-not-executable", "check": name, "message": str(error)[:2000]})
+        except round_failures as error:
+            findings.append(
+                {
+                    "path": page["path"], "code": "check-not-executable", "check": name,
+                    "message": str(error)[:2000], "external": external_failure(error),
+                }
+            )
     return findings

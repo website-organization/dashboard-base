@@ -7,6 +7,7 @@ from app.build_progress import BuildProgress, build_lock
 from app.failed_pipeline_round import retry_round_state
 from app.pipeline_round_actions import record_round_finding, round_failures
 from app.pipeline_round_completion import completed_round_feedback, finish_unavailable_checks
+from app.pipeline_round_recovery import finish_executable_round
 from app.preview_publish import publish_checked_preview
 from app.repository_publish import published_build
 from app.update_rebase import restore_published_update
@@ -65,9 +66,18 @@ def create_website(payload):
                         raise
                     phase = progress.state["pipeline"]["phase"]
                     record_round_finding(progress, phase, "build_or_publication", error)
+                    finish_executable_round(progress, repository, options["directory"])
+                    if phase < 4 and repository.site.is_dir():
+                        try:
+                            commit = commit_generated_website(progress, repository)
+                            restore_published_update(progress, commit)
+                            publish_checked_preview(progress, repository, commit)
+                            break
+                        except round_failures as remaining_error:
+                            record_round_finding(progress, 4, "remaining_publication", remaining_error)
                     report = progress.state.get("acceptance", {}).get("checks", {})
                     missing = [name for name, check in report.items() if check["status"] in {"PENDING", "RUNNING"}]
-                    finish_unavailable_checks(progress, missing, "Artefakt konnte nicht bereitgestellt werden: " + str(error)[:2000])
+                    finish_unavailable_checks(progress, missing, "Fehlende Ausführungsgrundlage; Befund: " + str(error)[:2000])
                     feedback = completed_round_feedback(progress)
                     pipeline = next_pipeline_round(progress.state, feedback)
                     progress.save("REPAIR_PENDING", feedback=feedback, validation_error=feedback, pipeline=pipeline, **retry_round_state())

@@ -9,6 +9,7 @@ from app.source_function_forms import source_function_forms
 from app.source_function_inventory import inventory_digest
 from app.source_function_tours import source_function_tours
 from app.source_information_scope import source_information_scope
+from app.update_information_scope import update_information_scope
 
 
 def source_function_payload(build, inventory, plan, page):
@@ -16,11 +17,7 @@ def source_function_payload(build, inventory, plan, page):
         information = (
             source_information_scope(build.review, page)
             if not build.update_request_id
-            else {
-                "paths": [page["path"]],
-                "texts": [],
-                "media": [],
-            }
+            else update_information_scope(build.review, page)
         )
     except round_failures as error:
         information = {"paths": [page["path"]], "texts": [], "media": []}

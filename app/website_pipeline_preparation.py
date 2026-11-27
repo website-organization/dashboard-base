@@ -24,7 +24,7 @@ def prepare_pipeline_round(progress, workspace, repository, capture=None):
         finish_pipeline_phase(progress, 2, "Umsetzung benötigt erfasste Originalseiten")
         return False
     run_round_action(progress, 0, "form_backend", lambda: inherit_form_backend(progress))
-    prepare_original_inputs(progress, workspace)
+    run_round_action(progress, 0, "original_inputs", lambda: prepare_original_inputs(progress, workspace))
     finish_pipeline_phase(progress, 0)
     pipeline_phase(progress, 1)
     corrections = dict(progress.state.get("rebuild_plan_corrections", {}))

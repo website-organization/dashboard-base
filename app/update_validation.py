@@ -3,6 +3,8 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 from app.agent_files import media_extensions
+from app.pipeline_check_collection import collect_check
+from app.update_content_assessment import assess_update_content
 from app.source_document import SourceDocument
 from app.source_preservation import form_signature
 from app.website_validation import SiteValidationError
@@ -30,10 +32,10 @@ def update_source(workspace, request):
     documents = website_documents(workspace)
     urls = message_urls(request)
     pages = [{**page, "target_path": path} for path, page in documents.items()]
-    return {"pages": pages, "documents": documents, "request_urls": urls}
+    return {"pages": pages, "documents": documents, "request_urls": urls, "request": request}
 
 
-def check_updated_website(workspace, source):
+def check_updated_website(workspace, source, plan=None):
     documents = website_documents(workspace)
     files = workspace.files()
     issues = []
@@ -60,6 +62,7 @@ def check_updated_website(workspace, source):
                     issues.append({"path": path, "code": "local-link-broken"})
             elif link["url"] not in allowed:
                 issues.append({"path": path, "code": "unrequested-external-link"})
+    collect_check("update_content", "Website", lambda: assess_update_content(source, documents, plan), issues)
     if issues:
-        raise SiteValidationError({"step": "update-content", "issues": issues[:30]})
+        raise SiteValidationError({"step": "update-content", "issues": issues})
     return {"update_scope": "PASSED", "local_links": "PASSED", "existing_forms": "PASSED", "viewport": "PASSED"}

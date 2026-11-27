@@ -8,20 +8,16 @@ from app.agent_workspace import agent_workspace
 from app.generation_batches import generate_batches
 from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
-from app.media_cache import media_assets, restore_cached_media
-from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
+from app.media_cache import restore_cached_media
+from app.pipeline_round_actions import record_round_action, run_round_action
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_capture_build import prepare_source_capture
-from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_generation_hints import generation_text_hints
-from app.source_interaction_preparation import prepare_interaction_bindings
-from app.source_link_cleanup import prepare_source_links
-from app.source_map_preparation import prepare_map_bindings
-from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
 from app.website_form_transfer import transferred_source
+from app.website_pipeline_implementation import implement_initial_website
 from app.website_pipeline_preparation import begin_pipeline_round, prepare_pipeline_round
 from app.website_snapshot import saved_response
 
@@ -92,26 +88,13 @@ def generate_website(progress, repository, directory):
         def capture():
             return prepare_source_capture(progress, workspace, repository, directory, collect_source)
 
+        if "original_snapshot" in progress.state:
+            record_round_action(progress, 0, "source_capture", "REUSED", reused=True)
         available = prepare_pipeline_round(progress, workspace, repository, capture if "original_snapshot" not in progress.state else None)
         if available:
-            run_round_action(progress, 2, "repository_setup", repository.prepare)
-            if "response" not in progress.state or progress.state.get("feedback") or pending_generation(progress.state):
-                run_round_action(progress, 2, "generation", lambda: request_generation(progress, workspace, progress.state.get("feedback")))
-            actions = {
-                "panorama_bindings": lambda: prepare_panorama_bindings(progress, workspace, repository),
-                "catalog_bindings": lambda: prepare_catalog_bindings(progress, workspace, repository),
-                "map_bindings": lambda: prepare_map_bindings(progress, workspace, repository),
-                "interaction_bindings": lambda: prepare_interaction_bindings(progress, workspace, repository),
-                "source_links": lambda: prepare_source_links(progress, workspace, saved_response),
-                "media_materialization": lambda: media_assets(progress, workspace),
-                "repository_receive": lambda: repository.receive(workspace),
-            }
-            for name, action in actions.items():
-                run_round_action(progress, 2, name, action)
-            run_round_action(
-                progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
+            implement_initial_website(
+                progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
             )
-            finish_pipeline_phase(progress, 2)
         prepare_release_plan(progress, repository, workspace)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)

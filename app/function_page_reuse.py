@@ -1,5 +1,4 @@
 from copy import deepcopy
-from pathlib import PurePosixPath
 
 from app.presentation_reuse import rebind_presentation_views
 from app.source_function_inventory import inventory_digest
@@ -7,18 +6,12 @@ from app.source_function_inventory import inventory_digest
 
 def page_execution_fingerprint(review, page, plan):
     files = review.get("validated_artifact", {}).get("files", {})
-    serialized = str(plan)
-    prefix = str(PurePosixPath(page["path"]).with_suffix("")) + "-"
-    selected = {
-        name: digest
-        for name, digest in files.items()
-        if name != ".website-release.json" and (not name.endswith(".html") or name == page["path"] or name.startswith(prefix) or name in serialized)
-    }
+    selected = {name: digest for name, digest in files.items() if name != ".website-release.json"}
     state = review.get("rebuild_plan", {})
     return (
         inventory_digest(
             {
-                "policy": 1,
+                "policy": 2,
                 "files": selected,
                 "page_input": review.get("function_planning", {}).get("page_inputs", {}).get(str(page["source_page"])),
                 "original": review["source"]["pages"][page["source_page"]],

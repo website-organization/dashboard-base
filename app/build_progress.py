@@ -93,7 +93,9 @@ class BuildProgress:
                 self.state["acceptance"] = {**self.state["acceptance"], "round": self.state["pipeline"]["round"] - 1}
         self.state["build_steps"] = updated_build_steps(self.state, stage, datetime.now(UTC).isoformat())
         record = database.session.get(WebsiteBuild, self.build_id)
-        record.status, record.review = stage, self.state
+        if record.status != "PUSHED" or stage in {"PENDING", "REPAIR_PENDING", "REPAIRING"}:
+            record.status = stage
+        record.review = self.state
         if values.get("commit_sha"):
             record.commit_sha = values["commit_sha"]
         envelope = g.get("job_envelope")

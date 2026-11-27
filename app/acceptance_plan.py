@@ -112,3 +112,20 @@ def bind_acceptance_artifact(progress, repository):
     plan["identity"].update(artifact=artifact["identity"], artifact_files=digest(artifact["files"]))
     report["plan"] = plan
     progress.save("ACCEPTANCE_ARTIFACT_BOUND", acceptance=report)
+
+
+def prepare_static_acceptance_plan(progress, workspace):
+    findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == 3]
+    return {
+        "policy": 1,
+        "identity": {"website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint)},
+        "complete": False,
+        "execution_ready": False,
+        "originals": [],
+        "function_plans": {},
+        "blocked_pages": {"browser": {"reason": "Browserplanung unvollständig", "findings": findings}},
+        "checks": [
+            {"id": name, "required": True, "dependencies": list(dependencies), "expected": expected, "method": methods[name]}
+            for name, (_, dependencies, expected) in checks.items()
+        ],
+    }

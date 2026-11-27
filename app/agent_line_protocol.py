@@ -1,11 +1,11 @@
-from app.agent_files import AgentFileError, maximum_file_lines, maximum_line_characters
+from app.agent_files import AgentFileError, maximum_file_text_bytes
 
 
 def line_list_schema(required=False):
     result = {
         "type": "array",
-        "items": {"type": "string", "maxLength": maximum_line_characters, "pattern": r"^[^\r\n]*$"},
-        "maxItems": maximum_file_lines,
+        "items": {"type": "string", "maxLength": maximum_file_text_bytes, "pattern": r"^[^\r\n]*$"},
+        "maxItems": maximum_file_text_bytes,
     }
     return {**result, **({"minItems": 1} if required else {})}
 

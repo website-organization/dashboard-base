@@ -39,21 +39,34 @@ def record_round_finding(progress, phase, action, error):
 
 
 def run_round_action(progress, phase, name, action):
+    record_round_action(progress, phase, name, "RUNNING")
     try:
         result = action()
         findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] != phase or entry["action"] != name]
         if findings != progress.state.get("round_findings", []):
             progress.save("PIPELINE_FINDINGS", round_findings=findings)
+        record_round_action(progress, phase, name, "COMPLETED")
         return result
     except round_failures as error:
         record_round_finding(progress, phase, name, error)
+        record_round_action(progress, phase, name, "FAILED")
         return None
+
+
+def record_round_action(progress, phase, name, status, reused=False):
+    pipeline = deepcopy(progress.state["pipeline"])
+    record = pipeline["rounds"][-1]["phases"][str(phase)]
+    actions = [entry for entry in record.get("actions", []) if entry["name"] != name]
+    prior = next((entry for entry in record.get("actions", []) if entry["name"] == name), {})
+    reused = reused or status == "COMPLETED" and prior.get("status") == "REUSED"
+    record["actions"] = [*actions, {"name": name, "status": status, "reused": reused}]
+    progress.save("PIPELINE_ACTION", pipeline=pipeline)
 
 
 def finish_pipeline_phase(progress, phase, reason=None):
     pipeline = deepcopy(progress.state["pipeline"])
     record = pipeline["rounds"][-1]["phases"][str(phase)]
-    findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == phase]
+    findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == phase and not entry.get("resolved_by")]
     record.update(status="BLOCKED" if reason else "FAILED" if findings else "PASSED", finished_at=datetime.now(UTC).isoformat())
     report = progress.state.get("acceptance", {})
     if phase == 3 and report.get("checks", {}).get("test_plan", {}).get("status") != "PASSED":
@@ -68,6 +81,6 @@ def finish_pipeline_phase(progress, phase, reason=None):
         4: ("acceptance",),
     }
     identity = inventory_digest({key: progress.state.get(key) for key in fields[phase]})
-    prior = pipeline["rounds"][-2]["phases"].get(str(phase), {}) if len(pipeline["rounds"]) > 1 else {}
-    record.update(findings=findings, reason=reason, identity=identity, reused=not findings and identity == prior.get("identity"))
+    actions = record.get("actions", [])
+    record.update(findings=findings, reason=reason, identity=identity, reused=bool(actions) and all(item["reused"] for item in actions))
     progress.save("PIPELINE_PHASE_COMPLETED", pipeline=pipeline)

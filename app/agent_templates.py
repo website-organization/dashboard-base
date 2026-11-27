@@ -1,6 +1,6 @@
 import re
 
-from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_lines, website_text
+from app.agent_files import AgentFileError, AgentFileLimitError, maximum_file_text_bytes, website_text
 from app.agent_line_protocol import line_list_schema, line_text
 
 template_schema = {
@@ -54,10 +54,9 @@ def expand_templates(response):
             actual["lines"] += len(expanded)
             actual["bytes"] += sum(len(value.encode()) + 1 for value in expanded)
             actual["longest_line"] = max(actual["longest_line"], max(map(len, expanded), default=0))
-            if actual["lines"] <= maximum_file_lines:
-                result.extend(expanded)
-        if actual["lines"] > maximum_file_lines:
-            raise AgentFileLimitError(path, actual)
+            if actual["bytes"] > maximum_file_text_bytes:
+                raise AgentFileLimitError(path, actual)
+            result.extend(expanded)
         website_text(line_text(result, path))
         return result
 
