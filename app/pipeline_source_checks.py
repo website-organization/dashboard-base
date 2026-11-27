@@ -5,6 +5,7 @@ from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuil
 from app.rebuild_plan_protocol import assess_rebuild_plan_contract
 from app.rebuild_plan_storage import load_rebuild_record
 from app.source_function_inventory import source_function_inventory
+from app.source_interaction_program import interaction_program_sha256
 from app.source_preservation import check_source_functions
 from app.update_interaction_capture import update_interactions_complete
 from app.website_form_transfer import transferred_source
@@ -28,6 +29,8 @@ def check_captured_source(progress):
     if progress.brief.get("update_request_id"):
         if not update_interactions_complete(progress.state):
             raise ValueError("Bedienzustände des unveränderten Update-Ausgangsstands sind noch nicht vollständig erfasst")
+    elif progress.state.get("original_audit", {}).get("interaction_program_sha256") != interaction_program_sha256():
+        raise ValueError("Originalbedienung wurde mit einem anderen Erfassungsprogramm gesichert")
     elif missing:
         raise ValueError("Allgemeine Originalzustände sind noch nicht vollständig abgearbeitet: " + ", ".join(missing))
     return {"capture": "PASSED"}

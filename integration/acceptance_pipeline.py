@@ -88,7 +88,6 @@ class AcceptancePipelineCases(TestCase):
         broken = SiteValidationError({"step": "content", "issues": [{"path": "index.html", "code": "original-text-missing"}]})
         with (
             patch("app.acceptance_static.media_assets", return_value={"media": "PASSED"}),
-            patch("app.acceptance_static.format_website", return_value={}),
             patch("app.acceptance_static.verify_prepared_text_files"),
             patch("app.acceptance_static.transferred_source", return_value={}),
             patch("app.acceptance_static.cached_resource_bindings", return_value=[]),

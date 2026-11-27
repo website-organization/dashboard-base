@@ -4,31 +4,6 @@ decisions = {"KEEP", "RESTORE", "NATIVE_SIZE", "AUTHENTIC_REQUIRED", "REBUILD"}
 kinds = {"PORTRAIT", "PHOTO", "BANNER", "TECHNICAL", "ICON", "OTHER"}
 
 
-def quality_schema(digests):
-    allowed = [
-        (["TECHNICAL"], ["KEEP", "NATIVE_SIZE", "AUTHENTIC_REQUIRED", "REBUILD"]),
-        (["ICON"], ["KEEP", "NATIVE_SIZE", "AUTHENTIC_REQUIRED"]),
-        (sorted(kinds - {"TECHNICAL", "ICON"}), ["KEEP", "NATIVE_SIZE", "RESTORE"]),
-    ]
-    item = {
-        "anyOf": [
-            {
-                "type": "object",
-                "properties": {"decision": {"type": "string", "enum": choices}, "kind": {"type": "string", "enum": group}},
-                "required": ["decision", "kind"],
-                "additionalProperties": False,
-            }
-            for group, choices in allowed
-        ]
-    }
-    return {
-        "type": "object",
-        "properties": {"images": {"type": "object", "properties": dict.fromkeys(digests, item), "required": digests, "additionalProperties": False}},
-        "required": ["images"],
-        "additionalProperties": False,
-    }
-
-
 def quality_result(value, digests):
     if not isinstance(value, dict) or set(value) != {"images"} or not isinstance(value["images"], dict) or set(value["images"]) != set(digests):
         raise CodexExecutionError("Bildprüfung gehört nicht vollständig zu ihren Referenzen")
@@ -49,11 +24,3 @@ def quality_result(value, digests):
         if item["decision"] == "REBUILD" and item["kind"] != "TECHNICAL":
             raise CodexExecutionError("Faktengeführte technische Rekonstruktion benötigt eine technische Originalabbildung")
     return [value["images"][digest] for digest in digests]
-
-
-restoration_schema = {
-    "type": "object",
-    "properties": {"image_path": {"type": ["string", "null"]}, "image_generated": {"type": "boolean"}},
-    "required": ["image_path", "image_generated"],
-    "additionalProperties": False,
-}

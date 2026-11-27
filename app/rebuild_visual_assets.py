@@ -10,14 +10,6 @@ from app.models import WebsiteAsset
 visual_asset_fields = {"path", "url", "quality", "sha256", "source_sha256", "bytes", "width", "height"}
 
 
-def visual_asset_metadata(entry, inventory, source_hashes):
-    return {
-        **{key: entry[key] for key in ["path", "url", "quality", "sha256", "width", "height"]},
-        "bytes": inventory[entry["path"]],
-        "source_sha256": source_hashes[entry["path"]],
-    }
-
-
 def own_visual_asset(build_id, entry, qualities):
     if not isinstance(entry, dict) or set(entry) != visual_asset_fields or entry["quality"] not in qualities:
         raise ValueError("Vorbereitete Nachbau-Bildreferenz benötigt ihre vollständige Herkunft")

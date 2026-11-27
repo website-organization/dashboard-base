@@ -20,6 +20,7 @@ from app.source_original_information import prepare_original_information
 from app.source_panorama_media import prepare_panorama_media
 from app.source_panorama_preparation import prepare_panorama_bindings
 from app.source_resource_preparation import prepare_source_resources
+from app.source_umap_backup import prepare_missing_umap_backups
 
 
 def prepare_original_inputs(progress, workspace):
@@ -33,6 +34,7 @@ def prepare_original_inputs(progress, workspace):
 
     actions = {
         "original_resources": lambda: prepare_source_resources(progress, workspace.root),
+        "original_map_backups": lambda: prepare_missing_umap_backups(progress),
         "original_booklets": lambda: prepare_linked_booklets(progress, workspace.root),
         "original_booklet_browser": lambda: prepare_booklet_browser(progress, workspace.root),
         "original_model_documents": lambda: prepare_model_viewer_documents(progress, workspace.root),

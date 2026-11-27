@@ -3,8 +3,15 @@ import hashlib
 from app.rebuild_material_scope import scope_prepared_files
 from app.rebuild_panorama_visuals import panorama_overview
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
-from app.rebuild_visual_assets import visual_asset_metadata
 from app.source_media_overview import bitmap_overview, bitmap_overview_groups, original_bitmap_media
+
+
+def visual_asset_metadata(entry, inventory, source_hashes):
+    return {
+        **{key: entry[key] for key in ["path", "url", "quality", "sha256", "width", "height"]},
+        "bytes": inventory[entry["path"]],
+        "source_sha256": source_hashes[entry["path"]],
+    }
 
 
 def prepared_visual_metadata(media, inventory, source_hashes):

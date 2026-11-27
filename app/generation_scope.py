@@ -1,5 +1,6 @@
 import json
 
+from app.generation_retry_pages import retry_page_indices
 from app.probe_protocol import source_result
 from app.rebuild_source_projection import planned_original_source
 from app.rebuild_static_aliases import planned_alias_entries
@@ -20,7 +21,13 @@ def pending_generation(state):
     start = state.get("generation_next_page")
     start = 0 if start is None else start
     minimum = 0 if state.get("generation_strategy") == "SOURCE_REFERENCES" else generation_batch_size
-    return isinstance(pages, list) and minimum < len(pages) <= maximum_source_pages and type(start) is int and 0 <= start < len(pages)
+    return (
+        isinstance(pages, list)
+        and minimum < len(pages) <= maximum_source_pages
+        and type(start) is int
+        and 0 <= start <= len(pages)
+        and (start < len(pages) or bool(retry_page_indices(state)))
+    )
 
 
 def batch_context(state, source=None):
@@ -28,6 +35,9 @@ def batch_context(state, source=None):
         raise ValueError("Offener Website-Abschnitt erforderlich")
     source = planned_original_source(state) if source is None else source
     start = state.get("generation_next_page") or 0
+    retries = set(retry_page_indices(state)) if start >= len(source["pages"]) else None
+    if retries is not None:
+        start = min(retries)
     limit = state.get("generation_batch_limit", generation_batch_size)
     if type(limit) is not int or not 1 <= limit <= generation_batch_size:
         raise ValueError("Gültige Website-Abschnittsgröße erforderlich")
@@ -36,6 +46,8 @@ def batch_context(state, source=None):
         raise ValueError("Unbekannte Website-Abschnittsplanung")
     end, size = start, 0
     for page in source["pages"][start : start + limit]:
+        if retries is not None and end not in retries:
+            break
         multiple_files = policy == 2 and len(generation_paths(state, end, end + 1, source)) > 1
         if end > start and multiple_files:
             break

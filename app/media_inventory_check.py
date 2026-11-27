@@ -7,9 +7,8 @@ from app.website_validation import SiteValidationError
 
 
 def inspect_media_assets(progress, workspace):
-    plan = source_media_plan(
-        progress.state.get("media_plan", []), planned_original_source(progress.state), progress.state.get("response", {"files": [], "delete": []})
-    )
+    source = {**planned_original_source(progress.state), "request_urls": progress.state.get("update_source", {}).get("request_urls", [])}
+    plan = source_media_plan(progress.state.get("media_plan", []), source, progress.state.get("response", {"files": [], "delete": []}))
     expected = {entry["path"]: entry for entry in cached_resource_bindings(progress)}
     issues = []
     for entry in plan:

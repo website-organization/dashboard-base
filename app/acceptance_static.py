@@ -1,6 +1,7 @@
 from pathlib import PurePosixPath
 
 from app.acceptance_report import acceptance_report, check_fingerprint, finish_check, prepare_check
+from app.acceptance_runtime_inputs import static_runtime_inputs
 from app.acceptance_tools import acceptance_tools
 from app.agent_files import check_website_text_style
 from app.agent_workspace import agent_workspace
@@ -28,7 +29,7 @@ def run_static_check(progress, workspace, repository, name, action):
     identity_issues = []
     try:
         tools = acceptance_tools(repository, name)
-        fingerprint_review = progress.state
+        fingerprint_review = {**progress.state, **static_runtime_inputs(progress.state, name)}
         if name in {"media", "content"}:
             fingerprint_review = {**fingerprint_review, "cached_resources": cached_resource_bindings(progress)}
         fingerprint = check_fingerprint(fingerprint_review, workspace, name, tools)

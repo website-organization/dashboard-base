@@ -2,7 +2,6 @@ import hashlib
 import json
 from urllib.parse import parse_qs, urlsplit
 
-from app.source_http import fetch_public
 from app.source_umap_document import umap_identity
 
 
@@ -59,15 +58,17 @@ def with_prepared_backup(original, backups):
 
 
 def prepare_missing_umap_backups(progress):
+    from app.source_download_archive import archived_original_response
+
     backups = dict(progress.state.get("umap_backups", {}))
     for page in progress.state["source"]["pages"]:
         for original in page.get("embedded_maps", []):
             if "backup" in original or not (address := umap_backup_address(original)) or address in backups:
                 continue
             progress.verify()
-            final, _, content = fetch_public(address, maximum_bytes=4 * 1024 * 1024, timeout=20, allow_gzip=True)
-            if final != address:
-                raise ValueError("Ursprüngliche Kartensicherung wurde an eine andere Adresse umgeleitet")
-            backups[address] = umap_backup_record(original, content)
+            response = archived_original_response(progress, address)
+            if response is None or response.final_url != address:
+                raise ValueError("Ursprüngliche Kartensicherung fehlt unter ihrer unveränderten Adresse im Erfassungsarchiv")
+            backups[address] = umap_backup_record(original, response.content)
             progress.save(progress.state["stage"], umap_backups=dict(backups))
     return backups

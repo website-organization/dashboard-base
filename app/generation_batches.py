@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
 from app.generation_downloads import generation_downloads
+from app.generation_retry_pages import batch_failure, completed_batch, retry_batch_feedback
 from app.generation_scope import batch_context, generation_paths, pending_generation
 from app.pipeline_round_actions import record_round_finding, round_failures
 from app.source_brief import compact_source
@@ -39,10 +40,12 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
         source = transferred_source(progress)
         context = batch_context(progress.state, source)
         start, end = context["start"], context["end"]
+        cursor = progress.state.get("generation_next_page") or 0
+        following = max(cursor, end)
         progress.verify()
         brief = source_batch(progress, start, end, source)
-        if progress.state.get("generation_feedback"):
-            previous = progress.state["generation_feedback"]
+        previous = retry_batch_feedback(progress.state, source, context) or progress.state.get("generation_feedback")
+        if previous:
             previous_paths = previous.get("generation_batch", {}).get("paths", [])
             issues = [
                 issue for issue in previous.get("issues", []) if issue.get("path") not in previous_paths or issue.get("path") in context["paths"]
@@ -55,10 +58,11 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             deleted = set(response["delete"])
             plan = apply_agent_response(workspace, source, response)
         except round_failures as error:
-            record_round_finding(progress, 2, "generation_batch", error)
+            failure = batch_failure(progress, source, context, error)
+            record_round_finding(progress, 2, "generation_batch", failure)
             progress.save(
                 "GENERATING",
-                generation_next_page=end,
+                generation_next_page=following,
                 response=snapshot(workspace, progress.state["base_names"]),
             )
             continue
@@ -71,8 +75,9 @@ def generate_batches(progress, workspace, snapshot, feedback=None):
             "GENERATED" if end == total else "GENERATING",
             response=snapshot(workspace, progress.state["base_names"]),
             media_plan=list(combined.values()),
-            generation_next_page=end,
-            generation_feedback=None,
+            generation_next_page=following,
+            generation_feedback=progress.state.get("generation_feedback") if following < total else None,
+            generation_failed_pages=completed_batch(progress, source, context),
             generation_repair_round=0,
             repair_round=0,
             feedback=None,

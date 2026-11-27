@@ -7,6 +7,7 @@ from app.source_function_inventory import inventory_digest
 from app.source_image_recovery import declared_image_recoveries
 from app.source_linked_images import linked_source_images
 from app.source_runtime_resources import original_runtime_positions
+from app.source_umap_backup import umap_backup_address
 
 
 def original_resource_index(source, observations=None, additional_urls=()):
@@ -33,8 +34,9 @@ def original_resource_index(source, observations=None, additional_urls=()):
         positions.extend(("download", position, url) for position, url in enumerate(source_download_urls({"pages": [page]})))
         positions.extend((kind, position, address) for page_index, kind, position, address in runtime if page_index == index)
         for map_index, value in enumerate(page.get("embedded_maps", [])):
-            if "backup" in value:
-                positions.append(("map_backup", {"map": map_index, "control": value["control"]}, value["backup"]["url"]))
+            backup = value.get("backup", {}).get("url") or umap_backup_address(value)
+            if backup:
+                positions.append(("map_backup", {"map": map_index, "control": value["control"]}, backup))
             positions.append(("embedded_map", {"map": map_index, "control": value["control"]}, value["url"]))
             positions.extend(("map_layer", {"map": map_index, "layer": index}, layer["url"]) for index, layer in enumerate(value["layers"]))
         positions.extend(

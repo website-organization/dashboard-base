@@ -20,13 +20,24 @@ def check_file_scope(review, files, name):
 
 def check_context_fields(name):
     fields = {
-        "capture": ("source", "original_snapshot", "original_audit", "original_resources"),
-        "planning": ("source", "rebuild_plan", "update_plan", "original_catalogue"),
+        "capture": (
+            "source",
+            "original_snapshot",
+            "original_audit",
+            "original_resources",
+            "update_source",
+            "update_reference_tree",
+            "update_interaction_capture",
+            "capture_program",
+            "form_backend_id",
+            "form_backend_snapshot",
+        ),
+        "planning": ("source", "rebuild_plan", "update_plan", "original_catalogue", "form_backend_id", "form_backend_snapshot"),
         "implementation": ("source", "rebuild_plan", "form_backend_id", "catalog_bindings", "map_bindings", "interaction_bindings"),
         "formatting": ("prepared_text_formatting", "panorama_bindings", "catalog_bindings", "map_bindings", "interaction_bindings"),
         "lint": (),
         "static_media_references": (),
-        "media": ("source", "media_plan", "source_downloads", "cached_resources", "response"),
+        "media": ("source", "update_source", "rebuild_plan", "media_plan", "source_downloads", "cached_resources", "response"),
         "content": (
             "source",
             "rebuild_plan",
@@ -40,6 +51,8 @@ def check_context_fields(name):
             "generated_page_ownership",
             "source_image_recoveries",
             "cached_resources",
+            "form_backend_id",
+            "form_backend_snapshot",
         ),
     }
     return fields.get(
