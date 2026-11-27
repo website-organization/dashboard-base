@@ -1,7 +1,6 @@
 import hashlib
 from unittest.mock import patch
 
-from app.image_comparison import comparison_fields
 from app.image_quality_cache import image_quality_policy
 from app.media_process import MediaHttpUnavailable
 from app.source_media_preparation import cached_source_images, prepare_source_media
@@ -21,10 +20,6 @@ class ActualImageRecoveryCases(MediaCacheCase):
 
         with (
             patch("app.source_image_recovery.collect_public_media", side_effect=fetch),
-            patch(
-                "app.source_image_variant_evidence.assess_variant_comparison",
-                return_value={**dict.fromkeys(comparison_fields, False), "findings": ["Unconfirmed optional original candidate"]},
-            ),
             patch("app.image_quality_cache.image_quality_call") as quality,
         ):
             prepare_source_media(self.progress, self.workspace)

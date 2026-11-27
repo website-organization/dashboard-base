@@ -1,11 +1,5 @@
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
-from app.source_document import SourceDocument
-from app.source_form_signature import form_signature
-from app.source_navigation_forms import original_navigation_forms
-from app.source_original_links import original_link_targets
-from app.website_validation import SiteValidationError
-
 
 def source_navigation_form_hints(page):
     result = []
@@ -23,21 +17,3 @@ def source_navigation_form_hints(page):
             }
         )
     return result
-
-
-def check_generation_forms(response, source):
-    allowed = original_link_targets(source)
-    signatures = {form_signature(form) for page in source["pages"] for form in page.get("forms", [])}
-    issues = []
-    for entry in response["files"]:
-        if not entry["path"].endswith(".html"):
-            continue
-        parser = SourceDocument("https://website.invalid/" + entry["path"], include_hidden=False)
-        parser.feed(entry["content"])
-        parser.close()
-        navigations = original_navigation_forms(entry["content"], entry["path"], allowed)
-        for index, form in enumerate(parser.document()["forms"]):
-            if index not in navigations and form_signature(form) not in signatures:
-                issues.append({"path": entry["path"], "code": "unexpected-form", "form_index": index})
-    if issues:
-        raise SiteValidationError({"step": "content", "issues": issues[:30], "issue_count": len(issues)})

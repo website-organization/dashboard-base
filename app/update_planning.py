@@ -8,12 +8,13 @@ from app.pipeline_failure_types import round_failures
 from app.pipeline_round_actions import record_round_action
 from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
-from app.update_interaction_capture import update_interactions_complete
+from app.update_interaction_capture import refresh_update_capture, update_interactions_complete
 from app.update_reference_capture import capture_update_references
 
 
 def update_reference_views(progress, repository):
     tree = repository.git("rev-parse", f"HEAD:all_websites/{repository.slug}")
+    refresh_update_capture(progress, tree)
     if (
         progress.state.get("update_reference_tree") == tree
         and progress.state.get("update_reference_full_page") is True

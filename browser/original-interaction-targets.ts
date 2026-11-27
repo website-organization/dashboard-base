@@ -11,6 +11,7 @@ export async function interactionTargets(page: Page): Promise<OriginalInteractio
     const selector = [
       "button,input,textarea,select,summary,audio,video,canvas,[role],[onclick],[onchange],[oninput],[onmouseover]",
       "[data-action],[data-toggle],[data-tab],[data-filter],[data-target],[data-slide],[data-controller]",
+      "a[href],[tabindex],[aria-controls],[aria-expanded],[aria-haspopup]",
     ].join(",");
     const actions: OriginalInteractionAction[] = [];
     for (const node of document.querySelectorAll<HTMLElement>(selector)) {
@@ -27,6 +28,10 @@ export async function interactionTargets(page: Page): Promise<OriginalInteractio
       }
       const address = "html > " + path.join(" > ");
       const count = actions.length;
+      const fragmentLink =
+        node instanceof HTMLAnchorElement &&
+        (node.protocol === "javascript:" ||
+          (Boolean(node.hash) && node.origin === location.origin && node.pathname === location.pathname && node.search === location.search));
       if (node instanceof HTMLSelectElement) {
         for (const option of node.options) {
           if (!option.disabled) actions.push({ selector: address, kind: "select", value: option.value });
@@ -47,10 +52,12 @@ export async function interactionTargets(page: Page): Promise<OriginalInteractio
       } else if (
         node.matches(
           [
-            "summary,button,input[type=button],input[type=checkbox],input[type=radio],[onclick]",
+            "summary,button,input[type=button],input[type=checkbox],input[type=radio],[onclick],[aria-controls],[aria-expanded]",
             "[role=button],[role=tab],[role=switch],[data-action],[data-toggle],[data-tab],[data-filter],[data-target],[data-slide]",
           ].join(","),
-        )
+        ) ||
+        fragmentLink ||
+        (node.hasAttribute("tabindex") && node.tabIndex >= 0)
       ) {
         actions.push({ selector: address, kind: "click", value: "" });
         actions.push({ selector: address, kind: "press", value: "Enter" });

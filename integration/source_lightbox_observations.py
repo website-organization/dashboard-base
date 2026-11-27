@@ -10,7 +10,7 @@ from app.rebuild_source_projection import apply_original_projection, native_orig
 from app.source_function_inventory import inventory_digest
 from app.source_lightbox_observations import lightbox_script_sha256, validate_original_lightbox_observation
 from app.source_observation_pages import refresh_original_observation_pages
-from app.source_original_display import original_display_bounds, source_display_receipts
+from app.source_original_display import original_display_limits, original_display_page, source_display_receipts
 from app.source_state_projection import projected_original_media
 from integration.image_quality import own_quality_image
 
@@ -82,7 +82,9 @@ class SourceLightboxObservationCases(unittest.TestCase):
             sha256=self.digest,
         )
         receipt = source_display_receipts(review, captured, [asset])[self.url]
-        self.assertEqual(original_display_bounds(review, self.page, {"sha256": self.digest, "original_display": receipt}), (80, 40))
+        self.assertEqual(
+            original_display_limits(original_display_page(review, self.page), {"sha256": self.digest, "original_display": receipt})[0], (80, 40)
+        )
         self.assertEqual(sum(item["kind"] == "LIGHTBOX_STATE" for item in captured["items"]), 1)
         rendered = next(item for item in captured["items"] if item["kind"] == "RENDERED_MEDIA")
         self.assertTrue(rendered["origins"][0]["state"].startswith("lightbox-state-"))
@@ -95,7 +97,9 @@ class SourceLightboxObservationCases(unittest.TestCase):
         captured = {**catalogue.result(), "source_sha256": inventory_digest(source)}
         review["original_catalogue"]["sha256"] = inventory_digest(captured)
         receipt = source_display_receipts(review, captured, [asset])[self.url]
-        self.assertEqual(original_display_bounds(review, self.page, {"sha256": self.digest, "original_display": receipt}), (40, 20))
+        self.assertEqual(
+            original_display_limits(original_display_page(review, self.page), {"sha256": self.digest, "original_display": receipt})[0], (40, 20)
+        )
 
     def test_observation_refresh_retains_unaffected_dated_views_and_invalidates_derived_media(self):
         state = {"pages": {"0": {}, "1": {"lightbox_policy": 1}, "2": {}}, "attempts": {"0": 2, "1": 1}, "complete": True}

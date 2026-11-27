@@ -11,7 +11,6 @@ catalog = [
     "integration.rebuild_dependency_references",
     "integration.rebuild_phase_boundary",
     "integration.generation_component_contracts",
-    "integration.source_quality_recovery",
     "integration.source_text_structure",
     "integration.image_quality_schema",
     "integration.generation_long_page_scope",

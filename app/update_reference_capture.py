@@ -12,6 +12,7 @@ from app.preview_health_access import health_authorization
 from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
 from app.source_function_receipt import read_function_receipt
+from app.source_interaction_program import interaction_program_sha256
 from app.update_interaction_capture import receive_update_interactions, update_interaction_resume
 from app.update_rendered_baseline import rendered_update_document
 from app.website_publication import published_website
@@ -89,6 +90,7 @@ def capture_update_references(progress, repository, tree, references, missing):
         "id": secrets.token_hex(16),
         "path": path,
         "source_tree": tree,
+        "program_sha256": interaction_program_sha256(),
         "publication": publication,
         "expires_at": (datetime.now(UTC) + timedelta(seconds=85)).isoformat(),
     }

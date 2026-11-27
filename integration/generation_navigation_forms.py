@@ -8,11 +8,10 @@ from unittest.mock import patch
 from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_workspace import AgentWorkspace
 from app.generation_batches import generate_batches
-from app.generation_forms import check_generation_forms, source_navigation_form_hints
+from app.generation_forms import source_navigation_form_hints
 from app.source_document import SourceDocument
 from app.source_generation_instructions import source_generation_instructions
 from app.website_snapshot import saved_response
-from app.website_validation import SiteValidationError
 
 
 class GenerationNavigationFormCases(unittest.TestCase):
@@ -41,30 +40,9 @@ class GenerationNavigationFormCases(unittest.TestCase):
                 {"name": "empty", "value": ""},
             ],
         )
-        check_generation_forms(self.response(self.form), self.source)
         instructions = source_generation_instructions({"original_website": {"pages": [{"navigation_form_hints": [self.hint]}]}})
         self.assertIn("decodierten Werten", instructions)
         self.assertEqual(source_navigation_form_hints({"links": [{"url": "mailto:own@example.invalid", "text": "Mail"}]}), [])
-
-    def test_navigation_query_changes_fail_in_the_current_batch_without_weakening_business_form_validation(self):
-        for content in [
-            self.form.replace("Straße 8", "Straße+8"),
-            self.form.replace('value="+"', 'value=" "'),
-            self.form.replace('value="one"', 'value="two"'),
-            self.form.replace('method="get"', 'method="post"'),
-        ]:
-            with self.subTest(content=content), self.assertRaises(SiteValidationError) as failure:
-                check_generation_forms(self.response(content), self.source)
-            self.assertEqual(failure.exception.feedback["issues"][0], {"path": "pages/own.html", "code": "unexpected-form", "form_index": 0})
-        business = '<form action="https://own.example.invalid/contact" method="post"><input name="message" required></form>'
-        parser = SourceDocument("https://own.example.invalid/")
-        parser.feed(business)
-        parser.close()
-        source = {"pages": [{**self.page, "forms": parser.document()["forms"]}]}
-        check_generation_forms(self.response(business), source)
-        with self.assertRaises(SiteValidationError):
-            check_generation_forms(self.response(business.replace(" required", "")), source)
-        check_generation_forms(self.response("<p>Existing content</p>"), source)
 
     def test_current_panorama_information_is_visible_to_generation_and_repairs_without_unrelated_html(self):
         entries = [

@@ -12,7 +12,7 @@ from app.agent_workspace import AgentWorkspace
 from app.build_progress import BuildProgress
 from app.database import database
 from app.models import WebsiteBuild
-from app.prepared_text_cache import canonical_prepared_files, prepare_canonical_text, prepared_format_metadata, verify_prepared_text_files
+from app.prepared_text_cache import canonical_prepared_files, prepare_canonical_text, verify_prepared_text_files
 from app.prepared_text_formatter import prepared_formatter_identity
 from integration.fixtures import approved_customer
 from integration.support import IntegrationCase
@@ -52,7 +52,7 @@ class PreparedTextFormattingCases(IntegrationCase):
         with patch("app.prepared_text_cache.run_prepared_formatter", side_effect=AssertionError("Unexpected repeated formatting")):
             self.assertEqual(prepare_canonical_text(restarted, self.workspace, self.files, self.repository), formatted)
         self.assertEqual(canonical_prepared_files(restarted.state, self.files), formatted)
-        entry = prepared_format_metadata(restarted.state, self.files)["files"][next(iter(self.files))]
+        entry = restarted.state["prepared_text_formatting"]["files"][next(iter(self.files))]
         self.assertEqual(entry["input_sha256"], hashlib.sha256(next(iter(self.files.values())).encode()).hexdigest())
         self.assertEqual(entry["sha256"], hashlib.sha256(next(iter(formatted.values())).encode()).hexdigest())
         self.assertEqual(canonical_prepared_files({}, self.files), self.files)

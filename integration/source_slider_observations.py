@@ -8,7 +8,7 @@ from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_sliders import catalogue_slider_states
 from app.source_function_inventory import inventory_digest
 from app.source_observation_pages import refresh_original_observation_pages
-from app.source_original_display import original_display_bounds, source_display_receipts
+from app.source_original_display import original_display_limits, original_display_page, source_display_receipts
 from app.source_slider_observations import requires_slider_observation, slider_script_sha256, validate_original_slider_observation
 from app.test_cases.source_fixtures import source_page
 from integration.image_quality import own_quality_image
@@ -80,7 +80,7 @@ class SourceSliderObservationCases(unittest.TestCase):
         )
         receipts = source_display_receipts(review, captured, [asset])
         entry = {"sha256": self.digest, "original_display": receipts[self.url]}
-        self.assertEqual(original_display_bounds(review, source["pages"][0], entry), (60, 30))
+        self.assertEqual(original_display_limits(original_display_page(review, source["pages"][0]), entry)[0], (60, 30))
         self.assertEqual(sum(item["kind"] == "SLIDER_STATE" for item in captured["items"]), 2)
         rendered = next(item for item in captured["items"] if item["kind"] == "RENDERED_MEDIA")
         self.assertEqual(len(rendered["origins"]), 2)

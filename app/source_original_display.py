@@ -81,18 +81,6 @@ def original_display_receipts(progress, assets):
     return source_display_receipts(progress.state, load_original_catalogue(progress.state, progress.build_id), assets)
 
 
-def bounded_original_digests(images, receipts):
-    eligible, rejected = set(), set()
-    for entry in images:
-        digest = entry["source_sha256"]
-        receipt = receipts.get(entry["source_url"])
-        if receipt and receipt["source_content_sha256"] == digest and entry.get("mandatory_quality") is not True:
-            eligible.add(digest)
-        else:
-            rejected.add(digest)
-    return eligible - rejected
-
-
 def page_display_placements(receipt, page):
     if not isinstance(receipt, dict) or receipt.get("policy") != original_display_policy:
         raise ValueError("Unvergrößertes Originalbild benötigt seine gesicherten Darstellungsgrenzen")
@@ -136,7 +124,3 @@ def original_display_limits(page_identity, entry):
             if bounds != maximum:
                 responsive[str(viewport)] = list(bounds)
     return maximum, responsive
-
-
-def original_display_bounds(review, original, entry):
-    return original_display_limits(original_display_page(review, original), entry)[0]

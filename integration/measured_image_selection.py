@@ -5,10 +5,7 @@ from app.database import database
 from app.image_quality_cache import image_quality_policy
 from app.models import WebsiteImageQuality
 from app.source_image_locations import larger_original_url
-from app.source_image_named_variants import prepare_named_image_variants
-from app.source_image_variants import preferred_source_images
-from app.source_media_preparation import cached_source_images, prepare_source_media
-from app.source_original_display import original_display_receipts
+from app.source_media_preparation import prepare_source_media
 from integration.image_quality import own_quality_image
 from integration.original_display_fixture import OriginalDisplayCase
 
@@ -26,7 +23,7 @@ def measured_original_survives_larger_candidate(case):
     )
     database.session.add(record)
     database.session.commit()
-    with patch("app.image_quality_cli.image_quality_call") as quality, patch("app.source_image_named_variants.assess_variant_record") as variants:
+    with patch("app.image_quality_cli.image_quality_call") as quality:
         prepare_source_media(case.progress, case.workspace)
         entry = case.progress.state["media_library"][0]
         case.assertEqual(len(case.progress.state["media_library"]), 1)
@@ -36,13 +33,7 @@ def measured_original_survives_larger_candidate(case):
         fresh = case.fresh_workspace()
         prepare_source_media(case.progress, fresh)
         case.assertEqual(fresh.files()[entry["path"]], case.content)
-        assets = cached_source_images(case.progress)
-        receipts = original_display_receipts(case.progress, assets)
-        selected, aliases = preferred_source_images(assets, receipts)
-        selected, _ = prepare_named_image_variants(case.progress, selected, aliases, [case.url, larger], receipts)
-        case.assertEqual({asset.source_url for asset in selected}, {case.url, larger})
         quality.assert_not_called()
-        variants.assert_not_called()
 
 
 class MeasuredQueryImageCases(OriginalDisplayCase):

@@ -68,14 +68,6 @@ def prepare_canonical_text(progress, workspace, files, repository=None):
     return canonical_prepared_files(progress.state, files)
 
 
-def prepared_format_metadata(review, names):
-    state = prepared_text_cache(review)
-    if state is None:
-        return None
-    selected = {name: {key: entry[key] for key in ["input_sha256", "sha256"]} for name, entry in state["files"].items() if name in names}
-    return {"policy": 1, "formatter": state["formatter"], "files": selected}
-
-
 def verify_prepared_text_files(review, workspace):
     state = prepared_text_cache(review)
     if state is None:
