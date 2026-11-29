@@ -12,6 +12,7 @@ from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_ca
 from app.rebuild_plan_context import RebuildContexts
 from app.rebuild_plan_instructions import rebuild_instructions
 from app.rebuild_plan_order import rebuild_scope_order, remember_verified_rebuild_plan
+from app.rebuild_plan_revision import incremental_rebuild_plan
 from app.rebuild_plan_schema import rebuild_plan_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
@@ -32,6 +33,7 @@ def rebuild_planner_identity():
             "schema": rebuild_plan_schema(),
             "independent_plan_review": False,
             "planning_protocol": 2,
+            "incremental_planning_policy": 1,
         }
     )
 
@@ -50,11 +52,16 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "PLANNED" else ()
     if record is None:
         progress.verify()
-        plan = (
-            None
-            if context.get("previous_pipeline_findings")
-            else (load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context))
-        )
+        incremental = incremental_rebuild_plan(progress, contexts, context, prior, images)
+        if incremental is not None:
+            plan, details = incremental
+            state.setdefault("incremental", {})[key] = details
+        else:
+            plan = (
+                None
+                if context.get("previous_pipeline_findings")
+                else (load_rebuild_candidate(progress.build_id, context, prior) or form_plan_candidate(contexts, context))
+            )
         if plan is None:
             plan = future.result() if (future := prefetched_rebuild_proposal.get()) else assess_rebuild_proposal(context, images)
         record = rebuild_record(plan, context)
@@ -83,6 +90,7 @@ def run_rebuild_plans(progress, workspace, components):
         "pages": dict(prior.get("pages", {})) if compatible else {},
         "materials": materials,
         "pending_dependencies": [],
+        "incremental": dict(prior.get("incremental", {})) if compatible else {},
         "proposal_candidates": dict(prior.get("proposal_candidates", {})),
     }
     if compatible and prior.get("failed_attempts"):
