@@ -1,0 +1,2 @@
+class JobRoundNotFound(KeyError):
+    pass

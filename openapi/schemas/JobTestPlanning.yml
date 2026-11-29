@@ -1,0 +1,10 @@
+type: object
+nullable: true
+required: [total_pages, planned_pages, scopes, notice]
+properties:
+  total_pages: {type: integer, minimum: 0}
+  planned_pages: {type: integer, minimum: 0}
+  notice: {type: string, nullable: true}
+  scopes:
+    type: array
+    items: {$ref: JobPlanningScope.yml}

@@ -8,9 +8,12 @@ from app.build_progress import BuildAlreadyRunning
 from app.customer_documents import delivery_pdfs
 from app.customer_inventory import customer_query, customer_record, list_customer_inventory
 from app.database import database
+from app.demo_preparation import start_review_build
 from app.models import Customer, MailDelivery
 from app.payment_lock import PaymentBusy, payment_lock
 from app.preview_approval import approve_preview
+from app.preview_approval_state import latest_build
+from app.requests import json_body
 from app.website_health import HealthAlreadyRunning
 from app.website_publication import PublicationUnavailable
 
@@ -61,3 +64,16 @@ def download_sent_document(customer_id, delivery_id, part_id):
             if index == part_id:
                 return send_file(BytesIO(content), mimetype="application/pdf", download_name=f"Versand-{delivery_id}-{index}.pdf", etag=False)
     abort(404, "Unverändertes versandtes PDF nicht vorhanden")
+
+
+@admin_customers.post("/<customer_id>/demo")
+@require_role("ADMIN")
+def create_customer_demo(customer_id):
+    json_body(set())
+    query, category = customer_query()
+    row = database.session.execute(query.where(Customer.access_code == customer_id, category == "DEMO_NOT_STARTED")).first()
+    if row is None:
+        abort(409, "Dieser Kunde besitzt keine abgebrochene Demoerstellung. Bitte den aktuellen Stand laden.")
+    build = latest_build(row[0])
+    start_review_build(row[0], g.user.id, build.id if build else 0)
+    return jsonify(status="ok"), 202

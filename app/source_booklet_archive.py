@@ -3,10 +3,7 @@ from email.message import Message
 from tempfile import TemporaryDirectory
 from urllib.parse import urldefrag, urlsplit
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_booklet_contents import booklet_contents
 from app.source_booklet_documents import booklet_document, linked_booklets
 from app.source_booklet_media import verify_booklet_media
@@ -20,14 +17,21 @@ from app.source_scripts import script_text
 
 
 def booklet_bytes(progress, identity, receipt):
-    content = database.session.execute(
-        select(WebsiteSourceResource.content).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == identity,
-            WebsiteSourceResource.url == receipt["url"],
-            WebsiteSourceResource.sha256 == receipt["sha256"],
+    content = (
+        next(
+            iter(
+                [
+                    row
+                    for row in artifact_records("resources", progress.build_id)
+                    if (row.build_id == progress.build_id)
+                    and (row.source_sha256 == identity)
+                    and (row.url == receipt["url"])
+                    and (row.sha256 == receipt["sha256"])
+                ]
+            ),
+            None,
         )
-    ).scalar_one()
+    ).content
     if len(content) != receipt["bytes"] or hashlib.sha256(content).hexdigest() != receipt["sha256"]:
         raise ValueError("Gesicherte Broschürendatei stimmt nicht mit ihren Originalbytes überein")
     return content

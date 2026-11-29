@@ -5,9 +5,9 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from app.agent_assessment import assess_source_functions
+from app.build_artifact_records import artifact_records, persist_artifact_record, required_artifact
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import WebsiteOriginalView, WebsiteSourceResource
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal
@@ -71,8 +71,9 @@ class RebuildEvidenceInputCases(IntegrationCase):
         with patch("app.rebuild_plan_assessment.assess_source_functions") as model, self.assertRaisesRegex(ValueError, "Originalbildreferenzen"):
             assess_rebuild_proposal(context, [])
         model.assert_not_called()
-        row = database.session.query(WebsiteOriginalView).filter_by(width=390).one()
+        row = required_artifact("views", None, width=390)
         row.screenshot = b"changed original pixels"
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "verändert"):
             rebuild_visual_inputs(self.build.id, context)
@@ -81,8 +82,9 @@ class RebuildEvidenceInputCases(IntegrationCase):
         foreign = {**self.catalogue, "items": [item for item in self.catalogue["items"] if item["kind"] != "ARCHIVED_RESPONSE"]}
         with self.assertRaisesRegex(ValueError, "Originalpositionsbestand"):
             rebuild_resource_texts(self.progress.state, self.build.id, foreign)
-        row = database.session.query(WebsiteSourceResource).filter_by(content_type="text/css; charset=utf-8").one()
+        row = required_artifact("resources", None, content_type="text/css; charset=utf-8")
         row.content = b"changed stylesheet"
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "verändert"):
             rebuild_resource_texts(self.progress.state, self.build.id, self.catalogue)
@@ -117,7 +119,7 @@ class RebuildEvidenceInputCases(IntegrationCase):
         self.assertEqual(json.dumps(parent), json.dumps(contexts.page(0)))
 
     def test_actual_assessment_transport_passes_verified_private_image_files_and_removes_them_afterward(self):
-        rows = database.session.query(WebsiteOriginalView).order_by(WebsiteOriginalView.width.desc()).all()
+        rows = artifact_records("views", None)
         images = [row.screenshot for row in rows]
         self.application.config.update(CODEX_BINARY=sys.executable, CODEX_TIMEOUT=15, WEBSITE_RUNNER_DIRECTORY=str(self.directory))
         program = (

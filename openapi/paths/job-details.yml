@@ -2,6 +2,10 @@ get:
   tags: [Jobs]
   operationId: getJobDetails
   parameters:
+    - name: compact
+      in: query
+      description: Liefert die leichte Prüfübersicht; vollständigen Bericht und Aktivität bei Bedarf separat abrufen.
+      schema: {type: boolean, default: false}
     - name: job_id
       in: path
       required: true

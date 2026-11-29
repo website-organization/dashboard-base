@@ -5,6 +5,8 @@ import { FreelancersApi } from "./generated/apis/FreelancersApi";
 import { ImportsApi } from "./generated/apis/ImportsApi";
 import { ProgressApi } from "./generated/apis/ProgressApi";
 import { TargetsApi } from "./generated/apis/TargetsApi";
+import { JobControlsApi } from "./generated/apis/JobControlsApi";
+import { JobPlanningApi } from "./generated/apis/JobPlanningApi";
 import { JobsApi } from "./generated/apis/JobsApi";
 import { WebsiteInventoryApi } from "./generated/apis/WebsiteInventoryApi";
 import { PreviewDeletionApi } from "./generated/apis/PreviewDeletionApi";
@@ -71,7 +73,14 @@ startLogin(
     refreshWebsites = websiteTable(inventory, targets, customers, details);
     const refreshTargets = targetTable(new TargetsApi(options));
     const refreshFreelancers = freelancerTable(new FreelancersApi(options), new ProgressApi(options), refreshTargets);
-    const refreshJobs = jobTable({ jobs: new JobsApi(options), customers, targets, website: details });
+    const refreshJobs = jobTable({
+      jobs: new JobsApi(options),
+      controls: new JobControlsApi(options),
+      planning: new JobPlanningApi(options),
+      customers,
+      targets,
+      website: details,
+    });
     const refreshMail = mailTable(new MailApi(options), new AdminCustomersApi(options));
     const refreshPayments = paymentTable(new PaymentsApi(options), new AdminCustomersApi(options), new MailApi(options));
     const refreshOffer = offerSettings(new OfferSettingsApi(options));

@@ -7,6 +7,7 @@ from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.rebuild_plan_visuals import validate_rebuild_visual_arguments
 from app.rebuild_proposal_positions import expand_proposal_positions, index_proposal_positions
 from app.rebuild_scope_policy import bound_scope_instructions
+from app.rebuild_scope_progress import model_feedback, model_progress
 
 
 def assess_rebuild_proposal(context, images=(), *, evidence=None):
@@ -23,11 +24,13 @@ def assess_rebuild_proposal(context, images=(), *, evidence=None):
     for attempt in range(2):
         response = candidate = None
         try:
-            response = candidate = assess_source_functions(prompt, schema, images, **assessment_options)
+            with model_progress(attempt):
+                response = candidate = assess_source_functions(prompt, schema, images, **assessment_options)
             if positions:
                 candidate = expand_proposal_positions(response, positions)
             return validate_rebuild_plan(candidate, context)["plan"]
         except ValueError as error:
+            model_feedback(error)
             if attempt:
                 raise InvalidRebuildAssessment(error, context, candidate, "PROPOSAL") from error
             prompt = {**prompt, "validation_feedback": {"message": str(error), "previous_response": response}}

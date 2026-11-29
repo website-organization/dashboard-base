@@ -12,6 +12,7 @@ from app.database import database
 from app.models import Customer, CustomerOrder, Domain, Invoice
 from app.offer_terms import terms
 from app.portal_acceptance_state import ordering_ready
+from app.portal_address import customer_portal_url
 from app.portal_candidate import preview_candidate
 
 
@@ -64,7 +65,7 @@ def customer_details(customer_id):
     can_order = ordering_ready(customer)
     return {
         "customer_id": customer.access_code,
-        "preview_url": "https://kunden.bievjucs-websites.de/portal/preview",
+        "preview_url": customer_portal_url("/portal/preview"),
         "preview_available": preview_available,
         "setup_amount": f"{setup:.2f}",
         "annual_amount": f"{annual:.2f}",

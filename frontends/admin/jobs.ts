@@ -1,7 +1,8 @@
-import type { JobPage } from "./generated/models/JobPage";
 import type { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction, showError } from "../shared/elements";
 import { actionLink } from "./action-link";
+import { jobCleanupStatus, jobControls } from "./job-controls";
+import { deleteReports, reportStorage } from "./job-report-storage";
 import { jobLinks } from "./job-links";
 import { jobDialog, type JobClients } from "./job-dialog";
 import { jobBadge, jobDate, jobTiming } from "./job-format";
@@ -17,10 +18,10 @@ export function jobTable(clients: JobClients): () => Promise<void> {
   let revision = 0;
   let lastRows = "";
   let initializing = true;
-  let view: keyof JobPage["counts"] = "RUNNING";
+  let view: keyof typeof jobViews = "RUNNING";
   let dialogRefresh = (): Promise<void> => Promise.resolve();
   async function open(identifier: number): Promise<void> {
-    dialogRefresh = jobDialog(clients, identifier, refresh, open);
+    dialogRefresh = jobDialog(clients, identifier, refresh);
     await dialogRefresh();
   }
   async function refresh(): Promise<void> {
@@ -43,7 +44,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
       await refresh();
       return;
     }
-    for (const id of Object.keys(jobViews) as (keyof JobPage["counts"])[]) {
+    for (const id of Object.keys(jobViews) as (keyof typeof jobViews)[]) {
       element(`#jobs-tab-${id}`).textContent = `${jobViews[id]} (${response.counts[id]})`;
     }
     const body = element<HTMLTableSectionElement>("#jobs");
@@ -67,13 +68,25 @@ export function jobTable(clients: JobClients): () => Promise<void> {
         const timing = cell(row, jobTiming(job));
         if (job.status === "PENDING") {
           const next = document.createElement("p");
-          next.textContent = `Nächste Ausführung: ${jobDate(job.available_at)}`;
+          next.textContent = job.paused ? "Automatische Verarbeitung pausiert" : `Nächste Ausführung: ${jobDate(job.available_at)}`;
           timing.append(next);
         }
         const details = actionLink("Details", () => open(job.id));
         details.id = `job-details-${job.id}`;
-        row.insertCell().append(details);
-        const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt", "Details"];
+        const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt"];
+        if (view === "WAITING") {
+          cell(row, job.paused ? "Ja" : "Nein");
+          labels.push("Pausiert?");
+        }
+        if (view === "HISTORY") {
+          row.insertCell().append(jobCleanupStatus(job));
+          row.insertCell().append(reportStorage(job));
+          labels.push("Daten bereinigt?", "Berichtsspeicher");
+        }
+        const actions = row.insertCell();
+        actions.append(details, jobControls(clients.controls, job, refresh));
+        if (view === "HISTORY") actions.append(deleteReports(clients.planning, job, refresh));
+        labels.push("Aktionen");
         Array.from(row.cells).forEach((column, index) => (column.dataset.label = labels[index]));
       }
     } else {
@@ -92,9 +105,22 @@ export function jobTable(clients: JobClients): () => Promise<void> {
     await dialogRefresh();
   }
   sectionNavigation("jobs", jobPanels, (id) => {
-    const selected = (Object.keys(jobViews) as (keyof JobPage["counts"])[]).find((value) => value === id);
+    const selected = (Object.keys(jobViews) as (keyof typeof jobViews)[]).find((value) => value === id);
     if (!selected) return;
     view = selected;
+    lastRows = "";
+    const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt"];
+    if (view === "WAITING") labels.push("Pausiert?");
+    if (view === "HISTORY") labels.push("Daten bereinigt?", "Berichtsspeicher");
+    labels.push("Aktionen");
+    element("#jobs-head").replaceChildren(
+      ...labels.map((label) => {
+        const heading = document.createElement("th");
+        heading.scope = "col";
+        heading.textContent = label;
+        return heading;
+      }),
+    );
     element(`#jobs-panel-${id}`).append(element("#job-list"));
     element("#job-result-field").hidden = view !== "HISTORY";
     if (!initializing) {

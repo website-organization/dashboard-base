@@ -4,9 +4,10 @@ import time
 from html import escape
 from unittest.mock import patch
 
+from app.build_artifact_records import artifact_records, required_artifact
 from app.database import database
 from app.job_build_progress import step_counts
-from app.models import WebsiteBuild, WebsiteSourceResource
+from app.models import WebsiteBuild
 from app.original_catalogue_items import OriginalCatalogue
 from app.probe_protocol import source_result
 from app.source_capture_archive import configure_source_capture
@@ -50,8 +51,8 @@ class SourceUmapCases(IntegrationCase):
         self.assertEqual(embedded["layers"][0]["data"]["features"][0]["properties"]["description"], "Original address, phone and email")
         snapshot = store_source_snapshot(self.build.id, self.source, self.archive)
         self.assertEqual(snapshot["resources"], 3)
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), 3)
-        self.assertEqual(database.session.query(WebsiteSourceResource).filter_by(url=layer_url).one().content, self.documents[layer_url])
+        self.assertEqual(len(artifact_records("resources", None)), 3)
+        self.assertEqual(required_artifact("resources", None, url=layer_url).content, self.documents[layer_url])
         index = {entry["url"]: entry for entry in original_resource_index(self.source)}
         self.assertEqual(index[layer_url]["references"], {"0": {"map_layer": [{"map": 0, "layer": 0}]}})
         inventory = source_function_inventory(self.source)
@@ -133,7 +134,7 @@ class SourceUmapCases(IntegrationCase):
         self.assertEqual(calls.count(address), 1)
         snapshot = store_source_snapshot(self.build.id, source, archive)
         self.assertEqual(snapshot["resources"], 4)
-        self.assertEqual(database.session.query(WebsiteSourceResource).filter_by(url=address).one().content, documents[address])
+        self.assertEqual(required_artifact("resources", None, url=address).content, documents[address])
         item = next(entry for entry in original_resource_index(source) if entry["url"] == address)
         self.assertEqual(item["references"], {"0": {"map_backup": [{"map": 0, "control": 0}]}})
         page = source["pages"][0]

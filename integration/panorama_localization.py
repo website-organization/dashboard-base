@@ -1,7 +1,8 @@
 from copy import deepcopy
 
+from app.build_artifact_records import persist_artifact_record, save_artifact_record
 from app.database import database
-from app.models import WebsiteBuild, WebsiteRebuildPlan
+from app.models import WebsiteBuild
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.rebuild_plan_storage import rebuild_record, validated_rebuild_record
 from app.source_function_inventory import inventory_digest
@@ -70,10 +71,10 @@ class PanoramaLocalizationCases(IntegrationCase):
         approved_customer(1)
         build = database.session.query(WebsiteBuild).one()
         _, _, record = self.ready_record()
-        row = WebsiteRebuildPlan(
-            build_id=build.id, page_index=0, input_sha256=record["input_sha256"], record=record, record_sha256=inventory_digest(record)
+        row = save_artifact_record(
+            "plans", build_id=build.id, page_index=0, input_sha256=record["input_sha256"], record=record, record_sha256=inventory_digest(record)
         )
-        database.session.add(row)
+        persist_artifact_record(row)
         database.session.commit()
         self.review["rebuild_plan"] = {
             "status": "APPROVED",
@@ -94,7 +95,9 @@ class PanoramaLocalizationCases(IntegrationCase):
         with self.assertRaises(ValueError):
             approved_panorama_loading(original, foreign, approved)
         row.record = {**row.record, "status": "PROPOSED"}
+        persist_artifact_record(row)
         row.record_sha256 = inventory_digest(row.record)
+        persist_artifact_record(row)
         self.review["rebuild_plan"]["pages"]["0"]["record_sha256"] = row.record_sha256
         database.session.commit()
         with self.assertRaises(ValueError):

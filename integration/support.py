@@ -46,7 +46,7 @@ def isolated_application():
                     "SESSION_COOKIE_SECURE": False,
                     "GMAIL_CREDENTIALS_FILE": None,
                     "BANK_CONFIG_FILE": None,
-                    "WEBSITE_RUNNER_DIRECTORY": None,
+                    "WEBSITE_RUNNER_DIRECTORY": str(Path(location) / "runner"),
                     "WEBSITE_STORAGE_DIRECTORY": None,
                     "WEBSITE_PRODUCTION_STORAGE_DIRECTORY": None,
                     "WEBSITE_ARTIFACT_EXPORT_DIRECTORY": location,

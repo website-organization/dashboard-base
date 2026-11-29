@@ -47,7 +47,7 @@
 #unit-test-reports pre, .unit-cases li { white-space: pre-wrap; overflow-wrap: anywhere; }
 #panel-customers > .section-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
 #panel-customers > .section-tabs button { grid-column: span 2; min-width: 0; padding: .8rem .5rem; overflow-wrap: anywhere; }
-#panel-customers > .section-tabs button:nth-child(n+7) { grid-column: span 3; }
+
 @media (max-width: 40rem) {
   .unit-group h3 { font-size: 1rem; }
   #unit-panel-history > section { padding: 0; border: 0; }

@@ -1,9 +1,7 @@
-from sqlalchemy import select
 import hashlib
 
 from app.agent_files import AgentFileError, website_path, website_text
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.prepared_text_cache import prepare_canonical_text
 from app.source_catalog_bindings import catalog_binding_files
 from app.source_catalog_display import load_catalog_display_positions
@@ -27,13 +25,7 @@ def read_catalog_originals(review, build_id):
     if review.get("original_snapshot", {}).get("source_sha256") != digest:
         raise AgentFileError("Katalogvorbereitung benötigt den aktuellen gesicherten Originalbestand")
     expected = {(state["url"], state["response_sha256"]) for state in states}
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == build_id,
-            WebsiteSourceResource.source_sha256 == digest,
-            WebsiteSourceResource.sha256.in_({state["response_sha256"] for state in states}),
-        )
-    ).all()
+    rows = artifact_records("resources", build_id, source_sha256=digest, sha256={state["response_sha256"] for state in states})
     result, covered = {}, set()
     for row in rows:
         if (row.url, row.sha256) not in expected or row.url != row.final_url:

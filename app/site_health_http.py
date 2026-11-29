@@ -1,15 +1,22 @@
 import hashlib
 import http.client
+import socket
 import ssl
 from email.message import Message
 from urllib.parse import urlsplit
 
+from app.local_preview_configuration import local_preview_endpoint
 from app.site_health_result import inspection_result
 from app.source_http import SourceUnavailable, pinned_connection, public_address
 
 
 def probe_site(url, authorization=None):
-    parsed, host, port, addresses = public_address(url)
+    if local_preview_endpoint(url):
+        parsed = urlsplit(url)
+        host, port = parsed.hostname, parsed.port
+        addresses = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("127.0.0.1", port))]
+    else:
+        parsed, host, port, addresses = public_address(url)
     if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
         raise SourceUnavailable("Website-Prüfung benötigt eine feste Startadresse")
     if authorization and parsed.scheme != "https":
@@ -48,11 +55,12 @@ def probe_site(url, authorization=None):
 
 def inspect_site(url, authorization=None, anonymous_status=401):
     parsed = urlsplit(url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.port not in {None, 443}:
+    local = local_preview_endpoint(url) and parsed.scheme == "https"
+    if parsed.scheme != "https" or not parsed.hostname or parsed.port not in {None, 443} and not local:
         raise SourceUnavailable("HTTPS-Website erforderlich")
     details = {}
     for kind, address, credential in [
-        ("http", "http://" + parsed.hostname, None),
+        ("http", "http://" + parsed.hostname + (":5080" if local else ""), None),
         ("https_anonymous", url, None),
         ("https", url, authorization),
     ]:

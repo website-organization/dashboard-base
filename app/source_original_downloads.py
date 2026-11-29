@@ -2,9 +2,10 @@ import hashlib
 
 from sqlalchemy import select
 
+from app.build_artifact_records import artifact_records
 from app.database import database
 from app.media_process import MediaUnavailable
-from app.models import WebsiteAsset, WebsiteSourceResource
+from app.models import WebsiteAsset
 from app.original_download_archive import captured_download
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.source_download_archive import archived_source_download
@@ -50,13 +51,7 @@ def prepare_original_downloads(progress):
             raise ValueError("Originaldownload besitzt keine unveränderten gesicherten Bytes")
         entry = {"url": url, "final_url": metadata["final_url"], "sha256": sha256}
         entry.update(key=inventory_digest(entry), bytes=len(content), content_type=metadata["content_type"])
-        existing = database.session.scalar(
-            select(WebsiteSourceResource).where(
-                WebsiteSourceResource.build_id == progress.build_id,
-                WebsiteSourceResource.source_sha256 == digest,
-                WebsiteSourceResource.resource_key == entry["key"],
-            )
-        )
+        existing = next(iter(artifact_records("resources", progress.build_id, source_sha256=digest, resource_key=entry["key"])), None)
         if existing is not None:
             entry["content_type"] = existing.content_type
         store_original_resource(progress.build_id, digest, entry, content)

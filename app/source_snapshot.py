@@ -1,4 +1,3 @@
-from app.database import database
 from app.probe_protocol import source_result
 from app.source_archive_manifest import open_source_archive, source_archive_entries
 from app.source_catalog_capture import parsed_catalog_response
@@ -43,7 +42,6 @@ def store_source_snapshot(build_id, source, directory):
     if set(maps) != verified_maps:
         raise ValueError("Eingebettete Originalkarten und Standortdaten fehlen im unveränderten Quellarchiv")
     check_original_storage_limit(build_id)
-    database.session.commit()
     return {
         "version": 1,
         "source_sha256": source_sha256,

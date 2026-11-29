@@ -1,0 +1,15 @@
+get:
+  tags: [Jobs]
+  operationId: getJobActivity
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1, maximum: 2147483647}
+  responses:
+    "200":
+      description: Erhaltene technische Ausführungen und Protokolleinträge
+      content:
+        application/json:
+          schema: {$ref: ../schemas/JobActivity.yml}
+    default: {$ref: ../responses/error.yml}

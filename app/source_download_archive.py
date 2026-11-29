@@ -1,23 +1,14 @@
 import hashlib
 
-from sqlalchemy import select
-
-from app.database import database
+from app.build_artifact_records import artifact_records
 from app.download_filename import response_download_filename
 from app.download_formats import verified_download
-from app.models import WebsiteSourceResource
 from app.source_function_inventory import inventory_digest
 
 
 def archived_original_response(progress, url):
     digest = inventory_digest(progress.state["source"])
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == digest,
-            WebsiteSourceResource.url == url,
-        )
-    ).all()
+    rows = artifact_records("resources", progress.build_id, source_sha256=digest, url=url)
     if not rows:
         return None
     if len({(row.sha256, row.final_url, row.content_type) for row in rows}) != 1:

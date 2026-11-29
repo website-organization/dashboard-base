@@ -1,5 +1,6 @@
 from app.acceptance_release import check_release
 from app.build_fencing import build_publication_guard
+from app.build_website_artifacts import store_website_artifact
 from app.preview_release import prepare_checked_release
 from app.repository_publish import publish_build
 from app.website_candidate import remember_candidate, restore_candidate
@@ -7,6 +8,7 @@ from app.website_candidate import remember_candidate, restore_candidate
 
 def commit_generated_website(progress, repository):
     def validate(commit):
+        store_website_artifact(progress, repository, repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}"))
         remember_candidate(progress, repository, commit)
         return check_release(progress, repository, commit, lambda: prepare_checked_release(progress, repository, commit))
 

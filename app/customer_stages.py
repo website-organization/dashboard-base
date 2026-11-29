@@ -1,10 +1,11 @@
-from sqlalchemy import and_, case, or_, select
+from sqlalchemy import String, and_, case, cast, or_, select
 
 from app.demo_work import demo_jobs
-from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, WebsiteBuild
+from app.models import Customer, CustomerOrder, Domain, Invoice, Job, MailDelivery, WebsiteBuild
 from app.preview_requirements import build_checks
 
 customer_categories = (
+    "DEMO_NOT_STARTED",
     "DEMO_PREPARING",
     "DEMO_UPDATING",
     "DEMO_REVIEW",
@@ -28,13 +29,23 @@ def customer_stage(paid):
         and_(
             WebsiteBuild.review["source_function_policy"].astext == "1",
             WebsiteBuild.review["source_functions"]["status"].astext == "PASSED",
-            WebsiteBuild.review["source_functions"]["source_tree"].astext == WebsiteBuild.review["source_tree"].astext,
-            WebsiteBuild.review["source_functions"]["source_sha256"].astext == WebsiteBuild.review["function_planning"]["source_sha256"].astext,
+            WebsiteBuild.review["source_functions_verified"].as_boolean().is_(True),
         ),
     )
     sent = (
         select(MailDelivery.id)
         .where(MailDelivery.customer_id == Customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
+        .exists()
+    )
+    cancelled = (
+        select(Job.id)
+        .where(
+            Job.kind.in_(["BUILD", "PREVIEW"]),
+            Job.status == "CANCELLED",
+            Job.payload["build_id"].astext == cast(WebsiteBuild.id, String),
+            WebsiteBuild.update_request_id.is_(None),
+        )
+        .correlate(WebsiteBuild)
         .exists()
     )
     return case(
@@ -45,6 +56,7 @@ def customer_stage(paid):
         (sent, "MAIL_SENT"),
         (demo_jobs(Customer.id, True).correlate(Customer).exists(), "DEMO_UPDATING"),
         (demo_jobs(Customer.id, False).correlate(Customer).exists(), "DEMO_PREPARING"),
+        (cancelled, "DEMO_NOT_STARTED"),
         (
             and_(
                 checked,

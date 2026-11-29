@@ -1,0 +1,25 @@
+post:
+  tags: [AdminCustomers]
+  operationId: createCustomerDemo
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - name: customer_id
+      in: path
+      required: true
+      schema: {type: string}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {type: object, additionalProperties: false}
+  responses:
+    "202":
+      description: Neue Demoerstellung eingereiht
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: {type: string, enum: [ok]}
+    default: {$ref: ../responses/error.yml}

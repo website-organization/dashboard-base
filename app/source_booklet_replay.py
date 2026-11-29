@@ -2,10 +2,7 @@ import math
 from datetime import datetime
 from urllib.parse import urldefrag
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_audit_archive import publish_audit_rows
 from app.source_audit_requests import original_audit_requests
 from app.source_booklet_actions import booklet_targets, confirmed_booklet_actions
@@ -22,15 +19,14 @@ def booklet_binding(document, archive, *, policy=3):
 def booklet_replay_archive(progress, requests, identifier, identity, archive, document, runtime):
     addresses = [document["url"], document["config"], *document["page_image_candidates"]]
     addresses.extend(urldefrag(u)[0] for target in booklet_targets(document) for u in target["urls"])
-    resource = WebsiteSourceResource
-    rows = database.session.scalars(
-        select(resource)
-        .where(
-            resource.build_id == progress.build_id,
-            ((resource.source_sha256 == archive["archive_identity"]) & resource.url.in_(addresses)) | (resource.source_sha256 == runtime),
-        )
-        .order_by(resource.url)
-        .execution_options(yield_per=4)
+    rows = sorted(
+        [
+            row
+            for row in artifact_records("resources", progress.build_id)
+            if (row.build_id == progress.build_id)
+            and (((row.source_sha256 == archive["archive_identity"]) and (row.url in addresses)) or (row.source_sha256 == runtime))
+        ],
+        key=lambda row: (row.url,),
     )
     return publish_audit_rows(requests, identifier, identity, rows)
 

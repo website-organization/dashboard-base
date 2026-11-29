@@ -1,7 +1,6 @@
-from sqlalchemy import func, select
+from types import SimpleNamespace
 
-from app.database import database
-from app.models import WebsiteOriginalView
+from app.build_artifact_records import artifact_records, artifact_storage_size, save_artifact_record
 from app.source_audit_reconciliation import reconcile_original_view
 from app.source_catalog_contract import catalog_controls
 from app.source_catalog_observations import catalog_observation_policy
@@ -14,15 +13,7 @@ from app.source_slider_observations import requires_slider_observation, slider_o
 
 
 def original_audit_rows(build_id, digest, index):
-    return database.session.scalars(
-        select(WebsiteOriginalView)
-        .where(
-            WebsiteOriginalView.build_id == build_id,
-            WebsiteOriginalView.source_sha256 == digest,
-            WebsiteOriginalView.page_index == index,
-        )
-        .order_by(WebsiteOriginalView.width.desc())
-    ).all()
+    return artifact_records("views", build_id, source_sha256=digest, page_index=index)
 
 
 def stored_original_audit(build_id, digest, index, summary):
@@ -52,14 +43,20 @@ def store_original_audit(build_id, digest, index, current, page, views, resource
         proof = {"audit_id": current["id"], "document_sha256": page["document_sha256"], "view": view}
         row = existing.get(view["width"])
         if row is None:
-            row = WebsiteOriginalView(build_id=build_id, source_sha256=digest, page_index=index, width=view["width"])
-            database.session.add(row)
+            row = SimpleNamespace(build_id=build_id, source_sha256=digest, page_index=index, width=view["width"])
         row.proof, row.screenshot, row.screenshot_sha256 = proof, image, view["screenshot"]["sha256"]
+        save_artifact_record(
+            "views",
+            build_id,
+            source_sha256=digest,
+            page_index=index,
+            width=row.width,
+            proof=proof,
+            screenshot=image,
+            screenshot_sha256=row.screenshot_sha256,
+        )
         proofs.append(proof)
-    database.session.flush()
-    stored = database.session.scalar(
-        select(func.coalesce(func.sum(func.octet_length(WebsiteOriginalView.screenshot)), 0)).where(WebsiteOriginalView.build_id == build_id)
-    )
+    stored = artifact_storage_size("views", build_id, "screenshot")
     if stored > 512 * 1024 * 1024:
         raise ValueError("Gesicherte Originalansichten überschreiten gemeinsam ihre Auftragsgrenze")
     return {

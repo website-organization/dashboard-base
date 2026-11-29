@@ -1,16 +1,12 @@
 import copy
-from importlib import import_module
 from unittest.mock import patch
 
-from alembic.autogenerate import compare_metadata
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import inspect
 
+from app.build_artifact_records import artifact_records, persist_artifact_record, required_artifact
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import WebsiteOriginalCatalogue, WebsiteSourceResource
 from app.original_catalogue_capture import capture_original_catalogue
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_storage import load_original_catalogue, original_catalogue_summary, prepare_original_catalogue
@@ -52,7 +48,7 @@ class OriginalCatalogueCases(IntegrationCase):
         self.assertEqual(sum(item["kind"] == "ARCHIVED_RESPONSE" for item in catalogue["items"]), 1)
         resumed = BuildProgress({"build_id": self.build.id})
         self.assertEqual(prepare_original_catalogue(resumed), catalogue)
-        self.assertEqual(database.session.query(WebsiteOriginalCatalogue).count(), 1)
+        self.assertEqual(len(artifact_records("catalogues", None)), 1)
         self.assertFalse(resumed.state["original_audit"]["original_inventory_approved"])
         self.assertNotIn("rebuild_plan", resumed.state)
         self.assertEqual(resumed.state["build_steps"]["original_positions"]["status"], "PASSED")
@@ -66,15 +62,16 @@ class OriginalCatalogueCases(IntegrationCase):
         review["original_snapshot"]["source_sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "Originalstand"):
             capture_original_catalogue(review, self.build.id)
-        resource = database.session.query(WebsiteSourceResource).one()
+        resource = required_artifact("resources", None)
         original_hash = resource.sha256
         resource.sha256 = "0" * 64
+        persist_artifact_record(resource)
         database.session.commit()
         with self.assertRaisesRegex(SourceFunctionUnavailable, "Originaldatei"):
             prepare_original_catalogue(self.progress)
         self.assertEqual(self.progress.state["source_review_step"], "original_positions")
-        self.assertEqual(database.session.query(WebsiteOriginalCatalogue).count(), 0)
-        resource = database.session.query(WebsiteSourceResource).one()
+        self.assertEqual(len(artifact_records("catalogues", None)), 0)
+        resource = required_artifact("resources", None)
         resource.sha256, resource.content = original_hash, b"changed archived response"
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "Antwortbytes"):
@@ -86,27 +83,20 @@ class OriginalCatalogueCases(IntegrationCase):
         review["original_audit"]["limitations"].append("Different evidence")
         with self.assertRaisesRegex(ValueError, "anderen Browser"):
             load_original_catalogue(review, self.build.id)
-        row = database.session.query(WebsiteOriginalCatalogue).one()
+        row = required_artifact("catalogues", None)
         row.catalogue = {**row.catalogue, "items": []}
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "verändert"):
             load_original_catalogue(self.progress.state, self.build.id)
 
-    def test_catalogue_migration_matches_the_model_and_removes_its_own_table_only(self):
-        migration = import_module("migrations.versions.original_catalogues_45")
-        WebsiteOriginalCatalogue.__table__.drop(bind=database.engine)
-        with database.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
-            migration.upgrade()
-            self.assertEqual(compare_metadata(MigrationContext.configure(connection), database.metadata), [])
-            migration.downgrade()
-            self.assertFalse(inspect(connection).has_table("website_original_catalogues"))
-            self.assertTrue(inspect(connection).has_table("website_source_resources"))
-            migration.upgrade()
+    def test_original_artifacts_do_not_create_a_database_table(self):
+        self.assertFalse(inspect(database.engine).has_table("website_original_catalogues"))
 
     def test_legacy_catalogue_without_exact_initial_membership_is_rejected_even_with_matching_saved_hashes(self):
         catalogue = prepare_original_catalogue(self.progress)
         legacy = {**catalogue, "items": [item for item in catalogue["items"] if item["kind"] != "ARCHIVE_INTEGRITY"]}
-        row = database.session.query(WebsiteOriginalCatalogue).one()
+        row = required_artifact("catalogues", None)
         row.catalogue, row.catalogue_sha256 = legacy, inventory_digest(legacy)
         database.session.commit()
         review = {**self.progress.state, "original_catalogue": original_catalogue_summary(legacy)}

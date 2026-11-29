@@ -5,24 +5,24 @@ from app.acceptance_static import check_built_sources
 from app.agent_files import AgentFileError
 from app.agent_generation import requested_changes
 from app.agent_media import source_media_plan
-from app.agent_workspace import agent_workspace
+from app.build_website_artifacts import pipeline_workspace, receive_website_artifact
 from app.database import database
 from app.mail_media_process import message_media
-from app.media_cache import media_assets, restore_cached_media
+from app.media_cache import media_assets
 from app.models import Customer, UpdateRequest
 from app.pipeline_repository_baseline import remember_repository_baseline, repository_baseline_matches
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
+from app.pipeline_workspace_resume import restore_pipeline_workspace
 from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
-from app.source_resource_preparation import prepare_source_resources
-from app.update_baseline import inherit_update_baseline
 from app.update_context import authorized_update
-from app.update_planning import prepare_update_plan, update_reference_views
+from app.update_planning import prepare_update_plan
 from app.update_rebase import restart_update
-from app.update_validation import update_source
+from app.update_resume_capture import prepare_update_capture
 from app.website_generation import apply_repair_response, saved_response
 from app.website_pipeline_preparation import begin_pipeline_round
 from app.website_pipeline_state import pipeline_phase
+from app.working_preview_publish import publish_working_preview
 
 
 def update_attachments(progress, workspace):
@@ -75,52 +75,42 @@ def generate_update_changes(progress, workspace, attachments, feedback=None):
 def generate_update(progress, repository, directory):
     if not repository.site.is_dir():
         raise WebsiteRepositoryConflict("Für die Änderung fehlt die bestehende Website")
-    with agent_workspace(progress.brief["slug"], repository.site, directory=directory) as workspace:
+    with pipeline_workspace(progress, progress.brief["slug"], repository.site, directory=directory) as workspace:
         original = workspace.fingerprint()
         if not repository_baseline_matches(progress, repository, workspace):
             restart_update(progress, repository)
         remember_repository_baseline(progress, repository)
         begin_pipeline_round(progress)
-        source = run_round_action(progress, 0, "update_source", lambda: update_source(workspace, progress.brief["requested_changes"]))
-        attachments = run_round_action(progress, 0, "update_attachments", lambda: update_attachments(progress, workspace)) or []
-        if source and not progress.state.get("source", {}).get("pages"):
-            progress.save(
-                "SOURCE_READY",
-                source=source,
-                base_fingerprint=original,
-                base_sha=repository.git("rev-parse", "HEAD"),
-                base_names=list(workspace.files()),
-                source_function_policy=1,
-                source_presentation_policy=1,
-            )
-        if source:
-            run_round_action(progress, 0, "update_baseline", lambda: inherit_update_baseline(progress, repository, workspace, source))
-        if progress.state.get("source", {}).get("pages"):
-            run_round_action(progress, 0, "update_resources", lambda: prepare_source_resources(progress, workspace.root, update=True))
-            run_round_action(progress, 0, "update_references", lambda: update_reference_views(progress, repository))
-        if "response" in progress.state:
-            run_round_action(progress, 0, "restore_response", lambda: workspace.apply(progress.state["response"]))
-            run_round_action(progress, 0, "restore_media", lambda: restore_cached_media(progress, workspace))
-        finish_pipeline_phase(progress, 0)
-        pipeline_phase(progress, 1)
-        run_round_action(progress, 1, "update_plan", lambda: prepare_update_plan(progress, workspace))
-        finish_pipeline_phase(progress, 1)
-        pipeline_phase(progress, 2)
-        if "response" not in progress.state or progress.state.get("feedback"):
-            run_round_action(progress, 2, "repository_setup", repository.prepare)
+        phase = progress.state["pipeline"]["phase"]
+        attachments = []
+        if phase == 0:
+            attachments = prepare_update_capture(progress, workspace, repository, original, update_attachments)
+        restore_pipeline_workspace(progress, workspace, repository)
+        if phase <= 1:
+            pipeline_phase(progress, 1)
+            run_round_action(progress, 1, "update_plan", lambda: prepare_update_plan(progress, workspace))
+            finish_pipeline_phase(progress, 1)
+        if phase <= 2:
+            pipeline_phase(progress, 2)
+            if phase > 0:
+                attachments = run_round_action(progress, 2, "update_attachments", lambda: update_attachments(progress, workspace)) or []
+            if "response" not in progress.state or progress.state.get("feedback"):
+                run_round_action(progress, 2, "repository_setup", repository.prepare)
+                run_round_action(
+                    progress,
+                    2,
+                    "update_generation",
+                    lambda: generate_update_changes(progress, workspace, attachments, progress.state.get("feedback")),
+                )
+            run_round_action(progress, 2, "media_materialization", lambda: media_assets(progress, workspace))
+            run_round_action(progress, 2, "repository_receive", lambda: receive_website_artifact(progress, repository, workspace))
             run_round_action(
-                progress,
-                2,
-                "update_generation",
-                lambda: generate_update_changes(progress, workspace, attachments, progress.state.get("feedback")),
+                progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
             )
-        run_round_action(progress, 2, "media_materialization", lambda: media_assets(progress, workspace))
-        run_round_action(progress, 2, "repository_receive", lambda: repository.receive(workspace))
-        run_round_action(
-            progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
-        )
-        finish_pipeline_phase(progress, 2)
-        prepare_release_plan(progress, repository, workspace)
+            run_round_action(progress, 2, "working_preview", lambda: publish_working_preview(progress, repository))
+            finish_pipeline_phase(progress, 2)
+        if phase <= 3:
+            prepare_release_plan(progress, repository, workspace)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)
         return True

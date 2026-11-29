@@ -2,6 +2,10 @@ import json
 
 from app.acceptance_report import acceptance_report
 from app.job_acceptance_plan import job_acceptance_plan
+from app.job_inspection_pages import inspection_pages
+from app.job_rebuild_planning import job_rebuild_planning
+from app.job_report_errors import JobRoundNotFound
+from app.job_test_planning import job_test_planning
 
 
 def public_checks(records):
@@ -28,26 +32,45 @@ def public_phases(records, current_findings=()):
     return result
 
 
-def job_acceptance_report(build):
-    if build is None or not any(key in (build.review or {}) for key in ("acceptance", "pipeline")):
+def job_acceptance_report(build, review=None, round_number=None, current_only=False):
+    review = (build.review or {}) if review is None and build else review or {}
+    if build is None or not any(key in review for key in ("acceptance", "pipeline")):
         return None
-    report = acceptance_report(build.review)
-    pipeline = (build.review or {}).get("pipeline", {})
+    original_review = review
+    pipeline = review.get("pipeline", {})
+    rounds = pipeline.get("rounds", [])
+    inspection = inspection_pages(review)
+    if round_number is not None:
+        rounds = [entry for entry in rounds if entry["number"] == round_number]
+        if not rounds:
+            raise JobRoundNotFound("Prüfschleife fehlt")
+        selected = rounds[0]
+        if selected["number"] != pipeline.get("round"):
+            inspection = selected.get("inspection_pages", [])
+            review = {"acceptance": {"checks": selected.get("checks", {}), "plan": selected.get("plan"), "round": selected["number"]}}
+    elif current_only:
+        rounds = []
+    saved = review.get("acceptance") or {}
+    report = acceptance_report({**review, "acceptance": {"policy": 1, "checks": {}, "round": 0, **saved, "history": []}})
     return {
+        "inspection_pages": inspection,
         "status": report["status"],
         "round": report["round"],
-        "commit": build.commit_sha,
+        "commit": build.commit_sha if round_number is None else None,
         "pipeline_status": pipeline.get("status", "RUNNING"),
         "blocked_reason": pipeline.get("blocked_reason"),
         "rounds": [
             {
                 **entry,
-                "phases": public_phases(entry["phases"], build.review.get("round_findings", []) if entry["number"] == pipeline.get("round") else []),
+                "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
+                "phases": public_phases(entry["phases"], review.get("round_findings", []) if entry["number"] == pipeline.get("round") else []),
+                "planning": job_rebuild_planning(build, original_review, entry["number"]),
+                "test_planning": job_test_planning(build, original_review, entry["number"]),
                 "checks": public_checks(entry.get("checks", {})),
                 "plan": job_acceptance_plan({"acceptance": {"plan": entry.get("plan")}}),
             }
-            for entry in pipeline.get("rounds", [])
+            for entry in rounds
         ],
         "checks": public_checks(report["checks"]),
-        "plan": job_acceptance_plan(build.review),
+        "plan": job_acceptance_plan(review),
     }

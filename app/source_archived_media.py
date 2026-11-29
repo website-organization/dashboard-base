@@ -1,25 +1,16 @@
 import hashlib
 from functools import partial
 
-from sqlalchemy import select
-
-from app.database import database
+from app.build_artifact_records import artifact_records
 from app.media_formats import verified_media
 from app.media_missing_image import missing_image_response
-from app.models import WebsiteSourceResource
 from app.source_archive_image_inputs import archived_image_input
 from app.source_function_inventory import inventory_digest
 
 
 def archived_source_images(progress, urls, tolerant=False, images_only=True):
     identity = inventory_digest(progress.state["source"])
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == identity,
-            WebsiteSourceResource.url.in_(list(urls)),
-        )
-    ).all()
+    rows = artifact_records("resources", progress.build_id, source_sha256=identity, url=list(urls))
     archived, identities = {}, {}
     for row in rows:
         try:

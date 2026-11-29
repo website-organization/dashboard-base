@@ -4,10 +4,7 @@ from collections import defaultdict
 from email.message import Message
 from urllib.parse import urljoin, urlsplit
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_map_menu_evidence import map_menu_binding
 from app.source_scripts import script_origin, script_text
@@ -36,9 +33,13 @@ def archived_handler_imports(build_id, source, handlers):
             for page in handler["pages"]:
                 groups[tuple(sorted({source_digest, *runtime[page, script_origin(parent)]}))].append(page)
             for identities, pages in groups.items():
-                model = WebsiteSourceResource
-                query = select(model).where(model.build_id == build_id, model.source_sha256.in_(identities), model.url == url)
-                rows = list(database.session.scalars(query))
+                rows = list(
+                    [
+                        row
+                        for row in artifact_records("resources", build_id)
+                        if (row.build_id == build_id) and (row.source_sha256 in identities) and (row.url == url)
+                    ]
+                )
                 if not rows or len({(row.sha256, row.content_type, row.final_url) for row in rows}) != 1:
                     continue
                 row = rows[0]

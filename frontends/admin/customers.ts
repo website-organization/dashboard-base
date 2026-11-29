@@ -53,7 +53,7 @@ export function customerTable(
     for (const customer of response.items) {
       const row = body.insertRow();
       row.id = `admin-customer-${customer.customer_id}`;
-      customerRow(row, customer, targets, mail, website);
+      customerRow(row, customer, targets, mail, website, client, refresh);
     }
     element("#customer-empty").hidden = total !== 0;
     element("#customer-empty").textContent =

@@ -14,6 +14,7 @@ from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
 from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
 from app.assessment_images import verify_assessment_images
+from app.job_process import wait_job_process
 from app.media_formats import verified_image
 
 maximum_assessment_bytes = 64 * 1024 * 1024
@@ -58,7 +59,7 @@ def assess_source_functions(prompt, schema, images=(), document_input=False, *, 
                 start_new_session=True,
             )
             try:
-                process.communicate(encoded, timeout=configuration["CODEX_TIMEOUT"])
+                wait_job_process(process, configuration["CODEX_TIMEOUT"], encoded)
             except BaseException as error:
                 with suppress(ProcessLookupError):
                     os.killpg(process.pid, signal.SIGKILL)

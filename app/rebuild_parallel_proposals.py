@@ -10,6 +10,7 @@ from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_order import required_rebuild_pages
 from app.rebuild_plan_storage import load_rebuild_record
+from app.rebuild_scope_progress import scope_tracker, tracked_scope
 
 prefetched_rebuild_proposal = ContextVar("prefetched_rebuild_proposal", default=None)
 
@@ -18,8 +19,8 @@ def generate_rebuild_proposal(context, images, evidence=None):
     return assess_rebuild_proposal(context, images, evidence=evidence)
 
 
-def propose_in_application(application, context, images, evidence):
-    with application.app_context():
+def propose_in_application(application, context, images, evidence, tracker):
+    with application.app_context(), tracker.bound():
         return generate_rebuild_proposal(context, images, evidence)
 
 
@@ -33,7 +34,7 @@ def prepare_parallel_proposal(progress, contexts, prior, state, load_images, pag
     if context["prepared_materials"].get("preview_form_service") or load_rebuild_record(progress.build_id, context) is not None:
         return None
     progress.verify()
-    return context, load_images(progress.build_id, context)
+    return context, load_images(progress.build_id, context), scope_tracker(progress, page_index)
 
 
 def ready_rebuild_waves(contexts, order, width):
@@ -63,6 +64,11 @@ def prefetched_proposal(future):
 
 
 def execute_rebuild_scope(progress, contexts, prior, state, assess_scope, page_index, prepared=None):
+    with tracked_scope(progress, page_index, state, prepared):
+        execute_tracked_scope(progress, contexts, prior, state, assess_scope, page_index, prepared)
+
+
+def execute_tracked_scope(progress, contexts, prior, state, assess_scope, page_index, prepared=None):
     key = "global" if page_index is None else str(page_index)
     context = {"page_index": page_index, "source_sha256": state["source_sha256"]}
     try:
@@ -112,9 +118,9 @@ def run_rebuild_scopes(contexts, order, prepare, execute):
                 try:
                     prepared = prepare(page) if len(wave) > 1 else None
                     if prepared:
-                        context, images = prepared
+                        context, images, tracker = prepared
                         evidence = planning_evidence_prompt(context)
-                        proposals[page] = workers.submit(propose_in_application, application, context, images, evidence)
+                        proposals[page] = workers.submit(propose_in_application, application, context, images, evidence, tracker)
                         inputs[page] = prepared
                 except round_failures:
                     inputs[page] = None

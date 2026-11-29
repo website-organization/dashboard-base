@@ -2,7 +2,7 @@ from app.acceptance_plan import prepare_static_acceptance_plan
 from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_report import acceptance_report
 from app.acceptance_static import check_built_sources
-from app.agent_workspace import agent_workspace
+from app.build_website_artifacts import pipeline_workspace, receive_website_artifact
 from app.media_cache import media_assets, restore_cached_media
 from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding, round_failures, run_round_action
 from app.rebuild_plan_execution import prepare_rebuild_plans
@@ -11,13 +11,14 @@ from app.source_initial_media import prepare_initial_media
 from app.website_pipeline_implementation import finish_remaining_update, implement_initial_website
 from app.website_pipeline_state import pipeline_phase
 from app.website_snapshot import saved_response
+from app.working_preview_publish import publish_working_preview
 
 
 def finish_executable_round(progress, repository, directory):
     phase = progress.state["pipeline"]["phase"]
     if phase >= 4:
         return
-    with agent_workspace(repository.slug, repository.site if repository.site.exists() else None, directory=directory) as workspace:
+    with pipeline_workspace(progress, repository.slug, repository.site if repository.site.exists() else None, directory=directory) as workspace:
         if "response" in progress.state:
             run_round_action(progress, phase, "recover_candidate", lambda: workspace.apply(progress.state["response"]))
             run_round_action(progress, phase, "recover_media", lambda: restore_cached_media(progress, workspace))
@@ -52,10 +53,11 @@ def finish_executable_round(progress, repository, directory):
                     lambda: generate_update_changes(progress, workspace, attachments, progress.state.get("feedback")),
                 )
                 run_round_action(progress, 2, "media_materialization", lambda: media_assets(progress, workspace))
-                run_round_action(progress, 2, "repository_receive", lambda: repository.receive(workspace))
+                run_round_action(progress, 2, "repository_receive", lambda: receive_website_artifact(progress, repository, workspace))
                 run_round_action(
                     progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
                 )
+                run_round_action(progress, 2, "working_preview", lambda: publish_working_preview(progress, repository))
                 finish_pipeline_phase(progress, 2)
             else:
                 from app.website_generation import request_generation

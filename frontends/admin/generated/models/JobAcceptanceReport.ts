@@ -1,7 +1,9 @@
+import type { JobInspectionPage } from "./JobInspectionPage";
 import type { JobAcceptancePlan } from "./JobAcceptancePlan";
 import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
 import type { JobAcceptanceReportRoundsInner } from "./JobAcceptanceReportRoundsInner";
 export interface JobAcceptanceReport {
+  inspection_pages?: Array<JobInspectionPage>;
   plan: JobAcceptancePlan | null;
   pipeline_status: "RUNNING" | "PASSED" | "BLOCKED";
   blocked_reason: string | null;

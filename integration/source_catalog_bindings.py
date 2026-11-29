@@ -2,8 +2,7 @@ import hashlib
 
 from app.agent_files import AgentFileError
 from app.agent_prompt_snapshot import prompt_snapshot
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import persist_artifact_record, required_artifact
 from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_preparation import prepare_catalog_bindings
 from app.source_preservation import check_source_preservation
@@ -49,7 +48,8 @@ class PreparedCatalogBindingCases(CatalogIntegrationCase):
         with self.assertRaisesRegex(AgentFileError, "unverändertes"):
             prepare_catalog_bindings(self.progress, self.workspace)
         (self.workspace.site / "assets/own.png").write_bytes(self.image)
-        row = database.session.query(WebsiteSourceResource).filter_by(sha256=hashlib.sha256(self.fragment).hexdigest()).one()
+        row = required_artifact("resources", None, sha256=hashlib.sha256(self.fragment).hexdigest())
         row.content = b"changed"
+        persist_artifact_record(row)
         with self.assertRaisesRegex(AgentFileError, "Original-Produktantwort"):
             prepare_catalog_bindings(self.progress, self.workspace)

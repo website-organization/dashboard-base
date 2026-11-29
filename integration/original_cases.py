@@ -1,4 +1,7 @@
 catalog = [
+    "integration.build_artifacts",
+    "integration.build_workspace_layout",
+    "integration.build_workspace_acceptance",
     "integration.acceptance_plan_revision",
     "integration.acceptance_media_reuse",
     "integration.rebuild_hidden_media",

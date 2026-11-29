@@ -5,6 +5,7 @@ from app.e2e_release_records import mock_recorded_versions
 from app.interactive_definition import interactive_control, interactive_slug, interactive_steps, interactive_username
 from app.mock_catalog import mock_live_hostname, mock_original_url
 from app.models import Customer, MockBrowserTask, MockRunSite
+from app.portal_address import admin_review_url
 
 terminal_titles = {
     "PASSED": "Fachlicher Durchlauf abgeschlossen",
@@ -50,7 +51,7 @@ def interactive_run_record(run):
         "cleanup_error": control.get("cleanup_error"),
         "error": error,
         "cleaned": run.active_slot is None,
-        "customer_url": "https://kunden.bievjucs-websites.de/portal/review/" + customer.access_code if customer else None,
+        "customer_url": admin_review_url(customer.access_code) if customer else None,
         "customer_code": customer.access_code if customer else None,
         "freelancer_username": interactive_username,
         "original_url": mock_original_url(interactive_slug),

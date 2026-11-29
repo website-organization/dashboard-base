@@ -1,7 +1,13 @@
+import type { JobInspectionPage } from "./JobInspectionPage";
 import type { JobAcceptancePlan } from "./JobAcceptancePlan";
+import type { JobTestPlanning } from "./JobTestPlanning";
 import type { JobPipelinePhase } from "./JobPipelinePhase";
 import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
+import type { JobRebuildPlanning } from "./JobRebuildPlanning";
 export interface JobAcceptanceReportRoundsInner {
+  inspection_pages?: Array<JobInspectionPage>;
+  test_planning?: JobTestPlanning | null;
+  planning?: JobRebuildPlanning | null;
   plan?: JobAcceptancePlan | null;
   number: number;
   started_at: string;

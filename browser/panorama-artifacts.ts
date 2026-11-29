@@ -13,8 +13,9 @@ export class PanoramaArtifacts {
     if (!/^[a-f0-9]{32}$/.test(identifier)) throw new Error("FUNCTION_PANORAMA_ARTIFACT_ID");
   }
 
-  async write(width: number, content: Buffer): Promise<{ file: string; sha256: string; bytes: number }> {
-    if (![1440, 390].includes(width) || content.byteLength < 1 || content.byteLength > 1_048_576 || this.sequence >= 256)
+  async write(width: number, content: Buffer, maximumBytes = 1_048_576): Promise<{ file: string; sha256: string; bytes: number }> {
+    if (![1_048_576, 4_194_304].includes(maximumBytes)) throw new Error("FUNCTION_PANORAMA_ARTIFACT_BOUND");
+    if (![1440, 390].includes(width) || content.byteLength < 1 || content.byteLength > maximumBytes || this.sequence >= 256)
       throw new Error("FUNCTION_PANORAMA_ARTIFACT_LIMIT");
     this.total += content.byteLength;
     if (this.total > 24 * 1024 * 1024) throw new Error("FUNCTION_PANORAMA_ARTIFACT_TOTAL");

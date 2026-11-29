@@ -1,13 +1,10 @@
 import hashlib
 from types import SimpleNamespace
 
-from sqlalchemy import select
-
 from app.agent_errors import CodexExecutionError
-from app.database import database
+from app.build_artifact_records import artifact_records
 from app.image_information_protocol import image_information_result
 from app.media_process import MediaUnavailable
-from app.models import WebsiteSourceResource
 from app.source_function_inventory import inventory_digest
 from app.source_image_information import informative_original_urls, source_image_information, source_information_policy
 
@@ -15,13 +12,7 @@ from app.source_image_information import informative_original_urls, source_image
 def original_information_resources(progress):
     urls = informative_original_urls(progress.state["source"])
     digest = inventory_digest(progress.state["source"])
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == digest,
-            WebsiteSourceResource.url.in_(urls),
-        )
-    )
+    rows = artifact_records("resources", progress.build_id, source_sha256=digest, url=urls)
     result = {}
     for row in rows:
         if hashlib.sha256(row.content).hexdigest() != row.sha256 or len(row.content) != row.size:

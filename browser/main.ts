@@ -70,7 +70,7 @@ async function processRequest(name: string): Promise<void> {
   const functions = typeof value === "object" && value !== null && "kind" in value && value.kind === "source-functions";
   const original = typeof value === "object" && value !== null && "kind" in value && value.kind === "original-audit";
   const reference = typeof value === "object" && value !== null && "kind" in value && value.kind === "update-reference";
-  const task = functions ? sourceFunctionTask(value, id) : null;
+  const task = functions ? sourceFunctionTask(value, id, process.env.WEBSITE_LOCAL_PREVIEW === "true") : null;
   const audit = original ? originalAuditTask(value, id) : null;
   const proof = reference
     ? await executeUpdateReference(updateReferenceTask(value, id), responses)

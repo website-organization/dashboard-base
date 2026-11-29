@@ -1,0 +1,18 @@
+type: object
+required: [source_page, status, cases, findings]
+properties:
+  source_page: {type: integer}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED]}
+  findings:
+    type: array
+    items: {type: string}
+  cases:
+    type: array
+    items:
+      type: object
+      required: [id, results]
+      properties:
+        id: {type: string}
+        results:
+          type: array
+          items: {$ref: JobInspectionResult.yml}

@@ -1,5 +1,5 @@
-from pathlib import Path
-
+from app.build_artifact_files import artifact_directory
+from app.build_artifact_layout import phase_artifact_directory
 from app.source_capture_archive import private_capture_directory
 from app.source_function_inventory import inventory_digest, source_function_inventory
 from app.source_snapshot import store_source_snapshot
@@ -8,7 +8,7 @@ from app.source_snapshot import store_source_snapshot
 def prepare_source_capture(progress, workspace, repository, directory, collect):
     progress.verify()
     progress.save("SOURCE_CAPTURE")
-    archive = Path(directory) / ("original-source-" + str(progress.build_id))
+    archive = phase_artifact_directory(artifact_directory(progress.build_id), progress.state.get("pipeline", {}).get("round", 1), 1)
     archive.mkdir(mode=0o700, exist_ok=True)
     private_capture_directory(archive)
     source = collect(progress.brief["source_url"], archive_directory=archive)

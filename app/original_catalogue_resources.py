@@ -1,10 +1,6 @@
 import hashlib
 
-from sqlalchemy import select
-from sqlalchemy.orm import defer
-
-from app.database import database
-from app.models import WebsiteOriginalView, WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.original_archive_evidence import ArchiveEvidence
 from app.source_capture_archive import capture_count_limit, capture_limit
 from app.source_umap_archive import umap_snapshot_records
@@ -12,19 +8,8 @@ from app.source_umap_archive import umap_snapshot_records
 
 def catalogue_archived_responses(catalogue, review, build_id, digest):
     evidence = ArchiveEvidence(catalogue, review)
-    evidence.observe(
-        database.session.scalars(
-            select(WebsiteOriginalView)
-            .where(WebsiteOriginalView.build_id == build_id, WebsiteOriginalView.source_sha256 == digest)
-            .options(defer(WebsiteOriginalView.screenshot))
-        )
-    )
-    rows = database.session.scalars(
-        select(WebsiteSourceResource)
-        .where(WebsiteSourceResource.build_id == build_id, WebsiteSourceResource.source_sha256 == digest)
-        .order_by(WebsiteSourceResource.resource_key)
-        .execution_options(yield_per=16)
-    )
+    evidence.observe(artifact_records("views", build_id, source_sha256=digest))
+    rows = artifact_records("resources", build_id, source_sha256=digest)
     hashes, count, total = set(), 0, 0
     for row in rows:
         if row.size != len(row.content) or not 0 <= row.size <= 20 * 1024 * 1024 or hashlib.sha256(row.content).hexdigest() != row.sha256:

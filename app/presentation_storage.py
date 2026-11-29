@@ -2,6 +2,7 @@ import hashlib
 
 from sqlalchemy import func, select
 
+from app.build_artifact_records import save_artifact_record
 from app.database import database
 from app.models import WebsitePresentationView
 from app.source_function_inventory import inventory_digest
@@ -39,5 +40,6 @@ def store_presentation_image(build, context, tile, content):
                 build_id=build.id, capture_sha256=digest, screenshot_sha256=tile["image"]["sha256"], proof=identity, screenshot=content
             )
         )
+    save_artifact_record("presentations", build.id, capture_sha256=digest, proof=identity, screenshot=content)
     database.session.commit()
     return digest

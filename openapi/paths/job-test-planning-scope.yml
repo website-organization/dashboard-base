@@ -1,0 +1,18 @@
+get:
+  tags: [JobPlanning]
+  operationId: getJobTestScopePlan
+  parameters:
+    - {name: job_id, in: path, required: true, schema: {type: integer}}
+    - {name: round_number, in: path, required: true, schema: {type: integer, minimum: 1}}
+    - {name: scope_id, in: path, required: true, schema: {type: string}}
+  responses:
+    "200":
+      description: Gespeicherter Nachbauplan dieses Bereichs und dieser Schleife
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [content]
+            properties:
+              content: {type: string}
+    default: {$ref: ../responses/error.yml}

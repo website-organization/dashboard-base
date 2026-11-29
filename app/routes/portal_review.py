@@ -4,11 +4,13 @@ from urllib.parse import urlencode
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
+from app.admin_review_handoff import consume_admin_review_entry
 from app.build_progress import BuildAlreadyRunning
 from app.database import database
 from app.demo_preparation import change_review_demo, preparation_details, start_review_build
 from app.models import Target
 from app.portal_access import portal_csrf, verify_portal_csrf
+from app.portal_address import administration_url
 from app.portal_review_access import login_reviewer, require_reviewer, review_customer, reviewer
 from app.preview_address import preview_url
 from app.preview_approval import approve_preview
@@ -17,6 +19,7 @@ from app.preview_handoff import issue_ticket
 from app.preview_requirements import manual_checks
 from app.website_health import HealthAlreadyRunning
 from app.website_publication import PublicationUnavailable
+from app.working_preview_ticket import issue_working_ticket
 
 portal_review = Blueprint("portal_review", __name__, url_prefix="/portal/review")
 
@@ -37,6 +40,7 @@ def review_page(code, error=None, status=200):
         preparation=preparation_details(customer),
         request_key=secrets.token_hex(16),
         csrf_token=portal_csrf(),
+        administration_url=administration_url(),
         error=error,
     ), status
 
@@ -44,6 +48,14 @@ def review_page(code, error=None, status=200):
 @portal_review.get("/<code>")
 def show(code):
     return review_page(code)
+
+
+@portal_review.get("/<code>/admin-entry")
+def admin_entry(code):
+    consume_admin_review_entry(review_customer(code), request.args.get("ticket"))
+    response = redirect(url_for("portal_review.show", code=code), code=303)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @portal_review.post("/<code>/login")
@@ -80,8 +92,11 @@ def prepare(code):
 def preview(code):
     user = require_reviewer()
     customer = review_customer(code)
-    ticket = issue_ticket(customer, user.id, session["portal_reviewer_version"])
-    return redirect(preview_url(customer.slug) + "/__preview/enter?" + urlencode({"ticket": ticket}), code=303)
+    working = request.args.get("working") == "1"
+    issue = issue_working_ticket if working else issue_ticket
+    ticket = issue(customer, user.id, session["portal_reviewer_version"])
+    parameters = {"ticket": ticket, **({"working": "1"} if working else {})}
+    return redirect(preview_url(customer.slug) + "/__preview/enter?" + urlencode(parameters), code=303)
 
 
 @portal_review.post("/<code>/approve")

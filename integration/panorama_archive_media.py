@@ -5,9 +5,10 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from app.build_artifact_records import artifact_records, persist_artifact_record
 from app.database import database
 from app.media_process import MediaUnavailable
-from app.models import WebsiteAsset, WebsiteSourceResource
+from app.models import WebsiteAsset
 from app.panorama_projection import project_original_face
 from app.source_function_inventory import inventory_digest
 from app.source_panorama_media import prepare_panorama_media
@@ -63,7 +64,7 @@ class ArchivedPanoramaMediaCases(MediaCacheCase):
     def test_corrupted_or_missing_declared_archived_originals_fail_before_any_network_fallback_or_workspace_change(self):
         self.prepare()
         self.archive()
-        row = database.session.query(WebsiteSourceResource).first()
+        row = next(iter(artifact_records("resources", None)), None)
         original = {field: getattr(row, field) for field in ["content", "size", "resource_key", "sha256"]}
         before = self.workspace.files()
         for field, changed in [("content", b"changed"), ("size", row.size + 1), ("resource_key", "f" * 64), ("sha256", "e" * 64)]:
@@ -75,9 +76,13 @@ class ArchivedPanoramaMediaCases(MediaCacheCase):
             setattr(row, field, original[field])
             database.session.commit()
         row.content = b"not an image"
+        persist_artifact_record(row)
         row.size = len(row.content)
+        persist_artifact_record(row)
         row.sha256 = hashlib.sha256(row.content).hexdigest()
+        persist_artifact_record(row)
         row.resource_key = inventory_digest({"url": row.url, "final_url": row.final_url, "sha256": row.sha256})
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(MediaUnavailable, "gültiges unterstütztes Bild"):
             prepare_panorama_media(self.progress, self.workspace)

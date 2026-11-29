@@ -2,11 +2,7 @@ from collections import defaultdict
 from pathlib import PurePosixPath
 from urllib.parse import urldefrag, urlsplit
 
-from sqlalchemy import select
-from sqlalchemy.orm import defer
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.resource_bitmap_frames import (
     resource_bitmap_frames,
     resource_bitmap_groups,
@@ -32,15 +28,7 @@ def resource_bitmap_urls(groups, excluded):
 
 
 def resource_bitmap_rows(build_id, source_sha256, urls):
-    rows = database.session.scalars(
-        select(WebsiteSourceResource)
-        .where(
-            WebsiteSourceResource.build_id == build_id,
-            WebsiteSourceResource.source_sha256 == source_sha256,
-            WebsiteSourceResource.url.in_(urls),
-        )
-        .options(defer(WebsiteSourceResource.content))
-    ).all()
+    rows = artifact_records("resources", build_id, source_sha256=source_sha256, url=urls)
     result = defaultdict(list)
     for row in rows:
         result[urldefrag(row.url)[0]].append(row)

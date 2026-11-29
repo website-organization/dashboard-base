@@ -4,13 +4,13 @@ from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_static import check_built_sources
 from app.agent_apply import apply_agent_response
 from app.agent_generation import requested_changes
-from app.agent_workspace import agent_workspace
+from app.build_website_artifacts import pipeline_workspace
 from app.generation_batches import generate_batches
 from app.generation_downloads import generation_downloads
 from app.generation_scope import pending_generation
-from app.media_cache import restore_cached_media
 from app.pipeline_repository_baseline import remember_repository_baseline, repository_baseline_matches
-from app.pipeline_round_actions import record_round_action, run_round_action
+from app.pipeline_round_actions import record_round_action
+from app.pipeline_workspace_resume import restore_pipeline_workspace
 from app.repository_publish import WebsiteRepositoryConflict
 from app.source_brief import compact_source, expanded_source, repair_source
 from app.source_capture_build import prepare_source_capture
@@ -73,7 +73,9 @@ def generate_website(progress, repository, directory):
         from app.update_generation import generate_update
 
         return generate_update(progress, repository, directory)
-    with agent_workspace(progress.brief["slug"], repository.site if repository.site.exists() else None, directory=directory) as workspace:
+    with pipeline_workspace(
+        progress, progress.brief["slug"], repository.site if repository.site.exists() else None, directory=directory
+    ) as workspace:
         if not repository_baseline_matches(progress, repository, workspace):
             raise WebsiteRepositoryConflict("Website-Quelle hat sich seit dem gespeicherten Build geändert")
         remember_repository_baseline(progress, repository)
@@ -82,21 +84,21 @@ def generate_website(progress, repository, directory):
             progress.save(progress.state["stage"], base_names=list(workspace.inventory()))
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
-        if "response" in progress.state:
-            run_round_action(progress, 0, "restore_response", lambda: workspace.apply(progress.state["response"]))
-            run_round_action(progress, 0, "restore_media", lambda: restore_cached_media(progress, workspace))
+        phase = progress.state["pipeline"]["phase"]
+        restore_pipeline_workspace(progress, workspace, repository)
 
         def capture():
             return prepare_source_capture(progress, workspace, repository, directory, collect_source)
 
         pending_capture = "original_snapshot" not in progress.state or bool(progress.state.get("source", {}).get("capture_pending"))
-        if not pending_capture:
+        if phase == 0 and not pending_capture:
             record_round_action(progress, 0, "source_capture", "REUSED", reused=True)
-        available = prepare_pipeline_round(progress, workspace, repository, capture if pending_capture else None)
+        available = prepare_pipeline_round(progress, workspace, repository, capture if pending_capture else None) if phase <= 2 else False
         if available:
             implement_initial_website(
                 progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
             )
-        prepare_release_plan(progress, repository, workspace)
+        if phase <= 3:
+            prepare_release_plan(progress, repository, workspace)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)

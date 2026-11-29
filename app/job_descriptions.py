@@ -102,6 +102,7 @@ error_labels = {
     "LEAD_DECISION_REVOKED": "Die vorherige Freigabe des Leads wurde zurückgenommen.",
     "PREVIEW_REMOVED": "Die Vorschau wurde bewusst entfernt.",
     "DEMO_EXPIRED": "Der Vorschauzeitraum ist abgelaufen.",
+    "MANUAL_CANCEL": "Der Auftrag wurde manuell abgebrochen.",
     "MOCK_RUN_RESET": "Der zugehörige Testlauf wird beendet und bereinigt.",
 }
 
@@ -112,20 +113,26 @@ def failure_description(code):
     return error_labels.get(code, "Die Verarbeitung konnte nicht abgeschlossen werden. Technischen Fehler prüfen: " + code)
 
 
-def job_step(job, build):
-    if job.status == "PENDING":
+def job_step(job, build, review=None):
+    from app.job_display_status import displayed_status
+
+    status = displayed_status(job)
+    if status == "PENDING":
+        if job.paused:
+            return "Manuell pausiert"
         if job.wait_reason in wait_labels:
             return wait_labels[job.wait_reason]
         return "Wartet auf den nächsten Versuch" if job.last_error else "Wartet auf die Ausführung"
-    if build and job.status in {"RUNNING", "FAILED"}:
-        pipeline = (build.review or {}).get("pipeline")
+    if build and status in {"RUNNING", "FAILED"}:
+        review = build.review or {} if review is None else review
+        pipeline = review.get("pipeline")
         if pipeline:
             if pipeline.get("status") == "BLOCKED":
                 return "Pipeline wartet auf Klärung: " + str(pipeline.get("blocked_reason") or "Voraussetzung fehlt")
             index = pipeline.get("phase")
             if type(index) is int and 0 <= index < len(phases):
                 return f"Runde {pipeline['round']} · {phases[index]}"
-        stage = (build.review or {}).get("stage", build.status)
+        stage = review.get("stage", build.status)
         if stage in stage_labels:
             return stage_labels[stage]
     return {"RUNNING": "Verarbeitung läuft", "DONE": "Verarbeitung abgeschlossen", "CANCELLED": "Bewusst beendet"}.get(

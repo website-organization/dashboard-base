@@ -7,6 +7,7 @@ export const customerCategories: Record<AdminCustomer["category"], string> = {
   PAID_DNS_PENDING: "Bezahlt – DNS noch nicht angepasst",
   LIVE_PREPARING: "Liveseite wird vorbereitet",
   LIVE: "Liveseite ist aktiv",
+  DEMO_NOT_STARTED: "Demoerstellung noch nicht gestartet",
   DEMO_PREPARING: "Demo wird vorbereitet",
   DEMO_UPDATING: "Demo wird geupdatet",
 };
@@ -29,6 +30,7 @@ export function livePreparationStatus(value: string | null): string {
 }
 
 export function customerColumns(category: AdminCustomer["category"]): string[] {
+  if (category === "DEMO_NOT_STARTED") return ["Kontaktperson", "Link", "Aktionen"];
   if (category === "DEMO_PREPARING" || category === "DEMO_UPDATING") return ["Kontaktperson", "Link", "Bearbeitungsstand"];
   if (category === "DEMO_REVIEW") return ["Kontaktperson", "Link", "Vorschau-Healthcheck"];
   return [

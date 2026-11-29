@@ -24,6 +24,14 @@ export interface SourceFunctionTask {
   payload_sha256: string;
 }
 
+export function localFunctionOrigin(origin: string): boolean {
+  if (process.env.WEBSITE_LOCAL_PREVIEW !== "true") return false;
+  const url = new URL(origin);
+  return (
+    url.protocol === "https:" && url.port === "5443" && /^[a-z0-9]+(?:-[a-z0-9]+)*\.preview\.localhost$/.test(url.hostname) && url.origin === origin
+  );
+}
+
 export function sourceFunctionTask(value: unknown, id: string, local = false): SourceFunctionTask {
   const task = record(value);
   const fields = "authorization,build_id,expires_at,id,kind,origin,page_index,payload_sha256,slug";
@@ -35,7 +43,7 @@ export function sourceFunctionTask(value: unknown, id: string, local = false): S
   if (!string(task.slug, 63) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(task.slug) || !string(task.origin, 300)) throw new Error("FUNCTION_TASK_SCOPE");
   const url = new URL(task.origin);
   const production = url.origin === `https://vorschau.${task.slug}.bievjucs-websites.de`;
-  const development = local && url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
+  const development = local && ((url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname)) || localFunctionOrigin(task.origin));
   if ((!production && !development) || task.origin !== url.origin || url.username || url.password) throw new Error("FUNCTION_TASK_ORIGIN");
   if (!string(task.authorization, 2000) || !/^Functions [A-Za-z0-9_.-]+$/.test(task.authorization)) throw new Error("FUNCTION_TASK_AUTHORIZATION");
   if (!digest(task.payload_sha256) || !string(task.expires_at, 100)) throw new Error("FUNCTION_TASK_IDENTITY");

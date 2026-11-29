@@ -20,7 +20,10 @@ class OriginalRenderFailure(ValueError):
     pass
 
 
-def audit_screenshot(directory, current, width, image, checked_at, height=1000):
+def audit_screenshot(directory, current, width, image, checked_at, height=1000, full_width=None):
+    full_width = width if full_width is None else full_width
+    if type(full_width) is not int or not width <= full_width <= 24000:
+        raise ValueError("Originalansicht benötigt eine begrenzte tatsächliche Vollseitenbreite")
     if not isinstance(image, dict) or set(image) != {"file", "sha256", "bytes"}:
         raise ValueError("Originalansicht benötigt ein vollständiges Browserbild")
     pattern = re.escape(current["id"]) + "-" + str(width) + r"-[0-9]{3}\.jpg"
@@ -33,17 +36,17 @@ def audit_screenshot(directory, current, width, image, checked_at, height=1000):
             raise ValueError("Originalansicht benötigt eine eigene reguläre Browserdatei")
         if stat.S_IMODE(attributes.st_mode) != 0o640 or type(image["bytes"]) is not int or attributes.st_size != image["bytes"]:
             raise ValueError("Originalansicht besitzt unpassende Zugriffsrechte oder Größe")
-        if not 0 < attributes.st_size <= 1048576:
+        if not 0 < attributes.st_size <= 4194304:
             raise ValueError("Originalansicht überschreitet ihre Bildgrenze")
         modified = datetime.fromtimestamp(attributes.st_mtime, UTC)
         issued = datetime.fromisoformat(current["expires_at"]) - timedelta(minutes=15)
         if not issued - timedelta(seconds=1) <= modified <= checked_at + timedelta(seconds=1):
             raise ValueError("Originalansicht gehört nicht zur Laufzeit des Browserauftrags")
-        content = source.read(1048577)
+        content = source.read(4194305)
     if len(content) != image["bytes"] or hashlib.sha256(content).hexdigest() != image["sha256"]:
         raise ValueError("Originalansicht wurde seit der Aufnahme verändert")
     with Image.open(BytesIO(content)) as picture:
-        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (width, height) or not 1000 <= height <= 24000:
+        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (full_width, height) or not 1000 <= height <= 24000:
             raise ValueError("Originalansicht besitzt keine passende tatsächliche Desktop- oder Mobilfläche")
         picture.verify()
     return content
@@ -94,7 +97,7 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
     results = []
     for view, width in zip(proof["views"], [1440, 390], strict=True):
         required = {"width", "document", "requests", "errors", "screenshot"}
-        optional = {"panorama", "slider", "lightbox", "catalog", "full_height", "interactions"}
+        optional = {"panorama", "slider", "lightbox", "catalog", "full_height", "full_width", "interactions"}
         if page.get("booklet_viewer"):
             optional.add("booklet")
         if page.get("model_viewer"):
@@ -125,5 +128,6 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             if not start <= observation["events"][0]["at"] <= observation["events"][-1]["at"] <= int(checked_at.timestamp() * 1000):
                 raise ValueError("Original-Panorama-Bedienung gehört nicht zur tatsächlichen Laufzeit des Browserauftrags")
-        results.append((view, audit_screenshot(responses, current, width, view["screenshot"], checked_at, view.get("full_height", 1000))))
+        image = audit_screenshot(responses, current, width, view["screenshot"], checked_at, view.get("full_height", 1000), view.get("full_width"))
+        results.append((view, image))
     return results

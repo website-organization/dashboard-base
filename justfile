@@ -1,6 +1,7 @@
 set positional-arguments
 
 import 'justfiles/testing.just'
+import 'justfiles/development.just'
 
 prepare-python:
     test -d .venv || python3 -m venv .venv
@@ -13,19 +14,13 @@ lint-changed: prepare-website-tests
     .venv/bin/python scripts/lint_changed.py
 
 dev-up: prepare-controller-tests prepare-website-tests
-    docker compose -f compose.dev.yml up --build --wait -d
+    .venv/bin/python scripts/local_compose.py up --build --wait -d
 
 dev-down:
-    docker compose -f compose.dev.yml down
+    .venv/bin/python scripts/local_compose.py down
 
 dev-logs:
-    docker compose -f compose.dev.yml logs --tail 100
-
-vite-admin:
-    npm run dev:admin
-
-vite-freelancer:
-    npm run dev:freelancer
+    .venv/bin/python scripts/local_compose.py logs --tail 100
 
 build-frontends:
     npm run build:admin

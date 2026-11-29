@@ -1,17 +1,12 @@
 import copy
-from importlib import import_module
 from unittest.mock import patch
 
-from alembic.autogenerate import compare_metadata
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import inspect
 
 from app.agent_workspace import AgentWorkspace
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_assessment import assess_rebuild_proposal
 from app.rebuild_plan_context import RebuildContexts
@@ -62,16 +57,8 @@ class RebuildPlanningCases(IntegrationCase):
         with self.assertRaisesRegex(ValueError, "Rohbestand"):
             apply_original_projection(self.progress.state["source"], projection)
 
-    def test_rebuild_plan_migration_roundtrip_preserves_other_original_evidence_tables(self):
-        migration = import_module("migrations.versions.rebuild_plans_46")
-        WebsiteRebuildPlan.__table__.drop(bind=database.engine)
-        with database.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
-            migration.upgrade()
-            self.assertEqual(compare_metadata(MigrationContext.configure(connection), database.metadata), [])
-            migration.downgrade()
-            self.assertFalse(inspect(connection).has_table("website_rebuild_plans"))
-            self.assertTrue(inspect(connection).has_table("website_original_catalogues"))
-            migration.upgrade()
+    def test_original_artifacts_do_not_create_a_database_table(self):
+        self.assertFalse(inspect(database.engine).has_table("website_rebuild_plans"))
 
     def test_invalid_model_decisions_keep_the_candidate_and_exact_original_position_visible_after_restart(self):
         def answer(prompt, schema, images):

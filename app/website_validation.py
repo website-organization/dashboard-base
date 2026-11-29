@@ -19,6 +19,8 @@ def validation_feedback(diagnostics, root, slug, step):
         match = pattern.search(line)
         if match:
             current = website_path(match[1], media=True)
+            if "Dateigrenze verletzt:" in line:
+                issues.append({"path": current, "code": "file-limit", "message": "Datei überschreitet 150 Zeilen oder 150 Zeichen pro Zeile"})
             if "[warn]" in line:
                 issues.append({"path": current, "code": "prettier-format", "line": 0, "column": 0})
             typed = re.search(r"\((\d+),(\d+)\): error (TS\d+)", line)

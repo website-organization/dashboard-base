@@ -1,12 +1,11 @@
 import hashlib
 
 from flask import abort
-from sqlalchemy import select
-from sqlalchemy.orm import defer
 
+from app.build_artifact_records import artifact_records
 from app.database import database
 from app.job_context import job_query
-from app.models import Job, WebsiteOriginalView
+from app.models import Job
 from app.original_catalogue_evidence import original_catalogue_evidence
 from app.rebuild_plan_evidence import rebuild_plan_evidence
 from app.source_function_inventory import inventory_digest
@@ -30,10 +29,13 @@ def original_evidence_page(job_id, page, size):
     pages = source.get("pages", [])
     known = {}
     if build and audit:
-        query = select(WebsiteOriginalView.page_index, WebsiteOriginalView.width).where(
-            WebsiteOriginalView.build_id == build.id, WebsiteOriginalView.source_sha256 == digest
-        )
-        for index, width in database.session.execute(query):
+        for index, width in [
+            (
+                row.page_index,
+                row.width,
+            )
+            for row in [row for row in artifact_records("views", build.id) if (row.build_id == build.id) and (row.source_sha256 == digest)]
+        ]:
             known.setdefault(index, set()).add(width)
     items = []
     for index in range((page - 1) * size, min(page * size, len(pages))):
@@ -65,16 +67,7 @@ def original_evidence_detail(job_id, page_index):
     summary = audit.get("pages", {}).get(str(page_index))
     if not build or not 0 <= page_index < len(pages) or not summary:
         abort(404, "Für diese Originalseite wurden noch keine Browseransichten gesichert")
-    rows = database.session.scalars(
-        select(WebsiteOriginalView)
-        .where(
-            WebsiteOriginalView.build_id == build.id,
-            WebsiteOriginalView.source_sha256 == digest,
-            WebsiteOriginalView.page_index == page_index,
-        )
-        .options(defer(WebsiteOriginalView.screenshot))
-        .order_by(WebsiteOriginalView.width.desc())
-    ).all()
+    rows = artifact_records("views", build.id, source_sha256=digest, page_index=page_index)
     if [row.width for row in rows] != [1440, 390] or inventory_digest([row.proof for row in rows]) != summary.get("evidence_sha256"):
         abort(409, "Originalbrowser-Nachweis ist unvollständig oder seit seiner Erfassung verändert")
     return {
@@ -94,14 +87,7 @@ def original_evidence_image(job_id, page_index, width):
     build, _, audit, digest = job_original_scope(job_id)
     if not build or width not in {1440, 390} or str(page_index) not in audit.get("pages", {}):
         abort(404, "Originalansicht fehlt")
-    row = database.session.scalar(
-        select(WebsiteOriginalView).where(
-            WebsiteOriginalView.build_id == build.id,
-            WebsiteOriginalView.source_sha256 == digest,
-            WebsiteOriginalView.page_index == page_index,
-            WebsiteOriginalView.width == width,
-        )
-    )
+    row = next(iter(artifact_records("views", build.id, source_sha256=digest, page_index=page_index, width=width)), None)
     if row is None:
         abort(404, "Originalansicht fehlt")
     summary = audit["pages"][str(page_index)]
@@ -109,6 +95,6 @@ def original_evidence_image(job_id, page_index, width):
         "sha256"
     ):
         abort(409, "Originalansicht besitzt keinen passenden aktuellen Browsernachweis")
-    if not 0 < len(row.screenshot) <= 1048576 or hashlib.sha256(row.screenshot).hexdigest() != row.screenshot_sha256:
+    if not 0 < len(row.screenshot) <= 4194304 or hashlib.sha256(row.screenshot).hexdigest() != row.screenshot_sha256:
         abort(409, "Gesicherte Originalansicht wurde seit ihrer Aufnahme verändert")
     return row.screenshot

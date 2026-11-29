@@ -3,6 +3,7 @@ import os
 
 def publisher_settings():
     return {
+        "WEBSITE_LOCAL_PREVIEW": os.environ.get("WEBSITE_LOCAL_PREVIEW") == "true",
         "WEBSITE_PUBLISH_HOST": os.environ.get("WEBSITE_PUBLISH_HOST", "31.70.152.194"),
         "WEBSITE_PUBLISH_KEY_FILE": os.environ.get("WEBSITE_PUBLISH_KEY_FILE"),
         "WEBSITE_PUBLISH_HOSTS_FILE": os.environ.get("WEBSITE_PUBLISH_HOSTS_FILE"),

@@ -68,4 +68,4 @@ class ActualCustomerInventoryCases(InventoryCase):
         self.assertEqual(result["items"][0]["customer_id"], customer.access_code)
         job.status = "CANCELLED"
         database.session.commit()
-        self.assertEqual(self.get("/api/admin/customers")["total"], 0)
+        self.assertEqual(self.get("/api/admin/customers")["items"][0]["category"], "DEMO_NOT_STARTED")

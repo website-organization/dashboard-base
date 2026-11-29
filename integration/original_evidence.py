@@ -1,9 +1,10 @@
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
+from app.build_artifact_records import persist_artifact_record, required_artifact
 from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import Job, WebsiteOriginalCatalogue, WebsiteOriginalView
+from app.models import Job
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_errors import InvalidRebuildAssessment
 from app.rebuild_plan_execution import prepare_rebuild_plans
@@ -56,7 +57,7 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertNotIn("token", detail.json)
         self.assertIsNone(detail.json["panorama_quality"])
         image = self.admin.get(self.path + "/0/1440.jpg")
-        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=1440).one()
+        row = required_artifact("views", self.build.id, width=1440)
         self.assertEqual(image.data, row.screenshot)
         self.assertEqual(image.mimetype, "image/jpeg")
         self.assertEqual(image.headers["Cache-Control"], "no-store")
@@ -65,7 +66,7 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertEqual(self.admin.get(self.path + "/1").status_code, 404)
         self.assertEqual(self.admin.get(self.path + "/0/999.jpg").status_code, 404)
         self.assertEqual(self.admin.get(self.path + "?page_size=999").status_code, 400)
-        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=390).one()
+        row = required_artifact("views", self.build.id, width=390)
         database.session.delete(row)
         database.session.commit()
         self.assertFalse(self.admin.get(self.path).json["items"][0]["captured"])
@@ -77,8 +78,9 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertEqual(self.admin.get(self.path).status_code, 409)
 
     def test_changed_original_image_bytes_cannot_be_served_as_verified_evidence(self):
-        row = database.session.query(WebsiteOriginalView).filter_by(build_id=self.build.id, width=1440).one()
+        row = required_artifact("views", self.build.id, width=1440)
         row.screenshot = b"changed original screenshot"
+        persist_artifact_record(row)
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0/1440.jpg").status_code, 409)
 
@@ -91,8 +93,9 @@ class OriginalEvidenceCases(IntegrationCase):
         self.assertTrue(detail.json["positions"])
         self.assertTrue(any(item["kind"] == "ARCHIVED_RESPONSE" for item in detail.json["catalogue"]["global_positions"]))
         self.assertTrue(all(origin["page"] == 0 for item in detail.json["positions"] for origin in item["origins"]))
-        row = database.session.query(WebsiteOriginalCatalogue).one()
+        row = required_artifact("catalogues", None)
         row.catalogue = {**row.catalogue, "items": []}
+        persist_artifact_record(row)
         database.session.commit()
         self.assertEqual(self.admin.get(self.path + "/0").status_code, 409)
 

@@ -2,10 +2,8 @@ import hashlib
 from io import BytesIO
 
 from PIL import Image, ImageDraw
-from sqlalchemy import select
 
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 
 original_panorama_overview = "ORIGINAL_PANORAMA_TEXTURES"
@@ -23,13 +21,7 @@ def original_panorama_urls(source):
 
 
 def panorama_original_sheets(build_id, source_sha256, page_index, urls):
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == build_id,
-            WebsiteSourceResource.source_sha256 == source_sha256,
-            WebsiteSourceResource.url.in_(urls),
-        )
-    )
+    rows = artifact_records("resources", build_id, source_sha256=source_sha256, url=urls)
     originals = {}
     for row in rows:
         if row.url in originals and originals[row.url].sha256 != row.sha256:

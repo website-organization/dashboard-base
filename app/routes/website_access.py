@@ -11,6 +11,8 @@ from app.preview_health_access import valid_health_authorization
 from app.source_function_access import valid_source_function_authorization
 from app.website_publication import PublicationUnavailable, published_website
 from app.website_release_access import release_access
+from app.working_preview import working_candidate
+from app.working_preview_session import valid_working_session
 
 website_access = Blueprint("website_access", __name__, url_prefix="/api")
 
@@ -22,11 +24,15 @@ def authorize():
         return authorize_domain(request.headers.get("X-Website-Host", ""), slug, request.headers.get("Authorization", ""))
     if len(slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         return Response(status=403)
+    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+    working = request.cookies.get("working_preview", "")
+    if working:
+        candidate = working_candidate(customer) if customer else None
+        return release_access(candidate) if valid_working_session(customer, candidate, working) else Response(status=401)
     try:
         publication = published_website(slug)
     except PublicationUnavailable:
         return Response(status=403)
-    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
     if not demo_accessible(customer, publication):
         return Response(status=403)
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")

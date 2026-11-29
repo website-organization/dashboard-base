@@ -5,10 +5,7 @@ from email.message import Message
 from itertools import pairwise
 from urllib.parse import urlsplit
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteOriginalView, WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.rebuild_map_imports import archived_handler_imports
 from app.source_function_inventory import inventory_digest
 from app.source_scripts import script_origin, script_text
@@ -82,14 +79,21 @@ def planning_map_handlers(build_id, source, catalogue):
     if not pages:
         return {}
     digest = inventory_digest(source)
-    view = WebsiteOriginalView
-    query = select(view.page_index, view.proof).where(view.build_id == build_id, view.source_sha256 == digest, view.page_index.in_(pages))
-    views = database.session.execute(query)
+    views = [
+        (
+            row.page_index,
+            row.proof,
+        )
+        for row in [
+            row
+            for row in artifact_records("views", build_id)
+            if (row.build_id == build_id) and (row.source_sha256 == digest) and (row.page_index in pages)
+        ]
+    ]
 
     def read(key):
-        model = WebsiteSourceResource
-        query = select(model.content).where(model.build_id == build_id, model.source_sha256 == digest, model.resource_key == key)
-        return database.session.scalar(query)
+        rows = artifact_records("resources", build_id, source_sha256=digest, resource_key=key)
+        return rows[0].content if rows else None
 
     records = map_handler_evidence(catalogue, views, read)
     return {"original_map_handlers": [*records, *archived_handler_imports(build_id, source, records)]} if records else {}

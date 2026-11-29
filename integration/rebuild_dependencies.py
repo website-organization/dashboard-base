@@ -1,8 +1,9 @@
 from unittest.mock import patch
 
 from app.agent_generation import requested_changes
+from app.build_artifact_records import persist_artifact_record, required_artifact
 from app.database import database
-from app.models import WebsiteBuild, WebsiteRebuildPlan
+from app.models import WebsiteBuild
 from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.rebuild_plan_order import rebuild_scope_order
 from app.rebuild_plan_validation import validate_completed_rebuild_plan
@@ -22,11 +23,12 @@ class RebuildDependencyCases(IntegrationCase):
     def test_foreign_build_child_row_cannot_satisfy_own_embedded_plan(self):
         build, progress, _ = dependency_fixture(self, [[1], []])
         prepare_rebuild_plans(progress, None, [])
-        row = database.session.query(WebsiteRebuildPlan).filter_by(build_id=build.id, page_index=1).one()
+        row = required_artifact("plans", build.id, page_index=1)
         foreign = WebsiteBuild(customer_id=build.customer_id)
         database.session.add(foreign)
         database.session.flush()
         row.build_id = foreign.id
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "fehlt"):
             validate_completed_rebuild_plan(progress.state, build.id)
@@ -50,11 +52,12 @@ class RebuildDependencyCases(IntegrationCase):
         prepare_rebuild_plans(progress, None, [])
         brief = {"original_website": contexts.source, "page_routes": contexts.routes}
         with patch("app.agent_generation.generate_changes") as model:
-            row = database.session.query(WebsiteRebuildPlan).filter_by(build_id=progress.build_id, page_index=-1).one()
+            row = required_artifact("plans", progress.build_id, page_index=-1)
             for feedback in (None, {"issues": []}):
                 requested_changes(progress, None, brief, feedback)
                 self.assertEqual(model.call_args.args[1]["website_rebuild_plan"]["plan"], row.record["plan"])
             row.record = {**row.record, "status": "BLOCKED"}
+            persist_artifact_record(row)
             database.session.commit()
             with self.assertRaisesRegex(ValueError, "verändert"):
                 requested_changes(progress, None, brief, None)

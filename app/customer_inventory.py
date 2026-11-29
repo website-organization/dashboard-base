@@ -11,6 +11,7 @@ from app.demo_work import demo_jobs
 from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, Target, WebsiteBuild, WebsiteHealth
 from app.pagination import requested_page
 from app.payment_matching import invoice_problem
+from app.portal_address import admin_review_url, customer_portal_url
 from app.preview_address import preview_url
 from app.preview_approval_state import review_context
 from app.website_health import health_record
@@ -82,9 +83,9 @@ def customer_record(row):
         "domain_status": domain.publish_state if domain else None,
         "live_published_at": domain.live_published_at.isoformat() if domain and domain.live_published_at else None,
         "hosting_server_id": customer.hosting_server_id,
-        "customer_url": f"https://kunden.bievjucs-websites.de/portal/review/{customer.access_code}"
-        if category in {"DEMO_PREPARING", "DEMO_UPDATING", "DEMO_REVIEW"}
-        else "https://kunden.bievjucs-websites.de/portal/login",
+        "customer_url": admin_review_url(customer.access_code)
+        if category in {"DEMO_NOT_STARTED", "DEMO_PREPARING", "DEMO_UPDATING", "DEMO_REVIEW"}
+        else customer_portal_url("/portal/login"),
         "preview_url": preview_url(customer.slug),
         "approval": approval,
         "documents": customer_documents(customer),

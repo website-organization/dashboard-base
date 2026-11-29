@@ -92,10 +92,10 @@ def step_counts(review):
     }
 
 
-def job_build_progress(job, build):
+def job_build_progress(job, build, review=None):
     if build is None:
         return {"steps": [], "has_recorded_history": False}
-    review = build.review or {}
+    review = build.review or {} if review is None else review
     if "pipeline" in review:
         return pipeline_build_progress(job, review)
     saved, counts = review.get("build_steps", {}), step_counts(review)

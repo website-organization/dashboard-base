@@ -2,10 +2,7 @@ import hashlib
 import re
 from email.message import Message
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_text_structure import StructuredSourceDocument
 
@@ -34,11 +31,7 @@ def prepare_original_text_structure(progress):
     if progress.state.get("text_section_policy") != 3 or not progress.state.get("original_snapshot"):
         return
     source = progress.state["source"]
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id, WebsiteSourceResource.source_sha256 == inventory_digest(source)
-        )
-    )
+    rows = artifact_records("resources", progress.build_id, source_sha256=inventory_digest(source))
     documents = {row.sha256: row for row in rows if row.content_type.casefold().startswith("text/html")}
     structure = {}
     for page in source["pages"]:

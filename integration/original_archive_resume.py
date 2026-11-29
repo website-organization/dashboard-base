@@ -1,9 +1,8 @@
 from unittest.mock import patch
 
+from app.build_artifact_records import required_artifact
 from app.build_progress import BuildProgress
-from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import WebsiteSourceResource
 from app.source_audit_archive import owned_audit_directory, write_audit_file
 from app.source_audit_execution import prepare_original_audit
 from integration.source_audit_fixture import original_audit_fixture
@@ -22,7 +21,7 @@ class OriginalArchiveResumeCases(IntegrationCase):
         self.build, self.progress, self.requests, _ = original_audit_fixture(self)
 
     def test_killed_export_retains_its_identity_and_resumes_partial_temporary_files_without_replacing_secured_bytes(self):
-        resource = database.session.query(WebsiteSourceResource).one()
+        resource = required_artifact("resources", None)
 
         def interrupt(directory, identifier, build_id, digest):
             root = owned_audit_directory(directory, identifier)

@@ -13,7 +13,7 @@
   <body>
     <main class="portal-shell review-shell" data-live-review="true">
       <nav class="topbar" aria-label="Admin-Abnahme">
-        <a class="brand" href="https://admin.bievjucs-websites.de"><span class="brand-mark">b.</span><span>Zur Administration</span></a>
+        <a class="brand" href="{{ administration_url }}"><span class="brand-mark">b.</span><span>Zur Administration</span></a>
         <form action="/portal/logout" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button type="submit">Abmelden</button>
         </form>

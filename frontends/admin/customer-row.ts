@@ -1,7 +1,8 @@
+import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { AdminCustomer } from "./generated/models/AdminCustomer";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import type { MailApi } from "./generated/apis/MailApi";
-import { cell } from "../shared/elements";
+import { cell, showError } from "../shared/elements";
 import { actionLink } from "./action-link";
 import { openLead } from "./lead-details";
 import { mailDetails } from "./mail-details";
@@ -16,10 +17,13 @@ export function customerRow(
   targets: TargetsApi,
   mail: MailApi,
   website: (slug: string) => Promise<void>,
+  api: AdminCustomersApi,
+  refresh: () => Promise<void>,
 ): void {
   row.insertCell().append(actionLink(customer.contact_person || customer.customer_id, () => openLead(targets, customer.target_id)));
   if (customer.category === "PAID_DNS_PENDING") cell(row, customer.phone_number);
-  if (customer.category !== "DEMO_REVIEW" && customer.category !== "DEMO_PREPARING" && customer.category !== "DEMO_UPDATING") {
+  const preparation = ["DEMO_NOT_STARTED", "DEMO_REVIEW", "DEMO_PREPARING", "DEMO_UPDATING"].includes(customer.category);
+  if (!preparation) {
     const identity = cell(row, customer.customer_id);
     const feedback = document.createElement("span");
     feedback.className = "copy-feedback";
@@ -47,6 +51,23 @@ export function customerRow(
   if (customer.category === "DEMO_PREPARING" || customer.category === "DEMO_UPDATING") {
     link.textContent = "Vorbereitung öffnen";
     cell(row, `Website-Auftrag ${customer.work.map((id) => "#" + id).join(", ")} wird bearbeitet.`);
+  }
+  if (customer.category === "DEMO_NOT_STARTED") {
+    link.textContent = "Vorbereitung öffnen";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Demo erstellen";
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      void api
+        .createCustomerDemo({ customerId: customer.customer_id, body: {} })
+        .then(refresh)
+        .catch(showError)
+        .finally(() => {
+          button.disabled = false;
+        });
+    });
+    row.insertCell().append(button);
   }
   if (customer.category === "LIVE_PREPARING") cell(row, livePreparationStatus(customer.domain_status));
   if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => website(customer.slug)));

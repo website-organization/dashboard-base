@@ -1,9 +1,6 @@
 from copy import deepcopy
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteRebuildPlan
+from app.build_artifact_records import artifact_records
 from app.rebuild_navigation_candidate import apply_navigation_titles, predecessor_navigation_titles
 from app.rebuild_plan_protocol import validate_rebuild_plan
 from app.source_function_inventory import inventory_digest
@@ -34,12 +31,8 @@ def rebuild_candidate_reference(context):
 def current_rebuild_summary(build_id, page_index, reference, expected):
     if expected is None or expected["input_sha256"] == reference["input_sha256"]:
         return expected
-    row = database.session.scalar(
-        select(WebsiteRebuildPlan).where(
-            WebsiteRebuildPlan.build_id == build_id,
-            WebsiteRebuildPlan.page_index == (-1 if page_index is None else page_index),
-            WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
-        )
+    row = next(
+        iter(artifact_records("plans", build_id, page_index=-1 if page_index is None else page_index, input_sha256=expected["input_sha256"])), None
     )
     if row is None or row.record_sha256 != expected["record_sha256"] or inventory_digest(row.record) != row.record_sha256:
         raise ValueError("Früherer Nachbauplan des geänderten Originalbereichs fehlt oder wurde verändert")
@@ -58,12 +51,16 @@ def load_rebuild_candidate(build_id, context, previous):
         titles = predecessor_navigation_titles(context, original, current["original_identity"])
         if not titles:
             return None
-    row = database.session.scalar(
-        select(WebsiteRebuildPlan).where(
-            WebsiteRebuildPlan.build_id == build_id,
-            WebsiteRebuildPlan.page_index == (-1 if context["page_index"] is None else context["page_index"]),
-            WebsiteRebuildPlan.input_sha256 == reference.get("input_sha256"),
-        )
+    row = next(
+        iter(
+            artifact_records(
+                "plans",
+                build_id,
+                page_index=-1 if context["page_index"] is None else context["page_index"],
+                input_sha256=reference.get("input_sha256"),
+            )
+        ),
+        None,
     )
     legacy = previous.get("failed_attempt") or {}
     if row is None and legacy.get("phase") == "PROPOSAL" and legacy.get("input_sha256") == reference.get("input_sha256"):

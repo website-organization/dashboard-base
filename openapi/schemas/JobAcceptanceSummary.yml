@@ -1,0 +1,33 @@
+type: object
+nullable: true
+required: [round, pipeline_status, blocked_reason, passed, failed, pending, checks, rounds, has_plan, version]
+properties:
+  round: {type: integer, minimum: 0}
+  pipeline_status: {type: string, enum: [RUNNING, PASSED, BLOCKED]}
+  blocked_reason: {type: string, nullable: true}
+  passed: {type: integer, minimum: 0}
+  failed: {type: integer, minimum: 0}
+  pending: {type: integer, minimum: 0}
+  has_plan: {type: boolean}
+  version: {type: string}
+  checks:
+    type: array
+    items:
+      type: object
+      required: [id, label, status, findings, reused, checked_at]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED]}
+        findings: {type: integer, minimum: 0}
+        reused: {type: boolean}
+        checked_at: {type: string, format: date-time, nullable: true}
+  rounds:
+    type: array
+    items:
+      type: object
+      required: [number, status, finished_at]
+      properties:
+        number: {type: integer, minimum: 1}
+        status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED, UNKNOWN]}
+        finished_at: {type: string, format: date-time, nullable: true}

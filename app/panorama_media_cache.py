@@ -1,25 +1,17 @@
 import hashlib
 import re
 
-from sqlalchemy import select
-
 from app.agent_files import website_path
+from app.build_artifact_records import artifact_records
 from app.database import database
 from app.media_formats import verified_image
 from app.media_process import MediaUnavailable
-from app.models import WebsiteSourceResource
 from app.source_function_inventory import inventory_digest
 
 
 def archived_panorama_inputs(progress, faces):
     source = inventory_digest(progress.state["source"])
-    rows = database.session.scalars(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == source,
-            WebsiteSourceResource.url.in_(faces),
-        )
-    ).all()
+    rows = artifact_records("resources", progress.build_id, source_sha256=source, url=faces)
     result = {}
     for row in rows:
         content = row.content

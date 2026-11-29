@@ -4,6 +4,7 @@ from app.agent_assessment import assess_source_functions
 from app.function_bound_schema import bound_function_plan_schema
 from app.function_case_protocol import validate_function_plan
 from app.function_plan_schema import strict_object
+from app.rebuild_scope_progress import model_feedback, model_progress
 from app.source_function_inventory import inventory_digest
 
 revision_instructions = (
@@ -79,13 +80,15 @@ def revise_function_plan(prompt, inventory, previous, revisions=None):
     seed = {"capabilities": capabilities, "cases": [entry for entry in previous["cases"] if entry["id"] in referenced]}
     request = {**prompt, "revision_instructions": revision_instructions, "previous_test_plan": seed}
     for attempt in range(2):
-        change = assess_source_functions(request, revision_schema(inventory, seed))
+        with model_progress(attempt + 1):
+            change = assess_source_functions(request, revision_schema(inventory, seed))
         try:
             result = compose_revision(seed, change, inventory)
             if revisions is not None:
                 revisions.append({"previous": inventory_digest(seed), "current": inventory_digest(result), "changes": deepcopy(change)})
             return result
         except (ValueError, KeyError, TypeError) as error:
+            model_feedback(error)
             if attempt:
                 raise ValueError("Gezielte Prüfplanänderung ist unvollständig: " + str(error)) from error
             request = {**request, "validation_feedback": {"message": str(error), "previous_response": change}}

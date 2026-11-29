@@ -5,21 +5,36 @@ services:
       args:
         DASHBOARD_USER_ID: "${LOCAL_USER_ID:-1000}"
         DASHBOARD_GROUP_ID: "${LOCAL_GROUP_ID:-1000}"
-    user: "${LOCAL_USER_ID:-1000}:${LOCAL_GROUP_ID:-1000}"
+    user: "0:0"
+    security_opt:
+      - seccomp=./docker/browser-seccomp.json
     network_mode: host
     env_file: .local/dev.env
     environment:
       WORKER_ENABLED: "${LOCAL_WORKER_ENABLED:-true}"
+      LOCAL_BROWSER_RUNNER: "true"
+      MOCK_BROWSER_REQUESTS: /run/mock-browser/requests/jobs
+      MOCK_BROWSER_RESPONSES: /run/mock-browser/responses/jobs
+      MOCK_BROWSER_UID: "10002"
+      WEBSITE_RUNNER_DIRECTORY: /var/lib/website-runner/workspaces
       WEBSITE_STORAGE_DIRECTORY: /var/lib/website-previews
       WEBSITE_ARTIFACT_EXPORT_DIRECTORY: /var/lib/website-artifacts
     volumes:
+      - runner-workspaces:/var/lib/website-runner/workspaces
       - ./.local/master-key:/run/secrets/master-key:ro
       - ./.local/website-previews:/var/lib/website-previews:ro
       - ./.local/website-artifacts:/var/lib/website-artifacts
+      - browser-requests:/run/mock-browser/requests
+      - browser-responses:/run/mock-browser/responses
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      test: ["CMD", "python", "scripts/local_runtime_health.py"]
       interval: 2s
       timeout: 5s
       retries: 15
       start_period: 5s
+
+volumes:
+  runner-workspaces:
+  browser-requests:
+  browser-responses:

@@ -78,6 +78,18 @@ def original_audit_proof(progress, responses):
                 "requests": [
                     {"url": page["url"], "method": "GET", "resource_type": "document", "status": "ARCHIVED", "sha256": page["document_sha256"]}
                 ],
+                "interactions": {
+                    "policy": 1,
+                    "complete": True,
+                    "states": [],
+                    "pending": 0,
+                    "limitations": ["READ_ONLY_ACTIONS"],
+                    "continuation": [],
+                    "observed": [],
+                    "queued": [],
+                    "omitted": 0,
+                    "previous_sha256": None,
+                },
                 "errors": [],
                 "screenshot": {"file": filename, "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)},
             }

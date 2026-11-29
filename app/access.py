@@ -33,7 +33,7 @@ def protect_request():
     supplied, expected = request.headers.get("X-CSRF-Token", ""), session.get("csrf_token")
     if (
         session.get("user_id")
-        and request.blueprint not in {"customer_pages", "portal_review"}
+        and request.blueprint not in {"customer_pages", "customer_portal", "portal_review"}
         and (
             not isinstance(expected, str)
             or not expected

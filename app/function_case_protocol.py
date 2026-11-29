@@ -1,6 +1,7 @@
 import re
 from collections import Counter
 
+from app.function_case_paths import required_case_paths
 from app.function_catalog_protocol import requested_function_catalogs, validate_catalog_step
 from app.function_collection_protocol import requested_function_collections, validate_collection_step
 from app.function_download_protocol import requested_function_downloads, validate_download_step
@@ -95,11 +96,7 @@ def validate_function_plan(value, inventory):
         raise ValueError("Browser-Funktionsfälle besitzen doppelte Kennungen: " + ", ".join(repeated[:8]))
     required = {entry["id"]: entry for page in inventory["pages"] for entry in page["capabilities"]}
     case_paths = {case["id"]: case["path"] for case in cases}
-    required_paths = {
-        entry["id"]: {entry["source"]["target_path"]} if entry["source"].get("target_path") else {page["path"], *page.get("additional_paths", [])}
-        for page in inventory["pages"]
-        for entry in page["capabilities"]
-    }
+    required_paths = required_case_paths(inventory)
     recorded, referenced = set(), set()
     for entry in value["capabilities"]:
         if not isinstance(entry, dict) or set(entry) != {"id", "status", "reason", "case_ids"}:
@@ -125,8 +122,10 @@ def validate_function_plan(value, inventory):
             raise ValueError("Nicht vorliegender Skriptcode darf nicht als geprüftes Unterstützungsskript gelten")
         if status == "CASES_REQUIRED" and not selected or status != "CASES_REQUIRED" and selected:
             raise ValueError("Originalfunktion besitzt keinen passenden ausführbaren Prüfnachweis")
-        if any(case_paths[case] not in required_paths[identifier] for case in selected):
-            raise ValueError("Originalfunktion muss auf ihrer eigenen Seite tatsächlich geprüft werden")
+        invalid = {case: case_paths[case] for case in selected if case_paths[case] not in required_paths[identifier]}
+        if invalid:
+            details = f"{identifier}; erlaubte Pfade={sorted(required_paths[identifier])}; abweichende Fallstarts={invalid}"
+            raise ValueError("Originalfunktion muss auf ihrer eigenen Seite tatsächlich geprüft werden: " + details)
         recorded.add(identifier)
         referenced.update(selected)
     if recorded != set(required) or referenced != identifiers:

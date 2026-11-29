@@ -1,3 +1,4 @@
+from integration.job_cases import catalog as job_cases
 from integration.original_cases import catalog as original_cases
 
 catalog = [
@@ -58,15 +59,12 @@ catalog = [
     "integration.subscription_period",
     "integration.payment_inventory",
     "integration.freelancer_statistics",
-    "integration.job_inventory",
+    *job_cases,
     "integration.portal_updates",
     "integration.portal_concurrency",
     "integration.update_queue",
     "integration.update_recovery",
     "integration.update_rollback",
-    "integration.queue_lifecycle",
-    "integration.queue_concurrency",
-    "integration.queue_history",
     "integration.hosting_reservations",
     "integration.hosting_concurrency",
     "integration.portal_upload_errors",
@@ -103,7 +101,6 @@ catalog = [
     "integration.hosting_sampler",
     "integration.lead_decisions",
     "integration.lead_undo",
-    "integration.lead_build_jobs",
     "integration.hosting_warning",
     "integration.hosting_schedule",
     "integration.target_import",
@@ -133,6 +130,7 @@ catalog = [
     "integration.bank_sync",
     "integration.bank_schedule",
     "integration.customer_inventory",
+    "integration.customer_demo_restart",
     "integration.customer_stage",
     "integration.customer_documents",
     "integration.website_inventory",

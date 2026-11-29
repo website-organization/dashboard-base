@@ -4,10 +4,7 @@ import os
 import re
 import stat
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_capture_archive import capture_count_limit, capture_limit
 
 
@@ -57,12 +54,7 @@ def write_audit_file(path, content):
 
 
 def publish_original_archive(directory, identifier, build_id, digest):
-    rows = database.session.scalars(
-        select(WebsiteSourceResource)
-        .where(WebsiteSourceResource.build_id == build_id, WebsiteSourceResource.source_sha256 == digest)
-        .order_by(WebsiteSourceResource.resource_key)
-        .execution_options(yield_per=16)
-    )
+    rows = artifact_records("resources", build_id, source_sha256=digest)
     return publish_audit_rows(directory, identifier, digest, rows)
 
 

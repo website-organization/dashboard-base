@@ -1,8 +1,4 @@
-from sqlalchemy import select
-from sqlalchemy.orm import defer
-
-from app.database import database
-from app.models import WebsiteOriginalView
+from app.build_artifact_records import artifact_records
 from app.original_catalogue_catalogs import catalogue_catalog_states
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_lightboxes import catalogue_lightbox_states
@@ -50,16 +46,7 @@ def capture_original_catalogue(review, build_id):
     catalogue.source_inventory(source)
     for index, page in enumerate(source["pages"]):
         catalogue.source_page(page, index)
-        rows = database.session.scalars(
-            select(WebsiteOriginalView)
-            .where(
-                WebsiteOriginalView.build_id == build_id,
-                WebsiteOriginalView.source_sha256 == digest,
-                WebsiteOriginalView.page_index == index,
-            )
-            .options(defer(WebsiteOriginalView.screenshot))
-            .order_by(WebsiteOriginalView.width.desc())
-        ).all()
+        rows = artifact_records("views", build_id, source_sha256=digest, page_index=index)
         summary = audit["pages"][str(index)]
         if catalog_controls(page) and summary.get("catalog_policy") != catalog_observation_policy:
             raise ValueError("Originalpositionsbestand benötigt tatsächlich aufgeklappte vollständige Produktzustände")

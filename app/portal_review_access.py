@@ -14,6 +14,10 @@ from app.models import Customer, PortalLoginLimit, Target, User
 
 
 def reviewer():
+    administrator = database.session.get(User, session.get("user_id")) if type(session.get("user_id")) is int else None
+    if administrator and administrator.role == "ADMIN":
+        session.update(portal_reviewer_id=administrator.id, portal_reviewer_version=preview_settings_version())
+        return administrator
     identifier = session.get("portal_reviewer_id")
     user = database.session.get(User, identifier) if type(identifier) is int else None
     if not user or user.role != "ADMIN" or session.get("portal_reviewer_version") != preview_settings_version():
@@ -62,7 +66,9 @@ def login_reviewer(password):
     database.session.commit()
     if not valid:
         abort(401, "Admin-Anmeldung fehlgeschlagen.")
-    session.clear()
+    administrator = database.session.get(User, session.get("user_id")) if type(session.get("user_id")) is int else None
+    if not administrator or administrator.role != "ADMIN":
+        session.clear()
     session.update(portal_reviewer_id=user.id, portal_reviewer_version=version, portal_csrf=secrets.token_urlsafe(32))
     session.permanent = True
     return user

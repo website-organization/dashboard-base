@@ -23,7 +23,6 @@ class ActualBuildCase(IntegrationCase):
         self.customer = approved_customer(1)
         self.customer.slug = self.fixture_slug or "own-build-" + secrets.token_hex(6)
         build = database.session.query(WebsiteBuild).one()
-        build.id = 1_000_000_000 + secrets.randbelow(1_000_000_000)
         build.status, build.review, build.commit_sha = "PENDING", None, None
         database.session.commit()
         self.payload = {"build_id": build.id}

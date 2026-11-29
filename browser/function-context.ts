@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from "playwright";
 import { createHash } from "node:crypto";
 import type { SourceFunctionTask } from "./function-task.js";
+import { localFunctionOrigin } from "./function-task.js";
 import type { FunctionDownloadContract } from "./download-types.js";
 import type { FunctionFormSession } from "./form-session.js";
 import { checkReadableLayout } from "./layout.js";
@@ -23,6 +24,7 @@ export async function functionContext(
 ): Promise<BrowserContext> {
   const { downloads = [], forms, maps = [], collections, javaScriptEnabled = true } = features;
   const context = await browser.newContext({
+    ignoreHTTPSErrors: localFunctionOrigin(task.origin),
     viewport: { width, height: 1000 },
     isMobile: width === 390,
     hasTouch: width === 390,

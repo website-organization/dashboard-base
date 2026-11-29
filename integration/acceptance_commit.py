@@ -5,7 +5,7 @@ from app.database import database
 from app.job_retry import prepare_build_retry
 from app.models import Job, WebsiteBuild
 from app.website_build_commit import commit_generated_website
-from app.website_pipeline_state import initial_pipeline
+from app.website_pipeline_state import initial_pipeline, pipeline_phase
 from integration.preview_release_fixtures import PreviewReleaseCase
 
 
@@ -37,6 +37,7 @@ class AcceptanceCommitCases(PreviewReleaseCase):
 
     def test_rechecking_unchanged_website_builds_exact_existing_commit_without_artificial_git_change(self):
         self.progress.save("PREPARED", pipeline=initial_pipeline())
+        pipeline_phase(self.progress, 4)
         with self.repository(changed=False) as repository:
             before = repository.git("rev-parse", "origin/main")
             commit = commit_generated_website(self.progress, repository)

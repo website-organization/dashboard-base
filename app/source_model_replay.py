@@ -1,10 +1,7 @@
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from sqlalchemy import and_, or_, select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_audit_archive import publish_audit_rows
 from app.source_audit_requests import original_audit_requests, runtime_resource_types
 from app.source_function_inventory import inventory_digest
@@ -32,16 +29,20 @@ def model_runtime_identity(progress, address):
 
 
 def model_replay_archive(progress, directory, identifier, source, address, models):
-    resource = WebsiteSourceResource
     document = progress.state["linked_model_documents"]
     assets = progress.state["linked_model_assets"]
-    scopes = or_(
-        and_(resource.source_sha256 == document["archive_identity"], resource.url == address),
-        and_(resource.source_sha256 == assets["archive_identity"], resource.url.in_(models)),
-        resource.source_sha256 == model_runtime_identity(progress, address),
-    )
-    rows = database.session.scalars(
-        select(resource).where(resource.build_id == progress.build_id, scopes).order_by(resource.url).execution_options(yield_per=4)
+    rows = sorted(
+        [
+            row
+            for row in artifact_records("resources", progress.build_id)
+            if (row.build_id == progress.build_id)
+            and (
+                ((row.source_sha256 == document["archive_identity"]) and (row.url == address))
+                or ((row.source_sha256 == assets["archive_identity"]) and (row.url in models))
+                or (row.source_sha256 == model_runtime_identity(progress, address))
+            )
+        ],
+        key=lambda row: (row.url,),
     )
     confirmed = {}
 

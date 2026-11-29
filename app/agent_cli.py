@@ -15,6 +15,7 @@ from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_protocol import parse_response, response_schema
 from app.assessment_documents import timeout_delivery_summary
 from app.generation_input import generation_input, verify_generation_delivery
+from app.job_process import wait_job_process
 
 
 def codex_environment(authentication_directory=None):
@@ -87,7 +88,7 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
             start_new_session=True,
         )
         try:
-            process.communicate(prompt, timeout=timeout)
+            wait_job_process(process, timeout, prompt)
         except subprocess.TimeoutExpired:
             with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)

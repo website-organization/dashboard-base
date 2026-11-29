@@ -2,19 +2,24 @@ import hashlib
 from io import BytesIO
 
 from PIL import Image
-from sqlalchemy import select
 
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 
 model_frame_kind = "ARCHIVED_LINKED_MODEL_FRAME"
 
 
 def model_frame_rows(build_id, archive, digest):
-    resource = WebsiteSourceResource
-    query = select(resource).where(resource.build_id == build_id, resource.source_sha256 == archive, resource.resource_key == digest)
-    return database.session.scalar(query)
+    return next(
+        iter(
+            [
+                row
+                for row in artifact_records("resources", build_id)
+                if (row.build_id == build_id) and (row.source_sha256 == archive) and (row.resource_key == digest)
+            ]
+        ),
+        None,
+    )
 
 
 def model_frame_metadata(row):

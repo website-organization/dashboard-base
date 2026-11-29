@@ -1,0 +1,33 @@
+type: object
+required:
+  [key, label, path, source_url, status, started_at, finished_at, step, reused, positions, occurrences,
+   blocker_count, blockers, error, waiting_for, model_calls, corrections, plan_available]
+properties:
+  key: {type: string}
+  label: {type: string}
+  path: {type: string, nullable: true}
+  source_url: {type: string, nullable: true}
+  status: {type: string, enum: [PENDING, RUNNING, PLANNED, FAILED, WAITING, BLOCKED, PAUSED, INTERRUPTED]}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  step: {type: string}
+  reused: {type: boolean}
+  positions: {type: integer, nullable: true}
+  occurrences: {type: integer, nullable: true}
+  blocker_count: {type: integer}
+  blockers:
+    type: array
+    items:
+      type: object
+      required: [subject, reason, next_action]
+      properties:
+        subject: {type: string}
+        reason: {type: string}
+        next_action: {type: string}
+  error: {type: string, nullable: true}
+  waiting_for: {type: array, items: {type: string}}
+  model_calls:
+    type: array
+    items: {$ref: JobPlanningCall.yml}
+  corrections: {type: integer, minimum: 0}
+  plan_available: {type: boolean}

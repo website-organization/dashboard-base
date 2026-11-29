@@ -8,6 +8,7 @@ from app.database import database
 from app.models import Customer, WebsiteBuild
 from app.pipeline_round_completion import completed_round_feedback
 from app.queue import enqueue
+from app.website_job import current_build_job
 from app.website_pipeline_state import next_pipeline_round
 
 
@@ -42,5 +43,6 @@ def schedule_acceptance_correction(payload):
     build.commit_sha = None
     customer = database.session.get(Customer, build.customer_id)
     customer.preview_status = "PENDING"
-    enqueue("BUILD", f"acceptance-correction:{build.id}:{pipeline['round']}", {"build_id": build.id})
+    if current_build_job(build.id) is None:
+        enqueue("BUILD", f"acceptance-correction:{build.id}:{pipeline['round']}", {"build_id": build.id})
     database.session.commit()

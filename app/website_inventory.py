@@ -6,6 +6,7 @@ from app.demo_inventory import demo_inventory_fields
 from app.domain_publication import live_publication
 from app.hosting_inventory import hosting_inventory_fields
 from app.models import Customer, Domain, Invoice, Job, Target, WebsiteBuild, WebsiteHealth
+from app.portal_address import customer_portal_url
 from app.preview_address import preview_url
 from app.preview_approval_state import preview_ready, previously_approved
 from app.website_health import production_url
@@ -108,7 +109,7 @@ def website_inventory(only_slug=None):
                 "customer_id": customer.access_code if customer else None,
                 **lifecycle,
                 **hosting_inventory_fields(customer),
-                "customer_url": f"https://kunden.bievjucs-websites.de/customer/{customer.access_code}"
+                "customer_url": customer_portal_url(f"/customer/{customer.access_code}")
                 if customer and (ready or customer.order_confirmed_at or invoice or previously_approved(customer))
                 else None,
                 "commit": displayed["commit"] if displayed else None,

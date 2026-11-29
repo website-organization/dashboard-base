@@ -5,10 +5,11 @@ from unittest.mock import patch
 from reportlab.pdfgen.canvas import Canvas
 
 from app.agent_workspace import AgentWorkspace
+from app.build_artifact_records import persist_artifact_record, required_artifact
 from app.build_progress import BuildProgress
 from app.database import database
 from app.media_process import MediaUnavailable
-from app.models import WebsiteAsset, WebsiteBuild, WebsiteSourceResource
+from app.models import WebsiteAsset, WebsiteBuild
 from app.original_download_archive import captured_download, original_download_materials
 from app.source_downloads import prepare_source_downloads
 from app.source_function_inventory import inventory_digest
@@ -67,8 +68,9 @@ class OriginalDownloadCaptureCases(IntegrationCase):
             prepare_source_downloads(progress, workspace)
             network.assert_not_called()
         self.assertEqual((workspace.site / path).read_bytes(), content)
-        original = database.session.query(WebsiteSourceResource).filter_by(build_id=build.id).one()
+        original = required_artifact("resources", build.id)
         original.content = b"changed original PDF"
+        persist_artifact_record(original)
         database.session.commit()
         with self.assertRaises(MediaUnavailable):
             captured_download(progress, url)

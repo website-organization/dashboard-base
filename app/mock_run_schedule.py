@@ -22,7 +22,7 @@ def schedule_mock_recovery():
     job = database.session.scalar(select(Job).where(Job.deduplication_key == key).with_for_update(skip_locked=True))
     if job and (job.kind != "MOCK_RUN" or job.payload != {"run_id": run.id}):
         raise ValueError("Wiederherstellung darf keinen fremden Auftrag übernehmen")
-    if job and job.status in {"PENDING", "RUNNING"}:
+    if job and (job.status in {"PENDING", "RUNNING"} or job.status == "CANCELLED" and job.last_error == "MANUAL_CANCEL"):
         database.session.rollback()
         return
     if job is None and database.session.scalar(select(Job.id).where(Job.deduplication_key == key)):

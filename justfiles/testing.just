@@ -26,3 +26,6 @@ media-integration-tests:
 install-media-test-tools:
     sudo apt-get update
     sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils
+
+prepare-local-previews:
+    .venv/bin/python scripts/local_preview_tls.py

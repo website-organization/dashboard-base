@@ -61,11 +61,14 @@ ARG DASHBOARD_USER_ID=10001
 ARG DASHBOARD_GROUP_ID=10001
 RUN groupadd --gid "${DASHBOARD_GROUP_ID}" dashboard \
     && useradd --uid "${DASHBOARD_USER_ID}" --gid dashboard --create-home dashboard \
-    && useradd --uid 10002 --gid dashboard --no-create-home mock-browser
+    && useradd --uid 10002 --gid dashboard --no-create-home mock-browser \
+    && install -d -m 0700 -o dashboard -g dashboard \
+        /var/lib/website-runner/workspaces /var/lib/website-previews /home/dashboard/.codex
 ARG DASHBOARD_RELEASE=local
 ENV DASHBOARD_RELEASE="${DASHBOARD_RELEASE}"
 COPY package.json .
 COPY app app
+COPY integration integration
 COPY .test-assets/controller controller-test-source
 COPY .test-assets/websites website-test-source
 COPY --from=portal-assets /web/dist/portal app/static/portal
@@ -76,6 +79,7 @@ COPY --from=portal-assets /web/dist/units unit-assets
 COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .
+COPY scripts/local_runtime_health.py scripts/local_runtime_health.py
 USER dashboard
 EXPOSE 5000 5001
 CMD ["python", "-m", "app.serve"]

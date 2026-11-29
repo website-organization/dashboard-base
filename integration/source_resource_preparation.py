@@ -2,10 +2,11 @@ import hashlib
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from app.build_artifact_records import artifact_records, required_artifact
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_build_progress import job_build_progress, step_counts
-from app.models import Target, WebsiteBuild, WebsiteSourceResource
+from app.models import Target, WebsiteBuild
 from app.source_capture_archive import capture_source_response, configure_source_capture
 from app.source_function_inventory import inventory_digest
 from app.source_initial_media import prepare_original_inputs
@@ -78,13 +79,13 @@ class OriginalResourcePreparationCases(IntegrationCase):
         self.assertFalse(result["original_inventory_approved"])
         self.assertEqual(len(result["unavailable"]), 1)
         self.assertEqual(step_counts(self.progress.state)["original_resources"], (4, 4, "Dateireferenzen abgeglichen; 1 nicht erreichbar"))
-        rows = database.session.query(WebsiteSourceResource).all()
+        rows = artifact_records("resources", None)
         self.assertEqual({row.content for row in rows}, {self.html, *self.contents.values()})
         restarted = BuildProgress({"build_id": self.build.id})
         with patch("app.source_resource_preparation.collect_public_resources", side_effect=AssertionError("Duplicate network capture")):
             self.assertEqual(prepare_source_resources(restarted, self.directory), result)
         self.assertEqual(database.session.get(WebsiteBuild, self.build.id).review["source"], self.source)
-        row = database.session.query(WebsiteSourceResource).filter_by(url=self.url + "photo.png").one()
+        row = required_artifact("resources", None, url=self.url + "photo.png")
         database.session.delete(row)
         database.session.flush()
         with self.assertRaisesRegex(ValueError, "persistent"):

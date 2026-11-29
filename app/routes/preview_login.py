@@ -57,6 +57,7 @@ def login():
                 error, status = failure.description, failure.code
         if authorized:
             response = redirect("/", code=303)
+            response.delete_cookie("working_preview", secure=True, httponly=True, samesite="Lax")
             response.set_cookie(
                 "website_preview",
                 preview_session(customer, reviewer_id, session.get("portal_reviewer_version")),

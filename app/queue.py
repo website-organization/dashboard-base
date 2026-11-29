@@ -34,12 +34,18 @@ kinds = {
 def enqueue(kind, key, payload):
     if kind not in kinds:
         raise ValueError("Unbekannte Auftragsart")
-    statement = insert(Job).values(kind=kind, deduplication_key=key, payload=payload)
+    statement = insert(Job).values(
+        kind=kind, deduplication_key=key, payload=payload, data_cleaned=False if kind in {"BUILD", "PREVIEW", "UPDATE"} else None
+    )
     database.session.execute(statement.on_conflict_do_nothing(index_elements=["deduplication_key"]))
     return database.session.scalar(select(Job.id).where(Job.deduplication_key == key))
 
 
 def enqueue_build_preview(build_id):
+    from app.website_job import current_build_job
+
+    if identifier := current_build_job(build_id):
+        return identifier
     identifier = enqueue("PREVIEW", f"preview-build:{build_id}", {"build_id": build_id})
     job = database.session.scalar(select(Job).where(Job.id == identifier).with_for_update().execution_options(populate_existing=True))
     if job.status == "FAILED":
@@ -51,7 +57,7 @@ def enqueue_build_preview(build_id):
 def claim():
     now = datetime.now(UTC)
     eligible = or_(and_(Job.status == "PENDING", Job.available_at <= now), and_(Job.status == "RUNNING", Job.lease_until < now))
-    job = database.session.scalar(select(Job).where(eligible).order_by(Job.id).with_for_update(skip_locked=True).limit(1))
+    job = database.session.scalar(select(Job).where(eligible, Job.paused.is_(False)).order_by(Job.id).with_for_update(skip_locked=True).limit(1))
     if not job:
         database.session.rollback()
         return None

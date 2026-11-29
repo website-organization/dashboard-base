@@ -1,9 +1,8 @@
-from PIL import Image
-from sqlalchemy import select
 import hashlib
 
-from app.database import database
-from app.models import WebsiteSourceResource
+from PIL import Image
+
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_http import SourceUnavailable, fetch_public
 from app.source_model_geometry import glb_geometry, model_asset_addresses
@@ -30,10 +29,17 @@ def prepare_model_assets(progress):
     identity = inventory_digest({"original_viewers": archive["archive_identity"], "model_assets": 1})
     prior = progress.state.get("linked_model_assets", {})
     receipts = dict(prior.get("resources", {})) if prior.get("archive_identity") == identity else {}
-    columns = [WebsiteSourceResource.url, WebsiteSourceResource.sha256, WebsiteSourceResource.size, WebsiteSourceResource.resource_key]
-    rows = database.session.execute(
-        select(*columns).where(WebsiteSourceResource.build_id == progress.build_id, WebsiteSourceResource.source_sha256 == identity)
-    )
+    rows = [
+        (
+            row.url,
+            row.sha256,
+            row.size,
+            row.resource_key,
+        )
+        for row in [
+            row for row in artifact_records("resources", progress.build_id) if (row.build_id == progress.build_id) and (row.source_sha256 == identity)
+        ]
+    ]
     stored = {}
     for address, digest, size, key in rows:
         if address in stored:

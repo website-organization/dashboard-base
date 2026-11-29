@@ -1,0 +1,39 @@
+.job-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+.job-controls button {
+  white-space: nowrap;
+  padding: 0.6rem;
+}
+.job-controls .job-play {
+  background: #176d54;
+  color: white;
+}
+.job-controls .job-play:disabled {
+  background: #d6dbd8;
+  color: #69716d;
+  cursor: default;
+  opacity: 1;
+}
+.job-cleanup-spinner {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #cbd5ce;
+  border-top-color: #176d54;
+  border-radius: 50%;
+  animation: job-cleanup-spin 0.8s linear infinite;
+}
+@keyframes job-cleanup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-cleanup-spinner {
+    animation: none;
+  }
+}

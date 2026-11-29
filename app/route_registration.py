@@ -1,5 +1,6 @@
 from app.routes.admin_customers import admin_customers
 from app.routes.admin_preview import admin_preview
+from app.routes.admin_review import admin_review
 from app.routes.admin_tests import admin_tests
 from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
@@ -13,8 +14,9 @@ from app.routes.hosting import hosting
 from app.routes.hosting_authorization import hosting_authorization
 from app.routes.imports import imports
 from app.routes.interactive_tests import interactive_tests
+from app.routes.job_controls import jobs
 from app.routes.job_originals import job_originals
-from app.routes.jobs import jobs
+from app.routes.job_planning import job_planning
 from app.routes.lead_workflow import lead_workflow_routes
 from app.routes.leads import leads
 from app.routes.mail import mail
@@ -39,6 +41,7 @@ def register_routes(application):
     for route in (
         authentication,
         admin_customers,
+        admin_review,
         admin_preview,
         admin_tests,
         billing_settings,
@@ -54,6 +57,7 @@ def register_routes(application):
         hosting_authorization,
         jobs,
         job_originals,
+        job_planning,
         leads,
         lead_workflow_routes,
         mail,

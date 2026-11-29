@@ -1,10 +1,6 @@
 import hashlib
 
-from sqlalchemy import select
-from sqlalchemy.orm import defer
-
-from app.database import database
-from app.models import WebsiteOriginalView
+from app.build_artifact_records import artifact_records
 from app.rebuild_original_execution import original_execution_metadata
 from app.rebuild_prepared_visuals import prepared_visual_inputs
 from app.source_function_inventory import inventory_digest
@@ -22,12 +18,7 @@ def validate_rebuild_visual_arguments(context, images):
 
 def rebuild_visual_metadata(review, build_id):
     digest = inventory_digest(review["source"])
-    rows = database.session.scalars(
-        select(WebsiteOriginalView)
-        .where(WebsiteOriginalView.build_id == build_id, WebsiteOriginalView.source_sha256 == digest)
-        .options(defer(WebsiteOriginalView.screenshot))
-        .order_by(WebsiteOriginalView.page_index, WebsiteOriginalView.width.desc())
-    ).all()
+    rows = artifact_records("views", build_id, source_sha256=digest)
     result = {}
     for index in range(len(review["source"]["pages"])):
         selected = [row for row in rows if row.page_index == index]
@@ -64,15 +55,11 @@ def rebuild_visual_inputs(build_id, context):
         raise ValueError("Nachbauplanung benötigt die gesicherte Desktop- und Mobilansicht ihrer eigenen Originalseite")
     images = []
     for entry in expected:
-        row = database.session.scalar(
-            select(WebsiteOriginalView).where(
-                WebsiteOriginalView.build_id == build_id,
-                WebsiteOriginalView.source_sha256 == context["source_sha256"],
-                WebsiteOriginalView.page_index == context["page_index"],
-                WebsiteOriginalView.width == entry["width"],
-            )
+        row = next(
+            iter(artifact_records("views", build_id, source_sha256=context["source_sha256"], page_index=context["page_index"], width=entry["width"])),
+            None,
         )
-        if row is None or not 0 < len(row.screenshot) <= 1048576:
+        if row is None or not 0 < len(row.screenshot) <= 4194304:
             raise ValueError("Gesicherte Originalansicht des Nachbauplans fehlt")
         if len(row.screenshot) != entry["bytes"] or hashlib.sha256(row.screenshot).hexdigest() != entry["sha256"]:
             raise ValueError("Gesicherte Originalansicht wurde nach ihrer Nachbauzuordnung verändert")

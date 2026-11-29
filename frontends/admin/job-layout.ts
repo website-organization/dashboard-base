@@ -1,12 +1,11 @@
 import type { JobPage } from "./generated/models/JobPage";
 import { sectionLayout } from "./section-navigation";
 
-export const jobViews: Record<keyof JobPage["counts"], string> = {
+export const jobViews = {
   RUNNING: "Läuft",
   WAITING: "Wartet",
-  FAILED: "Fehlgeschlagen",
   HISTORY: "Verlauf",
-};
+} satisfies Record<Exclude<keyof JobPage["counts"], "FAILED">, string>;
 const listing = `<section id="job-list"><header><h2>Aufträge</h2>
 <button id="refresh-jobs" class="secondary" type="button">Aktualisieren</button></header>
 <form id="job-filters"><label>Suchen<input id="job-search" type="search" maxlength="200" placeholder="ID, Kunde, Domain oder Art" /></label>
@@ -16,9 +15,9 @@ const listing = `<section id="job-list"><header><h2>Aufträge</h2>
 </select></label><label class="job-checkbox"><input id="job-system" type="checkbox" />Systemaufträge anzeigen</label>
 <button type="submit">Anwenden</button></form>
 <p class="muted">Regelmäßige Systemaufträge sind standardmäßig ausgeblendet. Systemfehler bleiben sichtbar.
-Verlauf enthält alle beendeten Aufträge; fehlgeschlagene Aufträge erscheinen zusätzlich in der Fehleransicht.</p>
+Verlauf enthält alle beendeten Aufträge einschließlich fehlgeschlagener und abgebrochener Aufträge.</p>
 <p id="job-empty" hidden>Keine passenden Aufträge.</p><div class="table-scroll"><table class="jobs-table">
-<caption class="eyebrow">Aktuelle Aufträge und vollständiger Verlauf</caption><thead><tr>
+<caption class="eyebrow">Aktuelle Aufträge und vollständiger Verlauf</caption><thead><tr id="jobs-head">
 <th scope="col">Auftrag</th><th scope="col">Kunde / Website</th><th scope="col">Aktueller Schritt</th>
 <th scope="col">Zeitpunkt</th><th scope="col">Details</th></tr></thead><tbody id="jobs"></tbody></table></div>
 <div class="actions"><button id="job-previous" class="secondary" type="button">Zurück</button>

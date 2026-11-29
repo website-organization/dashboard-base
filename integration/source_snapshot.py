@@ -1,17 +1,15 @@
 import hashlib
 import json
-from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import inspect
 
+from app.build_artifact_records import artifact_records, required_artifact
 from app.build_progress import BuildProgress
 from app.build_steps import events
 from app.database import database
-from app.models import Target, WebsiteBuild, WebsiteSourceResource
+from app.models import Target, WebsiteBuild
 from app.source_capture_archive import capture_source_response, configure_source_capture, private_capture_directory
 from app.source_capture_build import prepare_source_capture
 from app.source_snapshot import store_source_snapshot
@@ -50,26 +48,13 @@ class ActualSourceSnapshotCases(IntegrationCase):
         self.assertEqual(progress.state["generation_next_page"], 0)
         self.assertEqual(progress.state["text_section_policy"], 3)
         self.assertNotIn("response", progress.state)
-        self.assertEqual(database.session.query(WebsiteSourceResource).one().content, self.html)
+        self.assertEqual(required_artifact("resources", None).content, self.html)
         self.assertEqual(progress.state["build_steps"]["original_pages"]["status"], "PASSED")
         self.assertEqual(progress.state["build_steps"]["original_functions"]["status"], "PASSED")
         self.assertEqual(progress.state["build_steps"].get("original_verification", {}).get("status", "PENDING"), "PENDING")
 
-    def test_source_resource_migration_round_trip_retains_constraints_in_actual_postgresql(self):
-        database.session.commit()
-        migration = import_module("migrations.versions.source_resources_43")
-        with database.engine.begin() as connection:
-            connection.exec_driver_sql("SET LOCAL lock_timeout='5s'")
-            WebsiteSourceResource.__table__.drop(connection)
-            with Operations.context(MigrationContext.configure(connection)):
-                migration.upgrade()
-                first = inspect(connection)
-                self.assertEqual(first.get_unique_constraints("website_source_resources")[0]["name"], "uq_source_resource_snapshot_key")
-                self.assertEqual(first.get_foreign_keys("website_source_resources")[0]["options"]["ondelete"], "CASCADE")
-                migration.downgrade()
-                self.assertFalse(inspect(connection).has_table("website_source_resources"))
-                migration.upgrade()
-                self.assertTrue(inspect(connection).has_table("website_source_resources"))
+    def test_original_artifacts_do_not_create_a_database_table(self):
+        self.assertFalse(inspect(database.engine).has_table("website_source_resources"))
 
     def setUp(self):
         super().setUp()
@@ -98,12 +83,12 @@ class ActualSourceSnapshotCases(IntegrationCase):
         result = store_source_snapshot(self.build.id, self.source, self.archive)
         self.assertEqual((result["resources"], result["status"]), (3, "CAPTURED_NOT_AUDITED"))
         self.assertEqual(store_source_snapshot(self.build.id, self.source, self.archive), result)
-        rows = database.session.query(WebsiteSourceResource).filter_by(build_id=self.build.id).all()
+        rows = artifact_records("resources", self.build.id)
         self.assertEqual(len(rows), 3)
         self.assertEqual({row.content for row in rows}, {self.html, b"body{color:black}", b""})
         self.assertTrue(all(hashlib.sha256(row.content).hexdigest() == row.sha256 for row in rows))
         database.session.expire_all()
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), 3)
+        self.assertEqual(len(artifact_records("resources", None)), 3)
 
     def test_changed_original_body_or_missing_document_never_becomes_a_saved_snapshot(self):
         self.capture()
@@ -112,7 +97,7 @@ class ActualSourceSnapshotCases(IntegrationCase):
         with self.assertRaisesRegex(ValueError, "Herkunftsnachweis"):
             store_source_snapshot(self.build.id, self.source, self.archive)
         database.session.rollback()
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), 0)
+        self.assertEqual(len(artifact_records("resources", None)), 0)
         path.write_bytes(self.html)
         index = self.archive / "index.json"
         manifest = json.loads(index.read_text())
@@ -121,7 +106,7 @@ class ActualSourceSnapshotCases(IntegrationCase):
         with self.assertRaisesRegex(ValueError, "Originaldokument"):
             store_source_snapshot(self.build.id, self.source, self.archive)
         database.session.rollback()
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), 0)
+        self.assertEqual(len(artifact_records("resources", None)), 0)
 
     def test_source_archive_rejects_public_directories_and_symbolic_body_links(self):
         self.capture()
@@ -136,4 +121,4 @@ class ActualSourceSnapshotCases(IntegrationCase):
         path.symlink_to(other)
         with self.assertRaisesRegex(ValueError, "geschützte"):
             store_source_snapshot(self.build.id, self.source, self.archive)
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), 0)
+        self.assertEqual(len(artifact_records("resources", None)), 0)

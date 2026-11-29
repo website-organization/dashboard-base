@@ -20,7 +20,7 @@ def build_context(payload):
         raise AgentRequestError("Eindeutiger Website-Build erforderlich")
     record = database.session.execute(
         select(WebsiteBuild, Customer, Target)
-        .options(defer(WebsiteBuild.review))
+        .options(defer(WebsiteBuild.review_summary))
         .join(Customer, WebsiteBuild.customer_id == Customer.id)
         .join(Target, Customer.target_id == Target.id)
         .where(WebsiteBuild.id == payload["build_id"])

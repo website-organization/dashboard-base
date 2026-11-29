@@ -6,6 +6,7 @@ from app.demo_access import preview_session
 from app.portal_access import portal_customer
 from app.preview_address import preview_hostname, preview_url
 from app.preview_handoff import consume_ticket, issue_ticket
+from app.working_preview_ticket import consume_working_ticket
 
 portal_preview = Blueprint("portal_preview", __name__)
 
@@ -28,8 +29,14 @@ def enter():
         abort(404)
     if request.scheme != "https" or request.host != host:
         abort(403)
+    if request.args.get("working") == "1":
+        cookie = consume_working_ticket(slug, request.args.get("ticket"))
+        response = redirect("/", code=303)
+        response.set_cookie("working_preview", cookie, max_age=3600, secure=True, httponly=True, samesite="Lax")
+        return response
     customer, reviewer_id, reviewer_version = consume_ticket(slug, request.args.get("ticket"))
     response = redirect("/", code=303)
+    response.delete_cookie("working_preview", secure=True, httponly=True, samesite="Lax")
     response.set_cookie(
         "website_preview",
         preview_session(customer, reviewer_id, reviewer_version),

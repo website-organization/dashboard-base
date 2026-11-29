@@ -1,0 +1,14 @@
+type: object
+nullable: true
+required: [status, total_pages, planned_pages, parallelism, updated_at, shared_files, notice, scopes]
+properties:
+  status: {type: string}
+  total_pages: {type: integer, minimum: 0}
+  planned_pages: {type: integer, minimum: 0}
+  parallelism: {type: integer, nullable: true}
+  updated_at: {type: string, format: date-time, nullable: true}
+  shared_files: {type: array, items: {type: string}}
+  notice: {type: string, nullable: true}
+  scopes:
+    type: array
+    items: {$ref: JobPlanningScope.yml}

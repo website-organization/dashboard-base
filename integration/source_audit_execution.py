@@ -1,18 +1,14 @@
 import copy
-from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from alembic.autogenerate import compare_metadata
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import inspect
 
+from app.build_artifact_records import artifact_records, delete_artifact_records
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_build_progress import job_build_progress, step_counts
 from app.job_deferred import JobDeferred
-from app.models import WebsiteOriginalView
 from app.source_audit_execution import prepare_original_audit
 from app.source_audit_receipt import original_audit_receipt
 from app.source_audit_reconciliation import reconcile_original_view
@@ -38,16 +34,8 @@ class OriginalAuditExecutionCases(IntegrationCase):
             prepare_original_audit(self.progress)
         self.assertEqual(deferred.exception.reason, "SOURCE_AUDIT_PENDING")
 
-    def test_original_view_migration_roundtrip_matches_the_current_database_model(self):
-        migration = import_module("migrations.versions.original_views_44")
-        WebsiteOriginalView.__table__.drop(bind=database.engine)
-        with database.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
-            migration.upgrade()
-            self.assertEqual(compare_metadata(MigrationContext.configure(connection), database.metadata), [])
-            migration.downgrade()
-            self.assertFalse(inspect(connection).has_table("website_original_views"))
-            migration.upgrade()
-            self.assertTrue(inspect(connection).has_table("website_original_views"))
+    def test_original_artifacts_do_not_create_a_database_table(self):
+        self.assertFalse(inspect(database.engine).has_table("website_original_views"))
 
     def test_original_file_inventory_includes_every_declared_panorama_face_variant_and_its_provenance(self):
         page = copy.deepcopy(self.progress.state["source"]["pages"][0])
@@ -83,14 +71,14 @@ class OriginalAuditExecutionCases(IntegrationCase):
         self.assertTrue(audit["complete"])
         self.assertFalse(audit["original_inventory_approved"])
         self.assertEqual(restarted.state["build_steps"]["original_verification"]["status"], "PASSED")
-        self.assertEqual(database.session.query(WebsiteOriginalView).count(), 2)
+        self.assertEqual(len(artifact_records("views", None)), 2)
         self.assertEqual(step_counts(restarted.state)["original_verification"], (1, 1, "Originalseiten auf Desktop und Mobil gerendert"))
         self.assertFalse((self.requests / (identifier + ".json")).exists())
         self.assertFalse((self.requests / (audit["id"] + ".original")).exists())
         self.assertEqual(prepare_original_audit(BuildProgress({"build_id": self.build.id})), audit)
         steps = job_build_progress(SimpleNamespace(status="FAILED", last_error="SourceFunctionUnavailable"), self.build)["steps"]
         self.assertEqual(next(step for step in steps if step["id"] == "rebuild_plan")["status"], "BLOCKED")
-        database.session.query(WebsiteOriginalView).filter_by(width=390).delete()
+        delete_artifact_records("views", None, width=390)
         database.session.commit()
         with self.assertRaisesRegex(SourceFunctionUnavailable, "Mobilansicht"):
             prepare_original_audit(BuildProgress({"build_id": self.build.id}))

@@ -1,43 +1,33 @@
-from sqlalchemy import func, select
 import re
 
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records, save_artifact_record
 from app.source_archive_manifest import open_source_archive, source_archive_entries
 from app.source_capture_archive import capture_limit
 
 
 def store_original_resource(build_id, source_sha256, entry, content):
-    saved = database.session.scalar(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == build_id,
-            WebsiteSourceResource.source_sha256 == source_sha256,
-            WebsiteSourceResource.resource_key == entry["key"],
-        )
-    )
+    saved = next(iter(artifact_records("resources", build_id, source_sha256=source_sha256, resource_key=entry["key"])), None)
     if saved:
         expected = (entry["url"], entry["final_url"], entry["sha256"], content, entry["bytes"], entry["content_type"])
         if (saved.url, saved.final_url, saved.sha256, saved.content, saved.size, saved.content_type) != expected:
             raise ValueError("Persistente Originalantwort wurde nach ihrer Sicherung verändert")
     else:
-        database.session.add(
-            WebsiteSourceResource(
-                build_id=build_id,
-                source_sha256=source_sha256,
-                resource_key=entry["key"],
-                url=entry["url"],
-                final_url=entry["final_url"],
-                content_type=entry["content_type"],
-                sha256=entry["sha256"],
-                size=entry["bytes"],
-                content=content,
-            )
+        save_artifact_record(
+            "resources",
+            build_id,
+            source_sha256=source_sha256,
+            resource_key=entry["key"],
+            url=entry["url"],
+            final_url=entry["final_url"],
+            content_type=entry["content_type"],
+            sha256=entry["sha256"],
+            size=entry["bytes"],
+            content=content,
         )
 
 
 def check_original_storage_limit(build_id):
-    database.session.flush()
-    stored = database.session.scalar(select(func.coalesce(func.sum(WebsiteSourceResource.size), 0)).where(WebsiteSourceResource.build_id == build_id))
+    stored = sum(row.size for row in artifact_records("resources", build_id))
     if stored > capture_limit:
         raise ValueError("Persistente Originalstände überschreiten gemeinsam die Auftragsgrenze")
 

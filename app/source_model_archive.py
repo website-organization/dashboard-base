@@ -1,10 +1,7 @@
 import hashlib
 from tempfile import TemporaryDirectory
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_browser_round import original_resource_round
 from app.source_capture_archive import capture_count_limit
 from app.source_function_inventory import inventory_digest
@@ -16,11 +13,10 @@ from app.source_resource_storage import store_original_resource_batch
 
 
 def archived_viewer_facts(build_id, identity, urls):
-    query = select(WebsiteSourceResource).where(
-        WebsiteSourceResource.build_id == build_id, WebsiteSourceResource.source_sha256 == identity, WebsiteSourceResource.url.in_(urls)
-    )
     facts = {}
-    for row in database.session.scalars(query.execution_options(yield_per=4)):
+    for row in [
+        row for row in artifact_records("resources", build_id) if (row.build_id == build_id) and (row.source_sha256 == identity) and (row.url in urls)
+    ]:
         if len(row.content) != row.size or hashlib.sha256(row.content).hexdigest() != row.sha256:
             raise ValueError("Gesichertes 3D-Originaldokument stimmt nicht mit seinen Archivbytes überein")
         if row.url in facts:

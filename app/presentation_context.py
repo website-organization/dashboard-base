@@ -1,11 +1,9 @@
-from pathlib import PurePosixPath
-from sqlalchemy import select
 import hashlib
 import re
+from pathlib import PurePosixPath
 
-from app.database import database
+from app.build_artifact_records import artifact_records
 from app.function_shared_requirements import shared_page_requirements
-from app.models import WebsiteOriginalView
 from app.presentation_assessment import presentation_program_sha256
 from app.presentation_panorama_reference import panorama_presentation_reference
 from app.rebuild_plan_evidence import recorded_scope_plan
@@ -45,15 +43,7 @@ def original_presentation_context(build, page, width, target):
 
         return update_presentation_context(build, page, width, target)
     source_sha256 = inventory_digest(review["source"])
-    rows = database.session.scalars(
-        select(WebsiteOriginalView)
-        .where(
-            WebsiteOriginalView.build_id == build.id,
-            WebsiteOriginalView.source_sha256 == source_sha256,
-            WebsiteOriginalView.page_index == page["source_page"],
-        )
-        .order_by(WebsiteOriginalView.width.desc())
-    ).all()
+    rows = artifact_records("views", build.id, source_sha256=source_sha256, page_index=page["source_page"])
     summary = review["original_audit"]["pages"][str(page["source_page"])]
     if [row.width for row in rows] != [1440, 390] or inventory_digest([row.proof for row in rows]) != summary["evidence_sha256"]:
         raise ValueError("Visuelle Endprüfung benötigt die vollständig gebundenen eigenen Originalansichten")

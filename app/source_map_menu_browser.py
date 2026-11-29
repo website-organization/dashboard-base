@@ -2,12 +2,10 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-from sqlalchemy import and_, or_, select
-
+from app.build_artifact_records import artifact_records
 from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories, publish_browser_request
-from app.models import WebsiteSourceResource
 from app.source_audit_archive import publish_audit_rows, release_original_archive
 from app.source_audit_execution import original_archive_available
 from app.source_audit_receipt import original_audit_receipt
@@ -23,16 +21,15 @@ from app.source_model_replay import collect_viewer_dependencies
 def map_menu_archive(progress, requests, identifier, binding, runtime, original):
     url = urlsplit(original["url"])
     origin = url.scheme + "://" + url.netloc + "/"
-    resource = WebsiteSourceResource
     source = progress.state["original_audit"]["source_sha256"]
-    rows = database.session.scalars(
-        select(resource)
-        .where(
-            resource.build_id == progress.build_id,
-            or_(and_(resource.source_sha256 == source, resource.url.startswith(origin, autoescape=True)), resource.source_sha256 == runtime),
-        )
-        .order_by(resource.url)
-        .execution_options(yield_per=8)
+    rows = sorted(
+        [
+            row
+            for row in artifact_records("resources", progress.build_id)
+            if (row.build_id == progress.build_id)
+            and (((row.source_sha256 == source) and row.url.startswith(origin)) or (row.source_sha256 == runtime))
+        ],
+        key=lambda row: (row.url,),
     )
     return publish_audit_rows(requests, identifier, binding, rows)
 

@@ -1,4 +1,5 @@
 from app.acceptance_criteria import criteria
+from app.function_case_paths import required_case_paths
 from app.function_case_protocol import validate_function_plan
 from app.function_map_contract import function_map_contract
 from app.function_plan_assessment import assessed_function_plan
@@ -53,6 +54,12 @@ def page_function_plan(
             "instructions": function_instructions,
             "acceptance_criteria": list(criteria),
             "inventory": inventory,
+            "case_start_paths": {key: sorted(paths) for key, paths in required_case_paths(inventory).items()},
+            "case_start_path_policy": (
+                "Jeder einer capability zugeordnete Fall muss mit seinem path in deren case_start_paths beginnen. "
+                "additional_paths sind keine pauschale Erlaubnis für jede Funktion. source.target_path bindet erzeugte "
+                "Funktionen an ihr konkretes eigenes Dokument. Verwende getrennte Fälle für verschiedene gebundene Startpfade."
+            ),
             "original_page": original_page,
             "website_files": website_files,
             "static_text_targets": static_text_targets(website_files),

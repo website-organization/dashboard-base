@@ -18,7 +18,7 @@ def collect_site_health(url, authorization=None, timeout=40, anonymous_status=40
     if type(anonymous_status) is not int or anonymous_status not in {200, 401, 403}:
         raise ValueError("Bekannter anonymer Zugriffsstatus erforderlich")
     environment = {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C.UTF-8"}
-    for name in ["SSL_CERT_FILE", "SSL_CERT_DIR"]:
+    for name in ["SSL_CERT_FILE", "SSL_CERT_DIR", "WEBSITE_LOCAL_PREVIEW", "DASHBOARD_RELEASE"]:
         if os.environ.get(name):
             environment[name] = os.environ[name]
     process = subprocess.Popen(

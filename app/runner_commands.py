@@ -4,6 +4,8 @@ import subprocess
 from contextlib import suppress
 from tempfile import TemporaryFile
 
+from app.job_process import wait_job_process
+
 
 class RunnerCommandError(RuntimeError):
     def __init__(self, message, diagnostics=""):
@@ -50,7 +52,7 @@ def run_command(arguments, directory, environment, timeout=120):
         except OSError:
             raise RunnerCommandError("Runner-Werkzeug nicht verfügbar") from None
         try:
-            process.wait(timeout=timeout)
+            wait_job_process(process, timeout)
         except BaseException as error:
             with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)

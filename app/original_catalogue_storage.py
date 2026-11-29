@@ -2,10 +2,8 @@ import copy
 import json
 from collections import Counter
 
-from sqlalchemy import select
-
+from app.build_artifact_records import artifact_records, save_artifact_record
 from app.database import database
-from app.models import WebsiteOriginalCatalogue
 from app.original_catalogue_capture import capture_original_catalogue, original_catalogue_context
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
@@ -23,13 +21,7 @@ def original_catalogue_summary(catalogue):
 def load_original_catalogue(review, build_id):
     _, source, audit, resources = original_catalogue_context(review)
     summary = review.get("original_catalogue", {})
-    row = database.session.scalar(
-        select(WebsiteOriginalCatalogue).where(
-            WebsiteOriginalCatalogue.build_id == build_id,
-            WebsiteOriginalCatalogue.source_sha256 == source,
-            WebsiteOriginalCatalogue.catalogue_sha256 == summary.get("sha256"),
-        )
-    )
+    row = next(iter(artifact_records("catalogues", build_id, source_sha256=source, catalogue_sha256=summary.get("sha256"))), None)
     if row is None or original_catalogue_summary(row.catalogue) != summary:
         raise ValueError("Gesicherter Originalpositionsbestand fehlt oder wurde nach seiner Erfassung verändert")
     if row.catalogue["audit_sha256"] != inventory_digest(audit) or row.catalogue["resources_sha256"] != inventory_digest(resources):
@@ -60,21 +52,13 @@ def prepare_original_catalogue(progress):
         if len(json.dumps(catalogue, ensure_ascii=True).encode()) > 64 * 1024 * 1024:
             raise ValueError("Originalpositionsbestand überschreitet seine gesicherte Größenbegrenzung")
         summary = original_catalogue_summary(catalogue)
-        existing = database.session.scalar(
-            select(WebsiteOriginalCatalogue).where(
-                WebsiteOriginalCatalogue.build_id == progress.build_id,
-                WebsiteOriginalCatalogue.source_sha256 == catalogue["source_sha256"],
-                WebsiteOriginalCatalogue.catalogue_sha256 == summary["sha256"],
-            )
+        existing = next(
+            iter(artifact_records("catalogues", progress.build_id, source_sha256=catalogue["source_sha256"], catalogue_sha256=summary["sha256"])),
+            None,
         )
         if existing is None:
-            database.session.add(
-                WebsiteOriginalCatalogue(
-                    build_id=progress.build_id,
-                    source_sha256=catalogue["source_sha256"],
-                    catalogue_sha256=summary["sha256"],
-                    catalogue=catalogue,
-                )
+            save_artifact_record(
+                "catalogues", progress.build_id, source_sha256=catalogue["source_sha256"], catalogue_sha256=summary["sha256"], catalogue=catalogue
             )
         elif existing.catalogue != catalogue:
             raise ValueError("Originalpositionsbestand besitzt widersprüchliche Inhalte zur gleichen Prüfsumme")

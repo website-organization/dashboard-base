@@ -2,8 +2,9 @@ import hashlib
 from copy import deepcopy
 from unittest.mock import patch
 
+from app.build_artifact_records import artifact_records
 from app.database import database
-from app.models import WebsiteBuild, WebsiteSourceResource
+from app.models import WebsiteBuild
 from app.source_capture_archive import capture_source_response, configure_source_capture
 from app.source_catalog_capture import parsed_catalog_response
 from app.source_catalog_contract import catalog_controls
@@ -57,9 +58,9 @@ class OriginalCatalogSnapshotCases(IntegrationCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Antwortbytes|Antwortherkunft"):
                 store_source_snapshot(self.build.id, source, self.archive)
             database.session.rollback()
-            self.assertEqual(database.session.query(WebsiteSourceResource).count(), 0)
+            self.assertEqual(len(artifact_records("resources", None)), 0)
         result = store_source_snapshot(self.build.id, self.source, self.archive)
         self.assertEqual((result["resources"], result["status"]), (2, "CAPTURED_NOT_AUDITED"))
         database.session.expire_all()
-        bodies = {row.content for row in database.session.query(WebsiteSourceResource).all()}
+        bodies = {row.content for row in artifact_records("resources", None)}
         self.assertEqual(bodies, {self.html, self.response})

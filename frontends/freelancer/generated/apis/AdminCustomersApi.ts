@@ -4,6 +4,8 @@ import type { AdminCustomerPage } from "../models/AdminCustomerPage";
 export type { AdminCustomerPage };
 import type { ApiProblem } from "../models/ApiProblem";
 export type { ApiProblem };
+import type { CreateCustomerDemo202Response } from "../models/CreateCustomerDemo202Response";
+export type { CreateCustomerDemo202Response };
 import type { WebsiteApproval } from "../models/WebsiteApproval";
 export type { WebsiteApproval };
 import type { WebsiteApprovalRequest } from "../models/WebsiteApprovalRequest";
@@ -17,6 +19,13 @@ export class AdminCustomersApi {
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
     const body = parameters.websiteApprovalRequest;
+    return request(this.options, path, "POST", query, body, headers);
+  }
+  async createCustomerDemo(parameters: { customerId: string; body: object }): Promise<CreateCustomerDemo202Response> {
+    const path = "/api/admin/customers/{customer_id}/demo".replace("{" + "customer_id" + "}", encodeURIComponent(String(parameters.customerId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = parameters.body;
     return request(this.options, path, "POST", query, body, headers);
   }
   async downloadSentCustomerDocument(parameters: { customerId: string; deliveryId: number; partId: number }): Promise<Blob> {
@@ -40,6 +49,7 @@ export class AdminCustomersApi {
     parameters: {
       search?: string;
       category?:
+        | "DEMO_NOT_STARTED"
         | "DEMO_PREPARING"
         | "DEMO_UPDATING"
         | "DEMO_REVIEW"

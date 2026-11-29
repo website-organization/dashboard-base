@@ -2,11 +2,8 @@ from datetime import UTC, datetime
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from sqlalchemy import select
-
 from app.agent_media import source_media_urls
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_process import collect_public_resources
@@ -14,20 +11,20 @@ from app.source_resource_storage import store_original_resource_batch
 
 
 def captured_original_resources(build_id, source_sha256, urls):
-    fields = [
-        WebsiteSourceResource.url,
-        WebsiteSourceResource.final_url,
-        WebsiteSourceResource.sha256,
-        WebsiteSourceResource.size,
-        WebsiteSourceResource.content_type,
-    ]
-    rows = database.session.execute(
-        select(*fields).where(
-            WebsiteSourceResource.build_id == build_id,
-            WebsiteSourceResource.source_sha256 == source_sha256,
-            WebsiteSourceResource.url.in_(urls),
+    rows = [
+        (
+            row.url,
+            row.final_url,
+            row.sha256,
+            row.size,
+            row.content_type,
         )
-    ).all()
+        for row in [
+            row
+            for row in artifact_records("resources", build_id)
+            if (row.build_id == build_id) and (row.source_sha256 == source_sha256) and (row.url in urls)
+        ]
+    ]
     result = {}
     for url, final, digest, size, kind in rows:
         entry = {

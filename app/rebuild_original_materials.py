@@ -1,9 +1,11 @@
 from app.original_download_archive import original_download_materials
 from app.rebuild_form_materials import planning_form_materials
+from app.rebuild_hidden_markup import original_hidden_markup
 from app.rebuild_map_handlers import planning_map_handlers
 from app.rebuild_model_frames import stored_model_frame_visuals
 from app.rebuild_module_sources import prepared_repository_layout
 from app.rebuild_original_panoramas import original_panorama_materials
+from app.rebuild_panorama_projection import planning_panorama_projection
 from app.rebuild_plan_resources import rebuild_resource_texts
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.resource_bitmap_visuals import original_resource_visual_metadata
@@ -22,6 +24,8 @@ def original_planning_materials(progress, workspace, components, catalogue):
         "components_sha256": inventory_digest(components),
         "components": function_component_brief(components, complete_library_limit=65536),
         "original_image_references": panoramas,
+        "original_hidden_media_markup": original_hidden_markup(review, progress.build_id),
+        **planning_panorama_projection(review["source"]),
         "original_image_information": original_information_materials(progress),
         "original_download_information": original_download_materials(progress),
         "prepared_visuals": [*original_resource_visual_metadata(progress.build_id, review, catalogue, panoramas), *views],

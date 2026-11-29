@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.build_creation import request_build
 from app.database import database
+from app.demo_restart import restart_cancelled_demo
 from app.demo_work import demo_jobs
 from app.interactive_access import guard_interactive_business
 from app.job_history import requeue_job
@@ -14,6 +15,7 @@ from app.portal_updates import submit_portal_update
 from app.preview_approval_state import latest_build
 from app.preview_requirements import build_review_error
 from app.website_publication import PublicationUnavailable, published_website
+from app.working_preview_publish import working_preview_state
 
 
 def active_demo_jobs(customer):
@@ -49,6 +51,7 @@ def preparation_details(customer):
         if build
         else "Die Demo wurde noch nicht erstellt.",
         "publication_available": bool(publication),
+        "working_preview": working_preview_state(customer),
         "jobs": [{"id": job.id, "kind": job.kind, "status": job.status} for job in jobs],
     }
 
@@ -67,6 +70,8 @@ def start_review_build(customer, actor_id, expected):
     customer, build = lock_review_customer(customer, expected)
     if active_demo_jobs(customer):
         database.session.rollback()
+        return
+    if restart_cancelled_demo(customer, build, actor_id):
         return
     if build and build.status == "PUSHED":
         abort(409, "Eine erstellte Demo bitte über einen Änderungsauftrag anpassen.")

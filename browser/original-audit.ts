@@ -85,10 +85,12 @@ export async function executeOriginalAudit(
         });
         const capturedDocument = await originalDom(page);
         let fullHeight = 1000;
+        let fullWidth = width;
         const screenshot = async () => {
-          const reference = await fullPageReference(page);
+          const reference = await fullPageReference(page, 4_194_304);
           fullHeight = reference.height;
-          return artifacts.write(width, reference.content);
+          fullWidth = reference.width;
+          return artifacts.write(width, reference.content, 4_194_304);
         };
         let initial = payload.models || payload.booklet_pages ? null : await screenshot();
         const interactions =
@@ -113,6 +115,7 @@ export async function executeOriginalAudit(
           errors: [...new Set(errors)],
           screenshot: initial ?? (await screenshot()),
           full_height: fullHeight,
+          full_width: fullWidth,
           ...(panorama ? { panorama } : {}),
           ...(slider ? { slider } : {}),
           ...(lightbox ? { lightbox } : {}),

@@ -1,0 +1,13 @@
+get:
+  tags: [AdminReview]
+  operationId: openAdminReview
+  security: [{cookieAuth: []}]
+  parameters:
+    - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+  responses:
+    "303":
+      description: Einmalige Übergabe der bestehenden Admin-Anmeldung an die Abnahmeseite
+      headers:
+        Location:
+          schema: {type: string, format: uri}
+    default: {$ref: ../responses/error.yml}

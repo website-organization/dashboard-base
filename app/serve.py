@@ -3,9 +3,13 @@ import signal
 import subprocess
 import sys
 import threading
+from contextlib import suppress
+
+from app.local_browser_runtime import local_browser_runtime
 
 
 def serve():
+    runtime = local_browser_runtime()
     stopped = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stopped.set())
@@ -26,11 +30,18 @@ def serve():
             "10",
         ],
     ]
+    if os.environ.get("WEBSITE_LOCAL_PREVIEW") == "true":
+        if os.environ.get("DASHBOARD_RELEASE", "local") != "local":
+            raise ValueError("Lokale Vorschauen dürfen nur im lokalen Dashboard starten")
+        commands.append([sys.executable, "-m", "app.local_preview_server"])
+    if runtime:
+        commands.append(["node", "/application/browser/main.js"])
     children = []
     result = 0
     try:
         for command in commands:
-            children.append(subprocess.Popen(command, start_new_session=True))
+            identity = runtime["browser" if command[0] == "node" else "application"] if runtime else {}
+            children.append(subprocess.Popen(command, start_new_session=True, **identity))
         while not stopped.wait(0.25):
             failed = next((child for child in children if child.poll() is not None), None)
             if failed:
@@ -39,12 +50,14 @@ def serve():
     finally:
         for child in children:
             if child.poll() is None:
-                os.killpg(child.pid, signal.SIGTERM)
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGTERM)
         for child in children:
             try:
                 child.wait(timeout=15)
             except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGKILL)
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGKILL)
                 child.wait()
     return result
 

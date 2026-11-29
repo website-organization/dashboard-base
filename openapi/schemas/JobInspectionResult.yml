@@ -1,0 +1,9 @@
+type: object
+required: [width, status, duration_ms, completed_steps, failed_step, error]
+properties:
+  width: {type: integer}
+  status: {type: string, enum: [PASSED, FAILED]}
+  duration_ms: {type: integer, nullable: true}
+  completed_steps: {type: integer, nullable: true}
+  failed_step: {type: integer, nullable: true}
+  error: {type: string, nullable: true}

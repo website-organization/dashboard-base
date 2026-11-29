@@ -4,8 +4,9 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from app.build_artifact_records import artifact_records, persist_artifact_record, required_artifact, save_artifact_record
 from app.database import database
-from app.models import WebsiteBuild, WebsiteOriginalView, WebsiteSourceResource
+from app.models import WebsiteBuild
 from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_resources import catalogue_archived_responses
 from app.source_capture_archive import capture_source_response, configure_source_capture
@@ -77,17 +78,18 @@ class OriginalArchiveEvidenceCases(IntegrationCase):
         self.assertEqual(reference["source"]["url"], self.url + "undefined/")
 
     def test_replacing_an_initial_response_with_more_other_bytes_cannot_hide_lost_membership(self):
-        original = database.session.query(WebsiteSourceResource).filter_by(build_id=self.build.id, url=self.url + "style.css").one()
+        original = required_artifact("resources", self.build.id, url=self.url + "style.css")
         database.session.delete(original)
         database.session.commit()
         self.additional_response()
-        self.assertEqual(database.session.query(WebsiteSourceResource).count(), self.review["original_snapshot"]["resources"])
+        self.assertEqual(len(artifact_records("resources", None)), self.review["original_snapshot"]["resources"])
         with self.assertRaisesRegex(ValueError, "fehlende oder veränderte ursprüngliche Antworten"):
             catalogue_archived_responses(self.catalogue(), self.review, self.build.id, self.digest)
 
     def test_changed_sql_bytes_and_legacy_membership_cannot_receive_an_integrity_receipt(self):
-        row = database.session.query(WebsiteSourceResource).filter_by(build_id=self.build.id, url=self.url + "style.css").one()
+        row = required_artifact("resources", self.build.id, url=self.url + "style.css")
         row.content = b"changed response"
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "Antwortbytes"):
             catalogue_archived_responses(self.catalogue(), self.review, self.build.id, self.digest)
@@ -100,11 +102,12 @@ class OriginalArchiveEvidenceCases(IntegrationCase):
 
     def test_observed_resource_ownership_requires_the_current_source_and_exact_archived_response_hash(self):
         self.additional_response()
-        resource = database.session.query(WebsiteSourceResource).filter_by(url=self.url + "later.txt").one()
+        resource = required_artifact("resources", None, url=self.url + "later.txt")
         output = BytesIO()
         Image.new("RGB", (1440, 1000), "white").save(output, format="JPEG")
         screenshot = output.getvalue()
-        row = WebsiteOriginalView(
+        row = save_artifact_record(
+            "views",
             build_id=self.build.id,
             source_sha256=self.digest,
             page_index=0,
@@ -113,7 +116,7 @@ class OriginalArchiveEvidenceCases(IntegrationCase):
             screenshot=screenshot,
             screenshot_sha256=hashlib.sha256(screenshot).hexdigest(),
         )
-        database.session.add(row)
+        persist_artifact_record(row)
         document = {"title": "Original", "language": "de", **dict.fromkeys(["texts", "links", "media", "controls", "frames"], [])}
         for digest, response_hash, assigned in [
             ("c" * 64, resource.sha256, False),
@@ -121,7 +124,9 @@ class OriginalArchiveEvidenceCases(IntegrationCase):
             (self.digest, resource.sha256, True),
         ]:
             row.source_sha256 = digest
+            persist_artifact_record(row)
             row.proof = {"view": {"requests": [{"url": resource.url, "status": "ARCHIVED", "sha256": response_hash}]}}
+            persist_artifact_record(row)
             database.session.commit()
             catalogue = self.catalogue()
             catalogue.rendered_view(0, 1440, document)

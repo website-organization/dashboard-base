@@ -2,11 +2,8 @@ import hashlib
 import re
 import unicodedata
 
-from sqlalchemy import select
-
 from app.agent_assessment import assess_source_functions
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_model_geometry import glb_geometry, model_viewer_binding
 
@@ -83,13 +80,20 @@ def prepare_model_labels(progress):
         if not missing:
             continue
         progress.verify()
-        data = database.session.execute(
-            select(WebsiteSourceResource.content).where(
-                WebsiteSourceResource.build_id == progress.build_id,
-                WebsiteSourceResource.source_sha256 == archive["archive_identity"],
-                WebsiteSourceResource.resource_key == entry["resource_key"],
+        data = (
+            next(
+                iter(
+                    [
+                        row
+                        for row in artifact_records("resources", progress.build_id)
+                        if (row.build_id == progress.build_id)
+                        and (row.source_sha256 == archive["archive_identity"])
+                        and (row.resource_key == entry["resource_key"])
+                    ]
+                ),
+                None,
             )
-        ).scalar_one()
+        ).content
         if len(data) != entry["bytes"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise ValueError("Kennzeichnungsprüfung benötigt die unveränderte zugehörige Modelldatei")
         images = {}

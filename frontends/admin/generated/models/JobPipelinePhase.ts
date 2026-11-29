@@ -1,7 +1,7 @@
 import type { JobPipelineAction } from "./JobPipelineAction";
 export interface JobPipelinePhase {
   label: string;
-  status: "PENDING" | "RUNNING" | "PASSED" | "FAILED" | "BLOCKED";
+  status: "PENDING" | "RUNNING" | "PASSED" | "FAILED" | "BLOCKED" | "UNKNOWN";
   started_at: string | null;
   finished_at: string | null;
   reused: boolean;

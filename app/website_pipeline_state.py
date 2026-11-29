@@ -2,6 +2,7 @@ from copy import deepcopy
 from datetime import UTC, datetime
 
 from app.acceptance_report import acceptance_report
+from app.job_inspection_pages import inspection_pages
 
 phases = ("Erfassung", "Planung", "Umsetzung", "Prüfplan", "Prüfen")
 
@@ -43,6 +44,7 @@ def next_pipeline_round(review, feedback):
         previous = pipeline["rounds"][-1]
         report = acceptance_report(review)
         previous.update(checks=report["checks"], plan=report.get("plan"), findings=feedback, finished_at=datetime.now(UTC).isoformat())
+        previous["inspection_pages"] = inspection_pages(review)
         selected = previous["phases"].get(str(pipeline["phase"]))
         if selected:
             selected.update(status="FAILED", finished_at=previous["finished_at"])
@@ -65,5 +67,6 @@ def complete_pipeline(review):
         if phase:
             phase.update(status="PASSED", finished_at=now)
         pipeline["rounds"][-1].update(finished_at=now, checks=report["checks"], plan=report.get("plan"), findings=[])
+        pipeline["rounds"][-1]["inspection_pages"] = inspection_pages(review)
     pipeline.update(status="PASSED", blocked_reason=None, findings=[])
     return pipeline

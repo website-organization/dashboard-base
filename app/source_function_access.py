@@ -3,7 +3,6 @@ from datetime import UTC, datetime, timedelta
 
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeSerializer
-from sqlalchemy import select
 
 from app.customer_access import customer_consent
 from app.database import database
@@ -83,18 +82,19 @@ def valid_source_function_authorization(customer, publication, token, form_backe
             return False
     except (KeyError, TypeError, ValueError):
         return False
-    execution = WebsiteBuild.review["function_execution"]
-    selected = select(WebsiteBuild.id).where(
-        WebsiteBuild.id == value["build_id"],
-        WebsiteBuild.customer_id == customer.id,
-        WebsiteBuild.status == "PUSHED",
-        WebsiteBuild.review["source_function_policy"].astext == "1",
-        WebsiteBuild.review["source_tree"].astext == publication["source_tree"],
-        WebsiteBuild.review["function_planning"]["source_sha256"].astext == value["source_sha256"],
-        execution["current"]["id"].astext == value["task_id"],
-        execution["current"]["expires_at"].astext == value["expires_at"],
-        execution["current"]["payload_sha256"].astext == value["payload_sha256"],
-        execution["identity"]["commit"].astext == publication["commit"],
-        execution["identity"]["sequence"].astext == str(publication["sequence"]),
+    build = database.session.get(WebsiteBuild, value["build_id"])
+    if build is None or build.customer_id != customer.id or build.status != "PUSHED":
+        return False
+    review = build.review or {}
+    execution = review.get("function_execution", {})
+    current = execution.get("current", {})
+    identity = execution.get("identity", {})
+    return bool(
+        review.get("source_function_policy") == 1
+        and review.get("source_tree") == publication["source_tree"]
+        and review.get("function_planning", {}).get("source_sha256") == value["source_sha256"]
+        and all(current.get(key) == value[key] for key in ("expires_at", "payload_sha256"))
+        and current.get("id") == value["task_id"]
+        and identity.get("commit") == publication["commit"]
+        and identity.get("sequence") == publication["sequence"]
     )
-    return database.session.scalar(selected) == value["build_id"]

@@ -4,9 +4,10 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from app.build_artifact_records import save_artifact_record
 from app.build_progress import BuildProgress
 from app.database import database
-from app.models import WebsiteBuild, WebsiteOriginalView
+from app.models import WebsiteBuild
 from app.original_catalogue_items import OriginalCatalogue
 from app.rebuild_plan_execution import current_rebuild_contexts
 from app.source_function_forms import function_form_identity
@@ -53,16 +54,15 @@ def dependency_fixture(case, children):
             content = buffer.getvalue()
             digest = hashlib.sha256(content).hexdigest()
             materials["original_views"][str(index)].append({"width": width, "sha256": digest, "bytes": len(content)})
-            database.session.add(
-                WebsiteOriginalView(
-                    build_id=build.id,
-                    source_sha256=inventory_digest(source),
-                    page_index=index,
-                    width=width,
-                    proof={"view": {"screenshot": {"sha256": digest, "bytes": len(content)}, "errors": []}},
-                    screenshot=content,
-                    screenshot_sha256=digest,
-                )
+            save_artifact_record(
+                "views",
+                build_id=build.id,
+                source_sha256=inventory_digest(source),
+                page_index=index,
+                width=width,
+                proof={"view": {"screenshot": {"sha256": digest, "bytes": len(content)}, "errors": []}},
+                screenshot=content,
+                screenshot_sha256=digest,
             )
     build.review = None
     database.session.commit()

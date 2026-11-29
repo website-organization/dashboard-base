@@ -10,12 +10,13 @@ from app.acceptance_correction import schedule_acceptance_correction
 from app.acceptance_health import check_acceptance_health
 from app.acceptance_preview import record_preview_check
 from app.acceptance_report import acceptance_report, finish_check
+from app.build_artifact_records import persist_artifact_record, save_artifact_record
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_acceptance_report import job_acceptance_report
 from app.job_action_required import JobActionRequired
 from app.media_process import MediaUnavailable
-from app.models import Job, WebsiteAsset, WebsiteBuild, WebsiteSourceResource
+from app.models import Job, WebsiteAsset, WebsiteBuild
 from app.preview_requirements import build_review_error
 from app.source_function_inventory import inventory_digest
 from app.source_image_information import source_information_policy
@@ -39,7 +40,8 @@ class AcceptanceCorrectionCases(IntegrationCase):
             "source_information_policy": source_information_policy,
             "media_library": [{"url": url, "source_information": facts}],
         }
-        row = WebsiteSourceResource(
+        row = save_artifact_record(
+            "resources",
             build_id=selected.build.id,
             source_sha256=inventory_digest(source),
             resource_key=inventory_digest({"url": url, "final_url": url, "sha256": digest}),
@@ -50,7 +52,7 @@ class AcceptanceCorrectionCases(IntegrationCase):
             size=len(content),
             content=content,
         )
-        database.session.add(row)
+        persist_artifact_record(row)
         database.session.commit()
         progress = SimpleNamespace(build_id=selected.build.id, state=state, save=lambda stage, **values: state.update(values))
         with patch("app.source_original_information.source_image_information") as reading:
@@ -60,6 +62,7 @@ class AcceptanceCorrectionCases(IntegrationCase):
         self.assertEqual(original_information_materials(progress)[0]["original_information_assessment"], facts)
         self.assertEqual(database.session.query(WebsiteAsset).filter_by(build_id=selected.build.id).count(), 0)
         row.content = b"changed original"
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaises(MediaUnavailable):
             prepare_original_information(progress)

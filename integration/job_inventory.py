@@ -1,8 +1,10 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 
 from app.database import database
 from app.job_context import job_query
-from app.models import CustomerOrder, Domain, Job, UpdateRequest, WebsiteBuild
+from app.models import CustomerOrder, Domain, Job, JobAttempt, JobLog, UpdateRequest, WebsiteBuild
 from integration.inventory_fixtures import InventoryCase
 from integration.payment_fixtures import confirmed_invoice
 
@@ -78,7 +80,7 @@ class ActualJobInventoryCases(InventoryCase):
                 self.assertIsNone(record["job"]["customer_id"])
                 self.assertEqual([row["id"] for row in record["workflow"]], [job.id])
         listing = self.get("/api/jobs", view="HISTORY", include_system="true", page_size=50)
-        self.assertEqual((listing["total"], len(listing["items"]), len({row["id"] for row in listing["items"]})), (16, 16, 16))
+        self.assertEqual((listing["total"], len(listing["items"]), len({row["id"] for row in listing["items"]})), (13, 13, 13))
         self.assertEqual(self.client.get("/api/jobs/" + str(created[0][0].id)).status_code, 401)
         self.assertEqual(self.freelancer_client.get("/api/jobs/" + str(created[0][0].id)).status_code, 403)
         self.assertEqual(database.session.query(Job).count(), 16)
@@ -100,3 +102,44 @@ class ActualJobInventoryCases(InventoryCase):
             (database.session.get(Job, job.id).status, database.session.get(Job, job.id).payload),
             ("FAILED", {"slug": customer.slug, "customer_id": other.id}),
         )
+
+    def test_build_corrections_remain_one_order_until_preview_completion_and_retry_uses_failed_step(self):
+        customer = self.customer(1, ordered=False)
+        build = database.session.scalar(select(WebsiteBuild).where(WebsiteBuild.customer_id == customer.id))
+        root = self.job("BUILD", {"build_id": build.id})
+        preview = self.job("PREVIEW", {"build_id": build.id}, "PENDING")
+        repair = self.job("BUILD", {"build_id": build.id}, "RUNNING")
+        for job in [root, repair]:
+            database.session.add(JobAttempt(job_id=job.id, number=1, started_at=datetime.now(UTC), result=job.status))
+            database.session.add(JobLog(job_id=job.id, event="OWN_WORKFLOW_PROOF"))
+        database.session.commit()
+        listing = self.get("/api/jobs", view="RUNNING", search="Website erstellen")
+        self.assertEqual((listing["total"], listing["items"][0]["id"], listing["counts"]["HISTORY"]), (1, root.id, 0))
+        details = self.get("/api/jobs/" + str(root.id))
+        self.assertEqual((details["job"]["kind"], details["job"]["status"]), ("BUILD", "RUNNING"))
+        self.assertEqual(len(details["attempts"]), 2)
+        self.assertEqual({row["id"] for row in details["workflow"]}, {root.id, preview.id, repair.id})
+        self.assertTrue(all(f"#{job.id}" in str(details["logs"]) for job in [root, repair]))
+        repair.status = "FAILED"
+        database.session.commit()
+        retry = self.admin_client.post(f"/api/jobs/{root.id}/retry", json={}, headers=self.headers)
+        self.assertEqual(retry.status_code, 200, retry.json)
+        self.assertEqual((root.status, repair.status), ("DONE", "PENDING"))
+        repair.status, preview.status = "DONE", "FAILED"
+        database.session.commit()
+        failed = self.get("/api/jobs", view="FAILED")
+        self.assertEqual([row["id"] for row in failed["items"]], [root.id])
+        response = self.admin_client.post(f"/api/jobs/{root.id}/retry", json={}, headers=self.headers)
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual((response.json["id"], response.json["status"]), (root.id, "PENDING"))
+        self.assertEqual((root.status, preview.status), ("DONE", "PENDING"))
+        waiting = self.get("/api/jobs", view="WAITING", search=str(root.id))
+        self.assertEqual((waiting["total"], waiting["counts"]["HISTORY"]), (1, 0))
+        preview.status = "DONE"
+        database.session.commit()
+        history = self.get("/api/jobs", view="HISTORY")
+        self.assertEqual((history["total"], history["items"][0]["id"], history["items"][0]["status"]), (1, root.id, "DONE"))
+        root.status = "FAILED"
+        database.session.commit()
+        self.assertEqual(self.get("/api/jobs", view="FAILED")["total"], 0)
+        self.assertEqual(database.session.query(Job).count(), 3)

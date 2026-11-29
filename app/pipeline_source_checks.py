@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_plan_blockers import incomplete_plan_endings, rebuild_scope_blockers
 from app.rebuild_plan_execution import current_rebuild_contexts
@@ -10,6 +12,15 @@ from app.source_preservation import check_source_functions
 from app.update_interaction_capture import update_interactions_complete
 from app.website_form_transfer import transferred_source
 from app.website_validation import SiteValidationError
+
+
+def rebuild_contract_issue(key, error, context):
+    issue = {"path": key, "code": "rebuild-plan-invalid", "message": str(error)[:4000]}
+    markup = (context or {}).get("prepared_materials", {}).get("original_hidden_media_markup")
+    if markup:
+        issue["original_html_evidence"] = deepcopy(markup)
+        issue["evidence_instruction"] = "Gleiche die beanstandete Planangabe mit den beigefügten gesicherten Original-HTML-Attributen ab."
+    return issue
 
 
 def check_captured_source(progress):
@@ -54,6 +65,7 @@ def check_rebuild_contract(progress):
     issues = []
     for index in rebuild_scope_order(contexts):
         key = "global" if index is None else str(index)
+        context = None
         try:
             context = contexts.page(index)
             record = load_rebuild_record(progress.build_id, context, state.get("pages", {}).get(key))
@@ -68,7 +80,7 @@ def check_rebuild_contract(progress):
             if blockers:
                 raise ValueError(str(blockers)[:4000])
         except (ValueError, KeyError, TypeError, OSError) as error:
-            issues.append({"path": key, "code": "rebuild-plan-invalid", "message": str(error)[:4000]})
+            issues.append(rebuild_contract_issue(key, error, context))
     if issues:
         raise SiteValidationError({"step": "planning", "issues": issues})
     return {"planning": "PASSED"}

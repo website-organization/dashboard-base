@@ -16,6 +16,7 @@ from app.rebuild_plan_revision import incremental_rebuild_plan
 from app.rebuild_plan_schema import rebuild_plan_schema
 from app.rebuild_plan_storage import load_rebuild_record, rebuild_record, rebuild_record_summary, store_rebuild_record
 from app.rebuild_plan_visuals import rebuild_visual_inputs
+from app.rebuild_progress_setup import initialize_planning_progress
 from app.rebuild_static_aliases import static_alias_planning_policy
 from app.shared_file_materials import shared_file_analysis
 from app.source_function_inventory import inventory_digest
@@ -98,6 +99,7 @@ def run_rebuild_plans(progress, workspace, components):
     state.update(
         projection=contexts.projection, projection_sha256=inventory_digest(contexts.projection), total_scopes=len(contexts.source["pages"]) + 1
     )
+    initialize_planning_progress(progress, contexts, state, components)
     progress.save("REBUILD_PLANNING", rebuild_plan=state, rebuild_plan_policy=1, **alias_policy)
 
     run_rebuild_scopes(

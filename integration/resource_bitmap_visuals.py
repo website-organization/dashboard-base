@@ -4,8 +4,9 @@ from io import BytesIO
 
 from PIL import Image
 
+from app.build_artifact_records import artifact_records, persist_artifact_record
 from app.database import database
-from app.models import WebsiteBuild, WebsiteSourceResource
+from app.models import WebsiteBuild
 from app.resource_bitmap_visuals import original_resource_visual_inputs, original_resource_visual_metadata
 from app.source_function_inventory import inventory_digest
 from app.source_resource_storage import store_original_resource
@@ -106,12 +107,14 @@ class ResourceBitmapVisualCases(IntegrationCase):
         foreign = database.session.query(WebsiteBuild).filter_by(customer_id=other.id).one()
         with self.assertRaisesRegex(ValueError, "Quellbestand"):
             original_resource_visual_inputs(foreign.id, self.context)
-        row = database.session.query(WebsiteSourceResource).filter_by(build_id=self.build.id).first()
+        row = next(iter(artifact_records("resources", self.build.id)), None)
         content = row.content
         row.content = b"changed captured image"
+        persist_artifact_record(row)
         with self.assertRaisesRegex(ValueError, "Antwortbytes"):
             original_resource_visual_inputs(self.build.id, self.context)
         row.content = content
+        persist_artifact_record(row)
 
     def test_existing_media_are_not_duplicated_and_only_explicit_unavailable_responses_can_be_absent(self):
         media = [{"url": self.resources[0]["url"]}]

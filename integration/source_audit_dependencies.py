@@ -2,10 +2,9 @@ import copy
 import hashlib
 from unittest.mock import patch
 
+from app.build_artifact_records import required_artifact
 from app.build_progress import BuildProgress
-from app.database import database
 from app.job_deferred import JobDeferred
-from app.models import WebsiteSourceResource
 from app.source_audit_dependencies import observed_original_dependencies
 from app.source_audit_execution import prepare_original_audit
 from app.source_capture_archive import capture_source_response, configure_source_capture
@@ -84,7 +83,7 @@ class OriginalDependencyCases(IntegrationCase):
         observation = self.progress.state["original_dependencies"][0]
         self.assertEqual(observation["widths"], [1440, 390])
         self.assertEqual(observation["audit_id"], self.initial["current"]["id"])
-        self.assertEqual(database.session.query(WebsiteSourceResource).filter_by(url=self.address).one().content, self.content)
+        self.assertEqual(required_artifact("resources", None, url=self.address).content, self.content)
         self.assertFalse((self.requests / (self.initial["id"] + ".original")).exists())
         self.submit()
         audit = self.progress.state["original_audit"]

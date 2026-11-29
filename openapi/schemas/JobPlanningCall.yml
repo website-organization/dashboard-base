@@ -1,0 +1,12 @@
+type: object
+required: [number, kind, status, started_at, finished_at, error, feedback, model, effort]
+properties:
+  number: {type: integer, minimum: 1}
+  kind: {type: string, enum: [DRAFT, CORRECTION]}
+  status: {type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED]}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  error: {type: string, nullable: true}
+  feedback: {type: string, nullable: true}
+  model: {type: string}
+  effort: {type: string}

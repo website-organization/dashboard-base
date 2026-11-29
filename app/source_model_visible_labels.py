@@ -1,9 +1,6 @@
 import hashlib
 
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteSourceResource
+from app.build_artifact_records import artifact_records
 from app.source_audit_receipt import audit_screenshot
 from app.source_function_inventory import inventory_digest
 from app.source_model_labels import identification_words, inspect_texture_labels, model_prints_to_check, printed_model_evidence
@@ -38,12 +35,17 @@ def prepare_visible_model_labels(progress, state):
         missing = set(frames.values()) - cache.keys()
         if missing:
             archive = inventory_digest({"rendered_model": record["binding"]})
-            resource = WebsiteSourceResource
-            rows = database.session.execute(
-                select(resource.sha256, resource.content).where(
-                    resource.build_id == progress.build_id, resource.source_sha256 == archive, resource.resource_key.in_(missing)
+            rows = [
+                (
+                    row.sha256,
+                    row.content,
                 )
-            )
+                for row in [
+                    row
+                    for row in artifact_records("resources", progress.build_id)
+                    if (row.build_id == progress.build_id) and (row.source_sha256 == archive) and (row.resource_key in missing)
+                ]
+            ]
             images = {digest: content for digest, content in rows}
             if images.keys() != missing or any(hashlib.sha256(content).hexdigest() != digest for digest, content in images.items()):
                 raise ValueError("Die gespeicherte Modellansicht stimmt nicht mit dem Browserbefund überein")

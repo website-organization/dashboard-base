@@ -1,11 +1,13 @@
 import { liveView } from "../shared/live-view";
+import type { JobPlanningApi } from "./generated/apis/JobPlanningApi";
+import type { JobControlsApi } from "./generated/apis/JobControlsApi";
 import type { JobsApi } from "./generated/apis/JobsApi";
 import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import { actionLink } from "./action-link";
+import { reportSize } from "./job-report-storage";
 import { jobLinks } from "./job-links";
-import { jobAttempts } from "./job-attempts";
-import { jobBuildProgress } from "./job-build-progress";
+import { jobActivityPanel } from "./job-activity-panel";
 import { jobAcceptanceReport } from "./job-acceptance-report";
 import { jobOriginals } from "./job-originals";
 import { jobBadge, jobDate, jobTiming } from "./job-format";
@@ -14,23 +16,22 @@ import { objectFields } from "./object-fields";
 
 export interface JobClients {
   jobs: JobsApi;
+  controls: JobControlsApi;
+  planning: JobPlanningApi;
   customers: AdminCustomersApi;
   targets: TargetsApi;
   website: (slug: string) => Promise<void>;
 }
 
-export function jobDialog(
-  clients: JobClients,
-  identifier: number,
-  changed: () => Promise<void>,
-  open: (id: number) => Promise<void>,
-): () => Promise<void> {
+export function jobDialog(clients: JobClients, identifier: number, changed: () => Promise<void>): () => Promise<void> {
   const body = document.createElement("div");
   body.className = "job-detail";
-  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""></div><div data-job-build=""></div><h3>Verbundene Verarbeitungsschritte</h3>
-<p>Nur über denselben Build oder dieselbe Rechnung ausdrücklich verbundene Aufträge werden zusammen gezeigt.</p>
-<ol data-job-workflow=""></ol><h3>Alle Ausführungsversuche</h3><div data-job-attempts=""></div>
-<details><summary>Technisches Protokoll</summary><pre data-job-logs=""></pre></details><div data-job-actions=""></div>`;
+  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""></div><div data-job-inspection=""></div>
+<div data-job-activity=""></div><div data-job-actions=""></div>`;
+  const inspection = jobAcceptanceReport(clients.jobs, identifier, () => jobOriginals(clients.jobs, identifier), clients.planning);
+  const activity = jobActivityPanel(clients.jobs, identifier);
+  body.querySelector("[data-job-inspection]")?.append(inspection.element);
+  body.querySelector("[data-job-activity]")?.append(activity.element);
   const dialog = objectDialog(`Auftrag #${identifier}`, body);
   dialog.addEventListener("close", () => document.getElementById(`job-details-${identifier}`)?.focus());
   let previous = "";
@@ -39,7 +40,7 @@ export function jobDialog(
   async function refresh(): Promise<void> {
     if (!dialog.isConnected || busy) return;
     const requested = ++revision;
-    const details = await clients.jobs.getJobDetails({ jobId: identifier });
+    const details = await clients.jobs.getJobDetails({ jobId: identifier, compact: true });
     if (!dialog.isConnected || busy || requested !== revision) return;
     const timing = body.querySelector<HTMLElement>("[data-job-time]");
     if (timing) timing.textContent = jobTiming(details.job);
@@ -62,28 +63,12 @@ export function jobDialog(
         ["Beendet", jobDate(job.finished_at)],
         ["Nächste Ausführung", job.status === "PENDING" ? jobDate(job.available_at) : "—"],
         ["Technischer Fehler", job.last_error],
+        ["Berichtsspeicher in DB", reportSize(job.report_bytes)],
       ]),
       links,
     );
-    const workflow = body.querySelector("[data-job-workflow]");
-    workflow?.replaceChildren();
-    for (const step of details.workflow) {
-      const item = document.createElement("li");
-      const link = actionLink(`${step.label} · #${step.id}`, async () => {
-        dialog.close();
-        await open(step.id);
-      });
-      item.append(link, document.createTextNode(` · ${step.status_label} · ${step.step}`));
-      workflow?.append(item);
-    }
-    body.querySelector("[data-job-attempts]")?.replaceChildren(jobAttempts(details.attempts));
-    body.querySelector("[data-job-build]")?.replaceChildren(jobBuildProgress(details.build_progress));
-    body.querySelector("[data-job-build]")?.append(jobAcceptanceReport(details.acceptance_report));
-    if (details.build_progress.steps.length)
-      body.querySelector("[data-job-build]")?.append(actionLink("Originalbestand und Befunde", () => jobOriginals(clients.jobs, identifier)));
-    const logs = body.querySelector("[data-job-logs]");
-    if (logs)
-      logs.textContent = details.logs.map((entry) => `${jobDate(entry.created_at)}  ${entry.event}`).join("\n") || "Noch keine Protokolleinträge.";
+    inspection.update(details.acceptance_summary, details.job.data_cleaned === true, details.job.reports_deleted);
+    activity.update("Technischer Verlauf", `${job.available_at}:${job.status}:${job.finished_at ?? ""}:${job.attempts}`);
     const actions = body.querySelector("[data-job-actions]");
     actions?.replaceChildren();
     if (job.can_retry) {
@@ -109,7 +94,7 @@ export function jobDialog(
   }
   liveView({
     element: dialog,
-    tables: ["jobs", "job_logs", "job_attempts", "website_builds", "mock_runs", "mock_run_sites", "mock_browser_tasks"],
+    tables: ["jobs", "job_logs", "job_reports", "job_attempts", "website_builds", "mock_runs", "mock_run_sites", "mock_browser_tasks"],
     refresh,
   });
   return refresh;

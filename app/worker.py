@@ -59,8 +59,10 @@ def process_once(application):
 
 def start_worker(application):
     from app.hosting_sampler import start_hosting_sampler
+    from app.job_cleanup import start_job_cleanup
 
     start_hosting_sampler(application)
+    start_job_cleanup(application)
 
     def run():
         from app.bank_schedule import schedule_bank_sync

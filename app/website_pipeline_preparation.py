@@ -8,14 +8,18 @@ from app.website_pipeline_state import pipeline_phase
 
 
 def begin_pipeline_round(progress):
-    pipeline_phase(progress, 0)
+    pipeline = progress.state.get("pipeline", {})
+    rounds = pipeline.get("rounds", [])
+    if not rounds or rounds[-1]["number"] != pipeline.get("round"):
+        pipeline_phase(progress, 0)
     if progress.state.get("round_actions_started") != progress.state["pipeline"]["round"]:
         progress.save("PIPELINE_ROUND_STARTED", round_findings=[], round_actions_started=progress.state["pipeline"]["round"])
 
 
 def prepare_pipeline_round(progress, workspace, repository, capture=None):
     begin_pipeline_round(progress)
-    if capture:
+    phase = progress.state["pipeline"]["phase"]
+    if phase == 0 and capture:
         run_round_action(progress, 0, "source_capture", capture)
     if not progress.state.get("source", {}).get("pages"):
         finish_pipeline_phase(progress, 0, "Keine lesbaren Originalseiten erfasst")
@@ -24,13 +28,17 @@ def prepare_pipeline_round(progress, workspace, repository, capture=None):
         pipeline_phase(progress, 2)
         finish_pipeline_phase(progress, 2, "Umsetzung benötigt erfasste Originalseiten")
         return False
-    run_round_action(progress, 0, "form_backend", lambda: inherit_form_backend(progress))
-    run_round_action(progress, 0, "original_inputs", lambda: prepare_original_inputs(progress, workspace))
-    finish_pipeline_phase(progress, 0)
-    pipeline_phase(progress, 1)
-    progress.save("REBUILD_CORRECTIONS", rebuild_plan_corrections=planning_corrections(progress.state))
-    run_round_action(progress, 1, "rebuild_plan", lambda: prepare_rebuild_plans(progress, workspace, shared_function_components(repository.root)))
-    finish_pipeline_phase(progress, 1)
-    pipeline_phase(progress, 2)
-    run_round_action(progress, 2, "media_preparation", lambda: prepare_initial_media(progress, workspace, repository))
+    if phase == 0:
+        run_round_action(progress, 0, "form_backend", lambda: inherit_form_backend(progress))
+        run_round_action(progress, 0, "original_inputs", lambda: prepare_original_inputs(progress, workspace))
+        finish_pipeline_phase(progress, 0)
+    if phase <= 1:
+        pipeline_phase(progress, 1)
+        run_round_action(progress, 1, "shared_dependencies", repository.prepare)
+        progress.save("REBUILD_CORRECTIONS", rebuild_plan_corrections=planning_corrections(progress.state))
+        run_round_action(progress, 1, "rebuild_plan", lambda: prepare_rebuild_plans(progress, workspace, shared_function_components(repository.root)))
+        finish_pipeline_phase(progress, 1)
+    if phase <= 2:
+        pipeline_phase(progress, 2)
+        run_round_action(progress, 2, "media_preparation", lambda: prepare_initial_media(progress, workspace, repository))
     return True

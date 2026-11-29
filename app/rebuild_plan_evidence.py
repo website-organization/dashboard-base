@@ -1,10 +1,8 @@
 import hashlib
 
 from flask import abort
-from sqlalchemy import select
 
-from app.database import database
-from app.models import WebsiteRebuildPlan
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 
 
@@ -13,13 +11,7 @@ def recorded_scope_plan(build, state, key):
     if expected is None:
         return None
     index = -1 if key == "global" else int(key)
-    row = database.session.scalar(
-        select(WebsiteRebuildPlan).where(
-            WebsiteRebuildPlan.build_id == build.id,
-            WebsiteRebuildPlan.page_index == index,
-            WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
-        )
-    )
+    row = next(iter(artifact_records("plans", build.id, page_index=index, input_sha256=expected["input_sha256"])), None)
     if row is None or row.record_sha256 != expected["record_sha256"] or inventory_digest(row.record) != expected["record_sha256"]:
         abort(409, "Gesicherter Nachbauplan fehlt oder wurde nach seiner Prüfung verändert")
     if row.record["status"] != expected["status"] or row.record["plan"]["page_index"] != (None if index == -1 else index):

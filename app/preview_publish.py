@@ -8,6 +8,7 @@ from flask import current_app
 from app.acceptance_release import check_release
 from app.build_fencing import build_publication_guard
 from app.database import database
+from app.local_preview_configuration import local_preview_enabled
 from app.models import WebsiteBuild
 from app.preview_release import prepare_checked_release
 from app.preview_requirements import required_artifact_checks
@@ -17,6 +18,8 @@ from app.worker import IntegrationUnavailable
 
 
 def publisher_environment(repository):
+    if local_preview_enabled():
+        return repository.environment
     identity = current_app.config.get("WEBSITE_PUBLISH_KEY_FILE")
     hosts = current_app.config.get("WEBSITE_PUBLISH_HOSTS_FILE")
     if not identity and not hosts:
@@ -63,7 +66,18 @@ def publish_checked_preview(progress, repository, commit):
     if active and (active["sequence"] > int(sequence) or active["sequence"] == int(sequence) and active["commit"] != commit):
         raise PublicationUnavailable("Eine neuere Vorschau oder eine widersprüchliche Version ist bereits aktiv")
     with build_publication_guard(progress):
-        run_command(["just", "publish-site", repository.slug, commit, sequence], repository.root, environment, timeout=120)
+        if local_preview_enabled():
+            command = [
+                ".venv/bin/python",
+                "scripts/publish.py",
+                repository.slug,
+                commit,
+                str(current_app.config["WEBSITE_STORAGE_DIRECTORY"]),
+                sequence,
+            ]
+        else:
+            command = ["just", "publish-site", repository.slug, commit, sequence]
+        run_command(command, repository.root, environment, timeout=120)
     publication = published_website(repository.slug)
     if not publication or any(publication.get(key) != expected[key] for key in ["slug", "commit", "sequence", "source_tree"]):
         raise PublicationUnavailable("Atomare Vorschau-Veröffentlichung ist noch nicht bestätigt")

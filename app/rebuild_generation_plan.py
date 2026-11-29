@@ -1,7 +1,4 @@
-from sqlalchemy import select
-
-from app.database import database
-from app.models import WebsiteRebuildPlan
+from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 
 
@@ -12,12 +9,11 @@ def rebuild_generation_plan(review, page_index):
     expected = state.get("pages", {}).get("global" if page_index is None else str(page_index))
     if not isinstance(expected, dict) or state.get("source_sha256") != inventory_digest(review["source"]):
         raise ValueError("Generierung benötigt den aktuellen freigegebenen Nachbauplan ihrer Originalseite")
-    row = database.session.scalar(
-        select(WebsiteRebuildPlan).where(
-            WebsiteRebuildPlan.build_id == state["build_id"],
-            WebsiteRebuildPlan.page_index == (-1 if page_index is None else page_index),
-            WebsiteRebuildPlan.input_sha256 == expected["input_sha256"],
-        )
+    row = next(
+        iter(
+            artifact_records("plans", state["build_id"], page_index=-1 if page_index is None else page_index, input_sha256=expected["input_sha256"])
+        ),
+        None,
     )
     if row is None or inventory_digest(row.record) != expected["record_sha256"] or row.record_sha256 != expected["record_sha256"]:
         raise ValueError("Gesicherter Nachbauplan der Generierungsseite fehlt oder wurde verändert")

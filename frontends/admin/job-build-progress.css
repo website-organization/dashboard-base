@@ -31,3 +31,65 @@
 .job-build-reason {
   color: #8b2424;
 }
+
+.job-inspection summary {
+  cursor: pointer;
+}
+.job-rounds > details {
+  margin: 0.8rem 0 0.8rem 1rem;
+}
+.job-phases > li > details > summary {
+  padding: 0.2rem;
+}
+.job-phase-timing {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  font-weight: normal;
+}
+.job-phases details > div > details {
+  margin: 0.6rem 0;
+}
+
+.job-planning-scopes > details,
+.job-planning > details {
+  margin: 0.7rem 0;
+  padding: 0.7rem;
+  border: 1px solid #cbd5ce;
+  border-radius: 0.5rem;
+}
+.job-planning details[data-status="RUNNING"] {
+  border-color: #176d54;
+}
+.job-planning details[data-status="FAILED"],
+.job-planning details[data-status="BLOCKED"] {
+  border-color: #aa3535;
+}
+
+.job-inspection-page {
+  margin: 0.8rem 0;
+  border: 1px solid #cbd5ce;
+  border-radius: 0.5rem;
+  padding: 0.7rem;
+}
+.job-inspection-page > summary {
+  font-weight: 600;
+  line-height: 1.6;
+}
+.job-inspection-check {
+  min-width: 0;
+  border-left: 3px solid #cbd5ce;
+  padding: 0.5rem 0.7rem;
+}
+.job-inspection-check[data-status="FAILED"],
+.job-inspection-check[data-status="BLOCKED"] {
+  border-color: #aa3535;
+}
+.job-inspection-check[data-status="RUNNING"],
+.job-inspection-check[data-status="PASSED"] {
+  border-color: #176d54;
+}
+.job-inspection-check > summary {
+  line-height: 1.5;
+}

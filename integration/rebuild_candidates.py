@@ -2,10 +2,10 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from app.agent_workspace import AgentWorkspace
+from app.build_artifact_records import persist_artifact_record, required_artifact
 from app.database import database
 from app.job_build_progress import step_counts
 from app.job_deferred import JobDeferred
-from app.models import WebsiteRebuildPlan
 from app.original_catalogue_storage import prepare_original_catalogue
 from app.rebuild_plan_candidates import current_rebuild_summary, load_rebuild_candidate, rebuild_candidate_reference
 from app.rebuild_plan_execution import current_rebuild_contexts
@@ -56,7 +56,7 @@ class RebuildCandidateCases(IntegrationCase):
         previous = {"proposal_candidates": {"0": rebuild_candidate_reference(context)}}
         self.assertEqual(load_rebuild_candidate(self.build.id, context, previous), plan)
         self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, "static_alias_entries": {"canonical_file": "index.html"}}, previous))
-        self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, record)
+        self.assertEqual(required_artifact("plans", None).record, record)
 
     def test_changed_original_identity_foreign_build_and_changed_stored_proposal_cannot_be_reused(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)
@@ -69,10 +69,11 @@ class RebuildCandidateCases(IntegrationCase):
                 self.assertIsNone(load_rebuild_candidate(self.build.id, {**context, field: "changed"}, previous))
         with self.assertRaisesRegex(ValueError, "fehlt"):
             load_rebuild_candidate(self.build.id + 1, context, previous)
-        row = database.session.query(WebsiteRebuildPlan).one()
+        row = required_artifact("plans", None)
         changed = deepcopy(row.record)
         changed["plan"]["overview"] = "Unrecorded change"
         row.record = changed
+        persist_artifact_record(row)
         database.session.commit()
         with self.assertRaisesRegex(ValueError, "verändert"):
             load_rebuild_candidate(self.build.id, context, previous)
@@ -95,7 +96,7 @@ class RebuildCandidateCases(IntegrationCase):
         self.assertEqual((rebuilt["status"], rebuilt["review"]), ("PLANNED", None))
         self.assertEqual(candidate["blockers"], plan["blockers"])
         candidate["blockers"].clear()
-        self.assertEqual(database.session.query(WebsiteRebuildPlan).one().record, original)
+        self.assertEqual(required_artifact("plans", None).record, original)
 
     def test_changed_context_requires_an_intact_previous_receipt_from_the_same_build_and_page(self):
         context = current_rebuild_contexts(self.progress.state, self.catalogue, None).page(0)

@@ -1,10 +1,7 @@
 import hashlib
 
-from sqlalchemy import select
-
-from app.database import database
+from app.build_artifact_records import artifact_records
 from app.media_process import MediaUnavailable
-from app.models import WebsiteSourceResource
 from app.source_download_migrations import recovered_download_valid
 from app.source_function_inventory import inventory_digest
 
@@ -19,12 +16,8 @@ def captured_download(progress, url):
     metadata = saved["metadata"]
     if not recovered_download_valid(metadata, url):
         raise MediaUnavailable("Gesicherte Download-Ersetzung besitzt keinen gültigen Herkunftsnachweis")
-    row = database.session.scalar(
-        select(WebsiteSourceResource).where(
-            WebsiteSourceResource.build_id == progress.build_id,
-            WebsiteSourceResource.source_sha256 == archive["source_sha256"],
-            WebsiteSourceResource.resource_key == saved["resource_key"],
-        )
+    row = next(
+        iter(artifact_records("resources", progress.build_id, source_sha256=archive["source_sha256"], resource_key=saved["resource_key"])), None
     )
     if row is None or row.sha256 != metadata["sha256"] or hashlib.sha256(row.content).hexdigest() != row.sha256:
         raise MediaUnavailable("Gesicherter Originaldownload fehlt oder wurde verändert")
