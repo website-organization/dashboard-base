@@ -3,6 +3,7 @@ import json
 from app.acceptance_report import acceptance_report
 from app.job_acceptance_plan import job_acceptance_plan
 from app.job_inspection_pages import inspection_pages
+from app.job_phase_pages import phase_pages
 from app.job_rebuild_planning import job_rebuild_planning
 from app.job_report_errors import JobRoundNotFound
 from app.job_test_planning import job_test_planning
@@ -62,6 +63,7 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
         "rounds": [
             {
                 **entry,
+                "work_pages": {str(index): phase_pages(build, original_review, entry["number"], index) for index in (0, 2)},
                 "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
                 "phases": public_phases(entry["phases"], review.get("round_findings", []) if entry["number"] == pipeline.get("round") else []),
                 "planning": job_rebuild_planning(build, original_review, entry["number"]),

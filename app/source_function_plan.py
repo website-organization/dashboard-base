@@ -8,7 +8,10 @@ from app.function_page_plan import page_function_plan
 from app.function_planning_instructions import function_instructions
 from app.function_planning_state import initial_function_planning
 from app.function_previous_plan import previous_function_plan
+from app.function_previous_requirements import planning_requirement_matches
 from app.function_rebuild_plan import function_rebuild_plan
+from app.function_reuse_requirements import planning_requirements
+from app.function_shared_requirements import shared_page_requirements
 from app.pipeline_round_actions import record_round_finding, round_failures, run_round_action
 from app.rebuild_source_projection import planned_original_source
 from app.source_download_urls import source_download_urls
@@ -37,6 +40,8 @@ def prepare_source_function_plans(progress, workspace, components=None):
     )
     revisions = list(saved.get("revisions", []))
     blocked = {}
+    requirement_inputs = {}
+    shared_requirements = shared_page_requirements(progress.state)
     initialize_test_planning(progress, inventory["pages"])
     for page in inventory["pages"]:
         key = str(page["source_page"])
@@ -79,10 +84,12 @@ def prepare_source_function_plans(progress, workspace, components=None):
                         **function_map_contract(page),
                     }
                 )
+                requirement_inputs[key] = planning_requirements(page, original, facts, own_downloads, approved, shared_requirements)
+                reuse = planning_requirement_matches(progress, key, requirement_inputs[key], saved)
                 if key in plans and known_inputs.get(key) == inputs[key]:
                     validate_function_plan(plans[key], {"pages": [page]})
                     continue
-                if key in known and known_inputs.get(key) == inputs[key]:
+                if key in known and (known_inputs.get(key) == inputs[key] or reuse):
                     plans[key] = validate_function_plan(known[key], {"pages": [page]})
                 else:
                     test_planning_step("Prüffälle und Modelleingabe vorbereiten")
@@ -100,6 +107,9 @@ def prepare_source_function_plans(progress, workspace, components=None):
                         changes,
                     )
                     revisions.extend({"page": key, "round": progress.state.get("pipeline", {}).get("round"), **change} for change in changes)
+                    progress.state["function_planning_corrections"] = {
+                        name: value for name, value in progress.state.get("function_planning_corrections", {}).items() if name != key
+                    }
             except round_failures as error:
                 feedback = record_round_finding(progress, 3, "function_plan_" + key, error)
                 blocked[key] = feedback
@@ -112,6 +122,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
                 **identity,
                 "pages": plans,
                 "page_inputs": inputs,
+                "requirement_inputs": requirement_inputs,
                 "components_sha256": components_sha256,
                 "form_backend": form_backend,
                 "support_scripts": support,
@@ -126,6 +137,7 @@ def prepare_source_function_plans(progress, workspace, components=None):
         **identity,
         "pages": plans,
         "page_inputs": inputs,
+        "requirement_inputs": requirement_inputs,
         "download_files": download_files,
         "components_sha256": components_sha256,
         "form_backend": form_backend,

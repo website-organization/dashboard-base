@@ -19,6 +19,7 @@ from app.models.portal import CustomerSubscription, PortalLoginLimit, PortalRequ
 from app.models.portal_acceptance import PortalAcceptance
 from app.models.presentation_views import WebsitePresentationView
 from app.models.preview_ticket import PreviewTicket
+from app.models.runtime_sessions import RuntimeSession
 from app.models.system_mail import HostingAlert, SystemMail
 from app.models.targets import Customer, LeadAssignment, Target
 from app.models.website_forms import WebsiteFormBackend, WebsiteFormMessage
@@ -49,6 +50,7 @@ __all__ = [
     "JobReport",
     "JobAttempt",
     "JobLog",
+    "RuntimeSession",
     "LeadDecision",
     "MailDelivery",
     "MockSite",

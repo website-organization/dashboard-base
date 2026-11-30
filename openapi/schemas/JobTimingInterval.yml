@@ -1,0 +1,6 @@
+type: object
+required: [start, end, live]
+properties:
+  start: {type: string, format: date-time}
+  end: {type: string, format: date-time}
+  live: {type: boolean}

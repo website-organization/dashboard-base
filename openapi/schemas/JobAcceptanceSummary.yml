@@ -29,5 +29,6 @@ properties:
       required: [number, status, finished_at]
       properties:
         number: {type: integer, minimum: 1}
+        started_at: {type: string, format: date-time, nullable: true}
         status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED, UNKNOWN]}
         finished_at: {type: string, format: date-time, nullable: true}

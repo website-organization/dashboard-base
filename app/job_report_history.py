@@ -22,7 +22,8 @@ def archive_build_report(build):
     if report is None:
         return
     for entry in report["rounds"]:
-        for key in set(entry) - {"number", "started_at", "finished_at", "phases", "checks", "plan", "planning", "test_planning", "inspection_pages"}:
+        keep = {"number", "started_at", "finished_at", "phases", "checks", "plan", "planning", "test_planning", "inspection_pages", "work_pages"}
+        for key in set(entry) - keep:
             entry.pop(key)
         for phase in entry["phases"].values():
             for key in set(phase) - {"label", "status", "started_at", "finished_at", "reused", "reason", "findings", "actions"}:

@@ -5,15 +5,8 @@ import type { JobsApi } from "./generated/apis/JobsApi";
 import type { JobAcceptanceSummary } from "./generated/models/JobAcceptanceSummary";
 import { jobLazyDetails } from "./job-lazy-details";
 import { jobRoundDetails } from "./job-round-details";
-
-const labels = {
-  PENDING: "Ausstehend",
-  RUNNING: "Läuft",
-  PASSED: "Bestanden",
-  FAILED: "Mit Befunden",
-  BLOCKED: "Nicht ausführbar",
-  UNKNOWN: "Daten nicht überliefert",
-};
+import { jobTimingDisplay } from "./job-timing-display";
+import { jobRoundLabel } from "./job-round-label";
 
 export function jobAcceptanceReport(api: JobsApi, identifier: number, originals: () => Promise<void>, planning: JobPlanningApi) {
   const element = document.createElement("details");
@@ -24,6 +17,7 @@ export function jobAcceptanceReport(api: JobsApi, identifier: number, originals:
   rounds.className = "job-rounds";
   const note = document.createElement("p");
   element.append(title, note, rounds);
+  const timing = jobTimingDisplay(api, identifier, element);
   let cleaned = false;
   const planPanels = new Map<string, ReturnType<typeof jobLazyDetails>>();
   function planPanel(number: number, scope: JobPlanningScope, kind: "rebuild" | "test"): HTMLElement {
@@ -64,16 +58,19 @@ export function jobAcceptanceReport(api: JobsApi, identifier: number, originals:
       if (!panel) {
         panel = jobLazyDetails("", async () => {
           const report = await api.getJobAcceptanceReport({ jobId: identifier, round: round.number });
-          return jobRoundDetails(report, cleaned ? null : originals, (scope, kind) => planPanel(round.number, scope, kind));
+          return jobRoundDetails(report, cleaned ? null : originals, timing, (scope, kind) => planPanel(round.number, scope, kind));
         });
         panels.set(round.number, panel);
       }
       panel.element.dataset.status = round.status;
       const revision = summary.version.startsWith("archived:") ? `:${summary.version}` : "";
-      panel.update(`Schleife ${round.number} · ${labels[round.status]}`, `${round.finished_at ?? summary.version}${revision}`);
+      panel.update(jobRoundLabel(round), `${round.finished_at ?? summary.version}${revision}`);
+      const heading = panel.element.querySelector("summary");
+      if (heading) timing.bind(heading, round, `${jobRoundLabel(round)} · `);
       rows.push(panel.element);
     }
     if (rounds.children.length !== rows.length || rows.some((row, index) => rounds.children[index] !== row)) rounds.replaceChildren(...rows);
+    timing.tick();
   }
   update(null);
   return { element, update };

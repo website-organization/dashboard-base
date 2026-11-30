@@ -12,6 +12,8 @@ import type { JobPage } from "../models/JobPage";
 export type { JobPage };
 import type { JobRecord } from "../models/JobRecord";
 export type { JobRecord };
+import type { JobTiming } from "../models/JobTiming";
+export type { JobTiming };
 import type { OriginalEvidenceDetail } from "../models/OriginalEvidenceDetail";
 export type { OriginalEvidenceDetail };
 import type { OriginalEvidencePage } from "../models/OriginalEvidencePage";
@@ -76,6 +78,13 @@ export class JobsApi {
       .replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)))
       .replace("{" + "page_index" + "}", encodeURIComponent(String(parameters.pageIndex)))
       .replace("{" + "capture_sha256" + "}", encodeURIComponent(String(parameters.captureSha256)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async getJobTiming(parameters: { jobId: number }): Promise<JobTiming> {
+    const path = "/api/jobs/{job_id}/timing".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
     const body = undefined;

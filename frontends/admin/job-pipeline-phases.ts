@@ -1,5 +1,7 @@
+import type { jobTimingDisplay } from "./job-timing-display";
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import { jobDate, jobDuration } from "./job-format";
+import { jobPhaseActionName } from "./job-phase-action-names";
 
 const labels = {
   UNKNOWN: "Nicht überliefert",
@@ -12,14 +14,6 @@ const labels = {
   REUSED: "Übernommen",
 };
 const names = ["Erfassung", "Nachbauplanung", "Umsetzung", "Prüfplanerstellung", "Prüfung"];
-
-function duration(phase: JobPipelinePhase): string {
-  if (!phase.started_at || (!phase.finished_at && phase.status !== "RUNNING")) return "Nicht überliefert";
-  const elapsed = (phase.finished_at ? Date.parse(phase.finished_at) : Date.now()) - Date.parse(phase.started_at);
-  if (!Number.isFinite(elapsed)) return "Nicht überliefert";
-  const seconds = Math.max(0, Math.floor(elapsed / 1000));
-  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min ${seconds % 60} s`;
-}
 
 function proof(value: string, key: string): HTMLDetailsElement {
   const details = document.createElement("details");
@@ -38,7 +32,11 @@ function proof(value: string, key: string): HTMLDetailsElement {
   return details;
 }
 
-export function jobPipelinePhases(records: { [key: string]: JobPipelinePhase }, extra: (index: number) => HTMLElement): HTMLElement {
+export function jobPipelinePhases(
+  records: { [key: string]: JobPipelinePhase },
+  extra: (index: number) => HTMLElement,
+  timingDisplay: ReturnType<typeof jobTimingDisplay>,
+): HTMLElement {
   const list = document.createElement("ol");
   list.className = "job-phases";
   for (const [index, name] of names.entries()) {
@@ -59,17 +57,16 @@ export function jobPipelinePhases(records: { [key: string]: JobPipelinePhase }, 
     label.textContent = `${name} · ${labels[phase.status]}${phase.reused ? " · Übernommen" : ""}`;
     const timing = document.createElement("span");
     timing.className = "job-phase-timing";
-    const started = phase.started_at ? jobDate(phase.started_at) : phase.status === "UNKNOWN" ? "Nicht überliefert" : "Noch nicht gestartet";
-    const ended = phase.finished_at ? jobDate(phase.finished_at) : phase.status === "RUNNING" ? "Läuft" : "Nicht überliefert";
-    timing.textContent = `Dauer: ${duration(phase)} · Start: ${started} · Ende: ${ended}`;
+    timingDisplay.bind(timing, phase);
     title.append(label, timing);
     details.append(title);
-    if (index === 4) details.append(extra(index));
-    const technical = document.createElement(index === 4 ? "details" : "div");
-    if (index === 4) {
-      technical.dataset.panelKey = "inspection-technical";
+    const structured = [0, 2, 4].includes(index);
+    if (structured) details.append(extra(index));
+    const technical = document.createElement(structured ? "details" : "div");
+    if (structured) {
+      technical.dataset.panelKey = `phase-${index}-technical`;
       const summary = document.createElement("summary");
-      summary.textContent = "Technisches Prüfprotokoll";
+      summary.textContent = index === 4 ? "Technisches Prüfprotokoll" : "Verarbeitungsschritte und technische Befunde";
       technical.append(summary);
     }
     if (phase.reason) {
@@ -80,8 +77,7 @@ export function jobPipelinePhases(records: { [key: string]: JobPipelinePhase }, 
     const actions = document.createElement("ul");
     for (const [number, action] of phase.actions.entries()) {
       const entry = document.createElement("li");
-      const names: Record<string, string> = { shared_dependencies: "Gemeinsame Grundlagen", rebuild_plan: "Teilpläne und Gesamtplan" };
-      entry.textContent = `${names[action.name] ?? action.name}: ${labels[action.status]}${action.reused ? " · Übernommen" : ""}`;
+      entry.textContent = `${jobPhaseActionName(action.name)}: ${labels[action.status]}${action.reused ? " · Übernommen" : ""}`;
       const time = document.createElement("p");
       time.textContent = `Start: ${jobDate(action.started_at ?? null)} · Ende: ${jobDate(action.finished_at ?? null)}`;
       if (action.started_at && (action.finished_at || action.status === "RUNNING"))
@@ -98,7 +94,7 @@ export function jobPipelinePhases(records: { [key: string]: JobPipelinePhase }, 
     }
     if (phase.findings && phase.findings !== "[]") technical.append(proof(phase.findings, `phase-${index}-findings`));
     details.append(technical);
-    if (index !== 4) details.append(extra(index));
+    if (!structured) details.append(extra(index));
     item.append(details);
     list.append(item);
   }

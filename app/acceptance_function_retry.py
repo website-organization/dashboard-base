@@ -17,18 +17,19 @@ def function_retry_state(review):
     planning_errors = {
         str(key).split(":")[-1]
         for key, failure in failures.items()
-        if isinstance(failure, dict)
-        and failure.get("code") == "cached-proof-invalid"
-        or any(
+        if any(
             issue.get("code") in {"FUNCTION_SELECTOR_INVALID", "FUNCTION_PLAN_INVALID", "FUNCTION_PLAN_FIELDS"}
             for issue in (failure.get("issues", []) if isinstance(failure, dict) else failure)
         )
+    }
+    invalid_proofs = {
+        str(key).split(":")[-1] for key, failure in failures.items() if isinstance(failure, dict) and failure.get("code") == "cached-proof-invalid"
     }
     for field in ("pages", "page_inputs"):
         planning[field] = {key: value for key, value in planning.get(field, {}).items() if key not in planning_errors}
     if planning_errors:
         planning["complete"] = False
-    execution["pages"] = {key: value for key, value in execution.get("pages", {}).items() if key not in planning_errors}
+    execution["pages"] = {key: value for key, value in execution.get("pages", {}).items() if key not in planning_errors | invalid_proofs}
     execution["attempts"] = {key: value for key, value in execution.get("attempts", {}).items() if key not in keys}
     execution.update(current=None, failures={}, contract_findings={}, last_failure=None)
     return {

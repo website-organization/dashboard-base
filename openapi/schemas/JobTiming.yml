@@ -1,0 +1,11 @@
+type: object
+required: [observed_at, tracked_from, online, paused]
+properties:
+  observed_at: {type: string, format: date-time}
+  tracked_from: {type: string, format: date-time, nullable: true}
+  online:
+    type: array
+    items: {$ref: JobTimingInterval.yml}
+  paused:
+    type: array
+    items: {$ref: JobTimingInterval.yml}

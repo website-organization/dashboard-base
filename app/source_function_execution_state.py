@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from app.build_progress import check_job_lease
 from app.build_steps import updated_build_steps
 from app.database import database
+from app.function_case_dependencies import case_execution_fingerprint
 from app.function_case_protocol import validate_function_plan
 from app.function_inventory import function_inventory
 from app.function_page_reuse import page_execution_fingerprint, reusable_page
@@ -56,7 +57,8 @@ def function_execution_context(build, publication):
     saved = review.get("function_execution", {})
     execution = dict(saved) if saved.get("identity") == identity else {"identity": identity, "pages": {}, "current": None, "attempts": {}}
     execution["pages"] = dict(execution["pages"])
-    execution["page_inputs"], execution["page_dependencies"] = {}, {}
+    execution["page_inputs"], execution["page_dependencies"], execution["case_dependencies"] = {}, {}, {}
+    execution["fingerprint_policy"] = 4
     for page in inventory["pages"]:
         key = str(page["source_page"])
         if key not in plans:
@@ -64,6 +66,7 @@ def function_execution_context(build, publication):
         try:
             execution["page_inputs"][key] = page_execution_fingerprint(review, page, plans[key])
             execution["page_dependencies"][key] = page_execution_fingerprint(review, page, plans[key], include_plan=False)
+            execution["case_dependencies"][key] = {case["id"]: case_execution_fingerprint(review, page, case) for case in plans[key]["cases"]}
         except (ValueError, KeyError, TypeError, OSError) as error:
             execution.setdefault("reuse_unavailable", []).append({"source_page": key, "message": str(error)[:2000]})
     execution["case_plans"] = {key: plan["cases"] for key, plan in plans.items()}

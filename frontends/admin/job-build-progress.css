@@ -93,3 +93,35 @@
 .job-inspection-check > summary {
   line-height: 1.5;
 }
+
+.job-work-page {
+  margin: 0.7rem 0;
+  padding: 0.7rem;
+  border: 1px solid #cbd5ce;
+  border-radius: 0.5rem;
+}
+.job-work-page > summary {
+  font-weight: 600;
+  line-height: 1.6;
+}
+.job-work-page[data-status="FAILED"] {
+  border-color: #aa3535;
+}
+.job-work-page[data-status="RUNNING"] {
+  border-color: #176d54;
+}
+.job-work-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.job-work-metrics dt {
+  font-weight: 600;
+}
+.job-work-metrics dd {
+  margin: 0;
+}
+.job-work-files li {
+  border: 0;
+  padding: 0.2rem 0;
+}

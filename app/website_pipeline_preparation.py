@@ -12,6 +12,8 @@ def begin_pipeline_round(progress):
     rounds = pipeline.get("rounds", [])
     if not rounds or rounds[-1]["number"] != pipeline.get("round"):
         pipeline_phase(progress, 0)
+    elif not rounds[-1].get("phases", {}).get(str(pipeline.get("phase", 0)), {}).get("started_at"):
+        pipeline_phase(progress, pipeline.get("phase", 0))
     if progress.state.get("round_actions_started") != progress.state["pipeline"]["round"]:
         progress.save("PIPELINE_ROUND_STARTED", round_findings=[], round_actions_started=progress.state["pipeline"]["round"])
 

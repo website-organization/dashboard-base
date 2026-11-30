@@ -1,0 +1,23 @@
+type: object
+required: [key, label, original_url, path, status, ready, details, files, findings]
+properties:
+  key: {type: string}
+  label: {type: string}
+  original_url: {type: string, nullable: true}
+  path: {type: string, nullable: true}
+  status: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED, UNKNOWN]}
+  ready: {type: boolean}
+  details:
+    type: array
+    items:
+      type: object
+      required: [label, value]
+      properties:
+        label: {type: string}
+        value: {type: string}
+  files:
+    type: array
+    items: {type: string}
+  findings:
+    type: array
+    items: {type: string}

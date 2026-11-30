@@ -15,6 +15,7 @@ from app.job_report_errors import JobRoundNotFound
 from app.job_report_history import history_report, history_summary
 from app.job_report_storage import report_deleted, report_sizes, without_plan_contents
 from app.job_retry import prepare_build_retry
+from app.job_timing import job_timing
 from app.job_workflow_query import workflow_query, workflow_root
 from app.models import AuditLog, Job, JobLog
 
@@ -68,6 +69,12 @@ def job_report(job_id):
         return jsonify(without_plan_contents(report) if report_deleted(row) else report)
     except JobRoundNotFound:
         abort(404, "Prüfschleife fehlt")
+
+
+@jobs.get("/jobs/<int:job_id>/timing")
+@require_role("ADMIN")
+def job_runtime(job_id):
+    return jsonify(job_timing(detail_context(job_id)[2]))
 
 
 @jobs.get("/jobs/<int:job_id>/activity")

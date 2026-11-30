@@ -23,7 +23,7 @@ def job_acceptance_summary(build, review, job=None):
         phases = entry.get("phases", {}).values()
         states = {phase["status"] for phase in phases}
         status = "BLOCKED" if "BLOCKED" in states else "RUNNING" if not entry.get("finished_at") else "PASSED" if states == {"PASSED"} else "FAILED"
-        rounds.append({"number": entry["number"], "status": status, "finished_at": entry.get("finished_at")})
+        rounds.append({"number": entry["number"], "status": status, "started_at": entry.get("started_at"), "finished_at": entry.get("finished_at")})
     timestamps = [entry["checked_at"] for entry in summaries if entry["checked_at"]]
     if pipeline.get("rounds"):
         for phase in pipeline["rounds"][-1].get("phases", {}).values():
