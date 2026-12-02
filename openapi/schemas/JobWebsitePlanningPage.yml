@@ -1,0 +1,20 @@
+type: object
+required: [id, title, path, purpose, status, elements, functions, sections, details]
+properties:
+  id: {type: string}
+  title: {type: string}
+  path: {type: string, nullable: true}
+  purpose: {type: string}
+  status: {type: string}
+  elements:
+    type: array
+    items: {$ref: JobWebsiteMappedElement.yml}
+  functions:
+    type: array
+    items: {$ref: JobWebsitePlanFunction.yml}
+  sections:
+    type: array
+    items: {$ref: JobWebsitePlanSection.yml}
+  details:
+    type: array
+    items: {type: string}

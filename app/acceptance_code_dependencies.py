@@ -11,6 +11,7 @@ check_modules = {
     "static_media_references": ("media_references",),
     "content": ("source_preservation", "update_validation", "function_download_files", "website_form_transfer"),
     "lint": ("website_repository",),
+    "technical_cleanup": ("technical_cleanup_release",),
 }
 
 

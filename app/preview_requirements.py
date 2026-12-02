@@ -30,9 +30,12 @@ manual_checks = (
 
 
 def required_build_checks(build):
+    required = build_checks
+    if (build.review or {}).get("pipeline", {}).get("technical_cleanup_policy"):
+        required = required - {"lint", "formatting"} | {"technical_cleanup"}
     if build.update_request_id:
-        return build_checks - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
-    return build_checks
+        return required - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
+    return required
 
 
 def required_artifact_checks(build):

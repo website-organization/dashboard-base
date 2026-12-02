@@ -9,6 +9,7 @@ from app.agent_workspace import agent_workspace
 from app.function_contracts import bind_function_contracts
 from app.pipeline_round_actions import run_round_action
 from app.source_routes import page_routes
+from app.technical_cleanup_release import require_technical_release
 from app.website_validation import SiteValidationError
 
 
@@ -44,6 +45,7 @@ def prepare_acceptance_plan(progress, workspace):
         "website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint),
         "functions": digest(progress.state.get("function_planning")),
         "contracts": digest(progress.state.get("function_contracts")),
+        "technical_cleanup": digest(progress.state.get("technical_cleanup", {}).get("release")),
     }
     function_planning = progress.state.get("function_planning", {})
     functions_complete = function_planning.get("complete") is True
@@ -105,6 +107,8 @@ def bind_acceptance_artifact(progress, repository):
     report = acceptance_report(progress.state)
     plan = deepcopy(report["plan"])
     with agent_workspace(repository.slug, repository.site) as workspace:
+        if progress.state.get("pipeline", {}).get("technical_cleanup_policy"):
+            require_technical_release(progress, repository, workspace)
         fingerprint = workspace.fingerprint()
     if not plan["identity"].get("website") or fingerprint != plan["identity"]["website"]:
         issue = {"path": "Website", "code": "test-plan-source-changed", "message": "Website wurde nach der Prüfplanerstellung verändert"}
@@ -128,21 +132,3 @@ def bind_acceptance_artifact(progress, repository):
     plan["identity"]["contracts"] = digest(contracts)
     report["plan"] = plan
     progress.save("ACCEPTANCE_ARTIFACT_BOUND", acceptance=report, function_contracts=contracts)
-
-
-def prepare_static_acceptance_plan(progress, workspace):
-    findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == 3]
-    return {
-        "policy": 1,
-        "criteria": list(criteria),
-        "identity": {"website": run_round_action(progress, 3, "plan_snapshot", workspace.fingerprint)},
-        "complete": False,
-        "execution_ready": False,
-        "originals": [],
-        "function_plans": {},
-        "blocked_pages": {"browser": {"reason": "Browserplanung unvollständig", "findings": findings}},
-        "checks": [
-            {"id": name, "required": True, "dependencies": list(dependencies), "expected": expected, "method": methods[name]}
-            for name, (_, dependencies, expected) in checks.items()
-        ],
-    }

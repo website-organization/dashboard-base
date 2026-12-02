@@ -1,14 +1,20 @@
+import type { JobPipelineAction } from "./generated/models/JobPipelineAction";
 import type { JobTiming } from "./generated/models/JobTiming";
 
-export type TimedWindow = { started_at?: string | null; finished_at?: string | null };
+export type TimedWindow = {
+  started_at?: string | null;
+  finished_at?: string | null;
+  activities?: JobPipelineAction[] | null;
+};
 type Interval = [number, number];
 
 function timestamp(value: string): number {
-  return Math.floor(Date.parse(value) / 1000);
+  return Date.parse(value) / 1000;
 }
 
 export function durationSeconds(seconds: number): string {
-  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min ${seconds % 60} s`;
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 3600)} h ${Math.floor((whole % 3600) / 60)} min ${whole % 60} s`;
 }
 
 function union(intervals: Interval[]): Interval[] {
@@ -23,10 +29,28 @@ function union(intervals: Interval[]): Interval[] {
 
 export function timingValues(window: TimedWindow, context: JobTiming | undefined, now: number, connected: boolean) {
   const start = timestamp(window.started_at ?? "");
-  const current = Math.floor(now / 1000);
+  const current = now / 1000;
   const end = window.finished_at ? timestamp(window.finished_at) : current;
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
   const total = end - start;
+  if (window.activities === null) return { total, active: null, paused: null };
+  if (window.activities) {
+    const observations = window.activities
+      .filter((entry) => entry.status === "RUNNING")
+      .map((entry) => timestamp(entry.finished_at ?? entry.started_at ?? ""))
+      .filter(Number.isFinite);
+    const latest = Math.max(...observations);
+    const observedEnd = !window.finished_at && connected && current >= latest && current - latest <= 3 ? Math.min(end, latest) : end;
+    const measuredTotal = Math.max(0, observedEnd - start);
+    const intervals = union(
+      window.activities.map((entry): Interval => {
+        const observed = timestamp(entry.finished_at ?? entry.started_at ?? "");
+        return [Math.max(start, timestamp(entry.started_at ?? "")), Math.min(observedEnd, observed)];
+      }),
+    );
+    const active = Math.min(measuredTotal, intervals.reduce((sum, [left, right]) => sum + right - left, 0));
+    return { total: measuredTotal, active, paused: measuredTotal - active };
+  }
   if (!context?.tracked_from || start < timestamp(context.tracked_from)) return { total, active: null, paused: null };
   const observed = timestamp(context.observed_at);
   const online = union(

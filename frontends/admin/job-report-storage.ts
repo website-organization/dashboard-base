@@ -12,7 +12,7 @@ export function reportStorage(job: JobRecord): HTMLElement {
   const label = document.createElement("span");
   label.textContent = reportSize(job.report_bytes);
   label.title = "PostgreSQL-Speicher der archivierten Detailberichte und Planinhalte, ohne gemeinsame Tabellen- und Indexkosten.";
-  if (job.reports_deleted) label.append(document.createTextNode(" · Planinhalte gelöscht"));
+  if (job.reports_deleted) label.append(document.createTextNode(" · Detailberichte gelöscht"));
   return label;
 }
 
@@ -21,10 +21,10 @@ export function deleteReports(api: JobPlanningApi, job: JobRecord, refresh: () =
   button.type = "button";
   button.className = "secondary";
   button.id = `job-delete-reports-${job.id}`;
-  button.textContent = "Planberichte löschen";
+  button.textContent = "Detailberichte löschen";
   button.disabled = job.report_bytes === 0 || job.reports_deleted || job.cleanup_pending;
   button.addEventListener("click", () => {
-    if (!window.confirm("Ausführliche Planinhalte dieses Auftrags endgültig löschen? Schleifenübersicht und technischer Verlauf bleiben erhalten."))
+    if (!window.confirm("Detailberichte, Pläne und Befunde endgültig löschen? Nur Zeiten, Status und technischer Auftragsverlauf bleiben erhalten."))
       return;
     button.disabled = true;
     void api

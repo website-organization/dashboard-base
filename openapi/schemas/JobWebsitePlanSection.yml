@@ -1,0 +1,11 @@
+type: object
+required: [id, title, layout, desktop, mobile, element_ids]
+properties:
+  id: {type: string}
+  title: {type: string}
+  layout: {type: string}
+  desktop: {type: string}
+  mobile: {type: string}
+  element_ids:
+    type: array
+    items: {type: string}

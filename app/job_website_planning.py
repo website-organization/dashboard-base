@@ -1,0 +1,84 @@
+from app.build_artifact_layout import build_artifact_directory
+from app.build_artifact_records import artifact_records
+from app.function_reuse_history import snapshot_field
+from app.job_website_planning_pages import public_mapping_element, public_planning_page
+
+design_labels = {
+    "overall_effect": "Gesamtwirkung festgelegt",
+    "visual_hierarchy": "Visuelle Hierarchie festgelegt",
+    "navigation": "Seitenaufbau, Anzahl der Unterseiten und Navigation festgelegt",
+    "typography": "Typografie",
+    "colors": "Farben",
+    "spacing": "Abstände",
+    "content_widths": "Inhaltsbreiten",
+    "imagery": "Bildsprache",
+    "recurring_elements": "Wiederkehrende Elemente",
+    "desktop": "Desktop",
+    "mobile": "Mobil",
+}
+owner_labels = {"DESIGN": "Design", "MAPPING": "Mapping", "PAGE_PLANS": "Seitenpläne"}
+disposition_labels = {"SUPPORT_ONLY": "Technische Unterstützung", "UNNECESSARY": "Entbehrlich", "UNRESOLVED": "Noch ungeklärt"}
+
+
+def planning_stage_snapshot(build, review, number, name, phase):
+    stages = review.get("website_planning", {})
+    if stages.get(name, {}).get("round") == number:
+        return stages[name]
+    try:
+        root = build_artifact_directory(build.id, create=False)
+        stages = snapshot_field(root, f"schleife_{number}/phase_{phase}/ergebnis.json", "website_planning")
+        return stages.get(name, {}) if stages.get(name, {}).get("round") == number else {}
+    except (FileNotFoundError, KeyError, ValueError, OSError):
+        return {}
+
+
+def job_website_planning(build, review, number):
+    record = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
+    if not {"5", "6"}.intersection(record.get("phases", {})):
+        return {}
+    stages = {name: planning_stage_snapshot(build, review, number, name, phase) for name, phase in (("DESIGN", 6), ("MAPPING", 7), ("PAGE_PLANS", 2))}
+    design, mapping, plans = [stages[name].get("data", {}) for name in stages]
+    mapping = {**mapping, **{key: stages["MAPPING"].get(key) for key in ("current_page", "completed_batches", "status")}}
+    plans = {**plans, **{key: stages["PAGE_PLANS"].get(key) for key in ("current_page", "status")}}
+    digest = stages["MAPPING"].get("catalogue_sha256")
+    catalogue = next(iter(artifact_records("catalogues", build.id, catalogue_sha256=digest)), None) if digest else None
+    originals = {item["id"]: item for item in catalogue.catalogue["items"]} if catalogue else {}
+    result = {}
+    for kind, stage in stages.items():
+        if not stage:
+            continue
+        pages = list(design.get("pages", []))
+        if kind == "PAGE_PLANS":
+            pages.append({"id": "__global__", "title": "Gesamtplan"})
+        public = [public_planning_page(page, mapping, plans, originals, kind) for page in pages]
+        findings = list(stage.get("data", {}).get("findings", []))
+        known = {finding["id"] for finding in findings}
+        findings.extend(
+            finding
+            for finding in review.get("website_planning_findings", [])
+            if finding["round"] == number and finding["reported_by"] == kind and finding["id"] not in known
+        )
+        result[kind] = {
+            "status": stage["status"],
+            "decisions": [{"label": label, "value": design[key]} for key, label in design_labels.items() if key in design]
+            if kind == "DESIGN"
+            else [{"label": "Zuordnung abgeschlossen", "value": "Ja" if stages["MAPPING"].get("status") == "COMPLETED" else "Nein"}]
+            if kind == "PAGE_PLANS"
+            else [
+                {
+                    "label": "Originalfunktion ohne Seitenzuordnung",
+                    "value": entry["id"] + " · " + disposition_labels[entry["decision"]] + " · " + entry["reason"],
+                }
+                for entry in mapping.get("function_dispositions", {}).values()
+            ],
+            "pages": public,
+            "discarded": [public_mapping_element(element, originals) for element in mapping.get("discarded", [])] if kind == "MAPPING" else [],
+            "findings": [
+                finding["subject"] + ": " + finding["reason"] + " · Zuständig: " + owner_labels[finding["owner"]] + " · " + finding["next_action"]
+                for finding in findings
+            ]
+            + ([stage["error"]] if stage.get("error") else []),
+            "planned_functions": sum(function["planned"] for page in public for function in page["functions"]),
+            "total_functions": sum(len(page["functions"]) for page in public),
+        }
+    return result

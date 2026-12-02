@@ -2,41 +2,45 @@ type: object
 nullable: true
 required: [status, round, commit, checks, pipeline_status, blocked_reason, rounds, plan]
 properties:
+  details_deleted: { type: boolean }
   inspection_pages:
     type: array
-    items: {$ref: JobInspectionPage.yml}
-  plan: {$ref: JobAcceptancePlan.yml}
-  pipeline_status: {type: string, enum: [RUNNING, PASSED, BLOCKED]}
-  blocked_reason: {type: string, nullable: true}
+    items: { $ref: JobInspectionPage.yml }
+  plan: { $ref: JobAcceptancePlan.yml }
+  pipeline_status: { type: string, enum: [RUNNING, PASSED, BLOCKED] }
+  blocked_reason: { type: string, nullable: true }
   rounds:
     type: array
     items:
       type: object
       required: [number, phases, started_at]
       properties:
+        website_planning:
+          type: object
+          additionalProperties: {$ref: JobWebsitePlanningStage.yml}
         work_pages:
           type: object
           additionalProperties:
             type: array
-            items: {$ref: JobPhasePage.yml}
+            items: { $ref: JobPhasePage.yml }
         inspection_pages:
           type: array
-          items: {$ref: JobInspectionPage.yml}
-        test_planning: {$ref: JobTestPlanning.yml}
-        planning: {$ref: JobRebuildPlanning.yml}
-        plan: {$ref: JobAcceptancePlan.yml}
-        number: {type: integer}
-        started_at: {type: string, format: date-time}
-        finished_at: {type: string, format: date-time}
+          items: { $ref: JobInspectionPage.yml }
+        test_planning: { $ref: JobTestPlanning.yml }
+        planning: { $ref: JobRebuildPlanning.yml }
+        plan: { $ref: JobAcceptancePlan.yml }
+        number: { type: integer }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
         checks:
           type: array
-          items: {$ref: JobAcceptanceCheck.yml}
+          items: { $ref: JobAcceptanceCheck.yml }
         phases:
           type: object
-          additionalProperties: {$ref: JobPipelinePhase.yml}
-  status: {type: string, enum: [PENDING, PASSED, FAILED]}
-  round: {type: integer, minimum: 0}
-  commit: {type: string, nullable: true}
+          additionalProperties: { $ref: JobPipelinePhase.yml }
+  status: { type: string, enum: [PENDING, PASSED, FAILED] }
+  round: { type: integer, minimum: 0 }
+  commit: { type: string, nullable: true }
   checks:
     type: array
-    items: {$ref: JobAcceptanceCheck.yml}
+    items: { $ref: JobAcceptanceCheck.yml }

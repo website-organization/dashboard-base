@@ -2,6 +2,7 @@ import hashlib
 
 from app.agent_files import AgentFileError
 from app.prepared_text_cache import prepare_canonical_text
+from app.rebuild_source_projection import planned_original_source
 from app.source_catalog_preparation import write_catalog_modules
 from app.source_http import SourceUnavailable
 from app.source_map_bindings import map_binding_files
@@ -12,7 +13,7 @@ from app.source_umap_backup import prepare_missing_umap_backups
 def prepare_map_bindings(progress, workspace, repository=None):
     try:
         backups = prepare_missing_umap_backups(progress)
-        files, bindings = map_binding_files(progress.state["source"], progress.state.get("media_library", []), backups)
+        files, bindings = map_binding_files(planned_original_source(progress.state), progress.state.get("media_library", []), backups)
         if not files:
             return
         progress.verify()

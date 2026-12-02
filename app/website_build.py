@@ -1,5 +1,6 @@
-from flask import current_app
 from pathlib import Path
+
+from flask import current_app
 
 from app.agent_context import build_context
 from app.build_progress import BuildProgress, build_lock
@@ -9,9 +10,11 @@ from app.pipeline_round_completion import completed_round_feedback, finish_unava
 from app.pipeline_round_recovery import finish_executable_round
 from app.preview_publish import publish_checked_preview
 from app.repository_publish import published_build
+from app.technical_cleanup_gate import repository_cleanup_pending
 from app.update_rebase import restore_published_update
 from app.website_build_commit import commit_generated_website
 from app.website_generation import generate_website
+from app.website_pipeline_phases import phase_position
 from app.website_pipeline_state import next_pipeline_round
 from app.website_repository import website_repository
 from app.worker import IntegrationUnavailable
@@ -50,6 +53,9 @@ def create_website(payload):
             commit = published_build(repository, progress.marker)
             while True:
                 try:
+                    if commit and repository_cleanup_pending(progress, repository):
+                        progress.save("TECHNICAL_CLEANUP_PENDING", commit_sha=None, candidate_commit=None)
+                        commit = None
                     if not commit and generate_website(progress, repository, options["directory"]) is False:
                         from app.website_updates import unchanged_update
 
@@ -69,7 +75,7 @@ def create_website(payload):
                         finish_executable_round(progress, repository, options["directory"])
                     except round_failures as recovery_error:
                         record_round_finding(progress, progress.state["pipeline"]["phase"], "remaining_steps", recovery_error)
-                    if phase < 4 and repository.site.is_dir():
+                    if phase_position(progress.state["pipeline"], phase) < phase_position(progress.state["pipeline"], 4) and repository.site.is_dir():
                         try:
                             commit = commit_generated_website(progress, repository)
                             restore_published_update(progress, commit)

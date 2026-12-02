@@ -46,9 +46,9 @@ def build_artifact_directory(build_id, create=True):
 
 
 def phase_artifact_directory(directory, number, phase):
-    if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, 6):
+    if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, 9):
         raise ValueError("Arbeitsdateien benötigen eine gültige Schleife und Phase")
     iteration = private_artifact_directory(directory / ("schleife_" + str(number)))
-    for index in range(1, 6):
+    for index in range(1, 9):
         private_artifact_directory(iteration / ("phase_" + str(index)))
     return iteration / ("phase_" + str(phase))

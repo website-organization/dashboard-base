@@ -7,6 +7,7 @@ from app.database import database
 from app.job_display_status import displayed_status
 from app.job_history import cancel_job, end_attempt
 from app.models import AuditLog, Job, JobLog
+from app.technical_cleanup_pause import record_cleanup_control
 
 
 def control_jobs(identifiers, action):
@@ -29,6 +30,7 @@ def control_jobs(identifiers, action):
                 job.data_cleaned = False
         elif job in active:
             if action == "pause":
+                record_cleanup_control(job, action, now)
                 if job.status == "RUNNING":
                     end_attempt(job, "INTERRUPTED", "MANUAL_PAUSE", now)
                     job.attempts = max(0, job.attempts - 1)
@@ -36,6 +38,7 @@ def control_jobs(identifiers, action):
                 job.lease_token, job.lease_until, job.finished_at = None, None, None
                 job.queued_at = now
             else:
+                record_cleanup_control(job, action, now)
                 job.paused, job.wait_reason, job.available_at = False, None, now
         database.session.add(JobLog(job_id=job.id, event="MANUAL_" + action.upper()))
     database.session.add(AuditLog(actor_id=g.user.id, action="JOB_" + action.upper(), entity=str(min(identifiers))))

@@ -17,8 +17,11 @@ from app.source_capture_build import prepare_source_capture
 from app.source_generation_hints import generation_text_hints
 from app.source_process import collect_public_source as collect_source
 from app.source_routes import page_routes
+from app.technical_cleanup import ensure_technical_cleanup
+from app.technical_cleanup_gate import technical_plan_matches
 from app.website_form_transfer import transferred_source
 from app.website_pipeline_implementation import implement_initial_website
+from app.website_pipeline_phases import phase_position
 from app.website_pipeline_preparation import begin_pipeline_round, prepare_pipeline_round
 from app.website_snapshot import saved_response
 
@@ -85,6 +88,7 @@ def generate_website(progress, repository, directory):
         if "source_function_policy" not in progress.state:
             progress.save(progress.state["stage"], source_function_policy=1)
         phase = progress.state["pipeline"]["phase"]
+        position = phase_position(progress.state["pipeline"])
         restore_pipeline_workspace(progress, workspace, repository)
 
         def capture():
@@ -93,12 +97,17 @@ def generate_website(progress, repository, directory):
         pending_capture = "original_snapshot" not in progress.state or bool(progress.state.get("source", {}).get("capture_pending"))
         if phase == 0 and not pending_capture:
             record_round_action(progress, 0, "source_capture", "REUSED", reused=True)
-        available = prepare_pipeline_round(progress, workspace, repository, capture if pending_capture else None) if phase <= 2 else False
+        available = (
+            prepare_pipeline_round(progress, workspace, repository, capture if pending_capture else None)
+            if position <= phase_position(progress.state["pipeline"], 2)
+            else False
+        )
         if available:
             implement_initial_website(
                 progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
             )
-        if phase <= 3:
+        cleaned = ensure_technical_cleanup(progress, repository, workspace)
+        if cleaned or position <= phase_position(progress.state["pipeline"], 3) or not technical_plan_matches(progress, workspace):
             prepare_release_plan(progress, repository, workspace)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)

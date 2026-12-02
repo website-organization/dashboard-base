@@ -13,12 +13,17 @@ def catalog_runtime_texts(page):
     return values
 
 
-def check_catalog_mounts(workspace, source, bindings):
+def check_catalog_mounts(workspace, source, bindings, targets=None):
     required = {index: page for index, page in enumerate(source["pages"]) if page.get("catalog_states")}
+    if targets is not None:
+        if not targets.keys() <= required.keys():
+            raise ValueError("Geplante Katalogeinbindung verweist auf keine erfasste Originalfunktion")
+        required = {index: page for index, page in required.items() if index in targets}
     if not required:
         return
-    selected = {binding["source_page"]: binding for binding in bindings}
-    if len(selected) != len(bindings) or set(selected) != set(required):
+    relevant = [binding for binding in bindings if targets is None or binding["source_page"] in required]
+    selected = {binding["source_page"]: binding for binding in relevant}
+    if len(selected) != len(relevant) or set(selected) != set(required):
         raise SiteValidationError({"step": "content", "issues": [{"path": "index.html", "code": "original-catalog-bindings-missing"}]})
     files, routes, issues = workspace.files(text_only=True), page_routes(source), []
     for index, page in required.items():
@@ -31,15 +36,16 @@ def check_catalog_mounts(workspace, source, bindings):
         ):
             issues.append({"path": path, "source_page": index, "code": "original-catalog-binding-changed"})
             continue
-        parser = SourceDocument("https://website.invalid/" + path)
-        parser.feed(files.get(path, b"").decode("utf-8"))
-        parser.close()
-        containers = [
-            entry
-            for entry in parser.document()["interactive_elements"]
-            if entry.get("attributes", {}).get("data-source-catalog-root") == binding["prefix"]
-        ]
-        if len(containers) != 1:
-            issues.append({"path": path, "source_page": index, "code": "original-catalog-mount-missing"})
+        for target in targets[index] if targets is not None else [path]:
+            parser = SourceDocument("https://website.invalid/" + target)
+            parser.feed(files.get(target, b"").decode("utf-8"))
+            parser.close()
+            containers = [
+                entry
+                for entry in parser.document()["interactive_elements"]
+                if entry.get("attributes", {}).get("data-source-catalog-root") == binding["prefix"]
+            ]
+            if len(containers) != 1:
+                issues.append({"path": target, "source_page": index, "code": "original-catalog-mount-missing"})
     if issues:
         raise SiteValidationError({"step": "content", "issues": issues})

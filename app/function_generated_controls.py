@@ -19,7 +19,7 @@ def add_generated_controls(owner, entry, ownership, review):
         }
     ]
     sources.extend(element for index, element in enumerate(elements) if control_requires_case(element, index, elements))
-    existing = {capability["id"] for capability in owner["capabilities"]}
+    existing = {capability["id"] for capability in owner["capabilities"]} | set(owner.get("reserved_capability_ids", []))
     number = 0
     for source in sources:
         source = generated_download_source(review, owner, source)

@@ -1,4 +1,4 @@
-import type { JobPhasePageDetailsInner } from "./JobPhasePageDetailsInner";
+import type { JobWebsitePlanningStageDecisionsInner } from "./JobWebsitePlanningStageDecisionsInner";
 export interface JobPhasePage {
   key: string;
   label: string;
@@ -6,7 +6,7 @@ export interface JobPhasePage {
   path: string | null;
   status: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "UNKNOWN";
   ready: boolean;
-  details: Array<JobPhasePageDetailsInner>;
+  details: Array<JobWebsitePlanningStageDecisionsInner>;
   files: Array<string>;
   findings: Array<string>;
 }

@@ -3,13 +3,11 @@ from urllib.parse import unquote, urldefrag, urlsplit
 from app.form_feedback import form_repair_feedback
 from app.pipeline_check_collection import collect_check
 from app.rebuild_static_aliases import static_alias_link_issues
-from app.source_catalog_content import check_catalog_mounts
 from app.source_catalog_contract import missing_catalog_states
 from app.source_empty_link_decisions import approved_empty_link_omissions
 from app.source_errors import SourceFunctionUnavailable as SourceFunctionUnavailable
 from app.source_form_signature import form_signature
 from app.source_generated_documents import generated_source_documents
-from app.source_map_mounts import check_map_mounts
 from app.source_original_links import original_link_targets
 from app.source_page_scope import source_page_documents
 from app.source_recovery_links import recovery_reference_links
@@ -19,6 +17,8 @@ from app.source_runtime_links import panorama_runtime_link
 from app.source_runtime_texts import panorama_runtime_texts, source_runtime_texts
 from app.source_text_normalization import normalized_text as normalized_text
 from app.source_umap_contract import missing_umap_maps
+from app.website_component_mounts import check_component_mounts
+from app.website_mapping_omissions import mapped_original_omissions
 from app.website_validation import SiteValidationError
 
 
@@ -35,9 +35,11 @@ def check_source_functions(source):
 
 def check_source_preservation(workspace, source, resource_bindings=(), catalog_bindings=(), map_bindings=(), review=None):
     issues = []
-    collect_check("catalog_mounts", "Website", lambda: check_catalog_mounts(workspace, source, catalog_bindings), issues)
-    collect_check("map_mounts", "Website", lambda: check_map_mounts(workspace, source, map_bindings), issues)
+    collect_check(
+        "component_mounts", "Website", lambda: check_component_mounts(workspace, source, catalog_bindings, map_bindings, review, issues), issues
+    )
     omissions = collect_check("original_omissions", "Website", lambda: approved_empty_link_omissions(review, source), issues) or {}
+    mapped_omissions = collect_check("mapped_omissions", "Website", lambda: mapped_original_omissions(review, source), issues) or {}
     files = workspace.files()
     resources = bound_resource_links(files, resource_bindings)
     routes = page_routes(source)
@@ -67,9 +69,13 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
         elif page.get("language") and page["language"].casefold() != documents[path].get("language", "").casefold():
             issues.append({"path": path, "code": "original-language-changed", "source_page": page_index})
         for text_index, value in enumerate(page["text"]):
+            if text_index in mapped_omissions.get(page_index, {}).get("text", set()):
+                continue
             if normalized_text(value) not in visible and normalized_text(value) not in runtime_texts:
                 issues.append({"path": path, "code": "original-text-missing", "source_page": page_index, "text_index": text_index})
         for link_index, link in enumerate(page["links"]):
+            if link_index in mapped_omissions.get(page_index, {}).get("links", set()):
+                continue
             address = routed_address(link["url"], routes)
             original_links.add(address)
             dynamic = False
@@ -92,6 +98,8 @@ def check_source_preservation(workspace, source, resource_bindings=(), catalog_b
                 if address not in own_links:
                     issues.append({"path": path, "code": "original-language-link-changed", "source_page": page_index, "link_index": link_index})
         for form_index, form in enumerate(page["forms"]):
+            if form_index in mapped_omissions.get(page_index, {}).get("forms", set()):
+                continue
             signature = form_signature(form)
             original_forms.add(signature)
             if signature not in forms:

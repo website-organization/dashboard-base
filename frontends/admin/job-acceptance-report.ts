@@ -17,7 +17,10 @@ export function jobAcceptanceReport(api: JobsApi, identifier: number, originals:
   rounds.className = "job-rounds";
   const note = document.createElement("p");
   element.append(title, note, rounds);
-  const timing = jobTimingDisplay(api, identifier, element);
+  const timing = jobTimingDisplay(api, identifier, element, async () => {
+    const details = await api.getJobDetails({ jobId: identifier, compact: true });
+    update(details.acceptance_summary, details.job.data_cleaned === true, details.job.reports_deleted);
+  });
   let cleaned = false;
   const planPanels = new Map<string, ReturnType<typeof jobLazyDetails>>();
   function planPanel(number: number, scope: JobPlanningScope, kind: "rebuild" | "test"): HTMLElement {
@@ -40,12 +43,17 @@ export function jobAcceptanceReport(api: JobsApi, identifier: number, originals:
   function update(summary: JobAcceptanceSummary | null | undefined, dataCleaned = false, reportsDeleted = false): void {
     cleaned = dataCleaned;
     if (reportsDeleted) planPanels.clear();
-    note.textContent = [summary?.blocked_reason, reportsDeleted ? "Die ausführlichen Planinhalte wurden gelöscht." : ""].filter(Boolean).join(" ");
+    note.textContent = [
+      summary?.blocked_reason,
+      reportsDeleted ? "Detailberichte gelöscht. Nur Zeiten und Status der Schleifen bleiben erhalten." : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
     note.hidden = !note.textContent;
     if (!summary) {
       note.hidden = false;
       note.textContent = reportsDeleted
-        ? "Die ausführlichen Planinhalte dieses Auftrags wurden gelöscht."
+        ? "Die Detailberichte dieses Auftrags wurden gelöscht."
         : "Für diesen Auftrag sind keine Schleifenberichte überliefert.";
       rounds.replaceChildren();
       panels.clear();

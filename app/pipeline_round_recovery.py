@@ -1,7 +1,7 @@
-from app.acceptance_plan import prepare_static_acceptance_plan
 from app.acceptance_release_plan import prepare_release_plan
 from app.acceptance_report import acceptance_report
 from app.acceptance_static import check_built_sources
+from app.acceptance_static_plan import prepare_static_acceptance_plan
 from app.build_website_artifacts import pipeline_workspace, receive_website_artifact
 from app.media_cache import media_assets, restore_cached_media
 from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding, round_failures, run_round_action
@@ -9,14 +9,15 @@ from app.rebuild_plan_execution import prepare_rebuild_plans
 from app.source_function_components import shared_function_components
 from app.source_initial_media import prepare_initial_media
 from app.website_pipeline_implementation import finish_remaining_update, implement_initial_website
+from app.website_pipeline_phases import phase_order, phase_position
 from app.website_pipeline_state import pipeline_phase
 from app.website_snapshot import saved_response
-from app.working_preview_publish import publish_working_preview
 
 
 def finish_executable_round(progress, repository, directory):
     phase = progress.state["pipeline"]["phase"]
-    if phase >= 4:
+    position = phase_position(progress.state["pipeline"])
+    if position >= phase_position(progress.state["pipeline"], 4):
         return
     with pipeline_workspace(progress, repository.slug, repository.site if repository.site.exists() else None, directory=directory) as workspace:
         if "response" in progress.state:
@@ -28,7 +29,15 @@ def finish_executable_round(progress, repository, directory):
             finish_remaining_update(progress, workspace, repository)
         else:
             implement_initial_website(progress, workspace, repository, None, remaining=True)
-        if phase < 2:
+        if progress.state["pipeline"].get("policy", 1) >= 2 and position < phase_position(progress.state["pipeline"], 2):
+            for index in phase_order(progress.state["pipeline"])[position + 1 :]:
+                if index == 2:
+                    break
+                pipeline_phase(progress, index)
+                finish_pipeline_phase(progress, index, "Planungsgrundlage fehlt; Korrektur erfolgt in der nächsten Schleife")
+            pipeline_phase(progress, 2)
+            finish_pipeline_phase(progress, 2, "Aktueller vollständiger Planungsstand fehlt")
+        elif phase < 2:
             if phase < 1:
                 pipeline_phase(progress, 1)
                 if progress.brief.get("update_request_id"):
@@ -57,7 +66,6 @@ def finish_executable_round(progress, repository, directory):
                 run_round_action(
                     progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
                 )
-                run_round_action(progress, 2, "working_preview", lambda: publish_working_preview(progress, repository))
                 finish_pipeline_phase(progress, 2)
             else:
                 from app.website_generation import request_generation
@@ -66,7 +74,7 @@ def finish_executable_round(progress, repository, directory):
                 implement_initial_website(
                     progress, workspace, repository, lambda: request_generation(progress, workspace, progress.state.get("feedback"))
                 )
-        if phase <= 3:
+        if position <= phase_position(progress.state["pipeline"], 3):
             try:
                 prepare_release_plan(progress, repository, workspace)
             except round_failures as error:

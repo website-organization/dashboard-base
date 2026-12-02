@@ -6,6 +6,7 @@ from app.agent_files import media_extensions
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.source_document import SourceDocument
 from app.source_preservation import form_signature
+from app.source_text_constants import rendered_source_files
 from app.update_content_assessment import assess_update_content
 from app.website_validation import SiteValidationError
 
@@ -20,7 +21,7 @@ def message_urls(text):
 def website_documents(workspace, findings=None):
     documents = {}
     issues = [] if findings is None else findings
-    for name, content in workspace.files().items():
+    for name, content in rendered_source_files(workspace.files()).items():
         if not name.endswith(".html"):
             continue
 

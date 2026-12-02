@@ -6,6 +6,7 @@ from app.database import database
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
 from app.pipeline_check_collection import collect_check, require_no_findings
+from app.rebuild_source_projection import planned_original_source
 from app.source_document_downloads import prepare_document_downloads
 from app.source_download_asset import prepare_download_asset
 from app.source_download_migrations import recover_source_download, recovered_download_valid
@@ -54,7 +55,7 @@ def prepare_source_downloads(progress, workspace):
     requested = source_download_urls(progress.state["source"])
     if not requested:
         return []
-    routes = page_routes(progress.state["source"])
+    routes = page_routes(planned_original_source(progress.state))
     urls = [url for url in requested if url not in routes]
     source_sha256 = inventory_digest(progress.state["source"])
     compatible = progress.state.get("source_downloads_policy") == 2 and progress.state.get("source_downloads_source_sha256") == source_sha256

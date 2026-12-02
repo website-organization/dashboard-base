@@ -15,10 +15,13 @@ phase_fields = {
         "original_catalogue",
         "original_image_information",
     ),
-    2: ("rebuild_plan", "update_plan", "generation_strategy"),
+    2: ("rebuild_plan", "update_plan", "generation_strategy", "website_planning", "website_planning_findings"),
     3: ("response", "media_plan", "media_library", "validation_error", "generation_feedback"),
     4: ("function_planning",),
     5: ("acceptance", "source_functions", "presentation"),
+    6: ("website_planning", "website_planning_findings"),
+    7: ("website_planning", "website_planning_findings"),
+    8: ("technical_cleanup", "response"),
 }
 
 

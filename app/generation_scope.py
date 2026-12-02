@@ -10,6 +10,7 @@ from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_pages
 from app.source_routes import page_routes
 from app.source_text_references import source_text_sections
+from app.website_planning_routes import designed_generation_paths
 
 generation_batch_size = 12
 generation_batch_bytes = 128 * 1024
@@ -21,6 +22,8 @@ def pending_generation(state):
     start = state.get("generation_next_page")
     start = 0 if start is None else start
     minimum = 0 if state.get("generation_strategy") == "SOURCE_REFERENCES" else generation_batch_size
+    if state.get("pipeline", {}).get("policy", 1) >= 2:
+        minimum = 0
     return (
         isinstance(pages, list)
         and minimum < len(pages) <= maximum_source_pages
@@ -69,10 +72,12 @@ def generation_paths(state, start, end, source=None):
     content = generation_content_paths(state, start, end, source)
     for index in range(start, end):
         content.extend(dict.fromkeys(entry["file"] for entry in aliases.get(index, {}).get("entries", [])))
-    return content
+    return list(dict.fromkeys(content))
 
 
 def generation_content_paths(state, start, end, source):
+    if (paths := designed_generation_paths(state, start, end)) is not None:
+        return paths
     policy = state.get("text_section_policy")
     if policy is None:
         routes = page_routes(source)

@@ -25,6 +25,8 @@ def propose_in_application(application, context, images, evidence, tracker):
 
 
 def prepare_parallel_proposal(progress, contexts, prior, state, load_images, page_index):
+    if contexts.review.get("pipeline", {}).get("policy", 1) >= 2:
+        return None
     key = str(page_index)
     if page_index is None or key in prior.get("proposal_candidates", {}) or key in state["pages"]:
         return None

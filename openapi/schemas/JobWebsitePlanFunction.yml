@@ -1,0 +1,13 @@
+type: object
+required: [id, kind, original, planned, section_id, implementation, interaction, states]
+properties:
+  id: {type: string}
+  kind: {type: string}
+  original: {type: string}
+  planned: {type: boolean}
+  section_id: {type: string, nullable: true}
+  implementation: {type: string, nullable: true}
+  interaction: {type: string, nullable: true}
+  states:
+    type: array
+    items: {type: string}

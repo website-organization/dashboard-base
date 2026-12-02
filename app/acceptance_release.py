@@ -1,10 +1,12 @@
 from app.acceptance_plan import bind_acceptance_artifact
 from app.acceptance_report import acceptance_report, correction_feedback, digest, finish_check, prepare_check
 from app.pipeline_round_actions import record_round_finding, round_failures
+from app.technical_cleanup_gate import require_repository_cleanup
 from app.website_validation import SiteValidationError
 
 
 def check_release(progress, repository, commit, action):
+    require_repository_cleanup(progress, repository)
     if "acceptance" not in progress.state or progress.state.get("recovery"):
         return action()
     cached = repository.validated_release

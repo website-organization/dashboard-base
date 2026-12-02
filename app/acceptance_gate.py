@@ -14,6 +14,11 @@ def acceptance_gate_error(build, publication):
     expected["update"] = digest(review.get("update_plan"))
     expected["contracts"] = digest(review.get("function_contracts"))
     expected["functions"] = digest(review.get("function_planning"))
+    if review.get("pipeline", {}).get("technical_cleanup_policy"):
+        release = review.get("technical_cleanup", {}).get("release")
+        if not release or release.get("outer_round") != review["pipeline"]["round"]:
+            return "Die technische Freigabe fehlt oder gehört zu einer anderen Schleife."
+        expected["technical_cleanup"] = digest(release)
     if any(identity.get(key) != value for key, value in expected.items()):
         return "Der Prüfplan gehört nicht mehr zur aktuellen Originalerfassung und Planung."
     if not publication:

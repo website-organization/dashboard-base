@@ -4,6 +4,7 @@ from app.function_rebuild_plan import function_rebuild_plan
 from app.rebuild_source_projection import planned_original_source
 from app.source_function_inventory import inventory_digest
 from app.source_routes import page_routes
+from app.website_planned_ownership import planned_page_ownership
 
 
 def prepare_page_ownership(progress):
@@ -11,7 +12,12 @@ def prepare_page_ownership(progress):
     source = planned_original_source(review)
     routes = page_routes(source)
     canonical = set(routes.values())
-    extras = [entry for entry in review.get("response", {}).get("files", []) if entry["path"].endswith(".html") and entry["path"] not in canonical]
+    fixed = planned_page_ownership(review)
+    extras = [
+        entry
+        for entry in review.get("response", {}).get("files", [])
+        if entry["path"].endswith(".html") and entry["path"] not in canonical and entry["path"] not in fixed
+    ]
     paths = {entry["path"] for entry in extras}
     originals = [{"source_page": index, "path": routes[page["url"]], "original": page} for index, page in enumerate(source["pages"])]
     plans = {}
@@ -21,7 +27,7 @@ def prepare_page_ownership(progress):
                 plans[str(index)] = function_rebuild_plan(review, index)
             except (ValueError, KeyError, TypeError, OSError) as error:
                 plans[str(index)] = {"unavailable": str(error)[:2000]}
-    identity = inventory_digest({"originals": originals, "plans": plans, "additional_pages": extras})
+    identity = inventory_digest({"originals": originals, "plans": plans, "additional_pages": extras, "mapped_pages": fixed})
     prior = review.get("generated_page_ownership", {})
     if prior.get("identity") == identity:
         return prior
@@ -87,6 +93,6 @@ def prepare_page_ownership(progress):
             own = next(value for value in pending if value["path"] == entry["path"])
             entry["input_sha256"] = entry_identity(own, entry["source_pages"])
             entries.append(entry)
-    record = {"identity": identity, "pages": {entry["path"]: entry for entry in entries}}
+    record = {"identity": identity, "pages": {**{entry["path"]: entry for entry in entries}, **fixed}}
     progress.save("FUNCTION_PAGE_OWNERSHIP", generated_page_ownership=record)
     return record

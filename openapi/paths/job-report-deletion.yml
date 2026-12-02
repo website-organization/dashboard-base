@@ -6,7 +6,7 @@ delete:
     - {name: job_id, in: path, required: true, schema: {type: integer}}
   responses:
     "200":
-      description: Ausführliche Planinhalte gelöscht; Schleifenübersicht und technischer Verlauf bleiben erhalten
+      description: Detailberichte gelöscht; nur Schleifenzeiten, Status und technischer Auftragsverlauf bleiben erhalten
       content:
         application/json:
           schema:

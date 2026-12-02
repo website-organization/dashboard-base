@@ -1,16 +1,27 @@
-from app.acceptance_plan import prepare_acceptance_plan, prepare_static_acceptance_plan
-from app.acceptance_report import acceptance_report, finish_check
+from app.acceptance_plan import prepare_acceptance_plan
+from app.acceptance_report import acceptance_report, digest, finish_check
+from app.acceptance_static_plan import prepare_static_acceptance_plan
 from app.acceptance_tools import acceptance_tools
 from app.agent_workspace import agent_workspace
 from app.function_contracts import prepare_function_contracts
 from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.source_function_components import shared_function_components
 from app.source_function_plan import prepare_source_function_plans
+from app.technical_cleanup import ensure_technical_cleanup
+from app.technical_cleanup_release import require_technical_release
 from app.website_pipeline_state import pipeline_phase
+from app.working_preview_publish import publish_working_preview
 
 
 def prepare_workspace_plan(progress, repository, workspace):
+    ensure_technical_cleanup(progress, repository, workspace)
+    require_technical_release(progress, repository, workspace)
     pipeline_phase(progress, 3)
+    preview_identity = digest(progress.state["technical_cleanup"]["release"])
+    if progress.state.get("technical_working_preview_identity") != preview_identity:
+        publish_working_preview(progress, repository)
+        progress.save(progress.state["stage"], technical_working_preview_identity=preview_identity)
+    require_technical_release(progress, repository, workspace)
     if progress.state.get("source", {}).get("pages"):
         run_round_action(
             progress,

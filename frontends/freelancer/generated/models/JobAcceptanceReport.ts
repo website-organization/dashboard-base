@@ -3,6 +3,7 @@ import type { JobAcceptancePlan } from "./JobAcceptancePlan";
 import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
 import type { JobAcceptanceReportRoundsInner } from "./JobAcceptanceReportRoundsInner";
 export interface JobAcceptanceReport {
+  details_deleted?: boolean;
   inspection_pages?: Array<JobInspectionPage>;
   plan: JobAcceptancePlan | null;
   pipeline_status: "RUNNING" | "PASSED" | "BLOCKED";

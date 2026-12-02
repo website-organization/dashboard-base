@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 
 from app.acceptance_check_scope import check_context_fields, check_file_scope
-from app.acceptance_contract import checks
+from app.acceptance_contract import checks_for
 from app.acceptance_methods import methods
 
 
@@ -14,7 +14,10 @@ def digest(value):
 
 def acceptance_report(review):
     report = copy.deepcopy(review.get("acceptance") or {"policy": 1, "checks": {}, "history": [], "round": 0})
-    for name, (label, dependencies, expected) in checks.items():
+    if review.get("pipeline", {}).get("technical_cleanup_policy"):
+        for old in ("formatting", "lint"):
+            report["checks"].pop(old, None)
+    for name, (label, dependencies, expected) in checks_for(review).items():
         entry = report["checks"].setdefault(name, {"status": "PENDING", "findings": [], "reused": False})
         entry.update(id=name, label=label, dependencies=list(dependencies), expected=expected, method=methods[name])
         entry["waiting_for"] = [key for key in dependencies if report["checks"].get(key, {}).get("status") != "PASSED"]

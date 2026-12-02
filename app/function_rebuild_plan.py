@@ -1,5 +1,6 @@
 from app.rebuild_generation_plan import rebuild_generation_plan
 from app.source_routes import page_routes
+from app.website_planning_handoff import website_planning_handoff
 
 
 def function_rebuild_plan(review, page_index):
@@ -10,6 +11,7 @@ def function_rebuild_plan(review, page_index):
         plan = {"plan": own, "shared_changes": review["update_plan"].get("shared_changes", [])}
     else:
         plan = rebuild_generation_plan(review, page_index)
+        plan = {**plan, **website_planning_handoff(review)}
     failure = review.get("function_planning_corrections", {}).get(str(page_index))
     if not failure:
         return plan

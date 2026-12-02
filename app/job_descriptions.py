@@ -1,4 +1,4 @@
-from app.website_pipeline_state import phases
+from app.website_pipeline_phases import phase_label, phase_order
 
 kind_labels = {
     "E2E_SEQUENCE": "E2E-Auswahl nacheinander ausführen",
@@ -22,6 +22,7 @@ kind_labels = {
 }
 status_labels = {"PENDING": "Wartet", "RUNNING": "Läuft", "DONE": "Erfolgreich", "FAILED": "Fehlgeschlagen", "CANCELLED": "Abgebrochen"}
 wait_labels = {
+    "TECHNICAL_CLEANUP_PENDING": "Technische Bereinigung wartet auf die Fortsetzung ihrer Subschleife",
     "E2E_RUNTIME_PENDING": "Wartet auf frühere Tests und deren Bereinigung",
     "E2E_CHILD_PENDING": "Wartet auf den zugeordneten Test und dessen Bereinigung",
     "E2E_PREREQUISITE_PENDING": "Wartet auf die Voraussetzungen des nächsten E2E-Tests",
@@ -130,8 +131,8 @@ def job_step(job, build, review=None):
             if pipeline.get("status") == "BLOCKED":
                 return "Pipeline wartet auf Klärung: " + str(pipeline.get("blocked_reason") or "Voraussetzung fehlt")
             index = pipeline.get("phase")
-            if type(index) is int and 0 <= index < len(phases):
-                return f"Runde {pipeline['round']} · {phases[index]}"
+            if type(index) is int and index in phase_order(pipeline):
+                return f"Runde {pipeline['round']} · {phase_label(pipeline, index)}"
         stage = review.get("stage", build.status)
         if stage in stage_labels:
             return stage_labels[stage]

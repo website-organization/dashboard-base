@@ -9,6 +9,7 @@ import { jobInspectionPages } from "./job-inspection-pages";
 import { jobPipelinePhases } from "./job-pipeline-phases";
 import { jobPhaseWorkPages } from "./job-phase-work-pages";
 import { actionLink } from "./action-link";
+import { jobWebsitePlanning } from "./job-website-planning";
 
 export function jobRoundDetails(
   report: JobAcceptanceReport | null,
@@ -26,6 +27,10 @@ export function jobRoundDetails(
       report.rounds[0].phases,
       (index) => {
         const content = document.createElement("div");
+        const stages = report.rounds[0].website_planning;
+        const hasDesign = Boolean(report.rounds[0].phases["5"]);
+        const kind = index === 5 ? "DESIGN" : index === 6 ? "MAPPING" : index === 1 && hasDesign ? "PAGE_PLANS" : null;
+        if (kind) content.append(jobWebsitePlanning(stages?.[kind], kind));
         if (index === 0 || index === 2)
           content.append(jobPhaseWorkPages(report.rounds[0].work_pages?.[String(index)] ?? [], report.rounds[0].phases[String(index)], index));
         if (index === 0 && originals) content.append(actionLink("Originalbestand und Befunde", originals));
@@ -34,7 +39,17 @@ export function jobRoundDetails(
           note.textContent = "Arbeitsdateien wurden bereinigt. Verfügbare technische Details bleiben im Verlauf erhalten.";
           content.append(note);
         }
-        if (index === 1) content.append(jobRebuildPlanning(report.rounds[0].planning ?? null, (scope) => plan(scope, "rebuild")));
+        if (index === 1) {
+          const technical = document.createElement(hasDesign ? "details" : "div");
+          if (hasDesign) {
+            technical.dataset.panelKey = "website-original-assignment";
+            const title = document.createElement("summary");
+            title.textContent = "Technische Zuordnung zum Originalbestand";
+            technical.append(title);
+          }
+          technical.append(jobRebuildPlanning(report.rounds[0].planning ?? null, (scope) => plan(scope, "rebuild")));
+          content.append(technical);
+        }
         if (index === 3)
           content.append(
             jobTestPlanning(report.rounds[0].test_planning ?? null, (scope) => plan(scope, "test")),
@@ -44,6 +59,7 @@ export function jobRoundDetails(
         return content;
       },
       timing,
+      report.details_deleted === true,
     ),
   );
   return section;

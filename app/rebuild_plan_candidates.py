@@ -9,6 +9,8 @@ from app.source_function_inventory import inventory_digest
 def rebuild_candidate_reference(context):
     fields = ["source_sha256", "original_audit_sha256", "original_catalogue_sha256", "page_index", "coverage_sha256", "path"]
     original = {key: context[key] for key in fields}
+    if context.get("website_planning_sha256"):
+        original["website_planning_sha256"] = context["website_planning_sha256"]
     original.update({key: inventory_digest(context.get(key)) for key in ["groups", "capabilities", "text_delivery"]})
     evidence = (
         "removable_failed_images",

@@ -3,7 +3,7 @@ import type { JobTiming } from "./generated/models/JobTiming";
 import { jobDate } from "./job-format";
 import { durationSeconds, timingValues, type TimedWindow } from "./job-timing-values";
 
-export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLDetailsElement) {
+export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLElement, refreshState?: () => Promise<void>) {
   let context: JobTiming | undefined;
   let connected = false;
   let observed = 0;
@@ -19,14 +19,14 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLDet
     const values = timingValues(window, context, now(), connected);
     const active = values?.active == null ? "Nicht überliefert" : durationSeconds(values.active);
     const paused = values?.paused == null ? "Nicht überliefert" : durationSeconds(values.paused);
-    const end = window.finished_at ? jobDate(window.finished_at) : window.started_at ? `Jetzt (${jobDate(new Date(now()).toISOString())})` : "—";
-    element.textContent = `${prefix}Laufzeit: ${active} · Pausierte Zeit: ${paused}`;
+    const end = window.finished_at ? jobDate(window.finished_at) : window.started_at ? "Offen" : "—";
+    const total = values ? durationSeconds(values.total) : "—";
+    element.textContent = `${prefix}Gesamtdauer: ${total} · Aktive Bearbeitungszeit: ${active} · Pausenzeit: ${paused}`;
     element.append(document.createTextNode(` · Start: ${jobDate(window.started_at ?? null)} · Ende: ${end}`));
     element.title =
       values?.active == null
         ? "Für diesen Zeitraum sind keine vollständigen Betriebszeitnachweise vorhanden."
-        : "Laufzeit + pausierte Zeit = Ende − Start. Auszeiten bei hartem Abbruch sind bis auf das Sekunden-Heartbeat erfasst.";
-    if (values?.active == null && values) element.append(document.createTextNode(` · Gesamtzeit: ${durationSeconds(values.total)}`));
+        : "Aktive Bearbeitungszeit beruht auf erfassten Betriebs- beziehungsweise Aktivitätsnachweisen. Gesamtdauer enthält Pausen.";
   }
   async function refresh(): Promise<void> {
     if (fetching || performance.now() < nextFetch) return;
@@ -37,6 +37,12 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLDet
       observed = Date.parse(context.observed_at);
       monotonic = performance.now();
       connected = true;
+      const stale = [...displays.values()].some((record) =>
+        record.window.activities?.some((activity) =>
+          activity.status === "RUNNING" && observed - Date.parse(activity.finished_at ?? activity.started_at ?? "") > 3000,
+        ),
+      );
+      if (stale && refreshState) await refreshState();
     } catch {
       connected = false;
     } finally {
@@ -45,7 +51,11 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLDet
   }
   function tick(): void {
     window.clearTimeout(timer);
-    if (!root.open || !root.isConnected) return;
+    if (!root.isConnected || (root instanceof HTMLDetailsElement && !root.open)) return;
+    if (document.hidden || root.closest("[hidden]") || !root.getClientRects().length) {
+      timer = window.setTimeout(tick, 1000);
+      return;
+    }
     for (const [element, record] of displays) {
       if (!root.contains(element)) displays.delete(element);
       else render(element, record.window, record.prefix);

@@ -10,7 +10,8 @@ import { jobLinks } from "./job-links";
 import { jobActivityPanel } from "./job-activity-panel";
 import { jobAcceptanceReport } from "./job-acceptance-report";
 import { jobOriginals } from "./job-originals";
-import { jobBadge, jobDate, jobTiming } from "./job-format";
+import { jobRowTiming } from "./job-row-timing";
+import { jobBadge, jobDate } from "./job-format";
 import { objectDialog } from "./object-dialog";
 import { objectFields } from "./object-fields";
 
@@ -43,7 +44,7 @@ export function jobDialog(clients: JobClients, identifier: number, changed: () =
     const details = await clients.jobs.getJobDetails({ jobId: identifier, compact: true });
     if (!dialog.isConnected || busy || requested !== revision) return;
     const timing = body.querySelector<HTMLElement>("[data-job-time]");
-    if (timing) timing.textContent = jobTiming(details.job);
+    if (timing) jobRowTiming(clients.jobs, details.job, timing);
     const serialized = JSON.stringify(details);
     if (previous === serialized) return;
     previous = serialized;

@@ -36,6 +36,7 @@ def check_context_fields(name):
         "implementation": ("source", "rebuild_plan", "form_backend_id", "catalog_bindings", "map_bindings", "interaction_bindings"),
         "formatting": ("prepared_text_formatting", "panorama_bindings", "catalog_bindings", "map_bindings", "interaction_bindings"),
         "lint": (),
+        "technical_cleanup": ("technical_cleanup",),
         "static_media_references": (),
         "media": ("source", "update_source", "rebuild_plan", "media_plan", "source_downloads", "cached_resources", "response"),
         "content": (

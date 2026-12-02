@@ -6,12 +6,17 @@ from app.source_routes import page_routes
 from app.website_validation import SiteValidationError
 
 
-def check_map_mounts(workspace, source, bindings):
+def check_map_mounts(workspace, source, bindings, targets=None):
     required = {(index, entry["control"]): entry for index, page in enumerate(source["pages"]) for entry in page.get("embedded_maps", [])}
+    if targets is not None:
+        if not targets.keys() <= required.keys():
+            raise ValueError("Geplante Karteneinbindung verweist auf keine erfasste Originalfunktion")
+        required = {key: value for key, value in required.items() if key in targets}
     if not required:
         return
-    selected = {(entry["source_page"], entry["control"]): entry for entry in bindings}
-    if len(selected) != len(bindings) or set(selected) != set(required):
+    relevant = [entry for entry in bindings if targets is None or (entry["source_page"], entry["control"]) in required]
+    selected = {(entry["source_page"], entry["control"]): entry for entry in relevant}
+    if len(selected) != len(relevant) or set(selected) != set(required):
         raise SiteValidationError({"step": "content", "issues": [{"path": "index.html", "code": "original-map-bindings-missing"}]})
     files, routes, issues = workspace.files(text_only=True), page_routes(source), []
     for key, original in required.items():
@@ -27,15 +32,16 @@ def check_map_mounts(workspace, source, bindings):
         ):
             issues.append({"path": path, "source_page": index, "code": "original-map-binding-changed"})
             continue
-        parser = SourceDocument("https://website.invalid/" + path, include_hidden=False)
-        parser.feed(files.get(path, b"").decode("utf-8"))
-        parser.close()
-        mounts = [
-            entry
-            for entry in parser.document()["interactive_elements"]
-            if entry.get("attributes", {}).get("data-source-map-root") == binding["prefix"]
-        ]
-        if len(mounts) != 1:
-            issues.append({"path": path, "source_page": index, "code": "original-map-mount-missing"})
+        for target in targets[key] if targets is not None else [path]:
+            parser = SourceDocument("https://website.invalid/" + target, include_hidden=False)
+            parser.feed(files.get(target, b"").decode("utf-8"))
+            parser.close()
+            mounts = [
+                entry
+                for entry in parser.document()["interactive_elements"]
+                if entry.get("attributes", {}).get("data-source-map-root") == binding["prefix"]
+            ]
+            if len(mounts) != 1:
+                issues.append({"path": target, "source_page": index, "code": "original-map-mount-missing"})
     if issues:
         raise SiteValidationError({"step": "content", "issues": issues})

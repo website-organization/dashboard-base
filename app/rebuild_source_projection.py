@@ -80,7 +80,12 @@ def apply_original_projection(source, projection):
     if set(projection.get("pages", {})) != expected or not isinstance(projection.get("values"), dict):
         raise ValueError("Gerenderte Originalergänzungen enthalten fehlende oder fremde Originalseiten")
     projected = copy.deepcopy(source)
+    targets = projection.get("target_paths")
+    if targets is not None and set(targets) != expected:
+        raise ValueError("Geplante Linkzuordnung enthält fehlende oder fremde Originalseiten")
     for index, page in enumerate(projected["pages"]):
+        if targets is not None:
+            page["target_path"] = targets[str(index)]
         if texts := projection.get("runtime_texts", {}).get(str(index)):
             page["observed_state_texts"] = list(texts)
         conditional = set(projection.get("conditional_media", {}).get(str(index), []))

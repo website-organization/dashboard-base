@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from app.agent_workspace import agent_workspace
 from app.build_artifact_files import artifact_manifest, json_artifact, read_artifact_file, write_artifact_file
 from app.build_artifact_layout import phase_artifact_directory, private_artifact_directory
+from app.website_pipeline_phases import phase_position
 
 
 def website_artifact_files(directory):
@@ -99,5 +100,6 @@ def pipeline_workspace(progress, slug, source=None, directory=None):
         try:
             yield workspace
         finally:
-            if progress.state.get("pipeline", {}).get("phase", -1) >= 2:
+            pipeline = progress.state.get("pipeline", {})
+            if pipeline and phase_position(pipeline) >= phase_position(pipeline, 2):
                 store_website_artifact(progress, workspace)

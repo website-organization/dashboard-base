@@ -5,6 +5,7 @@ from app.agent_files import AgentFileError, website_text
 from app.generation_invalidation import invalidate_prepared_generation
 from app.original_catalogue_storage import load_original_catalogue
 from app.prepared_text_cache import prepare_canonical_text
+from app.rebuild_source_projection import planned_original_source
 from app.source_panorama_bindings import panorama_binding_files
 from app.source_panorama_static import panorama_copyrights
 from app.source_preservation import SourceFunctionUnavailable
@@ -21,7 +22,7 @@ def prepare_panorama_bindings(progress, workspace, repository=None):
             if progress.state.get("original_catalogue")
             else None
         )
-        files, bindings = panorama_binding_files(progress.state["source"], library, static["pages"] if static else None)
+        files, bindings = panorama_binding_files(planned_original_source(progress.state), library, static["pages"] if static else None)
     except ValueError as error:
         progress.save("SOURCE_REVIEW", source_review=str(error)[:2000], source_review_step="original_functions")
         raise SourceFunctionUnavailable("Original-Rundgang benötigt eine Klärung: " + str(error)) from error

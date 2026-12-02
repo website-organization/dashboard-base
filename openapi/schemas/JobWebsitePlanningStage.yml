@@ -1,0 +1,23 @@
+type: object
+required: [status, decisions, pages, discarded, findings, planned_functions, total_functions]
+properties:
+  status: {type: string}
+  decisions:
+    type: array
+    items:
+      type: object
+      required: [label, value]
+      properties:
+        label: {type: string}
+        value: {type: string}
+  pages:
+    type: array
+    items: {$ref: JobWebsitePlanningPage.yml}
+  discarded:
+    type: array
+    items: {$ref: JobWebsiteMappedElement.yml}
+  findings:
+    type: array
+    items: {type: string}
+  planned_functions: {type: integer, minimum: 0}
+  total_functions: {type: integer, minimum: 0}

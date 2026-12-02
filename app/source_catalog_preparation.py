@@ -3,6 +3,7 @@ import hashlib
 from app.agent_files import AgentFileError, website_path, website_text
 from app.build_artifact_records import artifact_records
 from app.prepared_text_cache import prepare_canonical_text
+from app.rebuild_source_projection import planned_original_source
 from app.source_catalog_bindings import catalog_binding_files
 from app.source_catalog_display import load_catalog_display_positions
 from app.source_function_inventory import inventory_digest
@@ -74,7 +75,7 @@ def prepare_catalog_bindings(progress, workspace, repository=None, catalogue=Non
         return
     progress.verify()
     positions = load_catalog_display_positions(progress.state, progress.build_id, catalogue)
-    files, bindings = catalog_binding_files(progress.state["source"], originals, progress.state.get("media_library", []), positions)
+    files, bindings = catalog_binding_files(planned_original_source(progress.state), originals, progress.state.get("media_library", []), positions)
     files = prepare_canonical_text(progress, workspace, files, repository)
     write_catalog_modules(workspace, files, bindings)
     if progress.state.get("catalog_bindings") != bindings:

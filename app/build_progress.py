@@ -12,6 +12,7 @@ from app.build_steps import updated_build_steps
 from app.database import database
 from app.models import Job, JobLog, WebsiteAsset, WebsiteBuild
 from app.queue import enqueue_build_preview
+from app.technical_cleanup_invalidation import invalidate_technical_cleanup
 
 
 class BuildAlreadyRunning(RuntimeError):
@@ -79,6 +80,9 @@ class BuildProgress:
 
     def save(self, stage, **values):
         self.verify(lock=True)
+        if stage != "TECHNICAL_CLEANUP" and "response" in values and values["response"] != self.state.get("response"):
+            changed = invalidate_technical_cleanup({**self.state, **values}, "Dateistand nach technischer Freigabe verändert")
+            values.update(changed)
         self.state = {**self.state, **values, "stage": stage}
         if "pipeline" in self.state:
             if stage == "ACCEPTANCE_BLOCKED":

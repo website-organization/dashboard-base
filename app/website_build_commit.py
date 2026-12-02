@@ -1,12 +1,26 @@
+import secrets
+
 from app.acceptance_release import check_release
 from app.build_fencing import build_publication_guard
 from app.build_website_artifacts import store_website_artifact
 from app.preview_release import prepare_checked_release
-from app.repository_publish import publish_build
+from app.repository_publish import publish_build, published_build
 from app.website_candidate import remember_candidate, restore_candidate
 
 
 def commit_generated_website(progress, repository):
+    if progress.state.get("pipeline", {}).get("technical_cleanup_policy"):
+        published = published_build(repository, progress.marker)
+        if published and repository.git("status", "--porcelain", "--", f"all_websites/{repository.slug}"):
+            revisions = progress.state.get("publication_revisions", [])
+            progress.save(
+                "PUBLICATION_REVISION",
+                publication_revisions=[*revisions, {"commit": published, "marker": progress.marker}],
+                token=secrets.token_hex(16),
+                candidate_commit=None,
+                commit_sha=None,
+            )
+
     def validate(commit):
         store_website_artifact(progress, repository, repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}"))
         remember_candidate(progress, repository, commit)

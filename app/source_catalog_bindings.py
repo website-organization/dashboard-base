@@ -1,4 +1,5 @@
 import json
+import posixpath
 
 from app.agent_files import website_path, website_text
 from app.source_catalog_data import source_catalog_data
@@ -68,6 +69,7 @@ def catalog_binding_files(source, originals, media_library, display_positions=No
     for index, page in enumerate(source["pages"]):
         if not page.get("catalog_states"):
             continue
+        root_relative = posixpath.relpath(".", posixpath.dirname(routes[page["url"]]) or ".") + "/"
         catalog, evidence = source_catalog_data(source, page, originals, media_library, display_positions)
         identity = inventory_digest({"policy": 1, "states": page["catalog_states"], "catalog": catalog})
         prefix = "source-catalog-" + identity[:16]
@@ -86,8 +88,8 @@ def catalog_binding_files(source, originals, media_library, display_positions=No
                 "const groups = [",
                 *("  g" + str(position) + "," for position in range(len(catalog["groups"]))),
                 "];",
-                "export function mount(container: HTMLElement): () => void {",
-                "  const root = new URL(" + quoted("../" if routes[page["url"]].startswith("pages/") else "./") + ", location.href);",
+                "export function mount(container: HTMLElement, rootRelative = " + quoted(root_relative) + "): () => void {",
+                "  const root = new URL(rootRelative, location.href);",
                 "  const resolved = groups.map(group => ({ ...group, entries: group.entries.map(entry => ({ ...entry,",
                 "    products: entry.products.map(product => ({ ...product, href: new URL(product.href, root).href }))",
                 "  })) }));",
@@ -101,6 +103,7 @@ def catalog_binding_files(source, originals, media_library, display_positions=No
             {
                 "source_page": index,
                 "page": routes[page["url"]],
+                "root_relative": root_relative,
                 "prefix": prefix,
                 "module": module,
                 "mount_selector": f'[data-source-catalog-root="{prefix}"]',

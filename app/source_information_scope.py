@@ -9,6 +9,7 @@ from app.source_media_scope import source_media_scope, visible_source_media
 from app.source_navigation_title import navigation_mounts, navigation_title_binding
 from app.source_page_scope import source_page_documents
 from app.source_runtime_texts import source_runtime_texts
+from app.source_text_constants import rendered_source_files
 from app.source_text_normalization import normalized_text
 
 
@@ -17,7 +18,9 @@ def source_information_scope(review, page):
     original = planned_original_source(review)["pages"][page["source_page"]]
     section = re.compile(re.escape(str(PurePosixPath(path).with_suffix(""))) + r"-(?:part|abschnitt)-[1-9][0-9]*\.html")
     documents = {}
-    for entry in review["response"]["files"]:
+    files = {entry["path"]: entry["content"].encode() for entry in review["response"]["files"]}
+    for name, content in rendered_source_files(files).items():
+        entry = {"path": name, "content": content.decode()}
         name = entry["path"]
         if name != path and name not in page.get("additional_paths", []) and not section.fullmatch(name):
             continue

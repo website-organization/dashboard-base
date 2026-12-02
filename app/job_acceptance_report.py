@@ -7,6 +7,8 @@ from app.job_phase_pages import phase_pages
 from app.job_rebuild_planning import job_rebuild_planning
 from app.job_report_errors import JobRoundNotFound
 from app.job_test_planning import job_test_planning
+from app.job_website_planning import job_website_planning
+from app.technical_cleanup_records import public_cleanup_phase
 
 
 def public_checks(records):
@@ -21,14 +23,16 @@ def public_checks(records):
     ]
 
 
-def public_phases(records, current_findings=()):
+def public_phases(records, current_findings=(), cleanup=None):
     result = {}
     for key, phase in records.items():
+        if key == "7" and cleanup:
+            phase = public_cleanup_phase(phase, cleanup)
         findings = phase.get("findings", []) or [entry for entry in current_findings if str(entry["phase"]) == key]
         actions = []
         for action in phase.get("actions", []):
             own = [entry for entry in findings if entry.get("action") == action["name"]]
-            actions.append({**action, "reason": json.dumps(own, ensure_ascii=False) if own else None})
+            actions.append({**action, "reason": json.dumps(own, ensure_ascii=False) if own else action.get("reason")})
         result[key] = {**phase, "actions": actions, "findings": json.dumps(findings, ensure_ascii=False)}
     return result
 
@@ -63,9 +67,15 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
         "rounds": [
             {
                 **entry,
+                "website_planning": job_website_planning(build, original_review, entry["number"]),
                 "work_pages": {str(index): phase_pages(build, original_review, entry["number"], index) for index in (0, 2)},
                 "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
-                "phases": public_phases(entry["phases"], review.get("round_findings", []) if entry["number"] == pipeline.get("round") else []),
+                "phases": public_phases(
+                    entry["phases"], review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
+                    original_review.get("technical_cleanup")
+                    if entry["number"] == pipeline.get("round") == original_review.get("technical_cleanup", {}).get("outer_round")
+                    else None,
+                ),
                 "planning": job_rebuild_planning(build, original_review, entry["number"]),
                 "test_planning": job_test_planning(build, original_review, entry["number"]),
                 "checks": public_checks(entry.get("checks", {})),

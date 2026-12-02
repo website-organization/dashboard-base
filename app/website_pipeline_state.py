@@ -3,21 +3,26 @@ from datetime import UTC, datetime
 
 from app.acceptance_report import acceptance_report
 from app.job_inspection_pages import inspection_pages
+from app.website_pipeline_phases import legacy_phases, phase_label, phase_order
 
-phases = ("Erfassung", "Planung", "Umsetzung", "Prüfplan", "Prüfen")
+phases = legacy_phases
 
 
-def initial_pipeline():
-    return {"policy": 1, "round": 1, "phase": 0, "status": "RUNNING", "rounds": [], "findings": [], "blocked_reason": None}
+def initial_pipeline(policy=1):
+    return {
+        "policy": policy, "technical_cleanup_policy": 1, "round": 1, "phase": 0, "status": "RUNNING",
+        "rounds": [], "findings": [], "blocked_reason": None,
+    }
 
 
 def pipeline_phase(progress, phase, identity=None):
-    pipeline = deepcopy(progress.state.get("pipeline") or initial_pipeline())
+    policy = 1 if getattr(progress, "brief", {}).get("update_request_id") else 2
+    pipeline = deepcopy(progress.state.get("pipeline") or initial_pipeline(policy))
     now = datetime.now(UTC).isoformat()
     if not pipeline["rounds"] or pipeline["rounds"][-1]["number"] != pipeline["round"]:
         records = {
-            str(index): {"label": label, "status": "PENDING", "started_at": None, "finished_at": None, "reused": False}
-            for index, label in enumerate(phases)
+            str(index): {"label": phase_label(pipeline, index), "status": "PENDING", "started_at": None, "finished_at": None, "reused": False}
+            for index in phase_order(pipeline)
         }
         pipeline["rounds"].append({"number": pipeline["round"], "phases": records, "findings": pipeline["findings"], "started_at": now})
     records = pipeline["rounds"][-1]["phases"]
@@ -26,7 +31,7 @@ def pipeline_phase(progress, phase, identity=None):
         current.update(status="BLOCKED", finished_at=now, reason="Schritt wurde ohne Abschluss verlassen")
     previous = records.get(str(phase), {})
     records[str(phase)] = {
-        "label": phases[phase],
+        "label": phase_label(pipeline, phase),
         "status": "RUNNING",
         "started_at": previous.get("started_at") or now,
         "finished_at": None,

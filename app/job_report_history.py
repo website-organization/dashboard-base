@@ -23,6 +23,7 @@ def archive_build_report(build):
         return
     for entry in report["rounds"]:
         keep = {"number", "started_at", "finished_at", "phases", "checks", "plan", "planning", "test_planning", "inspection_pages", "work_pages"}
+        keep.add("website_planning")
         for key in set(entry) - keep:
             entry.pop(key)
         for phase in entry["phases"].values():

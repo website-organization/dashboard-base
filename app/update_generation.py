@@ -15,14 +15,16 @@ from app.pipeline_round_actions import finish_pipeline_phase, run_round_action
 from app.pipeline_workspace_resume import restore_pipeline_workspace
 from app.portal_media import portal_media
 from app.repository_publish import WebsiteRepositoryConflict
+from app.technical_cleanup import ensure_technical_cleanup
+from app.technical_cleanup_gate import technical_plan_matches
 from app.update_context import authorized_update
 from app.update_planning import prepare_update_plan
 from app.update_rebase import restart_update
 from app.update_resume_capture import prepare_update_capture
 from app.website_generation import apply_repair_response, saved_response
+from app.website_pipeline_phases import phase_position
 from app.website_pipeline_preparation import begin_pipeline_round
 from app.website_pipeline_state import pipeline_phase
-from app.working_preview_publish import publish_working_preview
 
 
 def update_attachments(progress, workspace):
@@ -82,15 +84,16 @@ def generate_update(progress, repository, directory):
         remember_repository_baseline(progress, repository)
         begin_pipeline_round(progress)
         phase = progress.state["pipeline"]["phase"]
+        position = phase_position(progress.state["pipeline"])
         attachments = []
         if phase == 0:
             attachments = prepare_update_capture(progress, workspace, repository, original, update_attachments)
         restore_pipeline_workspace(progress, workspace, repository)
-        if phase <= 1:
+        if position <= phase_position(progress.state["pipeline"], 1):
             pipeline_phase(progress, 1)
             run_round_action(progress, 1, "update_plan", lambda: prepare_update_plan(progress, workspace))
             finish_pipeline_phase(progress, 1)
-        if phase <= 2:
+        if position <= phase_position(progress.state["pipeline"], 2):
             pipeline_phase(progress, 2)
             if phase > 0:
                 attachments = run_round_action(progress, 2, "update_attachments", lambda: update_attachments(progress, workspace)) or []
@@ -107,9 +110,9 @@ def generate_update(progress, repository, directory):
             run_round_action(
                 progress, 2, "snapshot", lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"]))
             )
-            run_round_action(progress, 2, "working_preview", lambda: publish_working_preview(progress, repository))
             finish_pipeline_phase(progress, 2)
-        if phase <= 3:
+        cleaned = ensure_technical_cleanup(progress, repository, workspace)
+        if cleaned or position <= phase_position(progress.state["pipeline"], 3) or not technical_plan_matches(progress, workspace):
             prepare_release_plan(progress, repository, workspace)
         checks = check_built_sources(progress, workspace, repository)
         progress.save("PREPARED", checks=checks)

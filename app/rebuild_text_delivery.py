@@ -14,11 +14,13 @@ def rebuild_text_delivery(review, source, page_index):
             continue
         options = source_text_options(review, page)
         sections = source_text_sections(page, index, **options)
-        if len(sections) > 1:
+        if len(sections) > 1 or review.get("text_constant_policy") == 1:
             result.append(
                 {
                     "source_page": index,
                     "policy": 3,
+                    "text_constant_policy": review.get("text_constant_policy"),
+                    "public_pages": "Eine kanonische URL; Textkonstanten werden beim Build eingesetzt",
                     "maximum_file_lines": maximum_file_lines,
                     "maximum_line_characters": maximum_line_characters,
                     "content_lines": options["maximum_text_lines"],

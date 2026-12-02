@@ -34,7 +34,9 @@ def generation_text_hints(state, page, index):
         }
     options = source_text_options(state, page)
     result = source_text_hints(page, index, **options)
-    if state.get("text_section_policy") == 3:
+    if state.get("text_constant_policy") == 1:
+        result["text_delivery"] = "BUILD_TIME_CONSTANTS_SINGLE_PUBLIC_PAGE"
+    elif state.get("text_section_policy") == 3:
         result["text_section_budget"] = {"content_lines": options["maximum_text_lines"], "layout_lines": 150 - options["maximum_text_lines"]}
     binding = next((binding for binding in state.get("catalog_bindings", []) if binding["source_page"] == index), None)
     if binding:

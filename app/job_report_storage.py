@@ -4,6 +4,7 @@ from flask import abort, g
 from sqlalchemy import func, select
 
 from app.database import database
+from app.job_report_compaction import compact_report, compact_summary
 from app.job_report_legacy import build_job_ids
 from app.models import AuditLog, Job, JobLog, JobReport
 
@@ -39,11 +40,8 @@ def delete_job_reports(row, identifiers):
     if build is not None:
         archived = database.session.scalar(select(JobReport).where(JobReport.build_id == build.id).with_for_update())
         if archived:
-            content = dict(archived.report)
-            content.pop("_planning_plans", None)
-            content.pop("_planning_documents", None)
-            archived.report = without_plan_contents(content)
-            archived.summary = {**archived.summary, "version": archived.summary["version"] + ":plans-deleted"}
+            archived.report = compact_report(archived.report)
+            archived.summary = compact_summary(archived.summary)
     for job in jobs:
         job.report_deleted_at = datetime.now(UTC)
     root = min(identifiers)
@@ -53,9 +51,4 @@ def delete_job_reports(row, identifiers):
 
 
 def without_plan_contents(report):
-    if report:
-        for entry in report.get("rounds", []):
-            for field in ("planning", "test_planning"):
-                for scope in (entry.get(field) or {}).get("scopes", []):
-                    scope["plan_available"] = False
-    return report
+    return compact_report(report)

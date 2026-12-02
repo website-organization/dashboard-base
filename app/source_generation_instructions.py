@@ -56,7 +56,19 @@ def source_generation_instructions(brief):
             "Ein Pluszeichen in der URL kann ein Leerzeichen codieren: Kopiere deshalb die Feldwerte aus den Hinweisen, nicht aus der rohen URL. "
             "Erhalte wiederholte und leere Parameter. Keine neuen Formulare oder zusätzlichen Felder erfinden. "
         )
-    if brief.get("text_section_policy") == 3:
+    if brief.get("text_constant_policy") == 1:
+        instructions += (
+            " text_constant_policy=1: {{text:Seitenindex:Textindex}} bleibt als kurze Referenz im HTML-Quelltext. "
+            "Der Runner extrahiert unveränderte Originaltexte in begrenzte JSON-Konstantendateien unter source-texts/. "
+            "Der Build setzt sie HTML-sicher in die fertige Seite ein, ohne JavaScript oder nachträgliches Nachladen. "
+            "Bei vielen gleichartigen Absätzen verwende eine eigene Zeile {{paragraphs:Seitenindex:start:end}} (end exklusiv). "
+            "Sie erzeugt je Originalabsatz ein p-Element; {{items:Seitenindex:start:end}} erzeugt li-Elemente innerhalb deiner ul/ol-Liste. "
+            "Gruppiere nur passende zusammenhängende Absätze. Überschriften, besondere Links und Anker weiterhin einzeln gestalten. "
+            "Alle Absätze gehören unter die eine kanonische Seiten-URL. Keine Fortsetzungsseiten allein wegen langer Texte erstellen. "
+            "Erhalte semantische Überschriften, Absätze, Listen, Anker und bestehende Funktionen. source-texts/ nicht selbst bearbeiten. "
+            "Die Dateigrenze gilt für kurze Referenzen und Quelldateien, nicht für den beim Build eingesetzten Gesamttext. "
+        )
+    if brief.get("text_section_policy") == 3 and brief.get("text_constant_policy") != 1:
         instructions += (
             " text_section_policy=3 budgetiert kurze vollständige Elementzeilen; lange Texte bleiben unverändert und umbrechen weiter. "
             "text_section_budget nennt pro Seite das Textbudget und den verbleibenden Platz für vollständig formatierten Kopf, Navigation, "
@@ -72,8 +84,8 @@ def source_generation_instructions(brief):
             "Übernimm konkret geplante sichtbare Erläuterungen unmittelbar am zugehörigen Bedienelement und auf allen vorgesehenen Breiten. "
             "Erhalte auch konkret geplante Farbverläufe, Kontraste und Gestaltungselemente; ersetze sie nicht durch ein beliebiges Standarddesign. "
             "Gemeinsame Styles dürfen abweichende Größen oder Layouts einzelner Seitenpläne nicht überschreiben; kapsle solche Unterschiede. "
-            "Zusätzliche Textseiten behalten den geplanten Seitenrahmen und eine eigene verständliche Überschrift, auch bei Listenfortsetzungen. "
-            "Eine im Plan vorgesehene Seitenleiste bleibt auch auf zugehörigen Fortsetzungsseiten vollständig vorhanden und mobil erreichbar. "
+            "Fachlich begründete zusätzliche Seiten behalten den geplanten Seitenrahmen und eine eigene verständliche Überschrift. "
+            "Eine im Plan vorgesehene Seitenleiste bleibt auch auf zugehörigen Seiten vollständig vorhanden und mobil erreichbar. "
             "Geplante Inhaltsverzeichnisse verlinken alle Textabschnitte; vorgesehene Linklisten erhalten einzeln gegliederte Einträge. "
             "overridden_positions und source_findings enthalten die zugehörigen gesicherten Originalwerte mit Herkunftsstellen. "
             "Im Originalbestand ergänzte gerenderte Menütexte, Linkziele und Bedienelemente sind ebenfalls vollständig zu erhalten. "
@@ -102,5 +114,33 @@ def source_generation_instructions(brief):
             "Standorte, Popupinformationen, Suche, Verschieben, Zoom, Ebenen und vorhandene Vollbildbedienung dürfen nicht ersatzlos fehlen. "
             "embedded_map_assets ordnet Popup-Bilder, Links, Downloads und Einbettungen ihren Standortdaten zu. "
             "Diese bedingten Inhalte vollständig in ihren Karten-Popups erhalten, nicht zusätzlich als Hauptseiteninhalt ausgeben. "
+        )
+    if brief.get("website_planning_contract"):
+        instructions += (
+            " website_planning_contract ist der verbindliche Auftrag aus Design, Mapping und Seitenplänen dieser Schleife. "
+            "design legt ausschließlich die vorgesehenen Zielseiten und die gemeinsame Gestaltung fest. elements dokumentiert "
+            "den Verbleib jeder Originalposition, Notwendigkeit, Behandlung und konkrete Medienplatzierungen. page_plans enthält "
+            "die exakte Reihenfolge der Bereiche, Funktionsumsetzungen, Bedienverhalten und Zustände einschließlich Gesamtplan. "
+            "Setze diese Vorgaben vollständig um. Erfinde keine zusätzlichen Inhalte oder öffentlichen Seiten, entscheide nicht "
+            "neu über Gestaltung oder Zuordnung und verwirf keine eingeplanten Elemente. Die technischen rebuild_plan-Datensätze "
+            "sind aus diesen Vorgaben abgeleitet und erlauben keine abweichende Neugestaltung. Geplante begründete Verwerfungen "
+            "gelten nur für nachweislich entbehrliche Originalelemente; notwendige Informationen und Besucheraufgaben bleiben erhalten. "
+            "Widersprüche bleiben konkrete Befunde für die zuständige Planungsphase der nächsten Schleife."
+            " complete_original_website enthält alle Originalseiten mit ihren unveränderten nullbasierten Textreferenzen, "
+            "mapped_original_elements löst alle Kennungen des Mappings vollständig auf. Nutze bei zusammengeführten oder "
+            "aufgeteilten Seiten die vollständigen zugeordneten Originaldaten, auch wenn sie außerhalb des aktuellen "
+            "Originalabschnitts liegen. generation_batch.paths nennt jetzt die tatsächlich vorgesehenen Design-Zielseiten. "
+            "page_routes ordnet die Original-URLs ihren geplanten primären Zielseiten zu und verlangt keine zusätzlichen "
+            "Originalkopien. Verweise aus text_sections und deren ursprüngliche Aufteilung begründen keine abweichende "
+            "Inhaltszuordnung; nutze die Textreferenzen ausschließlich an ihren im Mapping und Seitenplan festgelegten Stellen. "
+            "Bei wiederholter Bearbeitung derselben Zielseite immer ihren vollständigen Plan umsetzen und keine bereits "
+            "zugeordneten Inhalte einer anderen Originalseite verlieren."
+            " Vorbereitete Funktionsmodule sind verfügbare Bausteine. Ihr ursprünglicher page-Pfad verpflichtet nicht zu "
+            "einer abweichenden Platzierung. Ausschlaggebend sind die im Mapping zugeordneten Funktionen und ihre konkreten "
+            "Seitenpläne; eine dort festgelegte gleichwertige eigene Umsetzung ist zulässig und muss dieselben Besucheraufgaben "
+            "und Zustände erfüllen. Die spätere unabhängige Browserprüfung dieser Funktionen bleibt vollständig erforderlich."
+            " Bei gemeinsam verwendeten Modulen beziehen sich page und root_relative nur auf die primäre Zielseite. "
+            "Berechne den relativen Website-Wurzelpfad für jede tatsächliche Einbindungsseite anhand ihres geplanten Pfads. "
+            "Der vorbereitete Katalog unterstützt dafür mount(container, rootRelative)."
         )
     return instructions

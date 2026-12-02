@@ -8,8 +8,6 @@ from app.source_link_cleanup import prepare_source_links
 from app.source_map_preparation import prepare_map_bindings
 from app.source_panorama_preparation import prepare_panorama_bindings
 from app.website_snapshot import saved_response
-from app.website_source_formatting import format_generated_sources
-from app.working_preview_publish import publish_working_preview
 
 
 def implement_initial_website(progress, workspace, repository, generate, remaining=False):
@@ -31,10 +29,8 @@ def implement_initial_website(progress, workspace, repository, generate, remaini
         "interaction_bindings": lambda: prepare_interaction_bindings(progress, workspace, repository),
         "source_links": lambda: prepare_source_links(progress, workspace, saved_response),
         "media_materialization": lambda: media_assets(progress, workspace),
-        "source_formatting": lambda: format_generated_sources(progress, workspace, repository),
         "repository_receive": lambda: receive_website_artifact(progress, repository, workspace),
         "snapshot": lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state["base_names"])),
-        "working_preview": lambda: publish_working_preview(progress, repository),
     }
     for name, action in actions.items():
         perform(name, action)
@@ -49,7 +45,6 @@ def finish_remaining_update(progress, workspace, repository):
         "media_materialization": lambda: media_assets(progress, workspace),
         "repository_receive": lambda: receive_website_artifact(progress, repository, workspace),
         "snapshot": lambda: progress.save("IMPLEMENTED", response=saved_response(workspace, progress.state.get("base_names", []))),
-        "working_preview": lambda: publish_working_preview(progress, repository),
     }
     for name, action in actions.items():
         if name not in attempted:

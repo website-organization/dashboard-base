@@ -22,6 +22,7 @@ from app.shared_file_materials import shared_file_analysis
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 from app.source_text_structure_storage import prepare_original_text_structure
+from app.website_planning_adapter import bound_rebuild_plan
 
 
 def rebuild_planner_identity():
@@ -50,10 +51,15 @@ def plan_rebuild_scope(progress, contexts, context, prior, state, key):
     state["proposal_candidates"][key] = rebuild_candidate_reference(context)
     expected = current_rebuild_summary(progress.build_id, page_index, state["proposal_candidates"][key], state["pages"].get(key))
     record = load_rebuild_record(progress.build_id, context, expected)
-    images = rebuild_visual_inputs(progress.build_id, context) if record is None or record["status"] != "PLANNED" else ()
+    bound = bool(context.get("website_planning_contract"))
+    images = rebuild_visual_inputs(progress.build_id, context) if not bound and (record is None or record["status"] != "PLANNED") else ()
     if record is None:
         progress.verify()
-        incremental = incremental_rebuild_plan(progress, contexts, context, prior, images)
+        incremental = (
+            (bound_rebuild_plan(context), {"mode": "BOUND_PAGE_PLANS"})
+            if bound
+            else incremental_rebuild_plan(progress, contexts, context, prior, images)
+        )
         if incremental is not None:
             plan, details = incremental
             state.setdefault("incremental", {})[key] = details

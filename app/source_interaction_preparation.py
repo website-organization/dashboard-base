@@ -1,4 +1,5 @@
 from app.prepared_text_cache import prepare_canonical_text
+from app.rebuild_source_projection import planned_original_source
 from app.source_catalog_preparation import write_catalog_modules
 from app.source_interaction_bindings import interaction_binding_files
 from app.source_preservation import SourceFunctionUnavailable
@@ -13,7 +14,7 @@ def prepare_interaction_bindings(progress, workspace, repository=None):
             for index, page in enumerate(progress.state["source"]["pages"])
             if slider_source_controls(page)
         }
-        files, bindings = interaction_binding_files(progress.state, observations)
+        files, bindings = interaction_binding_files({**progress.state, "source": planned_original_source(progress.state)}, observations)
         if not files:
             return
         files = prepare_canonical_text(progress, workspace, files, repository)

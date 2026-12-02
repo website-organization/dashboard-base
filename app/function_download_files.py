@@ -5,6 +5,7 @@ from pathlib import PurePosixPath
 from app.agent_files import maximum_file_text_bytes, website_path, website_text
 from app.document_download_information import check_document_download_information
 from app.download_filename import valid_download_filename
+from app.rebuild_source_projection import planned_original_source
 from app.source_document_downloads import prepared_document_download
 from app.source_routes import page_routes
 from app.website_validation import SiteValidationError
@@ -14,7 +15,7 @@ def function_download_files(review, workspace):
     documents = [entry for entry in review.get("source_downloads", []) if entry.get("kind") == "HTML_PAGE"]
     if not documents:
         return {}
-    routes = page_routes(review["source"])
+    routes = page_routes(planned_original_source(review))
     names, result, issues = workspace.inventory(), {}, []
     for entry in documents:
         try:
@@ -49,7 +50,7 @@ def describe_download_files(review, workspace):
 
 
 def html_download_details(review, entry, original):
-    routes = page_routes(review["source"])
+    routes = page_routes(planned_original_source(review))
     if entry.get("url") not in routes or not prepared_document_download(entry, entry["url"], routes):
         raise ValueError("HTML-Export besitzt keine aktuellen eindeutigen Original-Metadaten")
     planned = review.get("function_planning", {}).get("download_files", {}).get(entry["path"])

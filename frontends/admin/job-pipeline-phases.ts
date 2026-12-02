@@ -2,6 +2,7 @@ import type { jobTimingDisplay } from "./job-timing-display";
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import { jobDate, jobDuration } from "./job-format";
 import { jobPhaseActionName } from "./job-phase-action-names";
+import { cleanupTitle, cleanupWindow, technicalCleanup } from "./job-technical-cleanup";
 
 const labels = {
   UNKNOWN: "Nicht überliefert",
@@ -36,10 +37,14 @@ export function jobPipelinePhases(
   records: { [key: string]: JobPipelinePhase },
   extra: (index: number) => HTMLElement,
   timingDisplay: ReturnType<typeof jobTimingDisplay>,
+  compact = false,
 ): HTMLElement {
   const list = document.createElement("ol");
   list.className = "job-phases";
-  for (const [index, name] of names.entries()) {
+  const order = records["5"] || records["6"] ? [0, 5, 6, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
+  if (records["7"]) order.splice(order.indexOf(3), 0, 7);
+  for (const index of order) {
+    const name = records[String(index)]?.label ?? names[index] ?? "Planung";
     const phase = records[String(index)] ?? {
       label: name,
       status: "PENDING",
@@ -54,12 +59,26 @@ export function jobPipelinePhases(
     details.dataset.panelKey = `phase-${index}`;
     const title = document.createElement("summary");
     const label = document.createElement("strong");
-    label.textContent = `${name} · ${labels[phase.status]}${phase.reused ? " · Übernommen" : ""}`;
+    label.textContent = index === 7 ? cleanupTitle(phase) : `${name} · ${labels[phase.status]}${phase.reused ? " · Übernommen" : ""}`;
     const timing = document.createElement("span");
     timing.className = "job-phase-timing";
-    timingDisplay.bind(timing, phase);
+    timingDisplay.bind(timing, index === 7 ? cleanupWindow(phase) : phase);
     title.append(label, timing);
     details.append(title);
+    if (compact) {
+      const note = document.createElement("p");
+      note.textContent = "Detaildaten wurden gelöscht.";
+      details.append(note);
+      item.append(details);
+      list.append(item);
+      continue;
+    }
+    if (index === 7) {
+      details.append(technicalCleanup(phase, timingDisplay));
+      item.append(details);
+      list.append(item);
+      continue;
+    }
     const structured = [0, 2, 4].includes(index);
     if (structured) details.append(extra(index));
     const technical = document.createElement(structured ? "details" : "div");

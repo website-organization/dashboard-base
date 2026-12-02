@@ -1,0 +1,13 @@
+type: object
+required: [id, kind, original, necessity, treatment, reason, replacement, placements]
+properties:
+  id: {type: string}
+  kind: {type: string}
+  original: {type: string}
+  necessity: {type: string, enum: [REQUIRED, USEFUL, UNNECESSARY]}
+  treatment: {type: string, enum: [PRESERVE, IMPROVE, REPLACE, DISCARD]}
+  reason: {type: string}
+  replacement: {type: string, nullable: true}
+  placements:
+    type: array
+    items: {type: string}

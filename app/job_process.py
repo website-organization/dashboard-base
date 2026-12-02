@@ -6,7 +6,13 @@ from sqlalchemy import select
 
 
 def check_process_job():
-    if not has_app_context() or not (envelope := g.get("job_envelope")):
+    if not has_app_context():
+        return
+    envelope = g.get("job_envelope")
+    if envelope is None:
+        observer = g.get("technical_cleanup_observer")
+        if observer:
+            observer()
         return
     from app.build_progress import JobLeaseLost
     from app.database import database
@@ -16,6 +22,8 @@ def check_process_job():
         valid = connection.scalar(select(Job.id).where(Job.id == envelope["id"], Job.status == "RUNNING", Job.lease_token == envelope["token"]))
     if not valid:
         raise JobLeaseLost("Auftrag wurde pausiert oder abgebrochen.")
+    if observer := g.get("technical_cleanup_observer"):
+        observer()
 
 
 def wait_job_process(process, timeout, payload=None):

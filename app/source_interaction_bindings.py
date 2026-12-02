@@ -46,7 +46,7 @@ def interaction_binding_files(review, observations):
                     "prefix": prefix,
                     "module": prepared[identity],
                     "mount_selector": '[data-source-interaction-root="' + prefix + '"]',
-                    "root_relative": "./" if index == 0 else "../",
+                    "root_relative": posixpath.relpath(".", posixpath.dirname(routes[page["url"]]) or ".") + "/",
                     "source_sha256": identity,
                     "files": sorted(name for name in files if name.startswith(prefix + "/")),
                     "media": [{"path": asset["path"], "sha256": asset["sha256"]} for asset in entry["media"]],

@@ -16,7 +16,7 @@ def acceptance_tools(repository, name=None):
         ".htmlvalidate.json",
     )
     paths = [repository.root / name for name in names]
-    if name is None or name in {"formatting", "lint"}:
+    if name is None or name in {"formatting", "lint", "technical_cleanup"}:
         paths.extend(path for folder in ("scripts", "shared") for path in (repository.root / folder).rglob("*") if path.is_file())
     records = {str(path.relative_to(repository.root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths if path.is_file()}
     records.update({"acceptance/" + path: digest for path, digest in acceptance_code_dependencies(name).items()})

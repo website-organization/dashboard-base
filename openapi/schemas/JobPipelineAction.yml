@@ -1,9 +1,23 @@
 type: object
 required: [name, status, reused]
 properties:
-  name: {type: string}
+  name:
+    type: string
+    description: >-
+      Technische Bereinigung verwendet technical:0:phase und technical:N:round,
+      technical:N:check, technical:N:correct. N ist die persistierte Subschleifennummer.
+      Prüfbereiche ergänzen :lint, :typescript, :formatting oder :bounds am Prüfschritt;
+      Korrekturen ergänzen :auto oder :model am Korrekturschritt.
+      :active:I ergänzt einen dieser Namen um den tatsächlich beobachteten Aktivitätsabschnitt I.
+      technical:previous-findings enthält übernommene frühere technische Befunde ohne neue Ausführungszeit.
   status: {type: string, enum: [RUNNING, COMPLETED, PASSED, FAILED, REUSED, BLOCKED]}
   reused: {type: boolean}
   started_at: {type: string, format: date-time, nullable: true}
-  finished_at: {type: string, format: date-time, nullable: true}
+  finished_at:
+    type: string
+    format: date-time
+    nullable: true
+    description: >-
+      Bei Aktivitätsabschnitten mit Status RUNNING der letzte tatsächliche Beobachtungszeitpunkt,
+      sonst das erfasste Ende. Nicht erforderliche Korrekturen besitzen keine Zeitstempel.
   reason: {type: string, nullable: true}

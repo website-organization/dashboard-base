@@ -1,4 +1,8 @@
 const names: Record<string, string> = {
+  planned_generation: "Verbindlichen Umsetzungsauftrag übernehmen",
+  website_design: "Verbindliches Gesamtdesign festlegen",
+  website_mapping: "Originalelemente den Zielseiten zuordnen",
+  website_page_plans: "Seitenpläne und Gesamtplan ausarbeiten",
   source_capture: "Originalseiten und Inhalte erfassen",
   form_backend: "Formularverarbeitung zuordnen",
   original_inputs: "Originalbestand zusammenführen",

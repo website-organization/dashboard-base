@@ -5,7 +5,8 @@ import { jobCleanupStatus, jobControls } from "./job-controls";
 import { deleteReports, reportStorage } from "./job-report-storage";
 import { jobLinks } from "./job-links";
 import { jobDialog, type JobClients } from "./job-dialog";
-import { jobBadge, jobDate, jobTiming } from "./job-format";
+import { jobRowTiming } from "./job-row-timing";
+import { jobBadge, jobDate } from "./job-format";
 import { jobPanels, jobViews } from "./job-layout";
 import { sectionNavigation } from "./section-navigation";
 import { savedState, saveState, tablePageSize, tableState } from "./table-state";
@@ -65,7 +66,8 @@ export function jobTable(clients: JobClients): () => Promise<void> {
           reason.textContent = job.reason;
           step.append(reason);
         }
-        const timing = cell(row, jobTiming(job));
+        const timing = row.insertCell();
+        jobRowTiming(clients.jobs, job, timing);
         if (job.status === "PENDING") {
           const next = document.createElement("p");
           next.textContent = job.paused ? "Automatische Verarbeitung pausiert" : `Nächste Ausführung: ${jobDate(job.available_at)}`;
@@ -91,8 +93,8 @@ export function jobTable(clients: JobClients): () => Promise<void> {
       }
     } else {
       for (const job of response.items) {
-        const timing = document.getElementById(`job-details-${job.id}`)?.closest("tr")?.cells[3].firstChild;
-        if (timing) timing.nodeValue = jobTiming(job);
+        const timing = document.getElementById(`job-details-${job.id}`)?.closest("tr")?.cells[3];
+        if (timing) jobRowTiming(clients.jobs, job, timing);
       }
     }
     element("#job-empty").hidden = total !== 0;

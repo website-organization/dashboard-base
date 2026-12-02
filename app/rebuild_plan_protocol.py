@@ -62,6 +62,11 @@ def assess_rebuild_plan_contract(value, context):
         raise ValueError("Nachbauplan überschreibt eine nicht erfasste Originalposition")
     candidates = context.get("removable_empty_links", [])
     removable = {identifier for candidate in candidates for identifier in candidate["link_positions"]}
+    removable.update(
+        key
+        for key, entry in context.get("website_planning_contract", {}).get("elements", {}).items()
+        if entry["treatment"] == "DISCARD" and entry["necessity"] == "UNNECESSARY"
+    )
     removable.update(identifier for image in context.get("removable_failed_images", []) for identifier in image["empty_positions"])
     hidden = hidden_media_candidates(context)
     if context.get("hidden_media_candidates", []) != hidden:

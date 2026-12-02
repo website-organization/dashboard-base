@@ -1,6 +1,6 @@
 from app.generation_capacity import prepare_generation_capacity
 from app.original_catalogue_storage import prepare_original_catalogue
-from app.rebuild_source_projection import apply_original_projection, native_original_projection
+from app.rebuild_source_projection import apply_original_projection, native_original_projection, planned_original_source
 from app.source_audit_execution import prepare_original_audit
 from app.source_booklet_archive import prepare_linked_booklets
 from app.source_booklet_browser import prepare_booklet_browser
@@ -66,7 +66,9 @@ def prepare_initial_media(progress, workspace, repository=None):
         "generation_capacity": lambda: prepare_generation_capacity(
             progress,
             workspace,
-            apply_original_projection(progress.state["source"], native_original_projection(progress.state["source"], catalogue)),
+            planned_original_source(progress.state)
+            if progress.state.get("pipeline", {}).get("policy", 1) >= 2
+            else apply_original_projection(progress.state["source"], native_original_projection(progress.state["source"], catalogue)),
         ),
     }
     for name, action in actions.items():

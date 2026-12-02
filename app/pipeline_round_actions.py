@@ -36,6 +36,11 @@ def run_round_action(progress, phase, name, action):
         record_round_action(progress, phase, name, "COMPLETED")
         return result
     except round_failures as error:
+        if name in {"website_design", "website_mapping", "website_page_plans"}:
+            from app.website_planning_state import fail_planning_stage
+
+            stage_name = {"website_design": "DESIGN", "website_mapping": "MAPPING", "website_page_plans": "PAGE_PLANS"}[name]
+            fail_planning_stage(progress, stage_name, error)
         record_round_finding(progress, phase, name, error)
         record_round_action(progress, phase, name, "FAILED")
         return None
@@ -75,6 +80,9 @@ def finish_pipeline_phase(progress, phase, reason=None):
         2: ("response", "media_plan", "media_library"),
         3: ("function_planning",),
         4: ("acceptance",),
+        5: ("website_planning",),
+        6: ("website_planning",),
+        7: ("technical_cleanup",),
     }
     identity = inventory_digest({key: progress.state.get(key) for key in fields[phase]})
     actions = record.get("actions", [])

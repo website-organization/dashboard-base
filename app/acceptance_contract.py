@@ -2,7 +2,7 @@ checks = {
     "capture": ("Erfasste Originaldaten", (), "Alle Originalseiten und Bedienzustände sind vollständig erfasst."),
     "planning": ("Nachbauplanabgleich", (), "Alle Nachbauentscheidungen erfüllen den Original- und Funktionsvertrag."),
     "implementation": ("Übernommene Umsetzung", (), "Die Generierung wurde übernommen; alle beauftragten Seiten sind vorhanden."),
-    "formatting": ("Formatierung", (), "Website-Dateien erfüllen die Format- und Dateiregeln."),
+    "technical_cleanup": ("Technische Freigabe", (), "Der unveränderte Dateistand besitzt die bestandene technische Bereinigung."),
     "media": ("Medien", (), "Alle vorgesehenen Mediendateien sind vorhanden und unverändert eingebunden."),
     "media_quality": (
         "Medienqualität der fertigen Darstellung",
@@ -11,7 +11,6 @@ checks = {
     ),
     "static_media_references": ("Medienreferenzen", (), "Alle eingebundenen Medien verweisen auf vorhandene Dateien."),
     "content": ("Original- und Planabgleich", (), "Inhalte, Links, Formulare und Medien entsprechen Original und Plan."),
-    "lint": ("Lint und Typprüfung", (), "Lint und Typprüfung bestehen ohne Fehler oder Warnungen."),
     "test_plan": (
         "Vollständiger Prüfplan",
         (),
@@ -34,6 +33,17 @@ checks = {
 }
 
 
+def checks_for(review):
+    report = review.get("acceptance", {})
+    if review.get("pipeline", {}).get("technical_cleanup_policy") or "technical_cleanup" in report.get("checks", {}):
+        return checks
+    return {
+        **{name: definition for name, definition in checks.items() if name != "technical_cleanup"},
+        "formatting": ("Formatierung", (), "Website-Dateien erfüllen die Format- und Dateiregeln."),
+        "lint": ("Lint und Typprüfung", (), "Lint und Typprüfung bestehen ohne Fehler oder Warnungen."),
+    }
+
+
 def acceptance_ready(review):
     report = review.get("acceptance", {})
     plan = report.get("plan", {})
@@ -42,6 +52,6 @@ def acceptance_ready(review):
         and report.get("policy") == 1
         and plan.get("complete") is True
         and plan.get("execution_ready", True) is True
-        and {entry.get("id") for entry in plan.get("checks", []) if entry.get("required")} == set(checks)
-        and all(report.get("checks", {}).get(name, {}).get("status") == "PASSED" for name in checks)
+        and {entry.get("id") for entry in plan.get("checks", []) if entry.get("required")} == set(checks_for(review))
+        and all(report.get("checks", {}).get(name, {}).get("status") == "PASSED" for name in checks_for(review))
     )

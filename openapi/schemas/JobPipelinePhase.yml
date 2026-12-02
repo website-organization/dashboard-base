@@ -10,4 +10,8 @@ properties:
   findings: {type: string}
   actions:
     type: array
+    description: >-
+      Vollständiger Verlauf. In der technischen Bereinigung bilden benannte Aktionen die Phase,
+      nummerierten Subschleifen, Prüfungen, Korrekturen und ihre gemessenen Aktivitätsabschnitte ab.
+      Gesamtdauer enthält Pausen; aktive Zeit ergibt sich aus der Vereinigung der Aktivitätsabschnitte.
     items: {$ref: JobPipelineAction.yml}

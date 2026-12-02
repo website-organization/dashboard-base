@@ -17,7 +17,7 @@ def agent_instructions(brief):
             "Jede Zeilenliste enthält höchstens 150 Strings mit jeweils höchstens 150 Zeichen und ohne eingebettete Zeilenumbrüche. "
             "Übrige HTML-Dateien sind in website_files nur mit Pfad, Prüfsumme und Größe aufgeführt; erhalte diese vorhandenen Dateien. "
             "page_routes ist die vollständige Linkzuordnung des gesamten Auftritts; alle übrigen Seiten folgen in späteren Abschnitten. "
-            "Gemeinsame CSS-/TypeScript-Dateien und zusätzliche HTML-Abschnitte für lange Texte sind erlaubt, etwa pages/page-6-abschnitt-2.html. "
+            "Gemeinsame CSS-/TypeScript-Dateien sind erlaubt. Lange Texte allein rechtfertigen keine zusätzlichen öffentlichen HTML-Seiten. "
             "Überschreibe keine späteren Pflichtseiten. Leere Dateilisten sind für diesen Erstellungsabschnitt kein gültiges Ergebnis. "
         )
     instructions = (
@@ -31,10 +31,10 @@ def agent_instructions(brief):
         "text_sections gibt zusammenhängende Absatzbereiche [start,end) und deren Zeilen vor. Erstelle alle Pflichtpfade aus generation_batch. "
         "Bei text_section_policy=2 reserviert expanded_lines zwei Absatz-Tagzeilen je Textblock; plane höchstens 60 Layoutzeilen. "
         "compact_text_wrappers bevorzugt Text-Taghüllen bis60 Zeichen; längere sichere Ankerattribute werden passend erweitert. "
-        "Verwende diese Aufteilung, verlinke benannte Abschnitte von ihrer kanonischen Seite und lasse Platz für Kopf und Footer. "
+        "Beachte die ausgewiesene Textbereitstellung und lasse Platz für Kopf und Footer. "
         "Der Runner setzt den Originaltext HTML-sicher unverändert ein. Plane diese erweiterten Zeilen in die Dateigrenze ein. "
         "Nutze nur Absätze der eigenen Seite oder dort ebenfalls vorhandene gemeinsame Texte; keine fremden Sprachtexte einfügen. "
-        "Benenne zusätzliche Abschnitte nach ihrer Pflichtseite, etwa pages/page-6-abschnitt-2.html oder index-part-2.html. "
+        "Zusätzliche öffentliche Seiten brauchen einen fachlichen Grund. Halte bei älteren Aufträgen deren vorhandene Pflichtpfade ein. "
         "Gib Dateiänderungen als JSON gemäß Schema zurück; Pfade sind relativ zum Website-Verzeichnis. "
         "Verwende beispielsweise index.html oder assets/main.ts, ohne all_websites/<slug>/ vor dem Dateinamen. "
         "Erstelle keine dist-, node_modules- oder all_websites-Verzeichnisse innerhalb der Website. "

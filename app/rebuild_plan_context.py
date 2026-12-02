@@ -24,6 +24,9 @@ from app.source_model_archive import include_model_viewer_evidence
 from app.source_panorama_localization import panorama_loading_localizations
 from app.source_routes import page_routes
 from app.source_text_delivery_positions import bind_delivery_text_positions
+from app.website_planning_handoff import website_planning_handoff
+from app.website_planning_materials import retained_mapping_functions
+from app.website_planning_routes import designed_original_paths
 
 
 class RebuildContexts:
@@ -32,6 +35,8 @@ class RebuildContexts:
         self.review = review
         self.failed_images = {url: review["source_image_unavailable"][url] for url in missing_image_urls(review)}
         self.projection = native_original_projection(review["source"], catalogue)
+        if paths := designed_original_paths(review):
+            self.projection["target_paths"] = paths
         self.source = apply_original_projection(review["source"], self.projection)
         self.inventory = source_function_inventory(self.source)
         self.routes = page_routes(self.source)
@@ -130,4 +135,7 @@ class RebuildContexts:
             context["archive_table_policy"] = 1
         if instructions := rebuild_scope_instructions(context):
             context["scope_policy_sha256"] = inventory_digest(instructions)
+        context.update(website_planning_handoff(self.review, {item["id"] for item in items}))
+        if (retained := retained_mapping_functions(self.review)) is not None:
+            context["capabilities"] = [function for function in context["capabilities"] if function["id"] in retained]
         return context
