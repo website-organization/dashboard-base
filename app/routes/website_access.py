@@ -9,6 +9,7 @@ from app.domain_access import authorize_domain
 from app.models import Customer
 from app.preview_health_access import valid_health_authorization
 from app.source_function_access import valid_source_function_authorization
+from app.website_inspection_access import valid_inspection_authorization
 from app.website_publication import PublicationUnavailable, published_website
 from app.website_release_access import release_access
 from app.working_preview import working_candidate
@@ -25,6 +26,12 @@ def authorize():
     if len(slug) > 80 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         return Response(status=403)
     customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
+    scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+    inspection = request.cookies.get("iteration_inspection", "")
+    if scheme == "Inspection" or inspection:
+        candidate = working_candidate(customer) if customer else None
+        token = value if scheme == "Inspection" else inspection
+        return release_access(candidate) if valid_inspection_authorization(customer, candidate, token) else Response(status=403)
     working = request.cookies.get("working_preview", "")
     if working:
         candidate = working_candidate(customer) if customer else None
@@ -35,7 +42,6 @@ def authorize():
         return Response(status=403)
     if not demo_accessible(customer, publication):
         return Response(status=403)
-    scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     if scheme == "Health" and valid_health_authorization(customer, publication, value):
         return release_access(publication)
     if scheme == "Functions" and valid_source_function_authorization(customer, publication, value):

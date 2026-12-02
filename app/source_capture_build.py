@@ -23,7 +23,7 @@ def prepare_source_capture(progress, workspace, repository, directory, collect):
         original_snapshot=snapshot,
         original_initial_snapshot=progress.state.get("original_initial_snapshot", snapshot),
         base_fingerprint=progress.state.get("base_fingerprint") or workspace.fingerprint(),
-        base_sha=progress.state.get("base_sha") or repository.git("rev-parse", "HEAD"),
+        base_sha=progress.state.get("base_sha") or (None if getattr(repository, "independent", False) else repository.git("rev-parse", "HEAD")),
         base_names=progress.state.get("base_names", list(workspace.inventory())),
         generation_strategy="SOURCE_REFERENCES",
         generation_batch_policy=2,

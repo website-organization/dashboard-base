@@ -3,6 +3,7 @@ import json
 from app.acceptance_report import acceptance_report
 from app.job_acceptance_plan import job_acceptance_plan
 from app.job_inspection_pages import inspection_pages
+from app.job_iteration_report import iteration_check_records, iteration_report
 from app.job_phase_pages import phase_pages
 from app.job_rebuild_planning import job_rebuild_planning
 from app.job_report_errors import JobRoundNotFound
@@ -42,9 +43,10 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
     if build is None or not any(key in review for key in ("acceptance", "pipeline")):
         return None
     original_review = review
+    independent = review.get("independent_website", False)
     pipeline = review.get("pipeline", {})
     rounds = pipeline.get("rounds", [])
-    inspection = inspection_pages(review)
+    inspection = [] if independent else inspection_pages(review)
     if round_number is not None:
         rounds = [entry for entry in rounds if entry["number"] == round_number]
         if not rounds:
@@ -56,7 +58,11 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
     elif current_only:
         rounds = []
     saved = review.get("acceptance") or {}
-    report = acceptance_report({**review, "acceptance": {"policy": 1, "checks": {}, "round": 0, **saved, "history": []}})
+    report = (
+        iteration_report(original_review, round_number or pipeline.get("round", 1))
+        if independent
+        else acceptance_report({**review, "acceptance": {"policy": 1, "checks": {}, "round": 0, **saved, "history": []}})
+    )
     return {
         "inspection_pages": inspection,
         "status": report["status"],
@@ -71,18 +77,19 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
                 "work_pages": {str(index): phase_pages(build, original_review, entry["number"], index) for index in (0, 2)},
                 "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
                 "phases": public_phases(
-                    entry["phases"], review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
+                    entry["phases"],
+                    review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
                     original_review.get("technical_cleanup")
                     if entry["number"] == pipeline.get("round") == original_review.get("technical_cleanup", {}).get("outer_round")
                     else None,
                 ),
                 "planning": job_rebuild_planning(build, original_review, entry["number"]),
-                "test_planning": job_test_planning(build, original_review, entry["number"]),
-                "checks": public_checks(entry.get("checks", {})),
+                "test_planning": None if independent else job_test_planning(build, original_review, entry["number"]),
+                "checks": public_checks(iteration_check_records(original_review, entry["number"]) if independent else entry.get("checks", {})),
                 "plan": job_acceptance_plan({"acceptance": {"plan": entry.get("plan")}}),
             }
             for entry in rounds
         ],
         "checks": public_checks(report["checks"]),
-        "plan": job_acceptance_plan(review),
+        "plan": None if independent else job_acceptance_plan(review),
     }

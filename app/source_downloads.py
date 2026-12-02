@@ -52,12 +52,13 @@ def save_download_preparation(progress, stage, source_sha256, records, plan):
 
 
 def prepare_source_downloads(progress, workspace):
-    requested = source_download_urls(progress.state["source"])
+    source = planned_original_source(progress.state) if progress.state.get("independent_website") else progress.state["source"]
+    requested = source_download_urls(source)
     if not requested:
         return []
     routes = page_routes(planned_original_source(progress.state))
     urls = [url for url in requested if url not in routes]
-    source_sha256 = inventory_digest(progress.state["source"])
+    source_sha256 = inventory_digest(source)
     compatible = progress.state.get("source_downloads_policy") == 2 and progress.state.get("source_downloads_source_sha256") == source_sha256
     records = {entry["url"]: entry for entry in progress.state.get("source_downloads", [])} if compatible else {}
     issues = []

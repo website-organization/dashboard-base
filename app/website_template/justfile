@@ -1,0 +1,31 @@
+set positional-arguments
+
+prepare-lockfile:
+    npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+setup:
+    npm ci --ignore-scripts --no-audit --no-fund
+
+dev port:
+    npm run dev -- --port "$1"
+
+build:
+    npm run build
+
+lint:
+    npm run check:lint
+
+typecheck:
+    npm run check:types
+
+format-check:
+    npm run check:format
+
+file-limits:
+    npm run check:limits
+
+fix:
+    npm run fix
+
+manual-python file:
+    python3 "$1"

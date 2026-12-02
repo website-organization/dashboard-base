@@ -12,6 +12,7 @@ from app.models import Customer, PortalLoginLimit, WebsiteBuild, WebsiteFormBack
 from app.preview_address import preview_hostname
 from app.source_function_access import valid_source_function_authorization
 from app.website_form_language import backend_form_language
+from app.website_form_working_access import working_form_access
 from app.website_publication import PublicationUnavailable, published_website
 
 
@@ -24,6 +25,10 @@ def form_access(identifier, key, verification=False):
     hosts = {preview_hostname(customer.slug), customer.slug + ".bievjucs-websites.de"}
     if request.scheme != "https" or request.host not in hosts:
         abort(403)
+    g.website_form_language = backend_form_language(backend, build, key)
+    if working := working_form_access(customer, backend, verification):
+        publication, identity = working
+        return backend, customer, publication, identity
     try:
         publication = published_website(customer.slug)
     except PublicationUnavailable:
@@ -39,7 +44,6 @@ def form_access(identifier, key, verification=False):
         if not demo_accessible(customer, publication) or not valid_preview_session(customer, request.cookies.get("website_preview", "")):
             abort(401)
         identity = hashlib.sha256(request.cookies["website_preview"].encode()).hexdigest()
-    g.website_form_language = backend_form_language(backend, build, key)
     return backend, customer, publication, identity
 
 

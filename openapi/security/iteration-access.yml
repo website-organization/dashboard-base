@@ -1,0 +1,6 @@
+type: apiKey
+in: header
+name: Authorization
+description: >-
+  Inspection-Prüfzugang zum Lesen der tatsächlichen Arbeitsvorschau. Der signierte Wert ist an den
+  aktuellen Build, die Schleife, den Browserauftrag, die Kundeneinwilligung und eine Ablaufzeit gebunden.

@@ -39,7 +39,7 @@ export function jobRoundDetails(
           note.textContent = "Arbeitsdateien wurden bereinigt. Verfügbare technische Details bleiben im Verlauf erhalten.";
           content.append(note);
         }
-        if (index === 1) {
+        if (index === 1 && !report.rounds[0].phases["8"]) {
           const technical = document.createElement(hasDesign ? "details" : "div");
           if (hasDesign) {
             technical.dataset.panelKey = "website-original-assignment";
@@ -55,7 +55,8 @@ export function jobRoundDetails(
             jobTestPlanning(report.rounds[0].test_planning ?? null, (scope) => plan(scope, "test")),
             jobAcceptancePlan(report.plan),
           );
-        if (index === 4) content.append(jobInspectionPages(report.plan, report.inspection_pages ?? []), jobCheckOverview(report.checks));
+        if (index === 4 && !report.rounds[0].phases["8"])
+          content.append(jobInspectionPages(report.plan, report.inspection_pages ?? []), jobCheckOverview(report.checks));
         return content;
       },
       timing,

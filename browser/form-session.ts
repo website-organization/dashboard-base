@@ -28,7 +28,7 @@ export class FunctionFormSession {
     return this.challenges.get(contract.id);
   }
 
-  async intercept(route: Route, task: SourceFunctionTask): Promise<boolean> {
+  async intercept(route: Route, task: Pick<SourceFunctionTask, "origin" | "authorization">): Promise<boolean> {
     const active = this.active;
     const request = route.request();
     if (!active || request.method() !== "POST" || request.url() !== new URL(active.contract.path, task.origin).href) return false;

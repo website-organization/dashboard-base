@@ -10,12 +10,13 @@ export class FunctionDownloadArtifacts {
   constructor(
     private directory: string,
     private identifier: string,
+    private maximum: number | null = 256,
   ) {
     if (!/^[a-f0-9]{32}$/.test(identifier)) throw new Error("FUNCTION_DOWNLOAD_ARTIFACT_ID");
   }
 
   async write(width: number, stream: Readable): Promise<{ file: string; sha256: string; bytes: number }> {
-    if (![1440, 390].includes(width) || this.sequence >= 256) throw new Error("FUNCTION_DOWNLOAD_ARTIFACT_LIMIT");
+    if (![1440, 390].includes(width) || (this.maximum !== null && this.sequence >= this.maximum)) throw new Error("FUNCTION_DOWNLOAD_ARTIFACT_LIMIT");
     const file = `${this.identifier}-${width}-download-${String(this.sequence++).padStart(3, "0")}.bin`;
     const target = join(this.directory, file);
     const temporary = target + ".partial";

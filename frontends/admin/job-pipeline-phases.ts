@@ -2,6 +2,7 @@ import type { jobTimingDisplay } from "./job-timing-display";
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import { jobDate, jobDuration } from "./job-format";
 import { jobPhaseActionName } from "./job-phase-action-names";
+import { jobIterationAreas } from "./job-iteration-areas";
 import { cleanupTitle, cleanupWindow, technicalCleanup } from "./job-technical-cleanup";
 
 const labels = {
@@ -41,8 +42,9 @@ export function jobPipelinePhases(
 ): HTMLElement {
   const list = document.createElement("ol");
   list.className = "job-phases";
-  const order = records["5"] || records["6"] ? [0, 5, 6, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
-  if (records["7"]) order.splice(order.indexOf(3), 0, 7);
+  const independent = Boolean(records["8"]);
+  const order = independent ? [0, 5, 6, 1, 2, 7, 4, 8] : records["5"] || records["6"] ? [0, 5, 6, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
+  if (!independent && records["7"]) order.splice(order.indexOf(3), 0, 7);
   for (const index of order) {
     const name = records[String(index)]?.label ?? names[index] ?? "Planung";
     const phase = records[String(index)] ?? {
@@ -79,13 +81,15 @@ export function jobPipelinePhases(
       list.append(item);
       continue;
     }
-    const structured = [0, 2, 4].includes(index);
+    const iteration = independent && (index === 4 || index === 8);
+    const structured = [0, 2, 4].includes(index) || iteration;
+    if (iteration) details.append(jobIterationAreas(phase, index === 8, timingDisplay));
     if (structured) details.append(extra(index));
     const technical = document.createElement(structured ? "details" : "div");
     if (structured) {
       technical.dataset.panelKey = `phase-${index}-technical`;
       const summary = document.createElement("summary");
-      summary.textContent = index === 4 ? "Technisches Prüfprotokoll" : "Verarbeitungsschritte und technische Befunde";
+      summary.textContent = index === 4 || index === 8 ? "Technisches Protokoll" : "Verarbeitungsschritte und technische Befunde";
       technical.append(summary);
     }
     if (phase.reason) {
@@ -95,6 +99,7 @@ export function jobPipelinePhases(
     }
     const actions = document.createElement("ul");
     for (const [number, action] of phase.actions.entries()) {
+      if (iteration && /^(inspection|correction):/.test(action.name)) continue;
       const entry = document.createElement("li");
       entry.textContent = `${jobPhaseActionName(action.name)}: ${labels[action.status]}${action.reused ? " · Übernommen" : ""}`;
       const time = document.createElement("p");
@@ -105,14 +110,14 @@ export function jobPipelinePhases(
       if (action.reason) entry.append(proof(action.reason, `phase-${index}-action-${number}`));
       actions.append(entry);
     }
-    if (phase.actions.length) technical.append(actions);
+    if (actions.childElementCount) technical.append(actions);
     else {
       const empty = document.createElement("p");
       empty.textContent = phase.status === "UNKNOWN" ? "Aktionsdetails nicht mehr überliefert." : "Noch keine Aktionen protokolliert.";
       technical.append(empty);
     }
     if (phase.findings && phase.findings !== "[]") technical.append(proof(phase.findings, `phase-${index}-findings`));
-    details.append(technical);
+    if (!iteration || actions.childElementCount || phase.reason || (phase.findings && phase.findings !== "[]")) details.append(technical);
     if (!structured) details.append(extra(index));
     item.append(details);
     list.append(item);

@@ -1,0 +1,41 @@
+import json
+
+from app.website_correction_schema import inspection_areas
+
+
+def iteration_check_records(review, number):
+    result = review.get("phase_results", {}).get(str(number), {}).get("4", {}).get("areas", {})
+    iteration = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
+    actions = {entry["name"]: entry for entry in iteration.get("phases", {}).get("4", {}).get("actions", [])}
+    records = {}
+    for area, label in inspection_areas.items():
+        value = result.get(area, {})
+        action = actions.get("inspection:" + area, {})
+        records[area] = {
+            "id": area,
+            "label": label,
+            "status": value.get("status", action.get("status", "PENDING")),
+            "expected": label + "; dokumentiertes Ergebnis ohne offene Befunde",
+            "method": "Playwright an der tatsächlichen Vorschauwebsite" if area == "implementation" else "Prüfung der aktuellen Phasenergebnisse",
+            "waiting_for": [],
+            "reused": False,
+            "checked_at": action.get("finished_at"),
+            "evidence": value.get("evidence", ""),
+            "findings": [
+                {
+                    "area": label,
+                    "evidence": json.dumps(finding, ensure_ascii=False),
+                    "expected": str(finding.get("expected") or finding.get("expected_result") or "Befund beheben"),
+                }
+                for finding in value.get("findings", [])
+                if finding.get("status", "OPEN") == "OPEN"
+            ],
+        }
+    return records
+
+
+def iteration_report(review, number):
+    records = iteration_check_records(review, number)
+    statuses = {entry["status"] for entry in records.values()}
+    status = "FAILED" if statuses.intersection({"FAILED", "BLOCKED"}) else "PASSED" if statuses == {"PASSED"} else "PENDING"
+    return {"status": status, "round": number, "checks": records}

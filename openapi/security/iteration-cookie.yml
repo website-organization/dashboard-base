@@ -1,0 +1,7 @@
+type: apiKey
+in: cookie
+name: iteration_inspection
+description: >-
+  Derselbe befristete Inspection-Prüfnachweis als HttpOnly-Cookie für browsergesteuerte Dateitransfers.
+  Der Browserkontext setzt Secure und SameSite=Strict; mit Ende oder Wechsel der aktuellen Prüfung
+  verliert der Nachweis seine Gültigkeit. Er erlaubt keine produktive Veröffentlichung.

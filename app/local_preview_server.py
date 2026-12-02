@@ -10,6 +10,7 @@ from urllib.parse import unquote, urlsplit
 from app import create_app
 from app.local_preview_configuration import local_preview_enabled
 from app.local_preview_proxy import forward_preview_response, preview_backend
+from app.website_project_proxy import deliver_live_project
 from app.website_publication import publication_root, published_website
 from app.working_preview import working_publication
 
@@ -66,6 +67,11 @@ class LocalPreviewHandler(BaseHTTPRequestHandler):
 
     def deliver(self, slug, authorized):
         working = working_publication(slug)
+        if working and working.get("mode") == "LIVE" and authorized == "working":
+            deliver_live_project(self, slug)
+            return
+        if working and working.get("mode") == "LIVE":
+            working = None
         working_release = f"{working['sequence']:012d}-{working['commit']}" if working else None
         publication = working if working and authorized == working_release else published_website(slug)
         if not publication:

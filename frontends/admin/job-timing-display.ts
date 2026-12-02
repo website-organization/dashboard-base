@@ -38,8 +38,8 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
       monotonic = performance.now();
       connected = true;
       const stale = [...displays.values()].some((record) =>
-        record.window.activities?.some((activity) =>
-          activity.status === "RUNNING" && observed - Date.parse(activity.finished_at ?? activity.started_at ?? "") > 3000,
+        record.window.activities?.some(
+          (activity) => activity.status === "RUNNING" && observed - Date.parse(activity.finished_at ?? activity.started_at ?? "") > 3000,
         ),
       );
       if (stale && refreshState) await refreshState();

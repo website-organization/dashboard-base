@@ -1,16 +1,17 @@
 import re
 
 
-def validate_download_structure(value, contract, attested=False):
+def validate_download_structure(value, contract, attested=False, *, sequence_limit=256):
     fields = {"id", "case_id", "contract_sha256", "file", "sha256", "bytes", "filename"} | ({"comparison"} if attested else set())
     if not isinstance(value, dict) or set(value) != fields:
         raise ValueError("Tatsächlicher Downloadnachweis benötigt seine vollständigen eigenen Angaben")
     if any(value[key] != contract[key] for key in ["id", "case_id", "contract_sha256", "sha256", "bytes", "filename"]):
         raise ValueError("Heruntergeladene Datei oder Dateiname entspricht nicht der aktuellen Originalfunktion")
+    sequence = r"[0-9]{3}" if sequence_limit is not None else r"[0-9]{3,9}"
     if (
         type(value["bytes"]) is not int
         or not isinstance(value["file"], str)
-        or not re.fullmatch(r"[a-f0-9]{32}-(?:1440|390)-download-[0-9]{3}\.bin", value["file"])
+        or not re.fullmatch(r"[a-f0-9]{32}-(?:1440|390)-download-" + sequence + r"\.bin", value["file"])
     ):
         raise ValueError("Downloadnachweis besitzt keine begrenzte eigene Browserdatei")
     if attested:

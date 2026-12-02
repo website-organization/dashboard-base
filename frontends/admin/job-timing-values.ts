@@ -48,7 +48,10 @@ export function timingValues(window: TimedWindow, context: JobTiming | undefined
         return [Math.max(start, timestamp(entry.started_at ?? "")), Math.min(observedEnd, observed)];
       }),
     );
-    const active = Math.min(measuredTotal, intervals.reduce((sum, [left, right]) => sum + right - left, 0));
+    const active = Math.min(
+      measuredTotal,
+      intervals.reduce((sum, [left, right]) => sum + right - left, 0),
+    );
     return { total: measuredTotal, active, paused: measuredTotal - active };
   }
   if (!context?.tracked_from || start < timestamp(context.tracked_from)) return { total, active: null, paused: null };

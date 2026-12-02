@@ -1,8 +1,10 @@
+import re
+
 from app.agent_files import website_path
 
 
 def validate_schema(value, schema, location="Plan"):
-    kinds = {"object": dict, "array": list, "string": str, "integer": int, "null": type(None)}
+    kinds = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool, "null": type(None)}
     expected = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
     if not any(type(value) is kinds[kind] for kind in expected):
         raise ValueError(location + ": ungültiger Datentyp")
@@ -14,13 +16,17 @@ def validate_schema(value, schema, location="Plan"):
         for key, child in schema["properties"].items():
             validate_schema(value[key], child, location + "." + key)
     elif isinstance(value, list):
-        if len(value) < schema.get("minItems", 0):
-            raise ValueError(location + ": erforderliche Einträge fehlen")
+        if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", 2147483647):
+            raise ValueError(location + ": ungültige Anzahl Einträge")
         for index, child in enumerate(value):
             validate_schema(child, schema["items"], location + "." + str(index))
     elif isinstance(value, str):
         if "\x00" in value or len(value.strip()) < schema.get("minLength", 0) or len(value) > schema.get("maxLength", 262144):
             raise ValueError(location + ": leerer oder ungültiger Text")
+        if "pattern" in schema and re.fullmatch(schema["pattern"], value) is None:
+            raise ValueError(location + ": ungültiges Textformat")
+    elif type(value) is int and not schema.get("minimum", value) <= value <= schema.get("maximum", value):
+        raise ValueError(location + ": ungültiger Zahlenbereich")
     return value
 
 

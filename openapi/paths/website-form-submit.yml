@@ -1,7 +1,7 @@
 post:
   tags: [WebsiteFormSubmission]
   operationId: submitWebsiteForm
-  security: [{previewSession: []}]
+  security: [{previewSession: []}, {workingSession: []}]
   parameters:
     - {name: identifier, in: path, required: true, schema: {type: integer}}
     - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}

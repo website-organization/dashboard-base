@@ -1,0 +1,42 @@
+def project_implementation_pages(state, phase):
+    stages = state.get("website_planning", {})
+    design = stages.get("DESIGN", {}).get("data", {})
+    mapped = {page["id"]: page for page in stages.get("MAPPING", {}).get("data", {}).get("pages", [])}
+    available = {entry["path"] for entry in state.get("response", {}).get("files", [])}
+    generation = state.get("project_generation", {})
+    active = set(generation.get("current_pages", []))
+    completed = set(generation.get("completed", []))
+    result = []
+    findings = [*phase.get("findings", []), *state.get("round_findings", [])]
+    issues = [issue for finding in findings if finding.get("phase") == 2 for issue in finding.get("feedback", {}).get("issues", [])]
+    for page in design.get("pages", []):
+        target = mapped.get(page["id"], {})
+        own = [entry for entry in issues if entry.get("page_id") == page["id"] or entry.get("path") == page["path"]]
+        status = "PENDING"
+        if own:
+            status = "FAILED"
+        elif page["id"] in active:
+            status = "RUNNING"
+        elif page["id"] in completed:
+            status = "COMPLETED" if page["path"] in available else "FAILED"
+        sources = target.get("source_pages", [])
+        originals = state.get("source", {}).get("pages", [])
+        url = originals[sources[0]]["url"] if len(sources) == 1 and sources[0] < len(originals) else None
+        result.append(
+            {
+                "key": page["id"],
+                "label": page["title"],
+                "path": page["path"],
+                "original_url": url,
+                "status": status,
+                "ready": page["path"] in available,
+                "details": [
+                    {"label": "Zugeordnete Originalseiten", "value": str(len(sources))},
+                    {"label": "Zugeordnete Funktionen", "value": str(len(target.get("functions", [])))},
+                    {"label": "Prüfung", "value": "Technische Bereinigung und Prüfung folgen auf die Umsetzung"},
+                ],
+                "files": [page["path"]] if page["path"] in available else [],
+                "findings": [str(entry.get("message") or entry.get("code") or "Offener Umsetzungsbefund") for entry in own],
+            }
+        )
+    return result

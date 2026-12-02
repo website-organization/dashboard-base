@@ -18,6 +18,7 @@ business_fields = {
     "form_backend_id",
     "form_backend_source_build",
     "manual_approval",
+    "independent_website",
 }
 
 
@@ -35,6 +36,10 @@ def build_state_summary(state):
         and functions.get("source_sha256")
         and functions["source_sha256"] == planning.get("source_sha256")
     )
+    if state.get("independent_website"):
+        from app.website_project_gate import project_workflow_error
+
+        summary["source_functions_verified"] = project_workflow_error(state) is None
     if state.get("source", {}).get("source_url"):
         summary["source"] = {"source_url": state["source"]["source_url"]}
     return summary

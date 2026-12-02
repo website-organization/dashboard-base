@@ -1,3 +1,4 @@
+import json
 import os
 import stat
 from pathlib import Path
@@ -46,6 +47,10 @@ def build_artifact_directory(build_id, create=True):
 
 
 def phase_artifact_directory(directory, number, phase):
+    path = directory / "manifest.json"
+    independent = path.exists() and json.loads(path.read_text()).get("workflow") == "independent"
+    if independent:
+        phase = {1: 1, 2: 4, 3: 5, 4: 7, 5: 7, 6: 2, 7: 3, 8: 6, 9: 8}.get(phase)
     if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, 9):
         raise ValueError("Arbeitsdateien benötigen eine gültige Schleife und Phase")
     iteration = private_artifact_directory(directory / ("schleife_" + str(number)))

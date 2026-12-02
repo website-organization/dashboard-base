@@ -6,6 +6,10 @@ from app.website_validation import SiteValidationError
 
 
 def check_release(progress, repository, commit, action):
+    if progress.state.get("independent_website"):
+        from app.website_project_publication import project_release
+
+        return project_release(progress, repository, commit)
     require_repository_cleanup(progress, repository)
     if "acceptance" not in progress.state or progress.state.get("recovery"):
         return action()

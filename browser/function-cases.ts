@@ -67,6 +67,7 @@ export async function executeFunctionCase(
   maps: FunctionMapContract[] = [],
   catalog?: FunctionTourRunner,
   locations?: FunctionTourRunner,
+  observe?: () => Promise<void>,
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -109,6 +110,7 @@ export async function executeFunctionCase(
     const message = error instanceof Error ? error.message : "FUNCTION_EXECUTION_FAILED";
     result.error = /^FUNCTION_[A-Z_]{1,60}$/.test(message) ? message : "FUNCTION_EXECUTION_FAILED";
   }
+  if (observe) await observe();
   const finalViewport = page.viewportSize();
   if (viewport && (finalViewport?.width !== viewport.width || finalViewport.height !== viewport.height)) await page.setViewportSize(viewport);
   result.duration_ms = Math.max(0, Math.round(performance.now() - started));

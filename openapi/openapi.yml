@@ -72,8 +72,8 @@ paths: { '/api/website/forms/{identifier}/{key}/challenge.png': {$ref: ./paths/w
 }
 components:
   securitySchemes: {
-    sourceFunctionAccess: {type: apiKey, in: header, name: Authorization,
-      description: Befristeter Functions-Prüfzugang ausschließlich zum Lesen des eigenen aktiven Builds},
+    sourceFunctionAccess: {$ref: ./security/source-function.yml}, workingSession: {$ref: ./security/working-session.yml},
+    iterationAccess: {$ref: ./security/iteration-access.yml}, iterationCookie: {$ref: ./security/iteration-cookie.yml},
     mockReviewToken: {type: apiKey, in: header, name: Authorization, description: Versionsgebundener eigener Mock-Browser-Prüfschritt},
     previewPassword: {type: http, scheme: bearer}, previewSession: {type: apiKey, in: cookie, name: website_preview},
     cookieAuth: {type: apiKey, in: cookie, name: session}, csrfToken: {type: apiKey, in: header, name: X-CSRF-Token}}

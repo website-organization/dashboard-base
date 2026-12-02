@@ -13,5 +13,5 @@
     "skipLibCheck": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "test-sources", "dist", ".local"]
+  "exclude": ["node_modules", "test-sources", "dist", ".local", "app/website_template"]
 }

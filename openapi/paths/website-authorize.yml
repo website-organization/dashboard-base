@@ -1,7 +1,7 @@
 get:
   tags: [WebsiteAccess]
   operationId: authorizeWebsite
-  security: [{}, {previewPassword: []}, {previewSession: []}, {sourceFunctionAccess: []}]
+  security: [{}, {previewPassword: []}, {previewSession: []}, {sourceFunctionAccess: []}, {iterationAccess: []}, {iterationCookie: []}]
   parameters:
     - {name: X-Website-Slug, in: header, required: true, schema: {type: string}}
     - {name: X-Website-Mode, in: header, schema: {type: string, enum: [preview, production]}}
@@ -9,9 +9,9 @@ get:
     - {name: X-Website-Uri, in: header, schema: {type: string}}
   responses:
     "204":
-      description: Zugriff auf den autorisierten Veröffentlichungsstand erlaubt
+      description: Zugriff auf den autorisierten Veröffentlichungsstand oder die direkte Arbeitsvorschau erlaubt
       headers:
         X-Website-Release:
-          schema: {type: string, pattern: "^[0-9]{12}-[0-9a-f]{40}$"}
+          schema: {type: string, pattern: "^(?:[0-9]{12}-[0-9a-f]{40}|working)$"}
     "401": {description: Preview-Passwort erforderlich}
     "403": {description: Website nicht freigegeben oder Passwort ungültig}

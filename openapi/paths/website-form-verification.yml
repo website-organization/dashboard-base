@@ -1,7 +1,7 @@
 post:
   tags: [WebsiteFormVerification]
   operationId: verifyWebsiteForm
-  security: [{sourceFunctionAccess: []}]
+  security: [{sourceFunctionAccess: []}, {iterationAccess: []}]
   parameters:
     - {name: identifier, in: path, required: true, schema: {type: integer}}
     - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
@@ -21,7 +21,7 @@ post:
       description: Originalvertrag und CAPTCHA geprüft; keine Nachricht gespeichert und kein Versandauftrag erzeugt
       headers:
         X-Website-Form-Verification:
-          description: Signierter Nachweis mit Auftrag, Quelle, Formularversion, Veröffentlichung und Prüfsumme der tatsächlichen Eingaben
+          description: Signierter Nachweis mit Auftrag, Quelle, Formularversion, Veröffentlichung oder aktueller Schleife und Eingabeprüfsumme
           schema: {type: string}
       content:
         text/html:

@@ -21,10 +21,18 @@ def customer_stage(paid):
     runtime_links = WebsiteBuild.review["checks"]["original_runtime_links"].astext
     update_checks = build_checks - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
     checked = or_(
+        and_(
+            WebsiteBuild.review["independent_website"].as_boolean().is_(True),
+            *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in ("technical_cleanup", "iteration_inspection", "selective_build")),
+        ),
         and_(WebsiteBuild.update_request_id.is_(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in build_checks)),
         and_(WebsiteBuild.update_request_id.is_not(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in update_checks)),
     )
     functions = or_(
+        and_(
+            WebsiteBuild.review["independent_website"].as_boolean().is_(True),
+            WebsiteBuild.review["source_functions_verified"].as_boolean().is_(True),
+        ),
         WebsiteBuild.review["source_function_policy"].astext.is_(None),
         and_(
             WebsiteBuild.review["source_function_policy"].astext == "1",

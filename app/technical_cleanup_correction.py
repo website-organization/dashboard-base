@@ -44,7 +44,7 @@ def correct_technical_candidate(recorder, repository, workspace):
                 if PurePosixPath(name).suffix in allowed and name not in protected
                 if (repository.site / name).is_file() and (repository.site / name).read_bytes() != before[name]
             ]
-            if files:
+            if files and not getattr(repository, "independent", False):
                 workspace.apply({"files": files, "delete": []})
         else:
             findings = [
@@ -62,7 +62,12 @@ def correct_technical_candidate(recorder, repository, workspace):
                 "Erhalte Design, Seitenzuordnung, Inhalte, Medien und Besucherfunktionen. Ändere keine Konfigurationen, Prüfregeln "
                 "oder vorbereiteten geschützten Module. Unterdrücke keine Regeln oder Fehler. Liefere nur die notwendigen Codeänderungen.",
             }
-            response = requested_changes(progress, workspace, brief, None)
+            if getattr(repository, "independent", False):
+                from app.website_project_cleanup import project_technical_changes
+
+                response = project_technical_changes(progress, workspace, feedback)
+            else:
+                response = requested_changes(progress, workspace, brief, None)
             names = {entry["path"] for entry in response["files"]} | set(response["delete"])
             if response.get("media") or names.intersection(protected) or any(PurePosixPath(name).suffix not in allowed for name in names):
                 raise ValueError("Technische Korrektur darf keine Medien oder vorbereiteten geschützten Module verändern")
@@ -70,6 +75,11 @@ def correct_technical_candidate(recorder, repository, workspace):
                 raise ValueError("Technische Korrektur darf keine Seiten entfernen")
             if any(PurePosixPath(name).suffix == ".html" and name not in before for name in names):
                 raise ValueError("Technische Korrektur darf keine zusätzlichen Seiten anlegen")
+            if getattr(repository, "independent", False):
+                from app.rebuild_source_projection import planned_original_source
+                from app.website_project_materials import provide_project_texts
+
+                provide_project_texts(workspace, planned_original_source(progress.state), response)
             workspace.apply({"files": response["files"], "delete": response["delete"]})
             result = {"method": "MODEL"}
         changes = changed_sources(before, workspace.files())

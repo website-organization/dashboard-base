@@ -88,6 +88,10 @@ def validate_source_function_review(review, proof, build_id, publication):
 
 def source_function_review_error(build, publication):
     review = build.review or {}
+    if review.get("independent_website"):
+        from app.website_project_gate import project_workflow_error
+
+        return project_workflow_error(review)
     if build.update_request_id:
         return None
     if review.get("source") and review.get("rebuild_plan_policy") is None:

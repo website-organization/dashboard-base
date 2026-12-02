@@ -11,10 +11,11 @@ from app.mock_browser_files import browser_directories
 from app.pipeline_check_collection import collect_check, require_no_findings
 
 
-def read_download_proof(current, width, proof, checked_at):
-    pattern = re.escape(current["id"]) + "-" + str(width) + r"-download-([0-9]{3})\.bin"
+def read_download_proof(current, width, proof, checked_at, *, sequence_limit=256, return_content=False):
+    sequence = r"([0-9]{3})" if sequence_limit is not None else r"([0-9]{3,9})"
+    pattern = re.escape(current["id"]) + "-" + str(width) + r"-download-" + sequence + r"\.bin"
     match = re.fullmatch(pattern, proof["file"])
-    if not match or int(match[1]) >= 256:
+    if not match or sequence_limit is not None and int(match[1]) >= sequence_limit:
         raise ValueError("Download-Datei gehört nicht zum eigenen Browserauftrag und zur angeforderten Ansicht")
     path = browser_directories()[1] / proof["file"]
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -34,6 +35,12 @@ def read_download_proof(current, width, proof, checked_at):
             raise ValueError("Downloadnachweis gehört nicht zur Laufzeit des Browserauftrags")
         if hashlib.file_digest(source, "sha256").hexdigest() != proof["sha256"]:
             raise ValueError("Tatsächlich heruntergeladene Datei wurde nachträglich verändert")
+        if return_content:
+            source.seek(0)
+            content = source.read(20 * 1024 * 1024 + 1)
+            if len(content) != proof["bytes"] or hashlib.sha256(content).hexdigest() != proof["sha256"]:
+                raise ValueError("Tatsächlich heruntergeladene Datei wurde während des Lesens verändert")
+            return content
 
 
 def attest_download_results(proof, current, contracts, checked_at):

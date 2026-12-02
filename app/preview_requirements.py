@@ -30,6 +30,8 @@ manual_checks = (
 
 
 def required_build_checks(build):
+    if (build.review or {}).get("independent_website"):
+        return {"technical_cleanup", "iteration_inspection", "selective_build"}
     required = build_checks
     if (build.review or {}).get("pipeline", {}).get("technical_cleanup_policy"):
         required = required - {"lint", "formatting"} | {"technical_cleanup"}

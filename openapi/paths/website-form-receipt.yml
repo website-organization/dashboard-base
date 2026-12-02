@@ -1,7 +1,7 @@
 get:
   tags: [WebsiteFormReceipt]
   operationId: showWebsiteFormReceipt
-  security: [{previewSession: []}, {sourceFunctionAccess: []}]
+  security: [{previewSession: []}, {sourceFunctionAccess: []}, {workingSession: []}, {iterationAccess: []}, {iterationCookie: []}]
   parameters:
     - {name: identifier, in: path, required: true, schema: {type: integer}}
     - {name: key, in: path, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}

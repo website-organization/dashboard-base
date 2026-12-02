@@ -7,7 +7,7 @@ import yaml
 
 repository = Path(sys.argv[1])
 for path in repository.rglob("*"):
-    if not path.is_file() or ".git" in path.parts:
+    if not path.is_file() or {".git", "__pycache__"}.intersection(path.parts):
         continue
     lines = path.read_text().splitlines()
     if len(lines) > 150 or any(len(line) > 150 for line in lines):

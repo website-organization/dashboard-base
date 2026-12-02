@@ -113,4 +113,12 @@ def generate_changes(workspace, brief, binary="codex", authentication_directory=
         response = json.loads(output.read_text())
     except (ValueError, UnicodeError):
         raise CodexExecutionError("Ungültige strukturierte Agent-Antwort") from None
-    return parse_response(response, workspace.slug, bool(brief.get("portal_request")), pages, brief.get("original_website"), brief.get("page_routes"))
+    return parse_response(
+        response,
+        workspace.slug,
+        bool(brief.get("portal_request")),
+        pages,
+        brief.get("original_website"),
+        brief.get("page_routes"),
+        independent=bool(getattr(workspace, "independent", False)),
+    )

@@ -3,6 +3,8 @@ planning_phases = {0: "Erfassung", 5: "Design", 6: "Mapping", 1: "Seitenpläne",
 
 
 def phase_order(pipeline):
+    if pipeline.get("policy", 1) >= 3:
+        return (0, 5, 6, 1, 2, 7, 4, 8)
     order = list(planning_phases) if pipeline.get("policy", 1) >= 2 else list(range(len(legacy_phases)))
     if pipeline.get("technical_cleanup_policy"):
         order.insert(order.index(3), 7)
@@ -10,6 +12,8 @@ def phase_order(pipeline):
 
 
 def phase_label(pipeline, index):
+    if index == 8:
+        return "Korrekturplanung"
     if index == 7:
         return "Technische Bereinigung"
     return planning_phases[index] if pipeline.get("policy", 1) >= 2 else legacy_phases[index]

@@ -3,6 +3,7 @@ import json
 
 from app.build_artifact_files import json_artifact, read_artifact_file, write_artifact_file
 from app.build_artifact_layout import phase_artifact_directory
+from app.website_project_results import store_project_results
 
 phase_fields = {
     1: (
@@ -26,6 +27,9 @@ phase_fields = {
 
 
 def store_phase_artifacts(directory, manifest, state):
+    if state.get("independent_website") and state.get("pipeline", {}).get("rounds"):
+        store_project_results(directory, manifest, state)
+        return
     pipeline = state.get("pipeline", {})
     number = pipeline.get("round", 1)
     phase = pipeline.get("phase", 0) + 1

@@ -28,7 +28,7 @@ def challenge(identifier, key):
     form_rate(identifier, identity, "challenge", 12)
     image, token, answer = create_challenge(backend, key, publication, identity)
     response = Response(image, content_type="image/png")
-    if request.headers.get("Authorization", "").startswith("Functions "):
+    if request.headers.get("Authorization", "").startswith(("Functions ", "Inspection ")):
         response.headers["X-Website-Form-Verification-Code"] = answer
     response.set_cookie(challenge_cookie(key), token, secure=True, httponly=True, samesite="Strict", max_age=600, path=form_path(identifier, key))
     return response

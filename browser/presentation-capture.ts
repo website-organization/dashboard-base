@@ -20,9 +20,9 @@ export function presentationIdentifier(identifier: string): string {
 export async function capturePresentation(
   page: Page,
   path: string,
-  task: SourceFunctionTask,
+  task: Pick<SourceFunctionTask, "origin" | "expires_at">,
   width: number,
-  artifacts: PanoramaArtifacts,
+  artifacts: Pick<PanoramaArtifacts, "write">,
   remember?: (result: PresentationPage) => void,
 ): Promise<PresentationPage> {
   const destination = new URL(path, task.origin + "/").href;

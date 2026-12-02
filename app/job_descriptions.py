@@ -22,6 +22,8 @@ kind_labels = {
 }
 status_labels = {"PENDING": "Wartet", "RUNNING": "Läuft", "DONE": "Erfolgreich", "FAILED": "Fehlgeschlagen", "CANCELLED": "Abgebrochen"}
 wait_labels = {
+    "WEBSITE_PREVIEW_PENDING": "Die Live-Arbeitsvorschau wird gestartet",
+    "ITERATION_BROWSER_PENDING": "Die aktuelle Live-Vorschau wird anhand der Seitenpläne mit Playwright geprüft",
     "TECHNICAL_CLEANUP_PENDING": "Technische Bereinigung wartet auf die Fortsetzung ihrer Subschleife",
     "E2E_RUNTIME_PENDING": "Wartet auf frühere Tests und deren Bereinigung",
     "E2E_CHILD_PENDING": "Wartet auf den zugeordneten Test und dessen Bereinigung",

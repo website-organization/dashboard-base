@@ -1,0 +1,4 @@
+type: apiKey
+in: header
+name: Authorization
+description: Befristeter Functions-Prüfzugang ausschließlich zum Lesen des eigenen aktiven Builds

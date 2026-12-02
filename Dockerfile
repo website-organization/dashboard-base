@@ -81,5 +81,5 @@ COPY alembic.ini .
 COPY gunicorn_conf.py .
 COPY scripts/local_runtime_health.py scripts/local_runtime_health.py
 USER dashboard
-EXPOSE 5000 5001
+EXPOSE 5000 5001 5002
 CMD ["python", "-m", "app.serve"]

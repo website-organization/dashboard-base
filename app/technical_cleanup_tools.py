@@ -12,6 +12,8 @@ tool_names = {"lint": "Lint", "typescript": "TypeScript", "formatting": "Formati
 
 
 def technical_tool(repository, workspace, progress, name):
+    if getattr(repository, "independent", False):
+        return repository.command(name)
     if name == "bounds":
         failures = []
         for entry in workspace.snapshot():

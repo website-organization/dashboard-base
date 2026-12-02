@@ -1,7 +1,8 @@
-from datetime import UTC, datetime
-from flask import current_app
 import hashlib
 import json
+from datetime import UTC, datetime
+
+from flask import current_app
 
 from app.acceptance_browser_execution import check_busy_health_browser, run_browser_acceptance
 from app.acceptance_browser_gate import require_browser_prerequisites
@@ -20,8 +21,8 @@ from app.preview_requirements import matches_publication, required_artifact_chec
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 from app.website_health import HealthAlreadyRunning, health_record, perform_health
-from app.website_publication import published_website
 from app.website_preview_state import preview_state
+from app.website_publication import published_website
 
 
 class PreviewUnavailable(RuntimeError):
@@ -43,6 +44,11 @@ def check_preview(payload):
         if review.get("request") != identity:
             preview_state(build, customer, {"status": "APPROVAL_CHANGED", "manual_review": "PENDING"})
             raise PreviewUnavailable("Website-Erstellungsfreigabe wurde seit dem Build geändert")
+        if review.get("independent_website"):
+            from app.website_project_preview_check import check_project_preview
+
+            check_project_preview(build, customer)
+            return
         checks = review.get("checks", {})
         if any(checks.get(name) != "PASSED" for name in required_artifact_checks(build)):
             defer_preview_correction(payload, build, "selective_build", "Verbindlicher Build-Nachweis fehlt")

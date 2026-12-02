@@ -44,6 +44,12 @@ def create_website(payload):
     options = runner_options()
     with build_lock(build_id):
         progress = BuildProgress(payload)
+        independent = progress.state.get("independent_website") or not progress.state.get("pipeline") and progress.state.get("stage") == "PENDING"
+        if independent and not progress.brief.get("update_request_id") and not progress.state.get("undo"):
+            from app.website_project_publication import publish_website_project
+
+            publish_website_project(progress, options)
+            return
         with website_repository(progress.brief["slug"], **options) as repository:
             if progress.state.get("undo"):
                 from app.preview_undo_build import restore_demo

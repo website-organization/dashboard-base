@@ -9,10 +9,10 @@ from app.source_function_inventory import inventory_digest
 from app.website_form_verification import form_verification_serializer
 
 
-def attest_form_results(proof, current, contracts, review, checked_at, reused=None):
+def attest_form_results(proof, current, contracts, review, checked_at, reused=None, *, publication=None):
     required = {entry["id"]: entry for entry in contracts}
     release = review.get("validated_release", {})
-    publication = {name: release.get(name) for name in ["commit", "sequence", "source_tree"]}
+    publication = publication if publication is not None else {name: release.get(name) for name in ["commit", "sequence", "source_tree"]}
     expires = datetime.fromisoformat(current["expires_at"])
     nonces, findings = set(), []
     for view in proof["views"]:

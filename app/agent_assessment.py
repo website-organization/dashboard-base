@@ -12,6 +12,7 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
+from app.assessment_context import contextual_assessment
 from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
 from app.assessment_images import verify_assessment_images
 from app.job_process import wait_job_process
@@ -21,6 +22,7 @@ maximum_assessment_bytes = 64 * 1024 * 1024
 
 
 def assess_source_functions(prompt, schema, images=(), document_input=False, *, optional_documents=None):
+    prompt = contextual_assessment(prompt)
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > maximum_assessment_bytes:
         raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")

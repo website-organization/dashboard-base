@@ -46,7 +46,7 @@ def run_round_action(progress, phase, name, action):
         return None
 
 
-def record_round_action(progress, phase, name, status, reused=False):
+def record_round_action(progress, phase, name, status, reused=False, *, reason=None, checkpoint=None):
     pipeline = deepcopy(progress.state["pipeline"])
     record = pipeline["rounds"][-1]["phases"][str(phase)]
     actions = [entry for entry in record.get("actions", []) if entry["name"] != name]
@@ -60,8 +60,10 @@ def record_round_action(progress, phase, name, status, reused=False):
         "started_at": prior.get("started_at") or now,
         "finished_at": None if status == "RUNNING" else now,
     }
+    if reason is not None:
+        entry["reason"] = reason
     record["actions"] = [*actions, entry]
-    progress.save("PIPELINE_ACTION", pipeline=pipeline)
+    progress.save("PIPELINE_ACTION", pipeline=pipeline, **(checkpoint or {}))
 
 
 def finish_pipeline_phase(progress, phase, reason=None):
@@ -74,6 +76,13 @@ def finish_pipeline_phase(progress, phase, reason=None):
         record["status"] = "FAILED"
     if phase == 4 and any(entry["status"] != "PASSED" for entry in report.get("checks", {}).values()):
         record["status"] = "FAILED"
+    if phase == 4 and progress.state.get("independent_website"):
+        areas = progress.state.get("phase_results", {}).get(str(pipeline["round"]), {}).get("4", {}).get("areas", {})
+        record["status"] = "PASSED" if areas and all(entry.get("status") == "PASSED" for entry in areas.values()) else "FAILED"
+    elif progress.state.get("independent_website"):
+        result = progress.state.get("phase_results", {}).get(str(pipeline["round"]), {}).get(str(phase), {})
+        if any(finding.get("status", "OPEN") == "OPEN" for finding in result.get("findings", [])):
+            record["status"] = "FAILED"
     fields = {
         0: ("source", "original_snapshot", "original_audit", "original_image_information", "update_reference_views"),
         1: ("rebuild_plan", "update_plan"),
@@ -83,6 +92,7 @@ def finish_pipeline_phase(progress, phase, reason=None):
         5: ("website_planning",),
         6: ("website_planning",),
         7: ("technical_cleanup",),
+        8: ("correction_plan",),
     }
     identity = inventory_digest({key: progress.state.get(key) for key in fields[phase]})
     actions = record.get("actions", [])

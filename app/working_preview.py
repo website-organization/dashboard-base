@@ -8,6 +8,10 @@ from app.website_publication import PublicationUnavailable, publication_root
 def working_publication(slug):
     if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or len(slug) > 80:
         return None
+    from app.website_project_preview import live_project_publication
+
+    if publication := live_project_publication(slug):
+        return publication
     root = publication_root()
     site, metadata = root / slug, root / slug / "working.json"
     if site.is_symlink() or metadata.is_symlink():

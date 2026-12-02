@@ -10,6 +10,8 @@ properties:
       Korrekturen ergänzen :auto oder :model am Korrekturschritt.
       :active:I ergänzt einen dieser Namen um den tatsächlich beobachteten Aktivitätsabschnitt I.
       technical:previous-findings enthält übernommene frühere technische Befunde ohne neue Ausführungszeit.
+      inspection:AREA und correction:AREA bilden die Teilbereiche der Prüfung und Korrekturplanung ab.
+      AREA ist capture, mapping, page_plans, overall_plan oder implementation.
   status: {type: string, enum: [RUNNING, COMPLETED, PASSED, FAILED, REUSED, BLOCKED]}
   reused: {type: boolean}
   started_at: {type: string, format: date-time, nullable: true}
@@ -20,4 +22,14 @@ properties:
     description: >-
       Bei Aktivitätsabschnitten mit Status RUNNING der letzte tatsächliche Beobachtungszeitpunkt,
       sonst das erfasste Ende. Nicht erforderliche Korrekturen besitzen keine Zeitstempel.
-  reason: {type: string, nullable: true}
+  reason:
+    type: string
+    nullable: true
+    description: >-
+      inspection:AREA enthält als JSON Prüfergebnis evidence und findings mit problem, evidence,
+      expected, status sowie gegebenenfalls resolution_evidence.
+      Ab Schleife 2 dokumentiert instruction_checks jede Anweisung der aktuell geprüften Phasen
+      als phase_LOGICAL_instruction_N mit status und evidence; LOGICAL ist die bestehende Phasenkennung.
+      correction:AREA enthält als JSON required, planned und instructions je zuständiger Phase.
+      Jede Anweisung enthält problem, change und expected_result.
+      required=false bedeutet, dass für den geprüften Bereich kein Korrekturplan erforderlich ist.

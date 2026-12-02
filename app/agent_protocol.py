@@ -93,11 +93,12 @@ def response_schema(portal=False, pages=()):
     }
 
 
-def validated_response(response, slug, portal=False, pages=(), source=None, routes=None):
+def validated_response(response, slug, portal=False, pages=(), source=None, routes=None, *, independent=False):
     if pages:
         response = expand_templates(response)
         response = page_response(response, pages)
-    response = expand_source_text(response, source, routes)
+    if not independent:
+        response = expand_source_text(response, source, routes)
     if not portal:
         return scoped_changes(response, slug)
     if not isinstance(response, dict) or set(response) != {"files", "delete", "media", "question"}:
@@ -112,9 +113,9 @@ def validated_response(response, slug, portal=False, pages=(), source=None, rout
     return scoped_changes({name: value for name, value in response.items() if name != "question"}, slug)
 
 
-def parse_response(response, slug, portal=False, pages=(), source=None, routes=None):
+def parse_response(response, slug, portal=False, pages=(), source=None, routes=None, *, independent=False):
     try:
-        return validated_response(response, slug, portal, pages, source, routes)
+        return validated_response(response, slug, portal, pages, source, routes, independent=independent)
     except AgentFileLimitError:
         raise
     except AgentFileError as error:

@@ -14,6 +14,7 @@ def serve():
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stopped.set())
     commands = [
+        [sys.executable, "-m", "app.website_project_gateway"],
         [sys.executable, "-m", "gunicorn", "--config", "gunicorn_conf.py", "app:create_app()"],
         [
             sys.executable,

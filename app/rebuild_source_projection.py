@@ -115,6 +115,13 @@ def apply_original_projection(source, projection):
 
 
 def planned_original_source(review):
+    if review.get("independent_website"):
+        prepared = review.get("project_generation_source")
+        if not prepared:
+            return review["source"]
+        if prepared["round"] != review["pipeline"]["round"] or prepared["source_sha256"] != inventory_digest(review["source"]):
+            raise ValueError("Umsetzungsdaten benötigen die Erfassung derselben Schleife")
+        return prepared["source"]
     plan = review.get("rebuild_plan", {})
     if plan.get("status") not in {"APPROVED", "PLANNED"}:
         return review["source"]

@@ -24,6 +24,10 @@ def planning_stage_snapshot(build, review, number, name, phase):
     stages = review.get("website_planning", {})
     if stages.get(name, {}).get("round") == number:
         return stages[name]
+    if review.get("independent_website"):
+        logical = {"DESIGN": "5", "MAPPING": "6", "PAGE_PLANS": "1"}[name]
+        result = review.get("phase_results", {}).get(str(number), {}).get(logical, {})
+        return result.get("data", {}).get("state", {}).get("website_planning", {}).get(name, {})
     try:
         root = build_artifact_directory(build.id, create=False)
         stages = snapshot_field(root, f"schleife_{number}/phase_{phase}/ergebnis.json", "website_planning")

@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 from app.job_phase_page_state import phase_page_state
+from app.job_project_implementation import project_implementation_pages
 from app.source_brief import expanded_source
 from app.source_routes import page_routes
 
@@ -81,6 +82,8 @@ def implementation_page(page, index, path, state, phase, number):
 
 def phase_pages(build, review, number, index):
     state, phase = phase_page_state(build, review, number, index)
+    if review.get("independent_website") and index == 2:
+        return project_implementation_pages(state, phase)
     source = state.get("source", {})
     if not source.get("pages"):
         return []

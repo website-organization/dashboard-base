@@ -1,20 +1,22 @@
-from PIL import Image
-from datetime import UTC, datetime, timedelta
-from flask import current_app
-from io import BytesIO
 import hashlib
 import os
 import re
 import stat
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
+
+from flask import current_app
+from PIL import Image
 
 from app.mock_browser_files import browser_directories
 
 
-def read_browser_snapshot_content(current, width, image, checked_at, maximum_height=4096):
+def read_browser_snapshot_content(current, width, image, checked_at, maximum_height=4096, *, sequence_limit=256):
     name = image["file"]
-    pattern = re.escape(current["id"]) + "-" + str(width) + r"-([0-9]{3})\.jpg"
+    sequence = r"([0-9]{3})" if sequence_limit is not None else r"([0-9]{3,9})"
+    pattern = re.escape(current["id"]) + "-" + str(width) + "-" + sequence + r"\.jpg"
     match = re.fullmatch(pattern, name) if isinstance(name, str) else None
-    if not match or int(match[1]) >= 256:
+    if not match or sequence_limit is not None and int(match[1]) >= sequence_limit:
         raise ValueError("Rundgangsbild gehört nicht zum eigenen Browserauftrag und zur angeforderten Ansicht")
     path = browser_directories()[1] / name
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)

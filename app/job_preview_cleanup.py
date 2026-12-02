@@ -5,9 +5,11 @@ from sqlalchemy import select
 
 from app.database import database
 from app.local_preview_configuration import local_preview_enabled
+from app.mock_browser_files import browser_directories
 from app.models import Customer, Target, WebsiteBuild
 from app.preview_publish import publisher_environment
 from app.runner_commands import run_command
+from app.source_function_cleanup import remove_function_request
 from app.website_publication import PublicationUnavailable, publication_root, published_website
 from app.website_repository import website_repository
 from app.working_preview import working_publication
@@ -56,6 +58,14 @@ def cleanup_build_preview(build):
 def remove_working_preview(build, slug):
     from app.website_build import runner_options
 
+    if (build.review_summary or {}).get("independent_website"):
+        from app.website_project_preview import stop_project_preview
+
+        current = (build.review or {}).get("iteration_browser", {}).get("current")
+        if current:
+            remove_function_request(browser_directories()[0], current["id"])
+        stop_project_preview(build.id)
+        return
     publication = working_publication(slug)
     if not publication or publication["build_id"] != build.id:
         return

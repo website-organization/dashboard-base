@@ -1,0 +1,39 @@
+{
+  "name": "independent-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --strictPort",
+    "build": "vite build",
+    "check:lint": "tsx scripts/check-lint.ts",
+    "check:types": "tsc --noEmit",
+    "check:format": "tsx scripts/check-format.ts",
+    "check:limits": "tsx scripts/check-file-limits.ts",
+    "fix": "tsx scripts/fix-source.ts"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "pannellum": "2.5.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/node": "22.19.1",
+    "@types/leaflet": "1.9.22",
+    "@types/eslint-plugin-jsx-a11y": "6.10.1",
+    "eslint": "9.39.1",
+    "eslint-import-resolver-typescript": "4.4.4",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-unused-imports": "4.3.0",
+    "html-validate": "9.7.1",
+    "jiti": "2.6.1",
+    "parse5": "7.3.0",
+    "postcss": "8.5.32",
+    "postcss-value-parser": "4.2.0",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.3",
+    "vite": "6.4.1"
+  }
+}

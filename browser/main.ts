@@ -14,6 +14,8 @@ import { executeSourceFunctions } from "./source-functions.js";
 import { originalAuditTask, originalPayload } from "./original-task.js";
 import { executeOriginalAudit } from "./original-audit.js";
 import { executeUpdateReference, updateReferenceTask } from "./update-reference.js";
+import { iterationTask, readIterationPayload } from "./iteration-protocol.js";
+import { executeIteration } from "./iteration-inspection.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -70,17 +72,21 @@ async function processRequest(name: string): Promise<void> {
   const functions = typeof value === "object" && value !== null && "kind" in value && value.kind === "source-functions";
   const original = typeof value === "object" && value !== null && "kind" in value && value.kind === "original-audit";
   const reference = typeof value === "object" && value !== null && "kind" in value && value.kind === "update-reference";
+  const iteration = typeof value === "object" && value !== null && "kind" in value && value.kind === "iteration-inspection";
+  const inspection = iteration ? iterationTask(value, id) : null;
   const task = functions ? sourceFunctionTask(value, id, process.env.WEBSITE_LOCAL_PREVIEW === "true") : null;
   const audit = original ? originalAuditTask(value, id) : null;
-  const proof = reference
-    ? await executeUpdateReference(updateReferenceTask(value, id), responses)
-    : audit
-      ? await executeOriginalAudit(audit, await originalPayload(requests, audit, stat.uid), requests, responses, stat.uid)
-      : task
-        ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid), responses)
-        : lead
-          ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
-          : await execute(browserTask(value, id));
+  const proof = inspection
+    ? await executeIteration(inspection, await readIterationPayload(requests, inspection, stat.uid), responses)
+    : reference
+      ? await executeUpdateReference(updateReferenceTask(value, id), responses)
+      : audit
+        ? await executeOriginalAudit(audit, await originalPayload(requests, audit, stat.uid), requests, responses, stat.uid)
+        : task
+          ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid), responses)
+          : lead
+            ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
+            : await execute(browserTask(value, id));
   const content = JSON.stringify(proof);
   if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
   const temporary = join(responses, id + ".partial");
@@ -105,7 +111,7 @@ while (true) {
         process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
       }
     }
-    const artifacts = "(?:[0-9]{3}\\.jpg|download-[0-9]{3}\\.bin)(?:\\.partial)?";
+    const artifacts = "(?:[0-9]{3,9}\\.jpg|download-[0-9]{3,9}\\.bin)(?:\\.partial)?";
     const generated = new RegExp(`^[a-f0-9]{32}(?:\\.(?:json|partial|progress|progress\\.partial)|-(?:1440|390)-${artifacts})$`);
     for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {
       try {

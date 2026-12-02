@@ -1,0 +1,4 @@
+type: apiKey
+in: cookie
+name: working_preview
+description: Kundengebundene Sitzung für die aktuelle Arbeitsvorschau

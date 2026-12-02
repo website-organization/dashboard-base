@@ -4,6 +4,15 @@ from app.acceptance_report import digest
 
 def acceptance_gate_error(build, publication):
     review = build.review or {}
+    if review.get("independent_website"):
+        from app.website_project_gate import project_workflow_error
+
+        if reason := project_workflow_error(review):
+            return reason
+        release = review.get("validated_release", {})
+        if not publication or any(release.get(key) != publication.get(key) for key in ("commit", "sequence", "source_tree")):
+            return "Die geprüfte Website ist noch nicht veröffentlicht."
+        return None
     if build.update_request_id and "pipeline" not in review:
         return None
     if not acceptance_ready(review):
