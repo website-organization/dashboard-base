@@ -10,6 +10,7 @@ from app.source_downloads import prepare_source_downloads
 from app.source_media_preparation import prepare_source_media
 from app.source_panorama_media import prepare_panorama_media
 from app.source_routes import page_routes
+from app.website_planning_state import require_stage
 from app.website_project_materials import prepare_project_materials, provide_project_texts
 from app.website_snapshot import saved_response
 from app.website_validation import SiteValidationError
@@ -27,8 +28,8 @@ def implement_project(progress, workspace):
     number = progress.state["pipeline"]["round"]
     saved = progress.state.get("project_generation", {})
     completed = set(saved.get("completed", [])) if saved.get("round") == number else set()
-    for start in range(0, len(pages), 12):
-        selected = pages[start : start + 12]
+    for start, page in enumerate(pages):
+        selected = [page]
         if all(page["id"] in completed for page in selected):
             continue
         running = {"round": number, "completed": sorted(completed), "current_pages": [page["id"] for page in selected]}
@@ -52,7 +53,7 @@ def implement_project(progress, workspace):
             record_round_action(progress, 2, "generation", "FAILED")
         else:
             record_round_action(progress, 2, "generation", "COMPLETED")
-        completed.update(page["id"] for page in selected)
+            completed.update(page["id"] for page in selected)
         progress.save(
             "IMPLEMENTED",
             response=saved_response(workspace, progress.state.get("base_names", [])),
@@ -66,7 +67,9 @@ def implement_project_batch(progress, workspace, source, selected, start, total)
     first = progress.state["pipeline"]["round"] == 1
     brief = {
         "independent_website": True,
-        "context": progress.context,
+        "context": {key: progress.context[key] for key in ("round", "phase", "instructions")},
+        "design": require_stage(progress, "DESIGN"),
+        "mapping": require_stage(progress, "MAPPING"),
         "target_pages": selected,
         "original_website": {**source, "pages": [{**page, "source_page_index": index} for index, page in enumerate(source["pages"])]},
         "page_routes": page_routes(source),
@@ -78,6 +81,7 @@ def implement_project_batch(progress, workspace, source, selected, start, total)
         "task": "Setze ausschließlich die aktuellen Anweisungen und verbindlichen Phasenergebnisse für target_pages um. "
         "Erhalte andere HTML-Seiten und alle nicht betroffenen Inhalte. Eigene gemeinsame CSS-/TypeScript-Dateien dürfen angepasst werden. "
         "Nutze die bereitgestellten Originaltextkonstanten nach Quellseitenindex und Textposition. Beachte sämtliche Mappingentscheidungen. "
+        "Design und Mapping sind die vollständige verbindliche Umsetzungsgrundlage. "
         "Alle Medien stehen bereits im eigenen Projekt bereit; media bleibt leer. Außerhalb betroffener Stellen nichts ändern.",
     }
     if first:

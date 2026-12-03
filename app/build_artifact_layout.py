@@ -7,6 +7,7 @@ from flask import current_app
 from sqlalchemy import text
 
 from app.database import database
+from app.website_pipeline_phases import phase_order
 
 
 def private_artifact_directory(path):
@@ -48,12 +49,15 @@ def build_artifact_directory(build_id, create=True):
 
 def phase_artifact_directory(directory, number, phase):
     path = directory / "manifest.json"
-    independent = path.exists() and json.loads(path.read_text()).get("workflow") == "independent"
-    if independent:
-        phase = {1: 1, 2: 4, 3: 5, 4: 7, 5: 7, 6: 2, 7: 3, 8: 6, 9: 8}.get(phase)
-    if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, 9):
+    manifest = json.loads(path.read_text()) if path.exists() else {}
+    count = 8
+    if manifest.get("workflow") == "independent":
+        order = phase_order({"policy": manifest.get("pipeline_policy", 3)})
+        phase = {index + 1: position + 1 for position, index in enumerate(order)}.get(phase)
+        count = len(order)
+    if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, count + 1):
         raise ValueError("Arbeitsdateien benötigen eine gültige Schleife und Phase")
     iteration = private_artifact_directory(directory / ("schleife_" + str(number)))
-    for index in range(1, 9):
+    for index in range(1, count + 1):
         private_artifact_directory(iteration / ("phase_" + str(index)))
     return iteration / ("phase_" + str(phase))

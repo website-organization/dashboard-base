@@ -1,5 +1,6 @@
 from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_original_materials import original_planning_materials
+from app.website_design_images import design_visual_inputs
 from app.website_planning_instructions import design_instructions
 from app.website_planning_materials import store_planning_materials
 from app.website_planning_schema import design_schema
@@ -22,7 +23,12 @@ def prepare_website_design(progress, workspace, components):
     if stage["status"] == "COMPLETED":
         return stage
     fingerprint = workspace.fingerprint()
-    result = validate_design(planning_response(progress, design_instructions, design_schema(), context))
+    visual_context, images = design_visual_inputs(progress)
+    result = planning_response(
+        progress, design_instructions, design_schema(), {**context, **visual_context}, stage_name="DESIGN", image_documents=images
+    )
+    stage = progress.state["website_planning"]["DESIGN"]
+    result = validate_design(result)
     if workspace.fingerprint() != fingerprint:
         raise ValueError("Design darf keine Website-Dateien erzeugen oder verändern")
     return finish_stage(progress, "DESIGN", stage, result)

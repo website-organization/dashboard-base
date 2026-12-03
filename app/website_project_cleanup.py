@@ -1,31 +1,11 @@
-from flask import current_app, g
+from flask import g
 
-from app.agent_cli import generate_changes
 from app.job_deferred import JobDeferred
 from app.pipeline_failure_types import round_failures
 from app.technical_cleanup_checks import check_technical_candidate
 from app.technical_cleanup_correction import correct_technical_candidate
 from app.technical_cleanup_state import CleanupRecorder
-from app.website_iteration_context import iteration_phase_context
 from app.website_project_results import public_result
-
-
-def project_technical_changes(progress, workspace, feedback):
-    configuration = current_app.config
-    brief = {
-        "independent_website": True,
-        "context": iteration_phase_context(progress, 7),
-        "technical_findings": feedback,
-        "task": "Behebe ausschließlich die Werkzeugbefunde. Erhalte Seitenpläne, Inhalte, Medien und Funktionen. "
-        "Ändere keine Konfigurationen, Prüfregeln oder Werkzeugversionen. Die nächste Werkzeugprüfung entscheidet über den Erfolg.",
-    }
-    return generate_changes(
-        workspace,
-        brief,
-        binary=configuration["CODEX_BINARY"],
-        authentication_directory=configuration.get("CODEX_HOME"),
-        timeout=configuration["CODEX_TIMEOUT"],
-    )
 
 
 def clean_website_project(progress, repository, workspace):
@@ -43,7 +23,7 @@ def clean_website_project(progress, repository, workspace):
             number = recorder.state["run"]
             key = str(number)
             run = recorder.state["nodes"].get(key + ":round", {})
-            if not number or run.get("status") in {"PASSED", "COMPLETED", "BLOCKED"}:
+            if not number or run.get("status") in {"PASSED", "COMPLETED"} or run.get("restart_required"):
                 number += 1
                 recorder.state["run"] = number
                 key = str(number)

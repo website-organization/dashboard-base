@@ -2,6 +2,14 @@ type: object
 required: [status, decisions, pages, discarded, findings, planned_functions, total_functions]
 properties:
   status: {type: string}
+  attempted_response:
+    type: string
+    nullable: true
+    description: Ungeprüfte Designantwort oder Mapping-Paketdiagnosen mit unveränderter Rohantwort als JSON; historisch gegebenenfalls null.
+  validation_errors:
+    type: array
+    items: {type: string}
+    description: Konkrete Prüfungsfehler einschließlich betroffener Seiten, Verweise oder fehlender Katalogkennungen, soweit gespeichert.
   decisions:
     type: array
     items:

@@ -2,6 +2,7 @@ import json
 from copy import deepcopy
 
 from app.pipeline_round_actions import record_round_action
+from app.website_phase_model_data import phase_model_data
 from app.website_project_results import project_phases
 
 
@@ -20,13 +21,17 @@ def iteration_instructions(state, phase):
     selected = correction.get("instructions", {}).get(str(phase))
     if not isinstance(selected, list) or not selected:
         raise ValueError("Die aktuelle Phase benötigt ihre eigenen vollständigen Korrekturanweisungen")
-    return deepcopy(selected)
+    return phase_model_data(selected)
 
 
 def iteration_phase_context(progress, phase):
     number = progress.state["pipeline"]["round"]
     results = iteration_phase_results(progress.state)
-    preceding = {name: value for name, value in results.items() if int(name) in project_phases and project_phases[int(name)] < project_phases[phase]}
+    preceding = {
+        name: phase_model_data(value)
+        for name, value in results.items()
+        if int(name) in project_phases and project_phases[int(name)] < project_phases[phase]
+    }
     context = {"round": number, "phase": project_phases[phase], "instructions": iteration_instructions(progress.state, phase), "results": preceding}
     if number == 1:
         context["request"] = deepcopy(progress.brief)
@@ -44,7 +49,20 @@ def record_iteration_area(progress, area, result, phase_result):
     results = deepcopy(progress.state.get("phase_results", {}))
     current = results.setdefault(str(progress.state["pipeline"]["round"]), {})
     current["4"] = deepcopy(phase_result)
-    overview = {key: result[key] for key in ("status", "evidence", "findings", "instruction_checks") if key in result}
+    fields = (
+        "status",
+        "evidence",
+        "findings",
+        "instruction_checks",
+        "sample",
+        "checked_elements",
+        "errors",
+        "interesting",
+        "notes",
+        "categories_ready",
+        "model_calls",
+    )
+    overview = {key: result[key] for key in fields if key in result}
     record_round_action(
         progress,
         4,

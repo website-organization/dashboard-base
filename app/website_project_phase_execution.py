@@ -5,15 +5,17 @@ from app.original_catalogue_storage import load_original_catalogue
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding
 from app.website_capture_findings import capture_findings
+from app.website_capture_reconciliation import reconcile_capture_findings
 from app.website_corrected_phases import corrected_iteration_phase
 from app.website_initial_phases import initial_iteration_phase
 from app.website_iteration_context import iteration_phase_results, record_iteration_result
 from app.website_mapping_functions import original_mapping_functions
+from app.website_original_failure import classify_original_failures
 from app.website_phase_progress import WebsitePhaseProgress
 from app.website_pipeline_state import pipeline_phase
 from app.website_planning_state import fail_planning_stage
 
-stage_names = {5: "DESIGN", 6: "MAPPING", 1: "PAGE_PLANS"}
+stage_names = {5: "DESIGN", 6: "MAPPING"}
 
 
 def execute_project_phase(progress, workspace, repository, phase):
@@ -28,6 +30,7 @@ def execute_project_phase(progress, workspace, repository, phase):
     pipeline_phase(progress, phase)
     scoped = WebsitePhaseProgress(progress, phase)
     data, findings = {}, []
+    capture = None
     try:
         if number == 1:
             data = initial_iteration_phase(scoped, workspace, repository, phase)
@@ -36,6 +39,8 @@ def execute_project_phase(progress, workspace, repository, phase):
         if phase == 0 and scoped.state.get("source", {}).get("pages"):
             catalogue = load_original_catalogue(scoped.state, progress.build_id)
             data["functions"] = original_mapping_functions(scoped.state["source"], catalogue)
+            capture = reconcile_capture_findings(scoped, data, catalogue, capture_findings(scoped.state))
+            capture = classify_original_failures(scoped, data, capture)
     except round_failures as error:
         if external_failure(error):
             raise
@@ -47,14 +52,14 @@ def execute_project_phase(progress, workspace, repository, phase):
             if not data["source"].get("source_url") and scoped.brief.get("source_url"):
                 data["source"]["source_url"] = scoped.brief["source_url"]
     if phase in stage_names:
-        field = {5: "design", 6: "mapping", 1: "page_plans"}[phase]
+        field = {5: "design", 6: "mapping"}[phase]
         stage = scoped.state.get("website_planning", {}).get(stage_names[phase], {})
         data.setdefault(field, deepcopy(stage.get("data", {})))
     for entry in progress.state.get("round_findings", []):
         if entry["phase"] == phase:
             findings.extend(deepcopy(entry["feedback"].get("issues", [])))
     if phase == 0:
-        findings.extend(capture_findings(scoped.state))
+        findings.extend(capture if capture is not None else capture_findings(scoped.state))
     for finding in findings:
         finding.setdefault("id", uuid4().hex)
         finding.setdefault("status", "OPEN")

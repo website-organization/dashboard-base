@@ -16,7 +16,7 @@ from app.source_text_references import expand_source_text
 
 
 def file_content_schema():
-    return {"type": "string", "maxLength": maximum_file_text_bytes}
+    return {"type": "string", "maxLength": maximum_file_text_bytes, "pattern": r"^[^\u0000]*$"}
 
 
 def path_schema(text=False, media=False):

@@ -36,11 +36,18 @@ class WebsiteProjectWorkspace(AgentWorkspace):
 
     def apply(self, response, *, original_texts=False):
         replacements, deleted = change_set(response)
+        existing = self.inventory()
+        if not original_texts:
+            replacements = {
+                name: content
+                for name, content in replacements.items()
+                if not (name.startswith("source-texts/") and name in existing and (self.site / name).read_bytes() == content)
+            }
         if any(name in project_configuration or name.startswith("scripts/") for name in set(replacements) | set(deleted)):
             raise AgentFileError("Website-Änderungen dürfen keine Prüfskripte oder Projektkonfigurationen verändern")
-        if not original_texts and any(name.startswith("source-texts/") for name in set(replacements) | set(deleted)):
-            raise AgentFileError("Originaltextkonstanten werden ausschließlich aus den aktuellen Erfassungsdaten bereitgestellt")
-        existing = self.inventory()
+        protected = next((name for name in set(replacements) | set(deleted) if name.startswith("source-texts/")), None)
+        if not original_texts and protected:
+            raise AgentFileError("Originaltextkonstanten werden ausschließlich aus den aktuellen Erfassungsdaten bereitgestellt", protected)
         prospective = {name: size for name, size in existing.items() if name not in deleted}
         prospective.update({name: len(content) for name, content in replacements.items()})
         if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:

@@ -24,6 +24,8 @@ def prompt_snapshot(workspace, brief):
         for name in binding["files"]
         if name.startswith(binding["prefix"] + "/") and not brief.get("update_request_id")
     }
+    if brief.get("independent_website"):
+        protected.update(entry["path"] for entry in entries if entry["path"].startswith("source-texts/"))
     entries = [
         {**{key: value for key, value in entry.items() if key != "content"}, "bytes": len(entry["content"].encode()), "prepared": True}
         if entry["path"] in protected and "content" in entry

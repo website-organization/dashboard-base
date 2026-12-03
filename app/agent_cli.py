@@ -27,11 +27,11 @@ def codex_environment(authentication_directory=None):
     return environment
 
 
-def codex_command(binary, workspace, schema, output, images=()):
+def codex_command(binary, workspace, schema, output, images=(), *, model="gpt-6.1-sol", reasoning_effort="medium"):
     settings = [
         'forced_login_method="chatgpt"',
         'approval_policy="never"',
-        'model_reasoning_effort="medium"',
+        "model_reasoning_effort=" + json.dumps(reasoning_effort),
         "project_doc_max_bytes=0",
         'web_search="disabled"',
         "features.shell_tool=false",
@@ -43,7 +43,7 @@ def codex_command(binary, workspace, schema, output, images=()):
         'permissions.website-agent.filesystem={":root"="deny",":minimal"="read",":workspace_roots"={"."="read"}}',
         "permissions.website-agent.network.enabled=false",
     ]
-    command = [binary, "exec", "--model", "gpt-6.1-sol", "--ignore-user-config", "--ephemeral", "--strict-config", "--skip-git-repo-check"]
+    command = [binary, "exec", "--model", model, "--ignore-user-config", "--ephemeral", "--strict-config", "--skip-git-repo-check"]
     for setting in settings:
         command += ["--config", setting]
     for image in images:

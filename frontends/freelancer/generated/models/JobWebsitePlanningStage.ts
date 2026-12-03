@@ -3,6 +3,8 @@ import type { JobWebsitePlanningStageDecisionsInner } from "./JobWebsitePlanning
 import type { JobWebsitePlanningPage } from "./JobWebsitePlanningPage";
 export interface JobWebsitePlanningStage {
   status: string;
+  attempted_response?: string | null;
+  validation_errors?: Array<string>;
   decisions: Array<JobWebsitePlanningStageDecisionsInner>;
   pages: Array<JobWebsitePlanningPage>;
   discarded: Array<JobWebsiteMappedElement>;

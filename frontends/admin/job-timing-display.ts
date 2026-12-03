@@ -19,10 +19,11 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
     const values = timingValues(window, context, now(), connected);
     const active = values?.active == null ? "Nicht überliefert" : durationSeconds(values.active);
     const paused = values?.paused == null ? "Nicht überliefert" : durationSeconds(values.paused);
-    const end = window.finished_at ? jobDate(window.finished_at) : window.started_at ? "Offen" : "—";
+    const start = window.previous_windows?.[0]?.started_at ?? window.started_at;
+    const end = window.finished_at ? jobDate(window.finished_at) : window.started_at ? "Offen" : start ? "Erneuter Versuch ausstehend" : "—";
     const total = values ? durationSeconds(values.total) : "—";
     element.textContent = `${prefix}Gesamtdauer: ${total} · Aktive Bearbeitungszeit: ${active} · Pausenzeit: ${paused}`;
-    element.append(document.createTextNode(` · Start: ${jobDate(window.started_at ?? null)} · Ende: ${end}`));
+    element.append(document.createTextNode(` · Start: ${jobDate(start ?? null)} · Ende: ${end}`));
     element.title =
       values?.active == null
         ? "Für diesen Zeitraum sind keine vollständigen Betriebszeitnachweise vorhanden."

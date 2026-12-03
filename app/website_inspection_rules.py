@@ -10,7 +10,6 @@ def inspection_rule_findings(area, context):
         return []
     capture = phase_data(context, 0)
     mapping = phase_data(context, 6).get("mapping", {})
-    plans = phase_data(context, 1).get("page_plans", {})
     failures = []
     if area == "capture":
         source = capture.get("source", {})
@@ -40,22 +39,12 @@ def inspection_rule_findings(area, context):
         failures.extend(
             "Ungeklärter Verbleib der Funktion: " + identifier for identifier, entry in dispositions.items() if entry.get("decision") == "UNRESOLVED"
         )
-    elif area == "page_plans":
-        if not mapping.get("pages"):
-            failures.append("Abgeschlossene Mappingseiten fehlen als Grundlage für die Seitenplanprüfung.")
-        for page in mapping.get("pages", []):
-            actual = plans.get("pages", {}).get(page["id"], {})
-            if not actual:
-                failures.append(page["id"] + ": Der zugehörige Seitenplan fehlt.")
-            actual = actual.get("plan", actual)
-            planned = {function["id"] for function in actual.get("functions", [])}
-            expected = {function["id"] for function in page.get("functions", [])}
-            failures.extend(page["id"] + ": Funktion fehlt im Seitenplan: " + identifier for identifier in sorted(expected - planned))
     elif area == "overall_plan":
-        expected = {page["id"] for page in mapping.get("pages", [])} | (set(plans.get("pages", {})) - {"__global__"})
-        overall = plans.get("overall_plan", {})
-        actual = set(overall.get("pages", []))
-        failures.extend("Seitenplan fehlt im Gesamtplan: " + identifier for identifier in sorted(expected - actual))
-        if not overall:
-            failures.append("Der Gesamtplan fehlt.")
+        design = phase_data(context, 5).get("design", {})
+        expected = {page["id"] for page in design.get("pages", [])}
+        actual = {page["id"] for page in mapping.get("pages", [])}
+        if not expected:
+            failures.append("Der vollständige Designplan mit Zielseiten fehlt.")
+        failures.extend("Designziel fehlt im Mapping: " + identifier for identifier in sorted(expected - actual))
+        failures.extend("Mapping enthält eine nicht im Design vorgesehene Seite: " + identifier for identifier in sorted(actual - expected))
     return failures

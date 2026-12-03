@@ -55,8 +55,8 @@ def inline_assessment(prompt, optional_documents, images):
     return encoded if len(encoded) <= 1048576 else None
 
 
-def prepare_assessment_documents(root, prompt, command, images=(), *, optional_documents=None, allow_inline=False):
-    entries = assessment_image_entries(root, images)
+def prepare_assessment_documents(root, prompt, command, images=(), *, optional_documents=None, allow_inline=False, image_collection=False):
+    entries = assessment_image_entries(root, images, image_collection)
     can_inline = allow_inline and (entries or not prompt.get("required_image_inspection"))
     direct = inline_assessment(prompt, optional_documents, entries) if can_inline else None
     original = prompt.get("original")
@@ -67,6 +67,8 @@ def prepare_assessment_documents(root, prompt, command, images=(), *, optional_d
         and (bool(original.get("original_map_menus")) or original.get("archive_table_policy") == 1)
     )
     bundle = AssessmentDocumentBundle(root, prompt, inline=direct is not None, planning_pages=planning_pages)
+    if image_collection:
+        bundle.manifest["image_collection"] = True
     if optional_documents:
         bundle.bind_optional(optional_documents)
     bind_assessment_images(bundle, entries)

@@ -5,17 +5,52 @@ planning_safety = (
     "keinen Website-Code und keinen Prototyp. Es gibt innerhalb einer Schleife keinen Rücksprung zu einer früheren Phase. "
     "Dokumentiere Widersprüche oder nicht umsetzbare Vorgaben als konkrete findings mit zuständiger Phase und nächstem Arbeitsschritt. "
     "Die zuständige Phase bearbeitet diese Befunde erst in der nächsten Schleife. "
+    "Ein Ausführungsfehler im Original verhindert bei eindeutig erkannter Funktion nicht ihre Planung. "
+    "Übernimm das belegte beabsichtigte Verhalten ins Mapping und in die Umsetzung und plane eine funktionierende neue Umsetzung. "
+    "Verlange keine Reparatur der Originalwebsite und übernimm ihren Defekt nicht als gewünschtes Verhalten. "
+    "original_capture_reconciliation dokumentiert nachträglich vollständig erfasste Browserergänzungen mit ihren Positionen "
+    "und Funktionskennungen. Übernimm sie vollständig; behandle die dadurch erledigten ursprünglichen Abgleichsbefunde nicht als neue Lücken. "
     "Für tatsächlich korrigierte previous_findings dokumentiere unter corrections die finding_id, den konkreten JSON-Pointer "
     "reference auf die Korrekturstelle der eigenen Antwort und den nachvollziehbaren Korrekturgrund. "
     "Ungeklärte Befunde bleiben offen. Behaupte keine Korrektur ohne konkrete geänderte Planung."
 )
-design_instructions = planning_safety + (
-    " Lege das verbindliche Gesamtbild passend zu Anbieter, Zielgruppe und Zweck fest: Gesamtwirkung, visuelle Hierarchie, "
-    "Besucherführung, vollständige Liste der Zielseiten mit stabiler Kennung, Dateipfad, Titel, Zweck und Verbindungen. "
-    "Lege die Anzahl der Seiten bewusst anhand des Informationsbedarfs fest, unabhängig von der Anzahl der Originalseiten. "
-    "Die Startseite heißt index.html. Alle Seitenpfade sind relative HTML-Dateien ohne Query oder Fragment. "
-    "Definiere Typografie, Farben, Abstände, Inhaltsbreiten, Bildsprache, wiederkehrende Elemente und das konkrete Verhalten "
-    "von Anordnung, Navigation und Gewichtung auf Desktop und Mobil. Diese Vorgaben sind für Mapping und Seitenpläne bindend."
+design_reference_instructions = (
+    "Entscheide wiederkehrende Elemente nach ihrem konkreten Besuchernutzen und dem Zweck der jeweiligen Zielseite. "
+    "Die Wiederholung im Original allein begründet weder eine Übernahme noch eine Wiederholung auf allen Zielseiten. "
+    "Das gilt auch für Minirundgänge, kleine Panoramavorschauen und andere zusätzliche Einstiege in bereits vorhandene Inhalte. "
+    "Prüfe, ob ein vollständiger Rundgang dieselben Informationen und Besucheraufgaben bereits gleichwertig abdeckt. "
+    "Dann plane keine zusätzliche Minivorschau ohne eigenständigen Nutzen; ein passender Verweis kann den Einstieg übernehmen. "
+    "Begründe eine zusätzliche Vorschau und jede ihrer vorgesehenen Platzierungen konkret unter recurring_elements. "
+    "Begründe dort auch Zusammenführungen und benenne den verbleibenden Zugang zu den ursprünglichen Inhalten und Funktionen. "
+    "Eigenständige Informationen und Besucherfunktionen müssen erhalten bleiben; behaupte keine Redundanz ohne Originalbelege. "
+    "design_images enthält die gebundenen Bildreferenzen der aktuellen Erfassung. Betrachte die für das Design relevanten "
+    "Originalbilder und Desktop-/Mobilansichten tatsächlich mit inspect_source_image anhand ihres image-Index. "
+    "Beachte image_instructions für die Ausschnittprüfung. Metadaten oder Hashes ersetzen keine Betrachtung der Bildpixel. "
+    "Bewerte Designbefunde mit status OPEN oder DOCUMENTED. OPEN bezeichnet eine konkrete unerledigte erforderliche Aufgabe "
+    "oder einen Widerspruch; DOCUMENTED einen nachvollziehbar erfassten Hinweis ohne unerledigte Aufgabe. "
+    "Defekte Originalverweise mit dokumentiertem HTTP 404/410 und allgemeine Archivgrenzen sind allein DOCUMENTED. "
+    "Rechtstexte über nicht belegte Funktionen sind allein ein dokumentierter Hinweis: Erhalte die Texte und erfinde keine Funktionen. "
+    "Gib Hinweise mit Belegen und zuständiger Phase weiter, ohne allein deshalb eine Korrektur der nächsten Schleife zu verlangen. "
+    "Konkrete fehlende Informationen oder erforderliche, nicht durchgeführte Bildprüfungen bleiben OPEN. "
+    "Eine fehlende erforderliche Bildprüfung darf weder als erledigt behauptet noch als bloßer Hinweis eingestuft werden. "
+    "pages[].id ist die eindeutige Seitenkennung; pages[].path ist der HTML-Dateipfad. Diese Felder sind nicht austauschbar. "
+    "pages[].links enthält ausschließlich die ids anderer oder derselben Zielseiten aus pages dieser Antwort, jede Kennung höchstens einmal. "
+    "Beispiel: Eine Seite mit id kontakt und path kontakt.html wird in links als kontakt referenziert, niemals als kontakt.html. "
+    "Trage keine URLs, Dateipfade, Telefon- oder Mailadressen in links ein. Das Feld beschreibt nur den internen Seitenstrukturgraphen. "
+    "Telefon-, Mail- und externe Links aus dem Originalbestand bleiben für Mapping und Umsetzung vollständig erhalten. "
+    "Kürze keine Originaladressen, um sie in Kennungsfelder einzupassen. Prüfe vor der Antwort jeden links-Eintrag gegen die vergebenen ids. "
+)
+design_instructions = (
+    planning_safety
+    + design_reference_instructions
+    + (
+        " Lege das verbindliche Gesamtbild passend zu Anbieter, Zielgruppe und Zweck fest: Gesamtwirkung, visuelle Hierarchie, "
+        "Besucherführung, vollständige Liste der Zielseiten mit stabiler Kennung, Dateipfad, Titel, Zweck und Verbindungen. "
+        "Lege die Anzahl der Seiten bewusst anhand des Informationsbedarfs fest, unabhängig von der Anzahl der Originalseiten. "
+        "Die Startseite heißt index.html. Alle Seitenpfade sind relative HTML-Dateien ohne Query oder Fragment. "
+        "Definiere Typografie, Farben, Abstände, Inhaltsbreiten, Bildsprache, wiederkehrende Elemente und das konkrete Verhalten "
+        "von Anordnung, Navigation und Gewichtung auf Desktop und Mobil. Diese Vorgaben sind für Mapping und Umsetzung bindend."
+    )
 )
 mapping_instructions = planning_safety + (
     " Bewerte jede beauftragte Originalposition genau einmal. necessity und treatment sind unabhängige Entscheidungen. "

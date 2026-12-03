@@ -1,3 +1,5 @@
+import json
+
 from app.build_artifact_layout import build_artifact_directory
 from app.build_artifact_records import artifact_records
 from app.function_reuse_history import snapshot_field
@@ -16,7 +18,7 @@ design_labels = {
     "desktop": "Desktop",
     "mobile": "Mobil",
 }
-owner_labels = {"DESIGN": "Design", "MAPPING": "Mapping", "PAGE_PLANS": "Seitenpläne"}
+owner_labels = {"DESIGN": "Design", "MAPPING": "Mapping", "PAGE_PLANS": "Seitenpläne", "IMPLEMENTATION": "Umsetzung"}
 disposition_labels = {"SUPPORT_ONLY": "Technische Unterstützung", "UNNECESSARY": "Entbehrlich", "UNRESOLVED": "Noch ungeklärt"}
 
 
@@ -42,7 +44,8 @@ def job_website_planning(build, review, number):
         return {}
     stages = {name: planning_stage_snapshot(build, review, number, name, phase) for name, phase in (("DESIGN", 6), ("MAPPING", 7), ("PAGE_PLANS", 2))}
     design, mapping, plans = [stages[name].get("data", {}) for name in stages]
-    mapping = {**mapping, **{key: stages["MAPPING"].get(key) for key in ("current_page", "completed_batches", "status")}}
+    fields = ("current_page", "completed_batches", "status", "assignment_policy")
+    mapping = {**mapping, **{key: stages["MAPPING"].get(key) for key in fields}}
     plans = {**plans, **{key: stages["PAGE_PLANS"].get(key) for key in ("current_page", "status")}}
     digest = stages["MAPPING"].get("catalogue_sha256")
     catalogue = next(iter(artifact_records("catalogues", build.id, catalogue_sha256=digest)), None) if digest else None
@@ -64,6 +67,12 @@ def job_website_planning(build, review, number):
         )
         result[kind] = {
             "status": stage["status"],
+            "attempted_response": json.dumps(list(stage["batch_failures"].values()), ensure_ascii=False, indent=2)
+            if kind == "MAPPING" and stage.get("batch_failures")
+            else json.dumps(stage["draft_response"], ensure_ascii=False, indent=2)
+            if "draft_response" in stage
+            else None,
+            "validation_errors": stage.get("validation_errors", [stage["error"]] if stage.get("error") else []),
             "decisions": [{"label": label, "value": design[key]} for key, label in design_labels.items() if key in design]
             if kind == "DESIGN"
             else [{"label": "Zuordnung abgeschlossen", "value": "Ja" if stages["MAPPING"].get("status") == "COMPLETED" else "Nein"}]
@@ -78,11 +87,29 @@ def job_website_planning(build, review, number):
             "pages": public,
             "discarded": [public_mapping_element(element, originals) for element in mapping.get("discarded", [])] if kind == "MAPPING" else [],
             "findings": [
-                finding["subject"] + ": " + finding["reason"] + " · Zuständig: " + owner_labels[finding["owner"]] + " · " + finding["next_action"]
+                ("Dokumentierter Hinweis · " if finding.get("status") == "DOCUMENTED" else "Offener Befund · ")
+                + finding["subject"]
+                + ": "
+                + finding["reason"]
+                + " · Zuständig: "
+                + owner_labels[finding["owner"]]
+                + " · "
+                + finding["next_action"]
                 for finding in findings
             ]
             + ([stage["error"]] if stage.get("error") else []),
             "planned_functions": sum(function["planned"] for page in public for function in page["functions"]),
             "total_functions": sum(len(page["functions"]) for page in public),
         }
+        if kind == "MAPPING" and stage.get("assignment_policy") == 2:
+            total = stage.get("element_total", 0)
+            size = stage.get("batch_size", 64)
+            completed = len([key for key in stage.get("completed_batches", []) if key.startswith("elements:")])
+            result[kind]["decisions"].insert(
+                0,
+                {
+                    "label": "Originalpositionen zugeordnet",
+                    "value": f"{len(mapping.get('elements', {}))}/{total} · Pakete {completed}/{(total + size - 1) // size}",
+                },
+            )
     return result

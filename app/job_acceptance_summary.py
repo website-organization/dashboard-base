@@ -39,6 +39,10 @@ def job_acceptance_summary(build, review, job=None):
             status = "BLOCKED"
         rounds.append({"number": entry["number"], "status": status, "started_at": entry.get("started_at"), "finished_at": entry.get("finished_at")})
     timestamps = [entry["checked_at"] for entry in summaries if entry["checked_at"]]
+    if review.get("retry_updated_at"):
+        timestamps.append(review["retry_updated_at"])
+    if review.get("inspection_updated_at"):
+        timestamps.append(review["inspection_updated_at"])
     timestamps.extend(stage["updated_at"] for stage in review.get("website_planning", {}).values() if stage.get("updated_at"))
     if review.get("technical_cleanup", {}).get("updated_at"):
         timestamps.append(review["technical_cleanup"]["updated_at"])
@@ -64,6 +68,6 @@ def job_acceptance_summary(build, review, job=None):
         "pending": sum(entry["status"] in {"PENDING", "RUNNING"} for entry in summaries),
         "checks": summaries,
         "rounds": rounds,
-        "has_plan": bool(report.get("plan")),
+        "has_plan": review.get("acceptance_has_plan", bool(report.get("plan"))),
         "version": f"{current}:{build.commit_sha}:{max(timestamps, default='')}:{planning_version}:{runtime}",
     }

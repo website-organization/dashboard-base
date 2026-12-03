@@ -1,13 +1,11 @@
 from app.function_plan_schema import strict_object
 
 inspection_areas = {
-    "capture": "Vollständigkeit der Erfassung",
-    "mapping": "Vollständigkeit des Mappings",
-    "page_plans": "Übernahme der Funktionen in die Seitenpläne",
-    "overall_plan": "Vollständigkeit des Gesamtplans",
-    "implementation": "Umsetzung der Seitenpläne in der Vorschau",
+    "capture": "Stichprobe der Erfassung",
+    "mapping": "Stichprobe des Mappings",
+    "implementation": "Stichprobe der Umsetzung in der Vorschau",
 }
-correction_phases = {"capture": 0, "design": 5, "mapping": 6, "page_plans": 1, "implementation": 2, "technical": 7, "inspection": 4, "correction": 8}
+correction_phases = {"capture": 0, "design": 5, "mapping": 6, "implementation": 2, "technical": 7, "inspection": 4, "correction": 8}
 
 
 def correction_schema():

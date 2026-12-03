@@ -2,13 +2,20 @@ import type { JobPlanningApi } from "./generated/apis/JobPlanningApi";
 import type { JobPlanningScope } from "./generated/models/JobPlanningScope";
 import { planningDocument } from "./job-planning-document";
 import type { JobsApi } from "./generated/apis/JobsApi";
+import type { JobControlsApi } from "./generated/apis/JobControlsApi";
 import type { JobAcceptanceSummary } from "./generated/models/JobAcceptanceSummary";
 import { jobLazyDetails } from "./job-lazy-details";
 import { jobRoundDetails } from "./job-round-details";
 import { jobTimingDisplay } from "./job-timing-display";
 import { jobRoundLabel } from "./job-round-label";
 
-export function jobAcceptanceReport(api: JobsApi, identifier: number, originals: () => Promise<void>, planning: JobPlanningApi) {
+export function jobAcceptanceReport(
+  api: JobsApi,
+  identifier: number,
+  originals: () => Promise<void>,
+  planning: JobPlanningApi,
+  controls?: JobControlsApi,
+) {
   const element = document.createElement("details");
   element.className = "job-build-progress job-inspection";
   const title = document.createElement("summary");
@@ -66,7 +73,22 @@ export function jobAcceptanceReport(api: JobsApi, identifier: number, originals:
       if (!panel) {
         panel = jobLazyDetails("", async () => {
           const report = await api.getJobAcceptanceReport({ jobId: identifier, round: round.number });
-          return jobRoundDetails(report, cleaned ? null : originals, timing, (scope, kind) => planPanel(round.number, scope, kind));
+          const retry =
+            controls && !cleaned
+              ? async (index: number, generation: number): Promise<void> => {
+                  const phase = ([0, 5, 6, 2, 7, 4, 8] as const).find((value) => value === index);
+                  if (phase === undefined) throw new Error("Unbekannte Phase");
+                  await controls.retryJobPhase({
+                    jobId: identifier,
+                    number: round.number,
+                    phase,
+                    jobPhaseRetryRequest: { retry_generation: generation },
+                  });
+                  const latest = await api.getJobDetails({ jobId: identifier, compact: true });
+                  update(latest.acceptance_summary, latest.job.data_cleaned === true, latest.job.reports_deleted);
+                }
+              : undefined;
+          return jobRoundDetails(report, cleaned ? null : originals, timing, (scope, kind) => planPanel(round.number, scope, kind), retry);
         });
         panels.set(round.number, panel);
       }

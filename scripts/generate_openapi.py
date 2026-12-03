@@ -37,8 +37,10 @@ for frontend in ["admin", "freelancer"]:
         lines = path.read_text().splitlines()
         if len(lines) > 150 or any(len(line) > 150 for line in lines):
             raise SystemExit(f"Generierte Dateigrenze verletzt: {path}")
-    if destination.exists():
-        shutil.rmtree(destination)
+    expected = {path.relative_to(staging) for path in files}
+    for path in destination.rglob("*.ts"):
+        if path.relative_to(destination) not in expected:
+            path.unlink()
     for path in files:
         target = destination / path.relative_to(staging)
         target.parent.mkdir(parents=True, exist_ok=True)

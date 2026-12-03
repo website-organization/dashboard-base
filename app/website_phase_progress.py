@@ -3,7 +3,7 @@ from copy import deepcopy
 from app.website_iteration_context import iteration_phase_context
 from app.website_project_results import project_phases
 
-runtime_fields = {"pipeline", "request", "token", "version", "independent_website"}
+runtime_fields = {"pipeline", "request", "token", "version", "independent_website", "stage"}
 
 
 class WebsitePhaseProgress:
@@ -43,6 +43,7 @@ class WebsitePhaseProgress:
         self.progress.verify(lock)
 
     def save(self, stage, **values):
+        self.state["stage"] = stage
         self.state.update(values)
         self.changed.update({key: deepcopy(value) for key, value in values.items() if key not in runtime_fields})
         active = {"round": self.context["round"], "phase": self.phase, "values": deepcopy(self.changed)}

@@ -26,9 +26,9 @@ phase_fields = {
 }
 
 
-def store_phase_artifacts(directory, manifest, state):
+def store_phase_artifacts(directory, manifest, state, encode=None):
     if state.get("independent_website") and state.get("pipeline", {}).get("rounds"):
-        store_project_results(directory, manifest, state)
+        store_project_results(directory, manifest, state, encode=encode)
         return
     pipeline = state.get("pipeline", {})
     number = pipeline.get("round", 1)

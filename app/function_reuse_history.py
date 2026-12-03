@@ -6,6 +6,7 @@ from flask import g
 
 from app.build_artifact_files import json_artifact, read_artifact_file
 from app.build_artifact_layout import build_artifact_directory
+from app.phase_state_values import PhaseStateValues
 
 
 def snapshot_field(root, document, name, visited=()):
@@ -17,7 +18,7 @@ def snapshot_field(root, document, name, visited=()):
     documents = g.setdefault("function_reuse_documents", {})
     key = str(root), document
     if key not in documents:
-        documents[key] = json.loads(read_artifact_file(root / document))
+        documents[key] = PhaseStateValues(root, {}).unpack(json.loads(read_artifact_file(root / document)))
     value = documents[key]
     reference = value.get("inputs", {}).get(name)
     if reference:

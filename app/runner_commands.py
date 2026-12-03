@@ -36,7 +36,7 @@ def command_environment(home):
     return environment
 
 
-def run_command(arguments, directory, environment, timeout=120):
+def run_command(arguments, directory, environment, timeout=120, *, pass_fds=()):
     with TemporaryFile() as output, TemporaryFile() as diagnostics:
         try:
             process = subprocess.Popen(
@@ -48,6 +48,7 @@ def run_command(arguments, directory, environment, timeout=120):
                 stderr=diagnostics,
                 start_new_session=True,
                 umask=0o077,
+                pass_fds=pass_fds,
             )
         except OSError:
             raise RunnerCommandError("Runner-Werkzeug nicht verfügbar") from None

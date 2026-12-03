@@ -3,9 +3,12 @@ import json
 
 from flask import current_app
 
-from app.build_artifact_files import ArtifactOwnerMismatch, artifact_manifest, json_artifact, read_artifact_file, write_artifact_file
+from app.build_artifact_files import ArtifactOwnerMismatch, artifact_manifest, read_artifact_file
 from app.build_artifact_layout import build_artifact_directory
 from app.build_phase_artifacts import store_phase_artifacts
+from app.job_compact_review import compact_job_review
+from app.phase_state_migration import migrate_phase_files
+from app.phase_state_values import PhaseStateValues
 
 business_fields = {
     "stage",
@@ -40,8 +43,18 @@ def build_state_summary(state):
         from app.website_project_gate import project_workflow_error
 
         summary["source_functions_verified"] = project_workflow_error(state) is None
+        pipeline = state.get("pipeline", {})
+        current = state.get("iteration_browser", {}).get("current") or {}
+        summary["iteration_inspection"] = {
+            "round": pipeline.get("round"),
+            "phase": pipeline.get("phase"),
+            "status": pipeline.get("status"),
+            "current": {name: current.get(name) for name in ("id", "expires_at")} if current else None,
+        }
     if state.get("source", {}).get("source_url"):
         summary["source"] = {"source_url": state["source"]["source_url"]}
+    if view := compact_job_review(state):
+        summary["job_view"] = view
     return summary
 
 
@@ -50,11 +63,10 @@ def store_build_state(build_id, state):
         if state is None:
             manifest.pop("state", None)
         else:
-            store_phase_artifacts(directory, manifest, state)
-            content = json_artifact(state)
-            filename = "state-b.json" if manifest.get("state", {}).get("file") == "state-a.json" else "state-a.json"
-            write_artifact_file(directory / filename, content)
-            manifest["state"] = {"file": filename, "sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
+            migrate_phase_files(directory, manifest, state)
+            values = PhaseStateValues(directory, manifest, state)
+            store_phase_artifacts(directory, manifest, state, encode=values.pack)
+            manifest["state"] = {"policy": 2, "fields": {key: values.pack(value) for key, value in state.items()}}
 
 
 def load_build_state(build_id, summary):
@@ -62,14 +74,20 @@ def load_build_state(build_id, summary):
         return summary
     if not (build_artifact_directory(build_id, create=False) / "manifest.json").exists():
         return summary
+    from app.website_phase_git_recovery import pending_git_restore
+
+    if pending := pending_git_restore(build_id):
+        return pending
     try:
         with artifact_manifest(build_id, create=False) as (directory, manifest):
             reference = manifest.get("state")
             if not reference:
                 return summary
+            if reference.get("policy") == 2:
+                return PhaseStateValues(directory, manifest).unpack(reference["fields"])
             if reference["file"] not in {"state-a.json", "state-b.json"}:
                 raise ValueError("Auftragszustand besitzt eine fremde Dateizuordnung")
-            content = read_artifact_file(directory / reference["file"])
+            content = read_artifact_file(directory / reference["file"], maximum=reference["bytes"])
             if len(content) != reference["bytes"] or hashlib.sha256(content).hexdigest() != reference["sha256"]:
                 raise ValueError("Auftragszustand widerspricht seinem Manifest")
             return json.loads(content)

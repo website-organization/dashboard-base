@@ -8,6 +8,7 @@ from app.job_acceptance_report import job_acceptance_report
 from app.job_acceptance_summary import job_acceptance_summary
 from app.job_activity import activity_records, log_records
 from app.job_build_progress import job_build_progress
+from app.job_compact_review import job_review
 from app.job_context import job_query, related_jobs
 from app.job_history import requeue_job
 from app.job_inventory import job_record, list_job_inventory, retry_blocked_reason, workflow_record
@@ -37,7 +38,7 @@ def job_details(job_id):
     if compact not in {"true", "false"}:
         abort(400, "Ungültige Detailansicht")
     deleted = report_deleted(row)
-    review = (build.review or {}) if build else {}
+    review = job_review(build) if compact == "true" else (build.review or {}) if build else {}
     activity = {"attempts": [], "logs": []} if compact == "true" else activity_records(identifiers)
     return jsonify(
         job=workflow_record(row, review) if len(row) > 5 else job_record(row, review, report_sizes([build.id]).get(build.id, 0) if build else 0),
@@ -74,7 +75,8 @@ def job_report(job_id):
 @jobs.get("/jobs/<int:job_id>/timing")
 @require_role("ADMIN")
 def job_runtime(job_id):
-    return jsonify(job_timing(detail_context(job_id)[2]))
+    row, _, identifiers = detail_context(job_id)
+    return jsonify(job_timing(identifiers, row[4]))
 
 
 @jobs.get("/jobs/<int:job_id>/activity")

@@ -53,6 +53,7 @@ def public_planning_page(page, mapping, plans, originals, kind):
         status = "RUNNING" if plans.get("status") == "RUNNING" else "FAILED"
     if kind == "MAPPING" and not mapping.get("pages"):
         started = any(batch.startswith("page:" + key + ":batch:") for batch in mapping.get("completed_batches") or [])
+        started = started or mapping.get("assignment_policy") == 2
         status = "RUNNING" if started or mapping.get("current_page") == key else "PENDING"
         if mapping.get("status") == "FAILED" and status == "RUNNING":
             status = "FAILED" if mapping.get("current_page") == key else "INCOMPLETE"

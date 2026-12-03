@@ -6,6 +6,7 @@ from sqlalchemy import String, cast, func, or_, select
 from app.customer_access import customer_access_allowed
 from app.database import database
 from app.job_context import system_kinds
+from app.job_cleanup_request import can_cleanup, cleanup_pending
 from app.job_descriptions import failure_description, job_step, kind_labels, status_labels
 from app.job_display_status import displayed_status, displayed_status_expression
 from app.job_report_storage import report_sizes
@@ -21,6 +22,10 @@ views = {"RUNNING": ["RUNNING"], "WAITING": ["PENDING"], "FAILED": ["FAILED"], "
 def retry_blocked_reason(job):
     if job.status != "FAILED":
         return "Nur fehlgeschlagene Aufträge können erneut gestartet werden."
+    if cleanup_pending(job):
+        return "Die Arbeitsdaten werden noch bereinigt."
+    if job.data_cleaned is True and job.kind in {"BUILD", "PREVIEW", "UPDATE"}:
+        return "Die Arbeitsdaten wurden bereinigt. Bitte die Demo oder Änderung neu erstellen."
     if job.kind in {"MOCK_RUN", "ADMIN_TEST", "E2E_SEQUENCE"}:
         return "Tests bitte im Test-Tab mit einem neuen Lauf starten."
     if job.kind not in kind_labels:
@@ -85,10 +90,8 @@ def job_record(row, review=None, report_bytes=0):
         "reports_deleted": job.report_deleted_at is not None,
         "paused": job.paused,
         "data_cleaned": job.data_cleaned,
-        "cleanup_pending": job.status == "CANCELLED"
-        and job.last_error == "MANUAL_CANCEL"
-        and job.data_cleaned is False
-        and job.wait_reason != "CLEANUP_FAILED",
+        "cleanup_pending": cleanup_pending(job),
+        "can_cleanup": can_cleanup(job),
         "can_retry": blocked is None,
         "retry_blocked_reason": blocked,
         "at": at.isoformat() if at else None,

@@ -1,0 +1,20 @@
+post:
+  tags: [JobControls]
+  operationId: cleanupJob
+  security: [{ cookieAuth: [], csrfToken: [] }]
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    "200":
+      description: Bereinigung der Arbeitsdaten eingeplant
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: { type: string, enum: [ok] }
+    default: { $ref: ../responses/error.yml }

@@ -14,7 +14,7 @@ def check_technical_candidate(recorder, repository, workspace):
         run.update(site_sha256=baseline, tooling_sha256=tooling)
     elif run.get("site_sha256") != baseline or run.get("tooling_sha256") != tooling:
         recorder.finish(key, "BLOCKED", "Dateistand oder Werkzeuge wurden während der unterbrochenen Prüfung verändert.")
-        recorder.finish(number + ":round", "BLOCKED", "Prüfung benötigt einen neuen konsistenten Durchlauf.")
+        recorder.finish(number + ":round", "BLOCKED", "Prüfung benötigt einen neuen konsistenten Durchlauf.", restart_required=True)
         return None
     if node.get("status") in {"PASSED", "FAILED"}:
         return node["status"] == "PASSED"

@@ -24,8 +24,10 @@ def activate_cleanup_phase(progress):
         previous = [
             entry
             for entry in progress.state.get("round_findings", [])
-            if entry["phase"] == 4 and entry["action"] in {"lint", "formatting", "lint_identity", "formatting_identity"}
-            or entry["phase"] == 2 and entry["action"] == "source_formatting"
+            if entry["phase"] == 4
+            and entry["action"] in {"lint", "formatting", "lint_identity", "formatting_identity"}
+            or entry["phase"] == 2
+            and entry["action"] == "source_formatting"
         ]
         progress.save(
             progress.state["stage"],
@@ -59,7 +61,7 @@ def ensure_technical_cleanup(progress, repository, workspace):
             check = recorder.state["nodes"].get(key + ":check", {})
             correction = recorder.state["nodes"].get(key + ":correct", {})
             run = recorder.state["nodes"].get(key + ":round", {})
-            if not number or run.get("status") in {"COMPLETED", "PASSED", "BLOCKED"}:
+            if not number or run.get("status") in {"COMPLETED", "PASSED"} or run.get("restart_required"):
                 number += 1
                 recorder.state["run"] = number
                 key = str(number)
@@ -80,7 +82,7 @@ def ensure_technical_cleanup(progress, repository, workspace):
             run = recorder.state["nodes"][key + ":round"]
             if fingerprint != run["site_sha256"] or tooling != run["tooling_sha256"]:
                 recorder.finish(key + ":check", "BLOCKED", "Dateistand oder Prüfwerkzeuge nach der Prüfung verändert.")
-                recorder.finish(key + ":round", "BLOCKED", "Erneute vollständige Prüfung erforderlich.")
+                recorder.finish(key + ":round", "BLOCKED", "Erneute vollständige Prüfung erforderlich.", restart_required=True)
                 continue
             recorder.not_required(key + ":correct")
             repository.receive(workspace)

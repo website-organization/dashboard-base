@@ -4,7 +4,7 @@ from uuid import uuid4
 from app.function_plan_schema import strict_object
 from app.website_inspection_schema import inspection_schema
 
-area_phases = {"capture": [0], "mapping": [6], "page_plans": [1], "overall_plan": [5, 1], "implementation": [2, 7]}
+area_phases = {"capture": [0], "mapping": [5, 6], "implementation": [2]}
 
 
 def instruction_targets(context, area):

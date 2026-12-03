@@ -2,6 +2,7 @@ import type { JobPipelineAction } from "./generated/models/JobPipelineAction";
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import type { jobTimingDisplay } from "./job-timing-display";
 import { technicalEvidence } from "./job-technical-evidence";
+import { cleanupCorrectionReport } from "./job-cleanup-findings";
 
 const statuses = {
   RUNNING: "läuft",
@@ -18,6 +19,11 @@ const tools: Record<string, string> = {
   bounds: "Dateigrenzen",
   auto: "Automatische Korrektur",
   model: "Codekorrektur durch Modell",
+  format: "Abschließende automatische Formatierung",
+  "remaining:lint": "Lint nach automatischem Fix",
+  "remaining:typescript": "TypeScript nach automatischem Fix",
+  "remaining:formatting": "Formatierung nach automatischem Fix",
+  "remaining:bounds": "Dateigrenzen nach automatischem Fix",
 };
 
 function loops(phase: JobPipelinePhase): number[] {
@@ -67,6 +73,7 @@ export function technicalCleanup(phase: JobPipelinePhase, timing: ReturnType<typ
     const round = phase.actions.find((action) => action.name === `${prefix}round`);
     if (!round) continue;
     const details = document.createElement("details");
+    details.className = "job-cleanup-loop";
     details.dataset.panelKey = `cleanup-loop-${number}`;
     const summary = document.createElement("summary");
     summary.textContent = `Subschleife ${number} · ${statuses[round.status]}`;
@@ -82,6 +89,7 @@ export function technicalCleanup(phase: JobPipelinePhase, timing: ReturnType<typ
       const name = `${prefix}${step}`;
       const action = phase.actions.find((entry) => entry.name === name);
       const panel = document.createElement("details");
+      panel.className = "job-cleanup-step";
       panel.dataset.panelKey = `cleanup-${number}-${step}`;
       const title = document.createElement("summary");
       const skipped = action?.reason === "Nicht erforderlich";
@@ -98,12 +106,16 @@ export function technicalCleanup(phase: JobPipelinePhase, timing: ReturnType<typ
         reason.textContent = action.reason;
         panel.append(reason);
       }
-      const children = step === "check" ? ["lint", "typescript", "formatting", "bounds"] : ["auto", "model"];
+      const children =
+        step === "check"
+          ? ["lint", "typescript", "formatting", "bounds"]
+          : ["auto", "remaining:lint", "remaining:typescript", "remaining:formatting", "remaining:bounds", "model", "format"];
       for (const childName of children) {
         const child = phase.actions.find((entry) => entry.name === `${name}:${childName}`);
         if (!child && step !== "check") continue;
         const heading = document.createElement("h5");
-        heading.textContent = `${tools[childName]} · ${child ? statuses[child.status] : "Ausstehend"}`;
+        const status = child?.reason === "Nicht erforderlich" ? "Nicht erforderlich" : child ? statuses[child.status] : "Ausstehend";
+        heading.textContent = `${tools[childName]} · ${status}`;
         panel.append(heading);
         if (child) panel.append(technicalEvidence(child));
       }
@@ -116,15 +128,7 @@ export function technicalCleanup(phase: JobPipelinePhase, timing: ReturnType<typ
         for (const entry of phase.actions.filter((item) => item.name.startsWith(`${prefix}check:`) && item.status === "FAILED")) {
           findings.append(technicalEvidence(entry));
         }
-        const remaining = document.createElement("p");
-        const next = phase.actions.find((entry) => entry.name === `technical:${number + 1}:check`);
-        remaining.textContent =
-          next?.status === "PASSED"
-            ? "Nachprüfung: keine verbleibenden Befunde."
-            : next?.status === "FAILED"
-              ? `Verbleibende Befunde stehen in Subschleife ${number + 1}.`
-              : "Nachprüfung ausstehend.";
-        panel.append(findings, remaining);
+        panel.append(cleanupCorrectionReport(phase, number), findings);
       }
       details.append(panel);
     }

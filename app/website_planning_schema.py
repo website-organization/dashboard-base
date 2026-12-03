@@ -8,16 +8,17 @@ def collection(items, minimum=0):
     return {"type": "array", "minItems": minimum, "items": items}
 
 
-def finding_schema():
-    return strict_object(
-        {
-            "owner": {"type": "string", "enum": ["DESIGN", "MAPPING", "PAGE_PLANS"]},
-            "page_id": {"type": ["string", "null"]},
-            "subject": text,
-            "reason": text,
-            "next_action": text,
-        }
-    )
+def finding_schema(classified=False):
+    fields = {
+        "owner": {"type": "string", "enum": ["DESIGN", "MAPPING", "IMPLEMENTATION"]},
+        "page_id": {"type": ["string", "null"]},
+        "subject": text,
+        "reason": text,
+        "next_action": text,
+    }
+    if classified:
+        fields["status"] = {"type": "string", "enum": ["OPEN", "DOCUMENTED"]}
+    return strict_object(fields)
 
 
 def correction_schema():
@@ -39,9 +40,21 @@ def design_schema():
             "desktop": text,
             "mobile": text,
             "pages": collection(
-                strict_object({"id": identifier, "path": identifier, "title": text, "purpose": text, "links": collection(identifier)}), 1
+                strict_object(
+                    {
+                        "id": {**identifier, "description": "Eindeutige Seitenkennung, mit der diese Seite unter links referenziert wird."},
+                        "path": {**identifier, "description": "Relativer HTML-Dateipfad; nicht als Zielseitenkennung unter links verwenden."},
+                        "title": text,
+                        "purpose": text,
+                        "links": {
+                            **collection(identifier),
+                            "description": "Interne Kennungen aus pages[].id, jede einmal. Keine HTML-Dateipfade, URLs, tel: oder mailto:.",
+                        },
+                    }
+                ),
+                1,
             ),
-            "findings": collection(finding_schema()),
+            "findings": collection(finding_schema(classified=True)),
             "corrections": correction_schema(),
         }
     )
@@ -74,18 +87,6 @@ def mapping_schema(item_ids, page_ids):
                         "placements": collection(placement),
                     }
                 )
-            ),
-            "findings": collection(finding_schema()),
-            "corrections": correction_schema(),
-        }
-    )
-
-
-def route_mapping_schema(indices, page_ids):
-    return strict_object(
-        {
-            "routes": collection(
-                strict_object({"id": {"type": "string", "enum": indices}, "page_id": {"type": "string", "enum": page_ids}, "reason": text})
             ),
             "findings": collection(finding_schema()),
             "corrections": correction_schema(),

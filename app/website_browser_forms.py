@@ -6,7 +6,7 @@ from app.source_function_inventory import inventory_digest
 
 def browser_form_materials(context, target):
     capture = context["results"].get("0", {}).get("data", {})
-    selected = {function["id"] for function in target["plan"]["functions"]}
+    selected = {function["id"] for function in target["functions"]}
     forms = [
         function
         for function in capture.get("functions", [])

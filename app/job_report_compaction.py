@@ -8,6 +8,7 @@ def compact_report(report):
                 **{name: phase.get(name) for name in ("label", "status", "started_at", "finished_at")},
                 "reused": bool(phase.get("reused")),
                 "actions": [],
+                "previous_windows": phase.get("previous_windows", []),
             }
             for key, phase in entry.get("phases", {}).items()
         }

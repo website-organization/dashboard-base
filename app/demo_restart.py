@@ -27,7 +27,7 @@ def cancelled_demo_jobs(build):
 
 def restart_cancelled_demo(customer, build, actor_id):
     jobs = cancelled_demo_jobs(build)
-    if not any(job.status == "CANCELLED" for job in jobs):
+    if not any(job.status == "CANCELLED" or job.status == "FAILED" and job.data_cleaned is True for job in jobs):
         return False
     try:
         cleanup_build(build)

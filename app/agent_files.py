@@ -65,8 +65,10 @@ def website_path(value, media=False):
 
 
 def website_text(value):
-    if not isinstance(value, str) or "\x00" in value:
+    if not isinstance(value, str):
         raise AgentFileError("UTF-8-Website-Inhalt erforderlich")
+    if "\x00" in value:
+        raise AgentFileError("Website-Inhalt enthält unzulässige Nullzeichen (U+0000)")
     try:
         encoded = value.encode("utf-8")
     except UnicodeError:
@@ -103,6 +105,8 @@ def change_set(value):
             files[path] = website_text(entry["content"])
         except AgentFileLimitError as error:
             raise AgentFileLimitError(path, error.actual) from None
+        except AgentFileError as error:
+            raise AgentFileError(path + ": " + str(error), path) from None
     for entry in value["delete"]:
         path = website_path(entry, media=True)
         if path in deleted or path in files:

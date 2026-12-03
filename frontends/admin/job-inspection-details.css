@@ -1,0 +1,28 @@
+.job-inspection-section,
+.job-inspection-call {
+  margin: 0.65rem 0 0.65rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 2px solid #cbd5ce;
+  min-width: 0;
+}
+
+.job-inspection-section > summary,
+.job-inspection-call > summary {
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.job-inspection-call[data-status="RUNNING"] {
+  border-color: #176d54;
+}
+
+.job-inspection-call[data-status="FAILED"] {
+  border-color: #aa3535;
+}
+
+.job-inspection-call pre {
+  max-height: 32rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

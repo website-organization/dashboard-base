@@ -1,6 +1,9 @@
 import hashlib
+import json
 import shlex
 from difflib import unified_diff
+
+from app.technical_cleanup_findings import result_findings
 
 
 def tool_diagnostics(result):
@@ -13,7 +16,10 @@ def tool_diagnostics(result):
             lines.append(entry["path"] + ": " + entry["message"])
             if entry.get("actual"):
                 lines.append("Erfasst: " + str(entry["actual"]) + "; maximal 150 Zeilen und 150 Zeichen pro Zeile.")
-    return "\n".join(lines) or "Keine Befunde."
+    return json.dumps(
+        {"tool": result["tool"], "status": result["status"], "findings": result_findings(result), "evidence": "\n".join(lines) or "Keine Befunde."},
+        ensure_ascii=False,
+    )
 
 
 def changed_sources(before, after):
@@ -27,9 +33,7 @@ def changed_sources(before, after):
                 "path": path,
                 "before": hashlib.sha256(old).hexdigest() if path in before else None,
                 "after": hashlib.sha256(new).hexdigest() if path in after else None,
-                "diff": "".join(
-                    unified_diff(old.decode("utf-8").splitlines(True), new.decode("utf-8").splitlines(True), fromfile=path, tofile=path)
-                ),
+                "diff": "".join(unified_diff(old.decode("utf-8").splitlines(True), new.decode("utf-8").splitlines(True), fromfile=path, tofile=path)),
             }
         )
     return result

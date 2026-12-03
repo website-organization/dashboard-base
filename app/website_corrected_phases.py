@@ -6,12 +6,14 @@ from app.source_capture_build import prepare_source_capture
 from app.source_function_inventory import inventory_digest
 from app.source_initial_media import prepare_original_inputs
 from app.source_process import collect_public_source
+from app.website_design_images import design_visual_inputs
 from app.website_initial_phases import captured_iteration_data
 from app.website_phase_patches import corrected_phase_data
-from app.website_planning_validation import validate_design, validate_mapping, validate_page_plan
+from app.website_planning_state import save_stage
+from app.website_planning_validation import validate_design, validate_mapping
 from app.website_project_implementation import implement_project
 
-phase_stage_names = {5: "DESIGN", 6: "MAPPING", 1: "PAGE_PLANS"}
+phase_stage_names = {5: "DESIGN", 6: "MAPPING"}
 
 
 def corrected_iteration_phase(progress, workspace, repository, phase):
@@ -31,8 +33,11 @@ def corrected_iteration_phase(progress, workspace, repository, phase):
                 prepare_source_capture(progress, workspace, repository, workspace.root, collect_public_source)
             prepare_original_inputs(progress, workspace)
         return captured_iteration_data(progress), []
-    data, findings = (deepcopy(baseline), []) if phase == 0 else corrected_phase_data(context)
+    visual_context, images = design_visual_inputs(progress) if phase == 5 else ({}, ())
+    data, findings = (deepcopy(baseline), []) if phase == 0 else corrected_phase_data(context, visual_context=visual_context, image_documents=images)
     if phase == 5:
+        stage = {"round": context["round"], "status": "RUNNING", "data": {}}
+        save_stage(progress, "DESIGN", stage, draft_response=deepcopy(data["design"]))
         validate_design(data["design"])
     if phase == 6:
         source = progress.state["source"]
@@ -41,14 +46,9 @@ def corrected_iteration_phase(progress, workspace, repository, phase):
             raise ValueError("Mapping benötigt die Erfassung derselben Schleife")
         catalogue = load_original_catalogue(progress.state, progress.build_id)
         validate_mapping({"elements": list(data["mapping"]["elements"].values())}, catalogue["items"])
-    if phase == 1:
-        mapping = progress.state["website_planning"]["MAPPING"]["data"]
-        for page in mapping["pages"]:
-            plan = data["page_plans"]["pages"][page["id"]]["plan"]
-            validate_page_plan(plan, page.get("elements", []), [entry["id"] for entry in page.get("functions", [])])
     if phase in phase_stage_names:
         name = phase_stage_names[phase]
-        field = {5: "design", 6: "mapping", 1: "page_plans"}[phase]
+        field = {5: "design", 6: "mapping"}[phase]
         stage = {"round": context["round"], "status": "COMPLETED", "data": data[field], "data_sha256": inventory_digest(data[field])}
         stages = {**progress.state.get("website_planning", {}), name: stage}
         progress.save("WEBSITE_" + name, website_planning=stages)

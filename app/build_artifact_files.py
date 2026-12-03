@@ -64,7 +64,11 @@ def artifact_manifest(build_id, write=False, create=True):
             raise ValueError("Auftragssperre benötigt eine private eigene Datei")
         fcntl.flock(lock, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
         path = directory / "manifest.json"
-        manifest = json.loads(read_artifact_file(path)) if path.exists() else {"version": 1, "build_id": build_id, "records": {}}
+        manifest = (
+            json.loads(read_artifact_file(path, maximum=path.stat().st_size))
+            if path.exists()
+            else {"version": 1, "build_id": build_id, "records": {}}
+        )
         if type(manifest.get("version")) is not int or manifest["version"] != 1 or type(manifest.get("build_id")) is not int:
             raise ValueError("Manifest benötigt seine vollständige Auftragskennung")
         if manifest["build_id"] != build_id:

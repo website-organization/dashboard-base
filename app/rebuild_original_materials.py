@@ -25,7 +25,7 @@ def original_planning_materials(progress, workspace, components, catalogue):
         "components": function_component_brief(components, complete_library_limit=65536),
         "original_image_references": panoramas,
         "original_hidden_media_markup": original_hidden_markup(review, progress.build_id),
-        **planning_panorama_projection(review["source"]),
+        **planning_panorama_projection(review["source"], review.get("pipeline")),
         "original_image_information": original_information_materials(progress),
         "original_download_information": original_download_materials(progress),
         "prepared_visuals": [*original_resource_visual_metadata(progress.build_id, review, catalogue, panoramas), *views],

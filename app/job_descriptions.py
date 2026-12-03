@@ -117,6 +117,7 @@ def failure_description(code):
 
 
 def job_step(job, build, review=None):
+    from app.job_compact_review import job_review
     from app.job_display_status import displayed_status
 
     status = displayed_status(job)
@@ -127,7 +128,7 @@ def job_step(job, build, review=None):
             return wait_labels[job.wait_reason]
         return "Wartet auf den nächsten Versuch" if job.last_error else "Wartet auf die Ausführung"
     if build and status in {"RUNNING", "FAILED"}:
-        review = build.review or {} if review is None else review
+        review = job_review(build) if review is None else review
         pipeline = review.get("pipeline")
         if pipeline:
             if pipeline.get("status") == "BLOCKED":

@@ -27,7 +27,7 @@ def archive_build_report(build):
         for key in set(entry) - keep:
             entry.pop(key)
         for phase in entry["phases"].values():
-            for key in set(phase) - {"label", "status", "started_at", "finished_at", "reused", "reason", "findings", "actions"}:
+            for key in set(phase) - {"label", "status", "started_at", "finished_at", "reused", "reason", "findings", "actions", "previous_windows"}:
                 phase.pop(key)
     report.update(pack_planning_contents(archive_planning_contents(build, review)))
     summary = job_acceptance_summary(build, review)

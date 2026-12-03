@@ -8,7 +8,10 @@ def project_workflow_error(review):
     if not review.get("workflow_complete") or pipeline.get("status") != "PASSED":
         return "Die aktuelle Erstellungsschleife ist noch nicht erfolgreich abgeschlossen."
     areas = results.get("4", {}).get("areas", {})
-    if set(areas) != set(inspection_areas) or any(entry.get("status") != "PASSED" for entry in areas.values()):
+    expected = set(inspection_areas)
+    if results.get("4", {}).get("sampling_policy") != 1 and "overall_plan" in areas:
+        expected.add("overall_plan")
+    if set(areas) != expected or any(entry.get("status") != "PASSED" for entry in areas.values()):
         return "Die aktuelle Prüfung ist noch nicht in allen Teilbereichen bestanden."
     if any(finding.get("status", "OPEN") == "OPEN" for area in areas.values() for finding in area.get("findings", [])):
         return "Die aktuelle Prüfung enthält noch offene Befunde."

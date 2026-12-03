@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from app.pipeline_failure_types import external_failure, round_failures
 from app.source_function_inventory import inventory_digest
+from app.website_planning_findings import blocks_planning_phase
 from app.website_validation import SiteValidationError
 
 
@@ -70,7 +71,8 @@ def finish_pipeline_phase(progress, phase, reason=None):
     pipeline = deepcopy(progress.state["pipeline"])
     record = pipeline["rounds"][-1]["phases"][str(phase)]
     findings = [entry for entry in progress.state.get("round_findings", []) if entry["phase"] == phase and not entry.get("resolved_by")]
-    record.update(status="BLOCKED" if reason else "FAILED" if findings else "PASSED", finished_at=datetime.now(UTC).isoformat())
+    blocking = [entry for entry in findings if any(blocks_planning_phase(issue, phase) for issue in entry["feedback"].get("issues", []))]
+    record.update(status="BLOCKED" if reason else "FAILED" if blocking else "PASSED", finished_at=datetime.now(UTC).isoformat())
     report = progress.state.get("acceptance", {})
     if phase == 3 and report.get("checks", {}).get("test_plan", {}).get("status") != "PASSED":
         record["status"] = "FAILED"
@@ -81,7 +83,7 @@ def finish_pipeline_phase(progress, phase, reason=None):
         record["status"] = "PASSED" if areas and all(entry.get("status") == "PASSED" for entry in areas.values()) else "FAILED"
     elif progress.state.get("independent_website"):
         result = progress.state.get("phase_results", {}).get(str(pipeline["round"]), {}).get(str(phase), {})
-        if any(finding.get("status", "OPEN") == "OPEN" for finding in result.get("findings", [])):
+        if any(blocks_planning_phase(finding, phase) for finding in result.get("findings", [])):
             record["status"] = "FAILED"
     fields = {
         0: ("source", "original_snapshot", "original_audit", "original_image_information", "update_reference_views"),

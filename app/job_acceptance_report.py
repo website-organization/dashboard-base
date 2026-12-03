@@ -45,6 +45,7 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
     original_review = review
     independent = review.get("independent_website", False)
     pipeline = review.get("pipeline", {})
+    retryable = independent and not build.commit_sha and build.status != "PUSHED" and not review.get("phase_retry_cleanup")
     rounds = pipeline.get("rounds", [])
     inspection = [] if independent else inspection_pages(review)
     if round_number is not None:
@@ -76,13 +77,23 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
                 "website_planning": job_website_planning(build, original_review, entry["number"]),
                 "work_pages": {str(index): phase_pages(build, original_review, entry["number"], index) for index in (0, 2)},
                 "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
-                "phases": public_phases(
-                    entry["phases"],
-                    review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
-                    original_review.get("technical_cleanup")
-                    if entry["number"] == pipeline.get("round") == original_review.get("technical_cleanup", {}).get("outer_round")
-                    else None,
-                ),
+                "phases": {
+                    key: {
+                        **value,
+                        "can_retry": bool(
+                            retryable
+                            and value.get("started_at")
+                            and original_review.get("lead_git", {}).get("before", {}).get(f"{entry['number']}:{key}")
+                        ),
+                    }
+                    for key, value in public_phases(
+                        entry["phases"],
+                        review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
+                        original_review.get("technical_cleanup")
+                        if entry["number"] == pipeline.get("round") == original_review.get("technical_cleanup", {}).get("outer_round")
+                        else None,
+                    ).items()
+                },
                 "planning": job_rebuild_planning(build, original_review, entry["number"]),
                 "test_planning": None if independent else job_test_planning(build, original_review, entry["number"]),
                 "checks": public_checks(iteration_check_records(original_review, entry["number"]) if independent else entry.get("checks", {})),

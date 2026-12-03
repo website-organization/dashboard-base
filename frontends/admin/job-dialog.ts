@@ -6,6 +6,7 @@ import type { AdminCustomersApi } from "./generated/apis/AdminCustomersApi";
 import type { TargetsApi } from "./generated/apis/TargetsApi";
 import { actionLink } from "./action-link";
 import { reportSize } from "./job-report-storage";
+import { jobControls } from "./job-controls";
 import { jobLinks } from "./job-links";
 import { jobActivityPanel } from "./job-activity-panel";
 import { jobAcceptanceReport } from "./job-acceptance-report";
@@ -27,9 +28,10 @@ export interface JobClients {
 export function jobDialog(clients: JobClients, identifier: number, changed: () => Promise<void>): () => Promise<void> {
   const body = document.createElement("div");
   body.className = "job-detail";
-  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""></div><div data-job-inspection=""></div>
+  body.innerHTML = `<p data-job-time=""></p><div data-job-summary=""><p role="status">Details werden geladen …</p></div>
+<div data-job-inspection=""></div>
 <div data-job-activity=""></div><div data-job-actions=""></div>`;
-  const inspection = jobAcceptanceReport(clients.jobs, identifier, () => jobOriginals(clients.jobs, identifier), clients.planning);
+  const inspection = jobAcceptanceReport(clients.jobs, identifier, () => jobOriginals(clients.jobs, identifier), clients.planning, clients.controls);
   const activity = jobActivityPanel(clients.jobs, identifier);
   body.querySelector("[data-job-inspection]")?.append(inspection.element);
   body.querySelector("[data-job-activity]")?.append(activity.element);
@@ -71,7 +73,12 @@ export function jobDialog(clients: JobClients, identifier: number, changed: () =
     inspection.update(details.acceptance_summary, details.job.data_cleaned === true, details.job.reports_deleted);
     activity.update("Technischer Verlauf", `${job.available_at}:${job.status}:${job.finished_at ?? ""}:${job.attempts}`);
     const actions = body.querySelector("[data-job-actions]");
-    actions?.replaceChildren();
+    actions?.replaceChildren(
+      jobControls(clients.controls, job, async () => {
+        await changed();
+        await refresh();
+      }),
+    );
     if (job.can_retry) {
       const retry = actionLink("Erneut starten", async () => {
         busy = true;

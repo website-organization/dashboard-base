@@ -1,5 +1,5 @@
 from app.assessment_document_bundle import document_json
-from app.source_image_data import source_image_entry
+from app.source_image_data import source_image_entry, source_image_limits
 from app.source_image_server import SourceImageReader
 
 
@@ -7,11 +7,12 @@ class MissingImageInspection(ValueError):
     pass
 
 
-def assessment_image_entries(root, images):
-    if len(images) > 8:
-        raise ValueError("Originalbildprüfung benötigt höchstens acht eigene Bildreferenzen")
+def assessment_image_entries(root, images, collection=False):
+    count, maximum_bytes, _ = source_image_limits(collection)
+    if len(images) > count:
+        raise ValueError("Originalbildprüfung überschreitet ihre Anzahl eigener Bildreferenzen")
     entries = [source_image_entry(index, path, root) for index, path in enumerate(images)]
-    if sum(entry["bytes"] for entry in entries) > 8 * 1024 * 1024:
+    if sum(entry["bytes"] for entry in entries) > maximum_bytes:
         raise ValueError("Originalbildprüfung überschreitet ihre Eingabegrenze")
     return entries
 

@@ -9,6 +9,10 @@ from PIL import Image, ImageStat
 private_image_bytes = run_path(str(Path(__file__).with_name("assessment_document_files.py")))["private_document_bytes"]
 
 
+def source_image_limits(collection=False):
+    return (1024, 128 * 1024 * 1024, 4096) if collection else (8, 8 * 1024 * 1024, 64)
+
+
 def source_image_entry(index, path, root):
     if path.parent != root or not re.fullmatch(r"original-" + str(index) + r"\.(png|jpg|webp|gif|ico|avif)", path.name):
         raise ValueError("Bildreferenz gehört nicht zum eigenen manifestierten Auftrag")

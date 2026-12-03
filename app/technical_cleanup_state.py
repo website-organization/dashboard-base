@@ -1,3 +1,4 @@
+import json
 import time
 from copy import deepcopy
 from datetime import UTC, datetime
@@ -70,7 +71,11 @@ class CleanupRecorder:
 
     def not_required(self, key):
         self.state["nodes"][key] = {
-            "status": "COMPLETED", "started_at": None, "finished_at": None, "activities": [], "reason": "Nicht erforderlich",
+            "status": "COMPLETED",
+            "started_at": None,
+            "finished_at": None,
+            "activities": [],
+            "reason": "Nicht erforderlich",
         }
         self.save()
 
@@ -80,6 +85,9 @@ class CleanupRecorder:
             node = self.state["nodes"][key]
             node["activities"][-1].update(observed_at=now, finished_at=now)
             node.update(status="BLOCKED", reason=str(reason))
+            if trace := node.get("model_trace"):
+                trace["error"] = str(reason)
+                node["reason"] = json.dumps(trace, ensure_ascii=False)
         self.active.clear()
         self.state["reason"] = str(reason)
         self.state.pop("release", None)

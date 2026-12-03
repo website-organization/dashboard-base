@@ -4,6 +4,7 @@ from flask import abort, g
 from sqlalchemy import func, select
 
 from app.database import database
+from app.job_cleanup_request import cleanup_pending
 from app.job_report_compaction import compact_report, compact_summary
 from app.job_report_legacy import build_job_ids
 from app.models import AuditLog, Job, JobLog, JobReport
@@ -32,10 +33,7 @@ def delete_job_reports(row, identifiers):
     )
     if any(job.status in {"PENDING", "RUNNING"} for job in jobs):
         abort(409, "Berichte können nur bei beendeten Aufträgen gelöscht werden.")
-    if any(
-        job.status == "CANCELLED" and job.last_error == "MANUAL_CANCEL" and job.data_cleaned is False and job.wait_reason != "CLEANUP_FAILED"
-        for job in jobs
-    ):
+    if any(cleanup_pending(job) for job in jobs):
         abort(409, "Die Arbeitsdaten werden noch bereinigt. Bitte anschließend die Berichte löschen.")
     if build is not None:
         archived = database.session.scalar(select(JobReport).where(JobReport.build_id == build.id).with_for_update())

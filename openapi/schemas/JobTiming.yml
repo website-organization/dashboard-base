@@ -8,4 +8,5 @@ properties:
     items: {$ref: JobTimingInterval.yml}
   paused:
     type: array
+    description: Pausen einschließlich verworfener Bearbeitungszeiten erneut versuchter Phasen. Überlappende Intervalle zählen einmal.
     items: {$ref: JobTimingInterval.yml}

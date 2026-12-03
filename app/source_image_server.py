@@ -9,6 +9,7 @@ image_helpers = run_path(str(Path(__file__).with_name("source_image_data.py")))
 private_image_bytes = image_helpers["private_image_bytes"]
 source_image_entry = image_helpers["source_image_entry"]
 source_image_crop = image_helpers["source_image_crop"]
+source_image_limits = image_helpers["source_image_limits"]
 
 
 class SourceImageReader:
@@ -18,16 +19,17 @@ class SourceImageReader:
         if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != os.geteuid() or stat.S_IMODE(metadata.st_mode) != 0o700:
             raise ValueError("Originalbilder benötigen ihren privaten eigenen Auftragsordner")
         manifest = json.loads(private_image_bytes(manifest_path, 1048576))
+        count, maximum_bytes, self.maximum_inspections = source_image_limits(manifest.get("image_collection") is True)
         self.images, self.audit = manifest.get("images", []), self.root / "source-image-inspections.jsonl"
-        if not isinstance(self.images, list) or len(self.images) > 8:
-            raise ValueError("Originalbildprüfung benötigt höchstens acht eigene Referenzen")
+        if not isinstance(self.images, list) or len(self.images) > count:
+            raise ValueError("Originalbildprüfung überschreitet ihre Anzahl eigener Referenzen")
         for index, entry in enumerate(self.images):
             fields = ["index", "bytes", "width", "height", "frames"]
             if not isinstance(entry, dict) or any(type(entry.get(key)) is not int for key in fields):
                 raise ValueError("Originalbild benötigt seine vollständigen eigenen Metadaten")
             if not isinstance(entry.get("path"), str) or entry != source_image_entry(index, self.root / entry["path"], self.root):
                 raise ValueError("Originalbild stimmt nicht mit seinen gebundenen Bytes überein")
-        if sum(entry["bytes"] for entry in self.images) > 8 * 1024 * 1024:
+        if sum(entry["bytes"] for entry in self.images) > maximum_bytes:
             raise ValueError("Originalbildprüfung überschreitet ihre Eingabegrenze")
 
     def tools(self):
@@ -58,7 +60,7 @@ class SourceImageReader:
         return source_image_crop(entry, private_image_bytes(self.root / entry["path"], entry["bytes"]), arguments)
 
     def inspect(self, arguments):
-        if self.audit.exists() and len(private_image_bytes(self.audit, 1048576).splitlines()) >= 64:
+        if self.audit.exists() and len(private_image_bytes(self.audit, 4 * 1024 * 1024).splitlines()) >= self.maximum_inspections:
             raise ValueError("Originalbildprüfung überschreitet ihre begrenzte Anzahl")
         content, proof = self.render(arguments)
         descriptor = os.open(self.audit, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
@@ -66,7 +68,7 @@ class SourceImageReader:
             metadata = os.fstat(stream.fileno())
             if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.geteuid() or stat.S_IMODE(metadata.st_mode) != 0o600:
                 raise ValueError("Bildprüfnachweis benötigt seine geschützte eigene Datei")
-            if metadata.st_size > 1048576:
+            if metadata.st_size > 4 * 1024 * 1024:
                 raise ValueError("Bildprüfnachweis überschreitet seinen begrenzten Umfang")
             stream.write(json.dumps(proof) + "\n")
         return [{"type": "text", "text": json.dumps(proof)}, {"type": "image", "mimeType": "image/png", "data": base64.b64encode(content).decode()}]
@@ -74,8 +76,8 @@ class SourceImageReader:
     def verify_inspections(self, required):
         if not self.audit.exists() and not required:
             return
-        records = private_image_bytes(self.audit, 1048576).splitlines()
-        if not 1 <= len(records) <= 64:
+        records = private_image_bytes(self.audit, 4 * 1024 * 1024).splitlines()
+        if not 1 <= len(records) <= self.maximum_inspections:
             raise ValueError("Gezielte eigene Bildprüfung fehlt oder überschreitet ihre Grenze")
         for line in records:
             proof = json.loads(line)

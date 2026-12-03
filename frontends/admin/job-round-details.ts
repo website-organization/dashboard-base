@@ -16,6 +16,7 @@ export function jobRoundDetails(
   originals: (() => Promise<void>) | null,
   timing: ReturnType<typeof jobTimingDisplay>,
   plan: (scope: JobPlanningScope, kind: "rebuild" | "test") => HTMLElement,
+  retry?: (index: number, generation: number) => Promise<void>,
 ): HTMLElement {
   const section = document.createElement("div");
   if (!report?.rounds[0]) {
@@ -61,6 +62,8 @@ export function jobRoundDetails(
       },
       timing,
       report.details_deleted === true,
+      report.rounds[0].number,
+      retry,
     ),
   );
   return section;

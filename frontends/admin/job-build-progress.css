@@ -41,6 +41,17 @@
 .job-phases > li > details > summary {
   padding: 0.2rem;
 }
+.job-phase-copy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.3rem 0;
+}
+.job-phase-copy [role="status"] {
+  font-size: 0.9rem;
+  font-weight: normal;
+}
 .job-phase-timing {
   display: block;
   margin-top: 0.4rem;
@@ -50,6 +61,12 @@
 }
 .job-phases details > div > details {
   margin: 0.6rem 0;
+}
+.job-cleanup-loop > .job-cleanup-step {
+  margin: 0.6rem 0 0.6rem 1.25rem;
+  border-inline-start: 2px solid #cbd5ce;
+  padding-inline-start: 0.75rem;
+  min-width: 0;
 }
 
 .job-planning-scopes > details,

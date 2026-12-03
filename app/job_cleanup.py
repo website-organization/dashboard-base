@@ -3,7 +3,7 @@ import logging
 import shutil
 import threading
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 
 from app.build_artifact_files import read_artifact_file
 from app.build_artifact_layout import build_artifact_directory
@@ -30,7 +30,7 @@ def cleanup_build(build):
         archive_build_report(build)
         directory = build_artifact_directory(build.id, create=False)
         manifest = directory / "manifest.json"
-        if manifest.exists() and json.loads(read_artifact_file(manifest)).get("build_id") != build.id:
+        if manifest.exists() and json.loads(read_artifact_file(manifest, maximum=manifest.stat().st_size)).get("build_id") != build.id:
             raise ValueError("Arbeitsverzeichnis gehört zu einem anderen Auftrag.")
         cleanup_build_preview(build)
         final = directory.parent / "finale_vorschau.json"
@@ -38,6 +38,9 @@ def cleanup_build(build):
             remove_owned_directory(directory.parent / "finale_vorschau")
             final.unlink()
         remove_owned_directory(directory)
+        remaining = list(directory.parent.glob("aenderung_*"))
+        if not (directory.parent / "initiale_vorschau_erstellung").exists() and not remaining:
+            remove_owned_directory(directory.parent / ".git")
 
 
 def cleanup_cancelled_jobs():
@@ -45,8 +48,10 @@ def cleanup_cancelled_jobs():
         database.session.scalars(
             select(Job.id)
             .where(
-                Job.status == "CANCELLED",
-                Job.last_error == "MANUAL_CANCEL",
+                or_(
+                    and_(Job.status == "CANCELLED", Job.last_error == "MANUAL_CANCEL"),
+                    and_(Job.status.in_(["FAILED", "CANCELLED"]), Job.wait_reason == "CLEANUP_REQUESTED"),
+                ),
                 Job.data_cleaned.is_(False),
                 or_(Job.wait_reason.is_(None), Job.wait_reason != "CLEANUP_FAILED"),
             )
@@ -59,7 +64,7 @@ def cleanup_cancelled_jobs():
         try:
             job = database.session.scalar(
                 select(Job)
-                .where(Job.id == identifier, Job.status == "CANCELLED")
+                .where(Job.id == identifier, Job.status.in_(["CANCELLED", "FAILED"]))
                 .with_for_update(skip_locked=True)
                 .execution_options(populate_existing=True)
             )
@@ -74,6 +79,7 @@ def cleanup_cancelled_jobs():
             if build:
                 cleanup_build(build)
             job.data_cleaned = True
+            job.wait_reason = None
             database.session.add(JobLog(job_id=job.id, event="DATA_CLEANED"))
             database.session.commit()
         except BuildAlreadyRunning:

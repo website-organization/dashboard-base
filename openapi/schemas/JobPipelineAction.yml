@@ -28,6 +28,10 @@ properties:
     description: >-
       inspection:AREA enthält als JSON Prüfergebnis evidence und findings mit problem, evidence,
       expected, status sowie gegebenenfalls resolution_evidence.
+      DOCUMENTED bezeichnet einen Browserbefund mit eindeutig erkannter Funktion und belegter Absicht;
+      intended_behavior und recognition_evidence dokumentieren die Absicht. Er bleibt sichtbar und blockiert allein nicht die Erfassung.
+      RESOLVED mit classification=CAPTURE_RECONCILED kennzeichnet nachträglich vollständig erfasste Browserergänzungen;
+      original_positions, function_ids und resolution_evidence enthalten den aktuellen Zuordnungsnachweis.
       Ab Schleife 2 dokumentiert instruction_checks jede Anweisung der aktuell geprüften Phasen
       als phase_LOGICAL_instruction_N mit status und evidence; LOGICAL ist die bestehende Phasenkennung.
       correction:AREA enthält als JSON required, planned und instructions je zuständiger Phase.

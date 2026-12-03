@@ -2,6 +2,19 @@ import type { JobPhasePage } from "./generated/models/JobPhasePage";
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import { jobPhaseActionName } from "./job-phase-action-names";
 
+function pageStatus(page: JobPhasePage, phase: JobPipelinePhase | undefined, index: number): JobPhasePage["status"] | "ASSESSING" {
+  if (
+    index === 0 &&
+    phase?.status === "RUNNING" &&
+    page.status === "FAILED" &&
+    page.ready &&
+    page.findings.length > 0 &&
+    page.findings.every((finding) => /^[A-Z][A-Z_]+$/u.test(finding))
+  )
+    return "ASSESSING";
+  return page.status;
+}
+
 export function jobPhaseWorkPages(pages: JobPhasePage[], phase: JobPipelinePhase | undefined, index: number): HTMLElement {
   const section = document.createElement("section");
   section.className = "job-work-pages";
@@ -22,9 +35,11 @@ export function jobPhaseWorkPages(pages: JobPhasePage[], phase: JobPipelinePhase
   }
   const own = pages.filter((page) => page.key !== "shared");
   const completed = own.filter((page) => page.ready).length;
-  const failed = own.filter((page) => page.status === "FAILED").length;
+  const failed = own.filter((page) => pageStatus(page, phase, index) === "FAILED").length;
+  const assessing = own.filter((page) => pageStatus(page, phase, index) === "ASSESSING").length;
   const summary = document.createElement("p");
   summary.textContent = `${completed} von ${own.length} Unterseiten ${index === 0 ? "erfasst" : "mit Dateistand"} · ${failed} mit Befunden`;
+  if (assessing) summary.textContent += ` · ${assessing} mit ausstehender Befundeinordnung`;
   const progress = document.createElement("progress");
   progress.max = Math.max(1, own.length);
   progress.value = completed;
@@ -36,14 +51,16 @@ export function jobPhaseWorkPages(pages: JobPhasePage[], phase: JobPipelinePhase
     COMPLETED: index === 0 ? "Erfasst" : "Dateistand vorhanden",
     FAILED: "Mit Befunden",
     UNKNOWN: "Nicht überliefert",
+    ASSESSING: "Einordnung ausstehend",
   };
   for (const page of pages) {
+    const status = pageStatus(page, phase, index);
     const details = document.createElement("details");
     details.className = "job-work-page";
     details.dataset.panelKey = `work-page-${index}-${page.key}`;
-    details.dataset.status = page.status;
+    details.dataset.status = status;
     const title = document.createElement("summary");
-    title.textContent = `${page.label} · ${labels[page.status]}`;
+    title.textContent = `${page.label} · ${labels[status]}`;
     details.append(title);
     let rendered = false;
     details.addEventListener("toggle", () => {

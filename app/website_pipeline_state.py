@@ -10,8 +10,14 @@ phases = legacy_phases
 
 def initial_pipeline(policy=1):
     return {
-        "policy": policy, "technical_cleanup_policy": 1, "round": 1, "phase": 0, "status": "RUNNING",
-        "rounds": [], "findings": [], "blocked_reason": None,
+        "policy": policy,
+        "technical_cleanup_policy": 1,
+        "round": 1,
+        "phase": 0,
+        "status": "RUNNING",
+        "rounds": [],
+        "findings": [],
+        "blocked_reason": None,
     }
 
 
@@ -21,7 +27,14 @@ def pipeline_phase(progress, phase, identity=None):
     now = datetime.now(UTC).isoformat()
     if not pipeline["rounds"] or pipeline["rounds"][-1]["number"] != pipeline["round"]:
         records = {
-            str(index): {"label": phase_label(pipeline, index), "status": "PENDING", "started_at": None, "finished_at": None, "reused": False}
+            str(index): {
+                "label": phase_label(pipeline, index),
+                "status": "PENDING",
+                "started_at": None,
+                "finished_at": None,
+                "reused": False,
+                "previous_windows": progress.state.get("phase_time_history", {}).get(f"{pipeline['round']}:{index}", []),
+            }
             for index in phase_order(pipeline)
         }
         pipeline["rounds"].append({"number": pipeline["round"], "phases": records, "findings": pipeline["findings"], "started_at": now})
@@ -38,6 +51,8 @@ def pipeline_phase(progress, phase, identity=None):
         "identity": identity,
         "reused": False,
         "actions": previous.get("actions", []),
+        "previous_windows": previous.get("previous_windows", []),
+        "retry_generation": previous.get("retry_generation", 0),
     }
     pipeline.update(phase=phase, status="RUNNING", blocked_reason=None)
     progress.save("PIPELINE_PHASE", pipeline=pipeline)

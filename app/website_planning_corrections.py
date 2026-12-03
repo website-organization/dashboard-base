@@ -12,7 +12,7 @@ def latest_corrections(state, owner, number):
     findings = list(state.get("website_planning_findings", []))
     known = {finding["id"] for finding in findings}
     for issue in (state.get("feedback") or {}).get("issues", []):
-        if issue.get("owner") != owner or issue.get("id") in known:
+        if issue.get("owner") != owner or issue.get("id") in known or issue.get("status") == "DOCUMENTED":
             continue
         findings.append(
             {
@@ -26,7 +26,7 @@ def latest_corrections(state, owner, number):
             }
         )
     for finding in findings:
-        if finding["round"] < number and finding["owner"] == owner and not finding.get("resolved_in_round"):
+        if finding["round"] < number and finding["owner"] == owner and not finding.get("resolved_in_round") and finding.get("status") != "DOCUMENTED":
             key = finding_scope(finding)
             if key not in latest or finding["round"] >= latest[key]["round"]:
                 latest[key] = finding

@@ -1,6 +1,12 @@
 type: object
 required: [label, status, started_at, finished_at, reused, actions]
 properties:
+  can_retry: {type: boolean}
+  retry_generation: {type: integer, minimum: 0}
+  previous_windows:
+    type: array
+    description: Frühere Zeitabschnitte zählen nach erneutem Versuch vollständig als Pause; alte Ergebnisse werden entfernt.
+    items: {$ref: JobPhaseTimeWindow.yml}
   label: {type: string}
   status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED, UNKNOWN]}
   started_at: {type: string, format: date-time, nullable: true}

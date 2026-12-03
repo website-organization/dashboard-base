@@ -5,6 +5,8 @@ export type TimedWindow = {
   started_at?: string | null;
   finished_at?: string | null;
   activities?: JobPipelineAction[] | null;
+  previous_windows?: TimedWindow[];
+  retry_generation?: number;
 };
 type Interval = [number, number];
 
@@ -27,7 +29,23 @@ function union(intervals: Interval[]): Interval[] {
   return result;
 }
 
-export function timingValues(window: TimedWindow, context: JobTiming | undefined, now: number, connected: boolean) {
+export function timingValues(
+  window: TimedWindow,
+  context: JobTiming | undefined,
+  now: number,
+  connected: boolean,
+): { total: number; active: number | null; paused: number | null } | null {
+  if (!window.started_at && !window.previous_windows?.length && (window.retry_generation ?? 0) > 0) return { total: 0, active: 0, paused: 0 };
+  if (window.previous_windows?.length) {
+    const values = [...window.previous_windows, { ...window, previous_windows: undefined }]
+      .map((entry) => timingValues(entry, context, now, connected))
+      .filter((entry) => entry !== null);
+    return {
+      total: values.reduce((sum, entry) => sum + entry.total, 0),
+      active: values.some((entry) => entry.active === null) ? null : values.reduce((sum, entry) => sum + (entry.active ?? 0), 0),
+      paused: values.some((entry) => entry.paused === null) ? null : values.reduce((sum, entry) => sum + (entry.paused ?? 0), 0),
+    };
+  }
   const start = timestamp(window.started_at ?? "");
   const current = now / 1000;
   const end = window.finished_at ? timestamp(window.finished_at) : current;

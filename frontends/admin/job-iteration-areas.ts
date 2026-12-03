@@ -1,19 +1,18 @@
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import type { jobTimingDisplay } from "./job-timing-display";
 import { planningDetails, planningText } from "./job-website-mapping";
+import { jobInspectionDetails } from "./job-inspection-details";
 
 const areas = {
-  capture: "Vollständigkeit der Erfassung",
-  mapping: "Vollständigkeit des Mappings",
-  page_plans: "Übernahme der Funktionen in die Seitenpläne",
-  overall_plan: "Vollständigkeit des Gesamtplans",
-  implementation: "Umsetzung der Seitenpläne in der Vorschau",
+  capture: "Stichprobe der Erfassung",
+  mapping: "Stichprobe des Mappings",
+  overall_plan: "Vollständigkeit von Design und Zielseiten",
+  implementation: "Stichprobe der Umsetzung in der Vorschau",
 };
 const phases: Record<string, string> = {
   "0": "Erfassung",
   "5": "Design",
   "6": "Mapping",
-  "1": "Seitenpläne",
   "2": "Umsetzung",
   "7": "Technische Bereinigung",
   "4": "Prüfung",
@@ -49,24 +48,6 @@ function fields(parent: HTMLElement, value: Record<string, unknown>, labels: Rec
   }
 }
 
-function findings(parent: HTMLElement, value: unknown, key: string): void {
-  if (!Array.isArray(value)) return;
-  for (const [index, item] of (value as unknown[]).entries()) {
-    const finding = record(item);
-    const state = finding.status === "RESOLVED" ? "Behoben" : "Offen";
-    const entry = planningDetails(`Befund ${index + 1} · ${state}`, `${key}-finding-${index}`);
-    fields(entry, finding, {
-      problem: "Problem",
-      message: "Problem",
-      evidence: "Nachweis",
-      expected: "Erwartetes Ergebnis",
-      expected_result: "Erwartetes Ergebnis",
-      resolution_evidence: "Nachweis zur Bewertung",
-    });
-    parent.append(entry);
-  }
-}
-
 function instructions(parent: HTMLElement, value: unknown, key: string): void {
   for (const [phase, entries] of Object.entries(record(value))) {
     if (!Array.isArray(entries)) continue;
@@ -88,23 +69,12 @@ function correctionStatus(value: Record<string, unknown>, status: string): strin
   return "Korrekturplan noch offen";
 }
 
-function instructionChecks(parent: HTMLElement, value: unknown, key: string): void {
-  for (const [identifier, raw] of Object.entries(record(value))) {
-    const match = /^phase_(\d+)_instruction_(\d+)$/.exec(identifier);
-    if (!match) continue;
-    const check = record(raw);
-    const state = typeof check.status === "string" ? (statuses[check.status] ?? check.status) : "Noch offen";
-    const entry = planningDetails(`${phases[match[1]] ?? "Phase"} · Anweisung ${match[2]} · ${state}`, `${key}-${identifier}`);
-    fields(entry, check, { evidence: "Nachweis" });
-    parent.append(entry);
-  }
-}
-
 export function jobIterationAreas(phase: JobPipelinePhase, correction: boolean, timing: ReturnType<typeof jobTimingDisplay>): HTMLElement {
   const content = document.createElement("section");
   const prefix = correction ? "correction" : "inspection";
   for (const [area, label] of Object.entries(areas)) {
     const action = phase.actions.find((entry) => entry.name === `${prefix}:${area}`);
+    if (area === "overall_plan" && !action) continue;
     const value = result(action?.reason);
     const status = action?.status ?? "PENDING";
     const state = correction ? correctionStatus(value, status) : (statuses[status] ?? status);
@@ -117,9 +87,7 @@ export function jobIterationAreas(phase: JobPipelinePhase, correction: boolean, 
     }
     if (correction) instructions(details, value.instructions, key);
     else {
-      fields(details, value, { evidence: "Prüfergebnis" });
-      findings(details, value.findings, key);
-      instructionChecks(details, value.instruction_checks, key);
+      jobInspectionDetails(details, value, key, timing);
     }
     content.append(details);
   }

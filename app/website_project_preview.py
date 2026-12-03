@@ -83,7 +83,10 @@ def live_project_publication(slug):
     record = json.loads(read_artifact_file(path))
     if record.get("build_id") != build.id or record.get("slug") != slug or not project_preview_process(directory / "website-code", record):
         return None
-    return {"slug": slug, "build_id": build.id, "mode": "LIVE", "round": (build.review or {}).get("pipeline", {}).get("round", 1)}
+    manifest = json.loads(read_artifact_file(directory / "manifest.json"))
+    if manifest.get("build_id") != build.id:
+        return None
+    return {"slug": slug, "build_id": build.id, "mode": "LIVE", "round": manifest.get("round", 1)}
 
 
 def live_project_endpoint(slug):

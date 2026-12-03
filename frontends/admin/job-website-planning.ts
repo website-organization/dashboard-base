@@ -1,6 +1,8 @@
 import type { JobWebsitePlanningStage } from "./generated/models/JobWebsitePlanningStage";
 import type { JobWebsitePlanningPage } from "./generated/models/JobWebsitePlanningPage";
 import { jobWebsiteMapping, planningDetails, planningText } from "./job-website-mapping";
+import { jobDesignDiagnostics } from "./job-design-diagnostics";
+import { jobMappingDiagnostics } from "./job-mapping-diagnostics";
 
 const statuses: Record<string, string> = {
   PENDING: "Noch offen",
@@ -52,13 +54,23 @@ export function jobWebsitePlanning(stage: JobWebsitePlanningStage | undefined, k
     return content;
   }
   content.append(planningText(`Bearbeitungsstand: ${statuses[stage.status] ?? stage.status}`));
+  if (kind === "DESIGN") content.append(jobDesignDiagnostics(stage));
+  if (kind === "MAPPING") content.append(jobMappingDiagnostics(stage));
   const mappingComplete = !stage.decisions.some((decision) => decision.label === "Zuordnung abgeschlossen" && decision.value === "Nein");
-  if (kind === "DESIGN" && stage.decisions.length === 0)
+  if (kind === "DESIGN" && stage.status !== "FAILED" && stage.decisions.length === 0)
     for (const label of ["Gesamtwirkung", "Visuelle Hierarchie", "Seitenaufbau und Anzahl der Unterseiten"])
       content.append(planningText(`${label} festgelegt? Noch offen`));
   for (const decision of stage.decisions) content.append(planningText(`${decision.label}: ${decision.value}`));
   if (kind === "DESIGN")
-    content.append(planningText(stage.pages.length ? `${stage.pages.length} Seiten vorgesehen` : "Seitenstruktur und Anzahl noch offen"));
+    content.append(
+      planningText(
+        stage.pages.length
+          ? `${stage.pages.length} Seiten vorgesehen`
+          : stage.status === "FAILED"
+            ? "Kein freigegebenes Design vorhanden."
+            : "Seitenstruktur und Anzahl noch offen",
+      ),
+    );
   if (kind === "PAGE_PLANS")
     content.append(
       planningText(
@@ -103,6 +115,6 @@ export function jobWebsitePlanning(stage: JobWebsitePlanningStage | undefined, k
     discarded.append(jobWebsiteMapping(stage.discarded, "discarded"));
     content.append(discarded);
   }
-  for (const finding of stage.findings) content.append(planningText(`Befund für die nächste Schleife: ${finding}`));
+  for (const finding of stage.findings) content.append(planningText(finding));
   return content;
 }

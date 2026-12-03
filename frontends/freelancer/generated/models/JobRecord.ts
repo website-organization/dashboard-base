@@ -19,6 +19,7 @@ export interface JobRecord {
   paused: boolean;
   data_cleaned: boolean | null;
   cleanup_pending: boolean;
+  can_cleanup: boolean;
   can_retry: boolean;
   retry_blocked_reason: string | null;
   at: string | null;

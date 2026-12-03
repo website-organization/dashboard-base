@@ -1,5 +1,6 @@
 from urllib.parse import urlsplit
 
+from app.job_capture_findings import capture_page_findings
 from app.job_phase_page_state import phase_page_state
 from app.job_project_implementation import project_implementation_pages
 from app.source_brief import expanded_source
@@ -23,13 +24,15 @@ def capture_page(page, index, path, state, phase):
     audit = state.get("original_audit", {})
     summary = audit.get("pages", {}).get(str(index), {})
     failure = audit.get("failures", {}).get(str(index), {})
-    findings = [str(entry.get("message") or entry.get("kind") or entry) for entry in summary.get("findings", [])]
-    findings.extend(page_findings(phase, index, path, page["url"]))
+    findings, blocking = capture_page_findings(state, index)
+    phase_findings = page_findings(phase, index, path, page["url"])
+    findings.extend(phase_findings)
+    blocking = blocking or bool(phase_findings)
     if failure:
         findings.append(str(failure.get("reason") or "Originalbrowser-Erfassung fehlgeschlagen"))
     complete = summary.get("interaction_complete") is True
-    status = "FAILED" if findings else "COMPLETED" if complete else "PENDING"
-    if not findings and (audit.get("current") or {}).get("page_index") == index:
+    status = "FAILED" if blocking or failure else "COMPLETED" if complete else "PENDING"
+    if not blocking and not failure and (audit.get("current") or {}).get("page_index") == index:
         status = "RUNNING"
     files = [entry["url"] for name in ("media", "scripts") for entry in page.get(name, []) if entry.get("url")]
     files.extend(entry["url"] for entry in page.get("links", []) if entry.get("url") and urlsplit(entry["url"]).path.lower().endswith(".pdf"))

@@ -13,7 +13,7 @@ def inspect_form_receipt(view, program, passed):
     recorded = set()
     for entry in forms:
         if not isinstance(entry, dict) or entry.get("id") not in contracts or entry["id"] in recorded:
-            raise ValueError("Formular gehört nicht eindeutig zum aktuellen Seitenplan und Browserfall")
+            raise ValueError("Formular gehört nicht eindeutig zum aktuellen Mapping und Browserfall")
         recorded.add(entry["id"])
         validate_form_structure(entry, contracts[entry["id"]], attested=False)
     if passed and recorded != set(contracts):

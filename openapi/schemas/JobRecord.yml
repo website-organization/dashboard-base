@@ -21,6 +21,7 @@ required:
     paused,
     data_cleaned,
     cleanup_pending,
+    can_cleanup,
     can_retry,
     retry_blocked_reason,
     at,
@@ -52,6 +53,7 @@ properties:
   paused: { type: boolean }
   data_cleaned: { type: boolean, nullable: true }
   cleanup_pending: { type: boolean }
+  can_cleanup: { type: boolean }
   can_retry: { type: boolean }
   retry_blocked_reason: { type: string, nullable: true }
   at: { type: string, format: date-time, nullable: true }

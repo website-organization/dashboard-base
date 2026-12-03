@@ -16,7 +16,7 @@ def browser_download_materials(context, target, workspace):
     capture = context["results"].get("0", {}).get("data", {})
     implementation = context["results"].get("2", {}).get("data", {})
     records = {entry["url"]: entry for entry in implementation.get("source_downloads", implementation.get("state", {}).get("source_downloads", []))}
-    selected = {function["id"] for function in target["plan"]["functions"]}
+    selected = {function["id"] for function in target["functions"]}
     downloads = {}
     for function in capture.get("functions", []):
         original = function.get("source", {})

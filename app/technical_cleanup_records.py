@@ -6,6 +6,7 @@ from flask import g
 
 from app.database import database
 from app.models import Job
+from app.technical_cleanup_diagnostics import tool_diagnostics
 
 
 def cleanup_actions(state, live=False):
@@ -13,8 +14,12 @@ def cleanup_actions(state, live=False):
     if state.get("previous_findings"):
         result.append(
             {
-                "name": "technical:previous-findings", "status": "COMPLETED", "reused": False,
-                "started_at": None, "finished_at": None, "reason": json.dumps(state["previous_findings"], ensure_ascii=False),
+                "name": "technical:previous-findings",
+                "status": "COMPLETED",
+                "reused": False,
+                "started_at": None,
+                "finished_at": None,
+                "reason": json.dumps(state["previous_findings"], ensure_ascii=False),
             }
         )
     for key, node in state.get("nodes", {}).items():
@@ -28,7 +33,7 @@ def cleanup_actions(state, live=False):
                 "started_at": node.get("started_at"),
                 "finished_at": node.get("finished_at"),
                 "reused": False,
-                "reason": node.get("reason"),
+                "reason": tool_diagnostics(node["data"]) if ":check:" in key and node.get("data") else node.get("reason"),
             }
         )
         for index, activity in enumerate(node.get("activities", []), 1):
@@ -59,7 +64,7 @@ def cleanup_is_live(state):
         and job.lease_until > now
         and job.lease_token == state.get("lease_token")
         and observed
-        and 0 <= (now - observed).total_seconds() <= 3
+        and observed <= now < job.lease_until
     )
 
 

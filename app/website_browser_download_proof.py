@@ -15,7 +15,7 @@ def inspect_download_receipt(view, program, passed, used):
             raise ValueError("Download benötigt seinen tatsächlichen strukturierten Nachweis")
         key = entry.get("case_id"), entry.get("id")
         if key not in contracts or key in recorded:
-            raise ValueError("Download gehört nicht eindeutig zum aktuellen Seitenplan und Browserfall")
+            raise ValueError("Download gehört nicht eindeutig zum aktuellen Mapping und Browserfall")
         recorded.add(key)
         validate_download_structure(entry, contracts[key], sequence_limit=None)
         if entry["file"] in used:

@@ -16,7 +16,9 @@ def iteration_check_records(review, number):
             "label": label,
             "status": value.get("status", action.get("status", "PENDING")),
             "expected": label + "; dokumentiertes Ergebnis ohne offene Befunde",
-            "method": "Playwright an der tatsächlichen Vorschauwebsite" if area == "implementation" else "Prüfung der aktuellen Phasenergebnisse",
+            "method": "Playwright-Stichprobe an der tatsächlichen Vorschau"
+            if area == "implementation"
+            else "Stichprobe der aktuellen Phasenergebnisse",
             "waiting_for": [],
             "reused": False,
             "checked_at": action.get("finished_at"),

@@ -5,7 +5,7 @@ import { showError } from "../shared/elements";
 export function jobControls(api: JobControlsApi, job: JobRecord, refresh: () => Promise<void>): HTMLElement {
   const controls = document.createElement("span");
   controls.className = "job-controls";
-  function button(label: string, action: "pause" | "resume" | "cancel", disabled = false): void {
+  function button(label: string, action: "pause" | "resume" | "cancel" | "cleanup", disabled = false): void {
     const button = document.createElement("button");
     button.type = "button";
     button.id = `job-${action}-${job.id}`;
@@ -21,9 +21,17 @@ export function jobControls(api: JobControlsApi, job: JobRecord, refresh: () => 
         )
       )
         return;
+      if (action === "cleanup" && !window.confirm("Arbeitsdaten und zugehörige Vorschau bereinigen? Der Auftragsbericht bleibt erhalten.")) return;
       for (const control of controls.querySelectorAll("button")) control.disabled = true;
       const request = { jobId: job.id };
-      const operation = action === "pause" ? api.pauseJob(request) : action === "resume" ? api.resumeJob(request) : api.cancelJob(request);
+      const operation =
+        action === "cleanup"
+          ? api.cleanupJob(request)
+          : action === "pause"
+            ? api.pauseJob(request)
+            : action === "resume"
+              ? api.resumeJob(request)
+              : api.cancelJob(request);
       void operation
         .then(refresh)
         .catch(showError)
@@ -34,6 +42,7 @@ export function jobControls(api: JobControlsApi, job: JobRecord, refresh: () => 
   if (job.status === "RUNNING") button("Ⅱ Pause", "pause");
   if (job.status === "PENDING") button("▶", "resume", !job.paused);
   if (job.status === "RUNNING" || job.status === "PENDING") button("Abbrechen", "cancel");
+  if (job.can_cleanup) button("Bereinigen", "cleanup");
   return controls;
 }
 

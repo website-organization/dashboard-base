@@ -1,0 +1,33 @@
+post:
+  tags: [JobControls]
+  operationId: retryJobPhase
+  security: [{cookieAuth: [], csrfToken: []}]
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    - name: number
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1, maximum: 2147483647}
+    - name: phase
+      in: path
+      required: true
+      schema: {type: integer, enum: [0, 5, 6, 2, 7, 4, 8]}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/JobPhaseRetryRequest.yml}
+  responses:
+    "200":
+      description: Ergebnisse ab dieser Phase entfernt; aktive Zeit beginnt bei null, bisherige Phasenzeit zählt als Pause.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: {type: string, enum: [ok]}
+    default: {$ref: ../responses/error.yml}

@@ -4,6 +4,8 @@ import { jobDate, jobDuration } from "./job-format";
 import { jobPhaseActionName } from "./job-phase-action-names";
 import { jobIterationAreas } from "./job-iteration-areas";
 import { cleanupTitle, cleanupWindow, technicalCleanup } from "./job-technical-cleanup";
+import { phaseCopyControls } from "./job-phase-copy";
+import { actionLink } from "./action-link";
 
 const labels = {
   UNKNOWN: "Nicht überliefert",
@@ -39,15 +41,23 @@ export function jobPipelinePhases(
   extra: (index: number) => HTMLElement,
   timingDisplay: ReturnType<typeof jobTimingDisplay>,
   compact = false,
+  round?: number,
+  retry?: (index: number, generation: number) => Promise<void>,
 ): HTMLElement {
   const list = document.createElement("ol");
   list.className = "job-phases";
   const independent = Boolean(records["8"]);
-  const order = independent ? [0, 5, 6, 1, 2, 7, 4, 8] : records["5"] || records["6"] ? [0, 5, 6, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
+  const order = independent
+    ? records["1"]
+      ? [0, 5, 6, 1, 2, 7, 4, 8]
+      : [0, 5, 6, 2, 7, 4, 8]
+    : records["5"] || records["6"]
+      ? [0, 5, 6, 1, 2, 3, 4]
+      : [0, 1, 2, 3, 4];
   if (!independent && records["7"]) order.splice(order.indexOf(3), 0, 7);
-  for (const index of order) {
+  for (const [position, index] of order.entries()) {
     const name = records[String(index)]?.label ?? names[index] ?? "Planung";
-    const phase = records[String(index)] ?? {
+    const phase: JobPipelinePhase = records[String(index)] ?? {
       label: name,
       status: "PENDING",
       started_at: null,
@@ -65,7 +75,14 @@ export function jobPipelinePhases(
     const timing = document.createElement("span");
     timing.className = "job-phase-timing";
     timingDisplay.bind(timing, index === 7 ? cleanupWindow(phase) : phase);
-    title.append(label, timing);
+    title.append(label, timing, phaseCopyControls(details, name, position + 1, round));
+    if (retry && !compact) {
+      const button = actionLink("Erneut versuchen", () => retry(index, phase.retry_generation ?? 0));
+      button.disabled = phase.can_retry !== true;
+      button.setAttribute("aria-label", `${name} erneut versuchen`);
+      button.addEventListener("click", (event) => event.stopPropagation());
+      title.append(button);
+    }
     details.append(title);
     if (compact) {
       const note = document.createElement("p");
@@ -113,7 +130,12 @@ export function jobPipelinePhases(
     if (actions.childElementCount) technical.append(actions);
     else {
       const empty = document.createElement("p");
-      empty.textContent = phase.status === "UNKNOWN" ? "Aktionsdetails nicht mehr überliefert." : "Noch keine Aktionen protokolliert.";
+      empty.textContent =
+        phase.status === "UNKNOWN"
+          ? "Aktionsdetails nicht mehr überliefert."
+          : phase.finished_at
+            ? "Für diesen Durchlauf wurden keine einzelnen Arbeitsschritte protokolliert."
+            : "Noch keine Aktionen protokolliert.";
       technical.append(empty);
     }
     if (phase.findings && phase.findings !== "[]") technical.append(proof(phase.findings, `phase-${index}-findings`));

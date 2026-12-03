@@ -39,9 +39,9 @@ def valid_inspection_authorization(customer, publication, token):
         build = database.session.get(WebsiteBuild, value["build_id"])
         if not build or build.customer_id != customer.id or build.id != publication["build_id"]:
             return False
-        review = build.review or {}
-        pipeline = review.get("pipeline", {})
-        current = review.get("iteration_browser", {}).get("current") or {}
+        review = build.review_summary or {}
+        pipeline = review.get("iteration_inspection", {})
+        current = pipeline.get("current") or {}
         now = datetime.now(UTC)
         expires = datetime.fromisoformat(value["expires_at"])
         expected = {

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from app.agent_assessment import assess_source_functions
 from app.source_function_inventory import inventory_digest
 from app.website_planning_corrections import latest_corrections, resolved_planning_findings
+from app.website_planning_finding_records import record_planning_findings as record_planning_findings
 from app.website_planning_validation import validate_schema
 
 
@@ -51,10 +52,14 @@ def begin_stage(progress, name, inputs):
     )
 
 
-def planning_response(progress, instructions, schema, context):
+def planning_response(progress, instructions, schema, context, *, stage_name=None, image_documents=(), document_input=True, **assessment_options):
     progress.verify()
-    value = assess_source_functions({"instructions": instructions, **context}, schema, document_input=True)
+    value = assess_source_functions(
+        {"instructions": instructions, **context}, schema, document_input=document_input, image_documents=image_documents, **assessment_options
+    )
     progress.verify()
+    if stage_name:
+        save_stage(progress, stage_name, progress.state["website_planning"][stage_name], draft_response=deepcopy(value))
     validate_schema(value, schema)
     corrections = []
     for correction in value.get("corrections", []):
@@ -77,30 +82,6 @@ def planning_response(progress, instructions, schema, context):
         corrections.append({**correction, "evidence": deepcopy(target)})
     value["corrections"] = corrections
     return value
-
-
-def record_planning_findings(progress, name, findings):
-    number = progress.state["pipeline"]["round"]
-    existing = deepcopy(progress.state.get("website_planning_findings", []))
-    for finding in findings:
-        entry = {**finding, "round": number, "reported_by": name, "id": inventory_digest({"round": number, **finding})}
-        if not any(known["id"] == entry["id"] for known in existing):
-            existing.append(entry)
-    phase = {"DESIGN": 5, "MAPPING": 6, "PAGE_PLANS": 1}[name]
-    own = [entry for entry in existing if entry["round"] == number and entry["reported_by"] == name]
-    feedback = [
-        {
-            "phase": phase,
-            "action": "planning_finding_" + finding["id"],
-            "feedback": {"step": name, "issues": [{"path": finding["page_id"] or "Website", "code": "planning-contradiction", **finding}]},
-            "external": False,
-        }
-        for finding in own
-    ]
-    previous = progress.state.get("round_findings", [])
-    progress.save(
-        "WEBSITE_PLANNING_FINDINGS", website_planning_findings=existing, round_findings=previous + [item for item in feedback if item not in previous]
-    )
 
 
 def finish_stage(progress, name, stage, data):
@@ -138,4 +119,4 @@ def fail_planning_stage(progress, name, error):
         "next_action": "Den konkreten Phasenbefund anhand der vollständigen Eingaben in der nächsten Schleife korrigieren.",
     }
     record_planning_findings(progress, name, [finding])
-    save_stage(progress, name, stage, status="FAILED", error=str(error))
+    save_stage(progress, name, stage, status="FAILED", error=str(error), validation_errors=getattr(error, "validation_errors", [str(error)]))

@@ -1,9 +1,24 @@
 import re
 
-from app.agent_files import website_path
+from app.website_design_validation import validate_design as validate_design
 
 
-def validate_schema(value, schema, location="Plan"):
+def validate_schema(value, schema, location="Plan", _root=None):
+    root = schema if _root is None else _root
+    if "$ref" in schema:
+        reference = schema["$ref"]
+        definitions = root.get("$defs", {})
+        if not reference.startswith("#/$defs/") or reference[8:] not in definitions:
+            raise ValueError(location + ": ungültige lokale Schemareferenz")
+        return validate_schema(value, definitions[reference[8:]], location, root)
+    if "anyOf" in schema:
+        errors = []
+        for variant in schema["anyOf"]:
+            try:
+                return validate_schema(value, variant, location, root)
+            except ValueError as error:
+                errors.append(str(error))
+        raise ValueError(location + ": keine gültige Kombination der Mappingentscheidungen · " + " | ".join(dict.fromkeys(errors)))
     kinds = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool, "null": type(None)}
     expected = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
     if not any(type(value) is kinds[kind] for kind in expected):
@@ -14,12 +29,12 @@ def validate_schema(value, schema, location="Plan"):
         if set(value) != set(schema["properties"]):
             raise ValueError(location + ": fehlende oder fremde Felder")
         for key, child in schema["properties"].items():
-            validate_schema(value[key], child, location + "." + key)
+            validate_schema(value[key], child, location + "." + key, root)
     elif isinstance(value, list):
         if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", 2147483647):
             raise ValueError(location + ": ungültige Anzahl Einträge")
         for index, child in enumerate(value):
-            validate_schema(child, schema["items"], location + "." + str(index))
+            validate_schema(child, schema["items"], location + "." + str(index), root)
     elif isinstance(value, str):
         if "\x00" in value or len(value.strip()) < schema.get("minLength", 0) or len(value) > schema.get("maxLength", 262144):
             raise ValueError(location + ": leerer oder ungültiger Text")
@@ -37,30 +52,6 @@ def indexed_records(values, key="id"):
     return records
 
 
-def validate_design(value):
-    pages = indexed_records(value["pages"])
-    if "__global__" in pages:
-        raise ValueError("Die Kennung des Gesamtplans darf keiner Zielseite zugeordnet werden")
-    paths = [page["path"] for page in pages.values()]
-    if len(set(paths)) != len(paths) or "index.html" not in paths:
-        raise ValueError("Design benötigt eindeutige Zielseiten und eine Startseite")
-    for page in pages.values():
-        path = page["path"]
-        if website_path(path) != path or not path.endswith(".html") or "?" in path or "#" in path:
-            raise ValueError("Design benötigt relative HTML-Seitenpfade")
-        if not set(page["links"]) <= pages.keys() or len(set(page["links"])) != len(page["links"]):
-            raise ValueError("Design verweist auf fehlende oder doppelte Zielseiten")
-    reachable, pending = set(), [next(page["id"] for page in pages.values() if page["path"] == "index.html")]
-    while pending:
-        key = pending.pop()
-        if key not in reachable:
-            reachable.add(key)
-            pending.extend(pages[key]["links"])
-    if reachable != pages.keys():
-        raise ValueError("Alle geplanten Seiten müssen von der Startseite erreichbar sein")
-    return value
-
-
 def validate_mapping(value, items):
     elements = indexed_records(value["elements"])
     if set(elements) != {item["id"] for item in items}:
@@ -68,7 +59,8 @@ def validate_mapping(value, items):
     originals = {item["id"]: item for item in items}
     for element in elements.values():
         if (originals[element["id"]]["kind"] == "FINDING") != bool(element["original_finding_resolution"]):
-            raise ValueError("Jeder Originalbefund benötigt seine ausdrückliche Bewertung im Mapping")
+            message = "FINDING benötigt eine Befundbewertung" if originals[element["id"]]["kind"] == "FINDING" else "Befundbewertung muss null sein"
+            raise ValueError(element["id"] + ": " + message)
         treatment, placements = element["treatment"], element["placements"]
         if treatment == "DISCARD":
             if element["necessity"] != "UNNECESSARY" or placements:
