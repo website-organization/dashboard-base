@@ -39,6 +39,7 @@ function goalDetails(goal: JobAdminChangeGoal, key: string, timing: Timing): HTM
   details.append(textDetails("Geplanter Goal-Prompt", goal.prompt, `${key}-prompt`));
   details.append(planningText(`Dateien: ${goal.files.join(", ")}`));
   if (goal.depends_on.length) details.append(planningText(`Abhängigkeiten: ${goal.depends_on.join(", ")}`));
+  if (goal.media_ids?.length) details.append(planningText(`Vorbereitete Medien: ${goal.media_ids.join(", ")}`));
   const list = document.createElement("ul");
   for (const criterion of goal.acceptance) {
     const item = document.createElement("li");
@@ -55,8 +56,25 @@ function goalDetails(goal: JobAdminChangeGoal, key: string, timing: Timing): HTM
 export function adminChangePhase(value: JobAdminChangePhase, phase: number, timing: Timing): HTMLElement {
   const root = document.createElement("div");
   const key = `admin-change-${phase}`;
+  if (phase === 5 && value.admin_instruction != null) {
+    const heading = document.createElement("h4");
+    heading.textContent = "Admin-Prompt";
+    const instruction = planningText(value.admin_instruction);
+    instruction.style.whiteSpace = "pre-wrap";
+    instruction.style.overflowWrap = "anywhere";
+    root.append(heading, instruction);
+  }
   if (value.summary) root.append(planningText(value.summary));
+  if (value.design) root.append(textDetails("Verbindliche Designvorgaben für Desktop und Mobil", value.design, `${key}-design`));
   calls(root, value.calls ?? [], key, timing);
+  for (const medium of value.media_goals ?? []) {
+    const details = planningDetails(`Medienauftrag: ${medium.title}`, `${key}-media-${medium.id}`);
+    details.append(planningText(`Quelle: ${medium.source ?? "Neugenerierung"} · Ziel: ${medium.target}`));
+    details.append(planningText(`Format: ${medium.format} · Seitenverhältnis: ${medium.aspect_ratio}`));
+    details.append(textDetails("Vollständiger Medienprompt", medium.prompt, `${key}-media-prompt-${medium.id}`));
+    for (const criterion of medium.acceptance) details.append(planningText(`Abnahmekriterium: ${criterion}`));
+    root.append(details);
+  }
   for (const goal of value.goals ?? []) root.append(goalDetails(goal, `${key}-goal-${goal.id}`, timing));
   if (phase === 4) {
     const heading = document.createElement("h4");

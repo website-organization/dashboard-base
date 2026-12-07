@@ -13,7 +13,7 @@ def initial_pipeline(policy=1):
         "policy": policy,
         "technical_cleanup_policy": 1,
         "round": 1,
-        "phase": 0,
+        "phase": 5 if policy == 8 else 0,
         "status": "RUNNING",
         "rounds": [],
         "findings": [],

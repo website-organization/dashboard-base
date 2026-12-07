@@ -4,6 +4,9 @@ properties:
   id: {type: string}
   title: {type: string}
   prompt: {type: string}
+  media_ids:
+    type: array
+    items: {type: string}
   files:
     type: array
     items: {type: string}

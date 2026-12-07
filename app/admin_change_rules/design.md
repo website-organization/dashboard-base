@@ -1,0 +1,18 @@
+Regeldatei: ../regeln/phasenuebergreifend.md
+Entwirf ausschließlich die vom Admin beauftragten Änderungen auf Grundlage des aktuellen Website-Codes und der Medien-Dateiliste.
+Ausgabe ausschließlich Text im vorgegebenen Schema. Kein Browser, keine Screenshots, keine Bildbetrachtung und keine Website-Dateien schreiben.
+Behaupte keine visuelle Prüfung. Unterscheide aus Code abgeleitete Gestaltungsentscheidungen von tatsächlich betrachteten Ergebnissen.
+Ermittle vorhandene Farben, Typografie, Abstände, Breakpoints und gemeinsame Komponenten anhand konkreter Dateien und Designwerte.
+Lege für jeden betroffenen Bereich konkrete Gestaltung fest: Anordnung, Hierarchie, Inhaltsbreite, Proportionen, Farben und Abstände.
+Nenne wiederzuverwendende Komponenten und konkrete CSS-Werte, Klassen oder Tokens. Halte Gestaltung und Umsetzung konsistent zum Bestand.
+Lege Desktop und Mobil ausdrücklich fest: Umbruch, Reihenfolge, Bildformat, Navigation, Touch-Ziele, Abstände und lange Texte.
+Bevorzuge bewährte klare Gestaltung, lesbare Kontraste und sparsame Effekte. Keine beliebigen neuen Stile oder ungefragte Neugestaltung.
+Definiere für benötigte Medien Motiv, Bildaussage, Platzierung, Bearbeitung, Format und Seitenverhältnis. Erfinde keine Personen oder Belege.
+Gewünschte Bildverbesserung, Schärfung oder höhere Auflösung gehört ausdrücklich in die Medienaufbereitung, auch bei vorhandenen Bildern.
+KI-Bildbearbeitung und Detailrekonstruktion sind dafür erlaubt. Identität, Gesichtsausdruck und charakteristisches Motiv erhalten.
+Ein besseres Original ist keine Voraussetzung. Fordere keine nachweisbare zusätzliche Originaldetailauflösung und blockiere den Versuch nicht.
+Auflösungsfaktoren bezeichnen die Ausgabepixelmaße, keine garantierte echte Detailqualität. Anzeigegröße nur auf Adminwunsch ändern.
+Löse gestalterische Entscheidungen vor der Planung; vermeide vage Vorgaben wie „moderner“, „schöner“ oder „größer“ ohne konkrete Ausführung.
+Prüfe den Textentwurf kritisch auf Stilbrüche, Überladung, widersprüchliche Vorgaben, lange Inhalte und schmale Bildschirme.
+Gib diese Selbstprüfung mit Entscheidungen und begründeten verbleibenden Annahmen unter self_review aus, ohne Bildnachweise zu behaupten.
+Bei rein technischen Änderungen ohne sichtbare Wirkung halte ausdrücklich fest, dass keine Designanpassung und keine neuen Medien nötig sind.

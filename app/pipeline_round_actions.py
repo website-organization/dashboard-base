@@ -86,7 +86,7 @@ def finish_pipeline_phase(progress, phase, reason=None):
         result = progress.state.get("phase_results", {}).get(str(pipeline["round"]), {}).get(str(phase), {})
         if any(blocks_planning_phase(finding, phase) for finding in result.get("findings", [])):
             record["status"] = "FAILED"
-    if pipeline.get("policy") == 7:
+    if pipeline.get("policy") in {7, 8}:
         result = progress.state.get("phase_results", {}).get("1", {}).get(str(phase), {}).get("data", {})
         record["status"] = "FAILED" if any(action["status"] == "FAILED" for action in record.get("actions", [])) else "PASSED"
         if phase == 4:
@@ -106,6 +106,6 @@ def finish_pipeline_phase(progress, phase, reason=None):
     identity = inventory_digest({key: progress.state.get(key) for key in fields[phase]})
     actions = record.get("actions", [])
     record.update(findings=findings, reason=reason, identity=identity, reused=bool(actions) and all(item["reused"] for item in actions))
-    if pipeline.get("policy") == 7 and record["status"] == "FAILED" and not reason:
+    if pipeline.get("policy") in {7, 8} and record["status"] == "FAILED" and not reason:
         record["reason"] = next((item.get("reason") for item in reversed(actions) if item["status"] == "FAILED"), None)
     progress.save("PIPELINE_PHASE_COMPLETED", pipeline=pipeline)

@@ -12,7 +12,7 @@ def inspection_execution_status(areas):
 
 
 def public_inspection_phase(phase, review, number):
-    if review.get("pipeline", {}).get("policy") == 7:
+    if review.get("pipeline", {}).get("policy") in {7, 8}:
         return phase
     if not review.get("independent_website") or not phase.get("finished_at"):
         return phase

@@ -1,0 +1,13 @@
+type: object
+required: [id, title, prompt, source, target, format, aspect_ratio, acceptance]
+properties:
+  id: {type: string}
+  title: {type: string}
+  prompt: {type: string}
+  source: {type: string, nullable: true}
+  target: {type: string}
+  format: {type: string, enum: [PNG, JPEG, WEBP]}
+  aspect_ratio: {type: string}
+  acceptance:
+    type: array
+    items: {type: string}

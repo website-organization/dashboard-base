@@ -9,6 +9,7 @@ from app.build_artifact_files import read_artifact_file
 from app.build_artifact_layout import build_artifact_directory
 from app.database import database
 from app.models import WebsiteBuild
+from app.website_project_results import project_phase_directory
 
 
 def current_media_state(review):
@@ -19,14 +20,15 @@ def current_media_state(review):
 
 def public_media_preparation(build, review):
     result = []
-    for identifier, record in current_media_state(review).get("media", {}).items():
+    state = current_media_state(review) or current_media_state(build.review or {})
+    for identifier, record in state.get("media", {}).items():
         base = f"/api/jobs/website-builds/{build.id}/media/{identifier}/"
         task = record.get("task", {})
         placements = [place for order in task.get("orders", []) for place in order.get("placements", [])]
-        label = (
+        label = task.get("goal", {}).get("title") or (
             " · ".join(str(placements[0].get(key, "")) for key in ("page_id", "location"))
             if placements
-            else task.get("original", {}).get("path", identifier)
+            else task.get("original", {}).get("path") or identifier
         )
         variants = [
             {
@@ -44,7 +46,7 @@ def public_media_preparation(build, review):
                 "label": label,
                 "status": record.get("status", "PENDING"),
                 "instruction": "\n".join(dict.fromkeys(order["instruction"] for order in task.get("orders", []))),
-                "original_url": base + "original",
+                "original_url": base + "original" if task.get("original", {}).get("path") else "",
                 "original_path": task.get("original", {}).get("path", ""),
                 "started_at": record.get("started_at"),
                 "finished_at": record.get("finished_at"),
@@ -64,8 +66,12 @@ def media_preparation_image(build_id, medium_id, variant):
     build = database.session.get(WebsiteBuild, build_id)
     if build is None:
         abort(404, "Website-Auftrag fehlt")
-    record = current_media_state(build.review or {}).get("media", {}).get(medium_id, {})
-    root = build_artifact_directory(build_id, create=False) / "phase_4" / "medien" / medium_id
+    review = build.review or {}
+    record = current_media_state(review).get("media", {}).get(medium_id, {})
+    if not record:
+        abort(404, "Medium fehlt")
+    root = project_phase_directory(build_artifact_directory(build_id, create=False), 1, 9, review.get("pipeline", {}).get("policy", 6))
+    root = root / "medien" / medium_id
     if variant == "original":
         task = record.get("task", {})
         suffix = Path(task.get("original", {}).get("path", "")).suffix

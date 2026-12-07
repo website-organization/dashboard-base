@@ -115,6 +115,7 @@
 "JobMediaPreparation":{"$ref":"./schemas/JobMediaPreparation.yml"},
 "JobAdminChangePhase":{"$ref":"./schemas/JobAdminChangePhase.yml"},
 "JobAdminChangeGoal":{"$ref":"./schemas/JobAdminChangeGoal.yml"},
+"JobAdminChangeMediaGoal":{"$ref":"./schemas/JobAdminChangeMediaGoal.yml"},
 "JobAdminChangeCall":{"$ref":"./schemas/JobAdminChangeCall.yml"},
 "JobAdminChangeNote":{"$ref":"./schemas/JobAdminChangeNote.yml"},
 "JobMediaVariant":{"$ref":"./schemas/JobMediaVariant.yml"},

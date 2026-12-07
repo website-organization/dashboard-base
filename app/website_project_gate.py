@@ -4,7 +4,7 @@ from app.website_inspection_status import inspection_execution_status
 
 def project_workflow_error(review):
     pipeline = review.get("pipeline", {})
-    if pipeline.get("policy") == 7:
+    if pipeline.get("policy") in {7, 8}:
         from app.admin_change_workflow import admin_workflow_error
 
         return admin_workflow_error(review)

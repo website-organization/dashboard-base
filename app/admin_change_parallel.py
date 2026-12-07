@@ -8,6 +8,7 @@ from uuid import uuid4
 from flask import current_app, g
 
 from app.admin_change_access import AdminChangeAccess
+from app.admin_change_implementation import admin_implementation_inputs
 from app.admin_change_trace import change_time, save_change
 from app.build_artifact_files import json_artifact, write_artifact_file
 from app.database import database
@@ -25,7 +26,7 @@ def implement_admin_change(progress, workspace, plan):
     envelope = deepcopy(g.get("job_envelope"))
     state = deepcopy(progress.state.get("admin_change", {}).get("goals", {}))
     updates, stopped, mutation = Queue(), Event(), RLock()
-    directory = project_phase_directory(workspace.directory, 1, 2, 7) / "goals"
+    directory = project_phase_directory(workspace.directory, 1, 2, progress.state["pipeline"]["policy"]) / "goals"
     claims = WebsiteFileClaims(workspace.directory, media=True)
     for number, task in enumerate(plan["goals"], 1):
         state.setdefault(task["id"], {**task, "number": number, "status": "PENDING", "calls": []})
@@ -41,9 +42,11 @@ def implement_admin_change(progress, workspace, plan):
                 "validate_implementation erfolgreich ist. Technische Bereinigung und Bewertung des Git-Diffs führt der Runner anschließend aus; "
                 "fehlender Browserzugriff blockiert dieses Code-Goal nicht.\n\nCodeauftrag:\n" + task["prompt"]
             )
-            prompt = project_agent_instructions(workspace, 2) + "\n" + json.dumps(task, ensure_ascii=False)
+            inputs = admin_implementation_inputs(progress, workspace, task)
+            prompt = project_agent_instructions(workspace, 2) + "\n" + json.dumps(inputs, ensure_ascii=False)
             access = AdminChangeAccess(workspace, task, claims, uuid4().hex, mutation, stopped)
-            access.inputs = {"task": task}
+            access.allow_media = progress.state["pipeline"]["policy"] == 7
+            access.inputs = inputs
 
             def observe(values):
                 updates.put((task["id"], values))

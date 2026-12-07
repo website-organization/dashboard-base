@@ -38,6 +38,8 @@ class MediaGoalAccess:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     def original_view(self):
+        if self.original is None:
+            raise ValueError("Dieser Medienauftrag erstellt ein neues Bild ohne Originalreferenz")
         return original_media_view(self.original, self.directory)
 
     def generated(self, item):
@@ -71,7 +73,7 @@ class MediaGoalAccess:
             "height": height,
             "generation_id": item.get("generationId"),
             "instruction": item.get("revisedPrompt"),
-            "status": "UNREVIEWED",
+            "status": "UNREVIEWED" if getattr(self, "requires_review", True) else "GENERATED",
         }
         self.variants.append(record)
         self.approved = None
@@ -98,8 +100,9 @@ class MediaGoalAccess:
             return [{"type": "inputImage", "imageUrl": "data:" + kind + ";base64," + base64.b64encode(output.getvalue()).decode()}]
         if name != "review_medium" or entry is None:
             raise ValueError("Unbekanntes Medienwerkzeug oder unbekannte Variante")
-        if identifier not in self.inspected or "original" not in self.inspected or not arguments["review"].strip():
-            raise ValueError("Vor der Bewertung Original und Variante tatsächlich betrachten und konkrete Begründung angeben")
+        if identifier not in self.inspected or self.original is not None and "original" not in self.inspected or not arguments["review"].strip():
+            required = "Original und Variante" if self.original is not None else "Variante"
+            raise ValueError("Vor der Bewertung " + required + " tatsächlich betrachten und konkrete Begründung angeben")
         entry.update(status="APPROVED" if arguments["fulfilled"] else "REWORK", review=arguments["review"])
         self.approved = entry if arguments["fulfilled"] else None
         self.observe(variants=self.variants, approved=self.approved)

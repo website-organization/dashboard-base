@@ -56,10 +56,10 @@ def build_artifact_directory(build_id, create=True):
 def phase_artifact_directory(directory, number, phase):
     path = directory / "manifest.json"
     manifest = json.loads(path.read_text()) if path.exists() else {}
-    if manifest.get("pipeline_policy") == 7:
+    if manifest.get("pipeline_policy") in {7, 8}:
         from app.website_project_results import project_phase_directory
 
-        return project_phase_directory(directory, number, phase - 1, 7)
+        return project_phase_directory(directory, number, phase - 1, manifest["pipeline_policy"])
     count = 8
     if manifest.get("workflow") == "independent":
         order = phase_order({"policy": manifest.get("pipeline_policy", 3)})

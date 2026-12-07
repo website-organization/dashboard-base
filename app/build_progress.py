@@ -65,7 +65,7 @@ class BuildProgress:
             if self.brief.get("admin_change_job_id"):
                 from app.website_pipeline_state import initial_pipeline
 
-                self.state.update(independent_website=True, pipeline=initial_pipeline(7), phase_results={}, admin_change={})
+                self.state.update(independent_website=True, pipeline=initial_pipeline(8), phase_results={}, admin_change={})
             if not self.brief.get("update_request_id"):
                 self.state["source_function_policy"] = 1
                 self.state["rebuild_plan_policy"] = 1

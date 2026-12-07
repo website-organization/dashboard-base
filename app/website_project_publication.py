@@ -39,7 +39,7 @@ def project_release(progress, repository, commit):
     repository.validated_release = {"identity": expected, "files": release_files(root)}
     repository.check_scope()
     checks = {**progress.state.get("checks", {}), "selective_build": "PASSED"}
-    if progress.state.get("pipeline", {}).get("policy") != 7:
+    if progress.state.get("pipeline", {}).get("policy") not in {7, 8}:
         checks["technical_cleanup"] = "PASSED"
     progress.save("VALIDATED", checks=checks, validated_release=expected)
     return expected

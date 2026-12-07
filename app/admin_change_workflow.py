@@ -2,7 +2,9 @@ from copy import deepcopy
 from datetime import UTC, datetime
 
 from app.admin_change_cleanup import clean_admin_changes
+from app.admin_change_design import design_admin_change
 from app.admin_change_inspection import inspect_admin_change
+from app.admin_change_media import prepare_admin_media
 from app.admin_change_parallel import implement_admin_change
 from app.admin_change_plan import plan_admin_change
 from app.admin_change_rules import initialize_admin_rules
@@ -17,6 +19,7 @@ from app.runner_commands import command_environment
 from app.website_iteration_context import record_iteration_result
 from app.website_phase_git import after_phase_commit, before_phase_commit, initialize_phase_git
 from app.website_phase_retry_files import clean_phase_retry_files
+from app.website_pipeline_phases import phase_order
 from app.website_pipeline_state import initial_pipeline, pipeline_phase
 from app.website_project_preview import ensure_project_preview
 from app.website_project_repository import WebsiteProjectRepository
@@ -28,8 +31,8 @@ def admin_workflow_error(review):
     if pipeline.get("status") not in {"PASSED", "COMPLETED"} or not review.get("admin_change_ready"):
         return "Der Admin-Änderungsauftrag ist noch nicht vollständig geprüft."
     phases = pipeline.get("rounds", [{}])[-1].get("phases", {})
-    if any(phases.get(str(phase), {}).get("status") != "PASSED" for phase in (0, 2, 7)):
-        return "Planung, Umsetzung oder technische Bereinigung des Änderungsauftrags ist nicht abgeschlossen."
+    if any(phases.get(str(phase), {}).get("status") != "PASSED" for phase in phase_order(pipeline) if phase != 4):
+        return "Die vorbereitenden Phasen, Umsetzung oder technische Prüfung des Änderungsauftrags sind nicht abgeschlossen."
     if phases.get("4", {}).get("status") != "COMPLETED":
         return "Die Änderungsprüfung konnte nicht vollständig ausgeführt werden."
     return None
@@ -42,11 +45,12 @@ def run_admin_change(progress):
     if not (workspace.site / "package.json").is_file():
         raise JobActionRequired("Für den Adminauftrag fehlt der aktuelle generierte Website-Code")
     if not progress.state.get("independent_website"):
-        progress.save("PENDING", independent_website=True, pipeline=initial_pipeline(7), phase_results={}, admin_change={})
-    initialize_admin_rules(directory, progress.brief["requested_changes"])
+        progress.save("PENDING", independent_website=True, pipeline=initial_pipeline(8), phase_results={}, admin_change={})
+    policy = progress.state["pipeline"]["policy"]
+    initialize_admin_rules(directory, progress.brief["requested_changes"], policy)
     initialize_phase_git(progress)
     if not progress.state["pipeline"]["rounds"]:
-        pipeline_phase(progress, 0)
+        pipeline_phase(progress, phase_order(progress.state["pipeline"])[0])
     home = directory / ".runner-home"
     home.mkdir(mode=0o700, exist_ok=True)
     repository = WebsiteProjectRepository(workspace, command_environment(home))
@@ -58,7 +62,7 @@ def run_admin_change(progress):
         if admin_workflow_error(progress.state):
             raise JobActionRequired(admin_workflow_error(progress.state))
         return workspace, repository
-    for phase in (0, 2, 7, 4):
+    for phase in phase_order(progress.state["pipeline"]):
         if str(phase) in progress.state.get("phase_results", {}).get("1", {}):
             after_phase_commit(progress, phase)
             continue
@@ -68,9 +72,13 @@ def run_admin_change(progress):
         record_round_action(progress, phase, "admin_change", "RUNNING")
         try:
             plan = progress.state.get("admin_change", {}).get("plan")
-            if phase == 0:
+            if phase == 5:
+                result = design_admin_change(progress, workspace, assess_change)
+            elif phase == 0:
                 result = plan_admin_change(progress, workspace, assess_change)
                 save_change(progress, plan=result)
+            elif phase == 9:
+                result = prepare_admin_media(progress, workspace, plan)
             elif phase == 2:
                 result = implement_admin_change(progress, workspace, plan)
             elif phase == 7:

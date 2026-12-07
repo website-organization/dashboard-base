@@ -1,6 +1,7 @@
 import json
 from copy import deepcopy
 
+from app.admin_change_media_plan import validate_change_media
 from app.admin_change_paths import change_check_kind, change_route_path, validate_technical_target
 from app.admin_change_schema import change_plan_schema
 from app.agent_files import website_path
@@ -11,7 +12,7 @@ from app.website_project_files import project_configuration
 from app.website_project_results import project_phase_directory
 
 
-def validate_change_plan(plan):
+def validate_change_plan(plan, enhanced=False, workspace=None):
     plan = deepcopy(plan)
     if isinstance(plan, dict) and isinstance(plan.get("checks"), list):
         for entry in plan["checks"]:
@@ -23,7 +24,9 @@ def validate_change_plan(plan):
                     entry["path"] = change_route_path(entry["path"])
                 except ValueError as error:
                     raise ValueError(f"Prüfung {entry.get('id', '?')}: ungültiger Seitenpfad {entry['path'][:180]!r}: {error}") from error
-    validate_schema(plan, change_plan_schema())
+    validate_schema(plan, change_plan_schema(enhanced))
+    if enhanced:
+        validate_change_media(plan, workspace)
     goals = {entry["id"]: entry for entry in plan["goals"]}
     if len(goals) != len(plan["goals"]):
         raise ValueError("Änderungsplan enthält doppelte Goals")
@@ -60,18 +63,26 @@ def validate_change_plan(plan):
 
 
 def plan_admin_change(progress, workspace, assess):
+    policy = progress.state["pipeline"]["policy"]
+    enhanced = policy == 8
+    design = progress.state.get("admin_change", {}).get("design")
+    if enhanced and not design:
+        raise ValueError("Planung benötigt die verbindlichen Designvorgaben")
     prompt = {
         "instructions": project_agent_instructions(workspace, 0),
         "admin_instruction": progress.brief["requested_changes"],
         "website_code": [{"path": name, "content": content.decode()} for name, content in workspace.files(text_only=True).items()],
     }
+    if enhanced:
+        prompt.update(design=design, media_inventory=[{"path": path, "bytes": size} for path, size in workspace.inventory().items()])
     before = workspace.fingerprint()
-    plan = validate_change_plan(assess(progress, workspace, 0, prompt, change_plan_schema()))
+    plan = validate_change_plan(assess(progress, workspace, 0, prompt, change_plan_schema(enhanced)), enhanced, workspace)
     if before != workspace.fingerprint():
         raise ValueError("Die reine Textplanung hat Website-Code verändert")
-    directory = project_phase_directory(workspace.directory, 1, 0, 7)
-    for number, goal in enumerate(plan["goals"], 1):
-        target = directory / "goals" / f"goal_{number}"
-        target.mkdir(parents=True, mode=0o700, exist_ok=True)
-        write_artifact_file(target / "prompt.txt", (goal["prompt"] + "\n" + json.dumps(goal, ensure_ascii=False)).encode())
+    directory = project_phase_directory(workspace.directory, 1, 0, policy)
+    for kind in ("goals", "media_goals"):
+        for number, goal in enumerate(plan.get(kind, []), 1):
+            target = directory / kind / f"goal_{number}"
+            target.mkdir(parents=True, mode=0o700, exist_ok=True)
+            write_artifact_file(target / "prompt.txt", (goal["prompt"] + "\n" + json.dumps(goal, ensure_ascii=False)).encode())
     return plan

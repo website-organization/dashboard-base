@@ -11,16 +11,17 @@ from app.website_project_files import project_configuration, validate_project_im
 
 class AdminChangeAccess(WebsiteGoalAccess):
     code_only = True
+    allow_media = False
 
     def __init__(self, workspace, task, claims, owner, mutation_lock, stopped):
         super().__init__(workspace, {"pages": []}, {"id": task["id"], "path": task["files"][0]}, claims, owner, mutation_lock, stopped)
         self.task = task
 
     def tools(self):
-        return [entry for entry in goal_tools() if entry["name"] != "prepare_original_texts"] + [image_tool()]
+        return [entry for entry in goal_tools() if entry["name"] != "prepare_original_texts"] + ([image_tool()] if self.allow_media else [])
 
     def call(self, name, arguments):
-        if name != "sharpen_website_image":
+        if name != "sharpen_website_image" or not self.allow_media:
             return super().call(name, arguments)
         check_process_job()
         if self.stopped.is_set():
@@ -41,12 +42,13 @@ class AdminChangeAccess(WebsiteGoalAccess):
             name in self.task["files"]
             and name not in project_configuration
             and not name.startswith("scripts/")
-            and PurePosixPath(name).suffix.lower() in {".html", ".css", ".ts", ".tsx", ".json", ".svg", ".txt"} | image_suffixes
+            and PurePosixPath(name).suffix.lower()
+            in {".html", ".css", ".ts", ".tsx", ".json", ".svg", ".txt"} | (image_suffixes if self.allow_media else set())
         )
 
     def write(self, files, delete):
         if any(PurePosixPath(entry["path"]).suffix.lower() in image_suffixes for entry in files):
-            raise ValueError("Binäre Bilder mit sharpen_website_image bearbeiten, nicht als Text schreiben")
+            raise ValueError("Binäre Bilder ausschließlich in der Medienaufbereitung bearbeiten, nicht als Text schreiben")
         names = {entry["path"] for entry in files} | set(delete)
         if any(not self.writable(name) for name in names):
             raise ValueError("Nur die im Änderungs-Goal geplanten Website-Dateien dürfen bearbeitet werden")

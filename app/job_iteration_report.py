@@ -4,7 +4,7 @@ from app.website_correction_schema import inspection_areas
 
 
 def iteration_check_records(review, number):
-    if review.get("pipeline", {}).get("policy") == 7:
+    if review.get("pipeline", {}).get("policy") in {7, 8}:
         status = review["pipeline"].get("status", "RUNNING")
         return {
             "changes": {
@@ -12,7 +12,7 @@ def iteration_check_records(review, number):
                 "label": "Prüfung der Adminänderungen",
                 "status": "FAILED" if status == "COMPLETED" else status,
                 "expected": "Beauftragte Änderungen korrekt umgesetzt",
-                "method": "Git-Diff, Werkzeuge und gezielte Playwright-Prüfung",
+                "method": "Abgleich von Adminanweisung und Git-Diff; technische Werkzeugprüfung",
                 "waiting_for": [],
                 "reused": False,
                 "checked_at": None,

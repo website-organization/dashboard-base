@@ -31,12 +31,12 @@ def review_findings(build):
         with artifact_manifest(build.id, create=False) as (directory, manifest):
             values = PhaseStateValues(directory, manifest)
             fields = manifest.get("state", {}).get("fields", {})
-            if review.get("pipeline", {}).get("policy") == 7:
+            if review.get("pipeline", {}).get("policy") in {7, 8}:
                 append(metadata_path(values, fields, ("admin_change", "inspection", "findings")), "Prüfung der Adminänderungen")
             for area, label in inspection_areas.items():
                 append(metadata_path(values, fields, ("phase_results", number, "4", "areas", area, "findings")), label)
     except (FileNotFoundError, ArtifactOwnerMismatch):
-        if review.get("pipeline", {}).get("policy") == 7:
+        if review.get("pipeline", {}).get("policy") in {7, 8}:
             append(review.get("admin_change", {}).get("inspection", {}).get("findings", []), "Prüfung der Adminänderungen")
         for area, result in review.get("phase_results", {}).get(number, {}).get("4", {}).get("areas", {}).items():
             append(result.get("findings", []), inspection_areas.get(area, area))

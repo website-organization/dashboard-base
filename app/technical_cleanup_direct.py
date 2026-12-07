@@ -24,7 +24,7 @@ def direct_correction_prompt(progress, findings):
     scope = (
         "Bearbeite ausschließlich als schreibbar ausgewiesene geänderte Dateien. "
         "Neue Hilfsmodule nur zur Aufteilung dieser Dateien anlegen. Unveränderten Code ausschließlich lesen. "
-        if progress.state.get("pipeline", {}).get("policy") == 7
+        if progress.state.get("pipeline", {}).get("policy") in {7, 8}
         else "Ändere keine Originaltextkonstanten. "
     )
     return (

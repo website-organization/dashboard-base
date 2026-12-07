@@ -50,7 +50,7 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
     original_review = review
     independent = review.get("independent_website", False)
     pipeline = review.get("pipeline", {})
-    admin_change = pipeline.get("policy") == 7
+    admin_change = pipeline.get("policy") in {7, 8}
     single_run = independent and pipeline.get("policy", 1) >= 5
     retryable = phase_retry_allowed(build, review)
     rounds = pipeline.get("rounds", [])

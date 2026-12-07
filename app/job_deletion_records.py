@@ -1,6 +1,7 @@
 from sqlalchemy import delete, select
 
 from app.database import database
+from app.job_deletion_updates import delete_generation_update
 from app.models import (
     Job,
     JobAttempt,
@@ -8,7 +9,6 @@ from app.models import (
     JobReport,
     PortalAcceptance,
     PreviewTicket,
-    UpdateRequest,
     WebsiteAsset,
     WebsiteBuild,
     WebsiteFormBackend,
@@ -44,7 +44,7 @@ def delete_generation_records(build, identifiers, customer, remaining):
     database.session.execute(delete(Job).where(Job.id.in_(identifiers)))
     database.session.execute(delete(WebsiteBuild).where(WebsiteBuild.id == build.id))
     if update_id:
-        database.session.execute(delete(UpdateRequest).where(UpdateRequest.id == update_id))
+        delete_generation_update(update_id)
 
 
 def other_customer_builds(build):

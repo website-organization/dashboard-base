@@ -24,7 +24,9 @@ export function jobPipelinePhases(
   const independent = singleRun || Boolean(records["8"]);
   const adminChange = Object.values(records).some((phase) => phase.admin_change != null);
   const order = adminChange
-    ? [0, 2, 7, 4]
+    ? records["5"]
+      ? [5, 0, 9, 2, 7, 4]
+      : [0, 2, 7, 4]
     : singleRun
       ? records["9"]
         ? [0, 5, 6, 9, 2, 7, 4]

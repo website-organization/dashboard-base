@@ -6,14 +6,16 @@ from app.mock_browser_files import browser_directories
 from app.source_function_cleanup import remove_function_request
 from app.website_phase_git import restore_phase_commit
 from app.website_phase_git_recovery import finish_git_restore
-from app.website_project_results import project_phases
+from app.website_project_results import project_phase_number, project_phases
 
 
 def clean_phase_retry_files(progress):
     request = progress.state.get("phase_retry_cleanup")
     if not request:
         return
-    number, position = request["round"], project_phases[request["phase"]]
+    number = request["round"]
+    policy = progress.state["pipeline"].get("policy", 1)
+    position = project_phase_number(request["phase"], policy) if policy in {7, 8} else project_phases[request["phase"]]
     if request.get("requests"):
         directories = browser_directories()
         for identifier in request["requests"]:

@@ -54,6 +54,7 @@ export function jobPhaseContent(
       root.append(reason);
     }
     root.append(adminChangePhase(phase.admin_change, index, timingDisplay));
+    if (index === 9) root.append(jobMediaPreparation(phase, timingDisplay));
     return root;
   }
   if (index === 7) {

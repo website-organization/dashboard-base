@@ -2,6 +2,8 @@ from flask import abort, g
 from sqlalchemy import select
 
 from app.database import database
+from app.job_context import job_query
+from app.job_deletion_git import generation_deletion_git
 from app.job_report_legacy import build_job_ids
 from app.models import AuditLog, Customer, Domain, Job, JobLog, Target, WebsiteBuild
 
@@ -39,6 +41,19 @@ def lock_deletion_customer(build):
     )
     if dependent is not None:
         abort(409, "Ein anderer Website-Auftrag verwendet noch das Formularbackend dieser Erstellung")
+    later = database.session.scalar(
+        select(WebsiteBuild.id)
+        .join(Customer, Customer.id == WebsiteBuild.customer_id)
+        .where(Customer.target_id == customer.target_id, WebsiteBuild.id > build.id)
+        .limit(1)
+    )
+    if later is not None:
+        abort(409, "Für diesen Lead existiert ein späterer Auftrag; bitte zuerst die späteren Aufträge löschen")
+    active = database.session.execute(
+        job_query().where(Target.id == customer.target_id, Job.kind.in_(["BUILD", "PREVIEW", "UPDATE"]), Job.status.in_(["PENDING", "RUNNING"]))
+    ).first()
+    if active is not None:
+        abort(409, "Für diesen Lead ist noch ein Website-Auftrag aktiv; bitte zuerst beenden")
     return customer
 
 
@@ -57,6 +72,8 @@ def request_job_deletion(row, identifiers):
     if any(job.wait_reason == "CLEANUP_REQUESTED" for job in jobs):
         abort(409, "Die Daten werden bereits bereinigt; bitte anschließend löschen")
     lock_deletion_customer(build)
+    with generation_deletion_git(build):
+        pass
     for job in jobs:
         if job.kind not in {"BUILD", "PREVIEW", "UPDATE"}:
             abort(409, "Nur Website-Generierungsaufträge können hier gelöscht werden")

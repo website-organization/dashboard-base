@@ -1,7 +1,12 @@
 type: object
 nullable: true
 properties:
+  admin_instruction: {type: string, nullable: true}
   summary: {type: string, nullable: true}
+  design: {type: string, nullable: true}
+  media_goals:
+    type: array
+    items: {$ref: JobAdminChangeMediaGoal.yml}
   rules: {type: string, nullable: true}
   goals:
     type: array

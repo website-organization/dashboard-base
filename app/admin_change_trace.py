@@ -20,7 +20,8 @@ def save_change(progress, **values):
 def assess_change(progress, workspace, phase, prompt, schema, images=()):
     calls = deepcopy(progress.state.get("admin_change", {}).get("calls", {}))
     entries = calls.setdefault(str(phase), [])
-    directory = project_phase_directory(workspace.directory, 1, phase, 7) / "modellaufrufe" / f"aufruf_{len(entries) + 1}"
+    directory = project_phase_directory(workspace.directory, 1, phase, progress.state["pipeline"]["policy"]) / "modellaufrufe"
+    directory = directory / f"aufruf_{len(entries) + 1}"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     entry = {"prompt": json.dumps(prompt, ensure_ascii=False), "status": "RUNNING", "started_at": change_time()}
     entries.append(entry)

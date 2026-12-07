@@ -8,6 +8,8 @@ project_phases = {0: 1, 5: 2, 6: 3, 9: 4, 2: 5, 7: 6, 4: 7, 8: 8}
 
 
 def project_phase_number(phase, policy):
+    if policy == 8:
+        return {5: 1, 0: 2, 9: 3, 2: 4, 7: 5, 4: 6}[phase]
     return {0: 1, 2: 2, 7: 3, 4: 4}[phase] if policy == 7 else project_phases[phase]
 
 
@@ -17,6 +19,9 @@ def project_phase_directory(directory, number, phase, policy=None):
         manifest = json.loads(path.read_text()) if path.exists() else {}
         policy = manifest.get("pipeline_policy", 5)
     iteration = directory if policy >= 5 else private_artifact_directory(directory / ("schleife_" + str(number)))
+    if policy == 8:
+        label = {5: "design", 0: "planung", 9: "medienaufbereitung", 2: "umsetzung", 7: "technische_pruefung", 4: "pruefung"}[phase]
+        return private_artifact_directory(iteration / f"phase_{project_phase_number(phase, policy)}_{label}")
     if policy == 7:
         name = {0: "phase_1_planung", 2: "phase_2_umsetzung", 7: "phase_3_technische_bereinigung", 4: "phase_4_pruefung"}[phase]
         return private_artifact_directory(iteration / name)

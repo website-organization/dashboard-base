@@ -1,5 +1,7 @@
 from copy import deepcopy
 
+from app.admin_change_retry import restore_admin_retry
+from app.website_pipeline_phases import phase_order
 from app.website_project_results import project_phases
 
 retained_fields = {
@@ -30,8 +32,9 @@ def paused_phase_windows(record, now):
 
 def reset_phase_results(review, number, phase, now):
     old = deepcopy(review)
-    position = project_phases[phase]
     pipeline = old["pipeline"]
+    positions = {key: index + 1 for index, key in enumerate(phase_order(pipeline))} if pipeline.get("policy") == 8 else project_phases
+    position = positions[phase]
     current_round = pipeline["round"]
     selected = next(entry for entry in pipeline["rounds"] if entry["number"] == number)
     if pipeline.get("policy") == 7:
@@ -39,7 +42,7 @@ def reset_phase_results(review, number, phase, now):
     history = {}
     for key, windows in old.get("phase_time_history", {}).items():
         previous_round, logical = map(int, key.split(":"))
-        if previous_round < number or previous_round == number and project_phases[logical] < position:
+        if previous_round < number or previous_round == number and positions[logical] < position:
             history[key] = deepcopy(windows)
         else:
             history[key] = paused_phase_windows({"previous_windows": windows}, now)
@@ -48,7 +51,7 @@ def reset_phase_results(review, number, phase, now):
             for key, record in iteration["phases"].items():
                 history[f"{iteration['number']}:{key}"] = paused_phase_windows(record, now)
     for key, record in selected["phases"].items():
-        if project_phases[int(key)] < position:
+        if positions[int(key)] < position:
             continue
         selected["phases"][key] = {
             "label": record["label"],
@@ -65,16 +68,14 @@ def reset_phase_results(review, number, phase, now):
     for key in ("finished_at", "checks", "plan", "inspection_pages", "findings"):
         selected.pop(key, None)
     results = {key: value for key, value in old.get("phase_results", {}).items() if int(key) < number}
-    results[str(number)] = {
-        key: value for key, value in old.get("phase_results", {}).get(str(number), {}).items() if project_phases[int(key)] < position
-    }
+    results[str(number)] = {key: value for key, value in old.get("phase_results", {}).get(str(number), {}).items() if positions[int(key)] < position}
     state = {key: deepcopy(old[key]) for key in retained_fields if key in old}
     if state.get("lead_git"):
         for field in ("before", "after"):
             state["lead_git"][field] = {
                 key: value
                 for key, value in state["lead_git"].get(field, {}).items()
-                if (int(key.split(":")[0]), project_phases[int(key.split(":")[1])]) < (number, position + (1 if field == "before" else 0))
+                if (int(key.split(":")[0]), positions[int(key.split(":")[1])]) < (number, position + (1 if field == "before" else 0))
             }
     state.update(
         pipeline=pipeline,
@@ -90,11 +91,11 @@ def reset_phase_results(review, number, phase, now):
     if position == 1:
         requests.append(old.get("original_audit", {}).get("current"))
         requests.extend(old.get("original_audit", {}).get("currents", {}).values())
-    state["phase_retry_cleanup"]["requests"] = [entry["id"] for entry in requests if entry and position <= project_phases[4]]
+    state["phase_retry_cleanup"]["requests"] = [entry["id"] for entry in requests if entry and position <= positions[4]]
     if number > 1:
         state["round_instructions"] = deepcopy(results.get(str(number - 1), {}).get("8", {}))
-    for logical in project_phases:
-        if project_phases[logical] >= position:
+    for logical in positions:
+        if positions[logical] >= position:
             break
         data = results[str(number)].get(str(logical), {}).get("data", {})
         values = deepcopy(data.get("state", {}))
@@ -102,9 +103,9 @@ def reset_phase_results(review, number, phase, now):
         state.update(values)
         if stages:
             state["website_planning"] = stages
-    if position > project_phases[7]:
+    if position > positions[7]:
         state["technical_cleanup"] = deepcopy(results[str(number)].get("7", {}).get("data", {}).get("technical_cleanup", {}))
-    if position > project_phases[4] and old.get("iteration_browser", {}).get("round") == number:
+    if position > positions[4] and old.get("iteration_browser", {}).get("round") == number:
         state["iteration_browser"] = deepcopy(old.get("iteration_browser", {}))
     owners = {"DESIGN": 2, "MAPPING": 3, "IMPLEMENTATION": 5, "PAGE_PLANS": 5}
     state["website_planning_findings"] = [
@@ -113,13 +114,7 @@ def reset_phase_results(review, number, phase, now):
         if entry["round"] < number or entry["round"] == number and owners[entry["reported_by"]] < position
     ]
     findings = old.get("round_findings", []) if current_round == number else []
-    state["round_findings"] = [entry for entry in findings if project_phases[entry["phase"]] < position]
-    if pipeline.get("policy") == 7:
-        prior = old.get("admin_change", {})
-        calls = {key: value for key, value in prior.get("calls", {}).items() if project_phases[int(key)] < position}
-        state["admin_change"] = {"calls": calls}
-        if phase != 0:
-            state["admin_change"]["plan"] = deepcopy(prior["plan"])
-        if phase in {7, 4}:
-            state["admin_change"]["goals"] = deepcopy(prior.get("goals", {}))
+    state["round_findings"] = [entry for entry in findings if positions[entry["phase"]] < position]
+    if pipeline.get("policy") in {7, 8}:
+        restore_admin_retry(state, old, phase, positions)
     return state

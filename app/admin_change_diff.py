@@ -7,7 +7,8 @@ def admin_change_diff(progress, workspace):
     git = progress.state["lead_git"]
     prefix = workspace.site.relative_to(lead_directory(workspace.directory)).as_posix() + "/"
     with phase_git_repository(progress).locked() as repository:
-        before, after = git["before"]["1:2"], git["after"].get("1:7", git["after"]["1:2"])
+        first = "1:9" if progress.state["pipeline"]["policy"] == 8 else "1:2"
+        before, after = git["before"][first], git["after"].get("1:7", git["after"]["1:2"])
         names = repository.command("diff", "--name-only", "--no-renames", "-z", before, after, "--", prefix)
         files = [name.removeprefix(prefix) for name in names.split("\0") if name]
         files = [name for name in files if name not in project_configuration and not name.startswith("scripts/")]

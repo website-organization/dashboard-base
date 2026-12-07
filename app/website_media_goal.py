@@ -33,7 +33,7 @@ def run_media_goal(configuration, access, objective, prompt, observe):
                 "approvalPolicy": "never",
                 "ephemeral": False,
                 "config": settings,
-                "dynamicTools": media_tools(),
+                "dynamicTools": access.tools() if hasattr(access, "tools") else media_tools(),
                 "developerInstructions": prompt,
             },
             deadline(),
@@ -45,9 +45,9 @@ def run_media_goal(configuration, access, objective, prompt, observe):
         first = True
         while True:
             inputs = [{"type": "text", "text": instruction, "text_elements": []}]
-            if first:
+            if first and access.original is not None:
                 inputs.append({"type": "localImage", "path": str(access.original_view())})
-                first = False
+            first = False
             result = server.request("turn/start", {"threadId": thread_id, "input": inputs, "model": "gpt-6.1-terra", "effort": "medium"}, deadline())
             turn_id = result["turn"]["id"]
             answer = None
@@ -71,22 +71,30 @@ def run_media_goal(configuration, access, objective, prompt, observe):
                     if params["turn"]["status"] != "completed":
                         raise server_failure(params["turn"].get("error") or params["turn"])
                     break
+            if not getattr(access, "requires_review", True) and access.approved:
+                observe(output=answer)
+                return access.approved
             goal = server.request("thread/goal/get", {"threadId": thread_id}, deadline())["goal"]
             observe(goal=goal, output=answer)
             if goal and goal["status"] == "usageLimited":
                 raise CodexUsageLimit("Medien-Goal hat das Nutzungskontingent erreicht")
             if goal and goal["status"] == "complete":
-                if access.approved and all(variant["status"] != "UNREVIEWED" for variant in access.variants):
+                if access.approved and (not getattr(access, "requires_review", True) or all(v["status"] != "UNREVIEWED" for v in access.variants)):
                     return access.approved
                 instruction = (
                     "Es fehlt eine vollständige Bewertung aller Varianten oder ein freigegebenes Ergebnis. "
                     "Betrachte, prüfe und korrigiere die Bilder."
                 )
+                if not getattr(access, "requires_review", True):
+                    instruction = "Erzeuge das beauftragte Bild und wähle das Ergebnis mit select_medium. Eine Bewertung ist nicht erforderlich."
                 server.request("thread/goal/set", {"threadId": thread_id, "status": "active", "origin": "user"}, deadline())
                 continue
             if not goal or goal["status"] in {"paused", "blocked", "usageLimited", "budgetLimited"}:
                 raise CodexExecutionError("Medien-Goal nicht abgeschlossen: " + str(goal))
-            instruction = "Setze das Medien-Goal fort. Betrachte Original und Varianten, korrigiere und bewerte die vollständige Vorgabe."
+            reference = "Original und Varianten" if access.original is not None else "alle Varianten"
+            instruction = "Setze das Medien-Goal fort. Betrachte " + reference + ", korrigiere und bewerte die vollständige Vorgabe."
+            if not getattr(access, "requires_review", True):
+                instruction = "Setze die beauftragte KI-Bearbeitung fort und wähle das Ergebnis mit select_medium. Keine Bewertung erforderlich."
     finally:
         if thread_id:
             with suppress(Exception):
