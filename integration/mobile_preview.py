@@ -1,7 +1,10 @@
 import json
+from threading import Condition
+from unittest import TestCase
 from urllib.parse import parse_qs, urlsplit
 
 from app.database import database
+from app.mobile_browser import MobileBrowser
 from app.models import PreviewTicket
 from app.preview_address import preview_hostname
 from app.preview_handoff import issue_ticket
@@ -9,6 +12,21 @@ from app.working_preview_ticket import issue_working_ticket
 from integration.mobile_preview_fixtures import ready_mobile_preview
 from integration.mobile_preview_sessions import MobileSessionCases
 from integration.support import IntegrationCase
+
+
+class MobileFrameStreamCases(TestCase):
+    def test_each_frame_arrives_with_complete_headers_for_the_next_part(self):
+        browser = MobileBrowser.__new__(MobileBrowser)
+        browser.closed = False
+        browser.updated = Condition()
+        browser.frame = b"first"
+        stream = browser.stream()
+        part = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+        self.assertEqual(next(stream), part)
+        self.assertEqual(next(stream), b"first\r\n" + part)
+        browser.frame = b"second"
+        self.assertEqual(next(stream), b"second\r\n" + part)
+        stream.close()
 
 
 class ActualMobilePreviewCases(MobileSessionCases, IntegrationCase):

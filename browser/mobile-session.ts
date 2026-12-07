@@ -25,6 +25,8 @@ const browser = await chromium.launch({ chromiumSandbox: true, proxy: { server: 
 const context = await browser.newContext({ ...profile, locale: "de-DE", acceptDownloads: false });
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
+let pageScale = 1;
+let contentTop = 0;
 context.on("page", (popup) => {
   if (popup === page) return;
   void popup
@@ -34,7 +36,9 @@ context.on("page", (popup) => {
     .finally(() => popup.close().catch(() => undefined));
 });
 async function input(page: Page, cdp: CDPSession, event: Input) {
-  const { type, x = 0, y = 0, delta = 0, key = "" } = event;
+  const { type, delta = 0, key = "" } = event;
+  const x = (event.x ?? 0) / pageScale;
+  const y = ((event.y ?? 0) - contentTop) / pageScale;
   if (type === "back") await page.goBack({ waitUntil: "commit", timeout: 5000 });
   else if (type === "text") await page.keyboard.insertText(key);
   else if (type === "key") await page.keyboard.press(key);
@@ -45,11 +49,36 @@ async function input(page: Page, cdp: CDPSession, event: Input) {
     await cdp.send("Input.dispatchTouchEvent", { type: touch, touchPoints: touch === "touchEnd" ? [] : [{ x, y }] });
   }
 }
+
+const pending: Input[] = [];
+let processing = false;
+function enqueue(event: Input) {
+  const last = pending.at(-1);
+  if (last?.type === "wheel" && event.type === "wheel" && event.x === last.x && event.y === last.y) {
+    const delta = event.delta ?? 0;
+    if (Math.sign(last.delta ?? 0) === Math.sign(delta)) {
+      last.delta = (last.delta ?? 0) + delta;
+      return;
+    }
+  }
+  pending.push(event);
+}
+async function dispatchPending() {
+  processing = true;
+  try {
+    let event: Input | undefined;
+    while ((event = pending.shift())) await input(page, cdp, event).catch(() => undefined);
+  } finally {
+    processing = false;
+  }
+}
 try {
   page.on("dialog", (dialog) => void dialog.dismiss());
   page.on("crash", () => process.exit(1));
   await page.goto(url, { waitUntil: "commit", timeout: 25000 });
-  cdp.on("Page.screencastFrame", ({ data, sessionId }: { data: string; sessionId: number }) => {
+  cdp.on("Page.screencastFrame", ({ data, sessionId, metadata }) => {
+    pageScale = metadata.pageScaleFactor;
+    contentTop = metadata.offsetTop;
     process.stdout.write(data + "\n", () => void cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => undefined));
   });
   await cdp.send("Page.startScreencast", {
@@ -58,10 +87,13 @@ try {
     maxWidth: profile.viewport.width * 2,
     maxHeight: profile.viewport.height * 2,
   });
+  let dispatch = Promise.resolve();
   for await (const line of lines) {
     const events = JSON.parse(line) as Input[];
-    for (const event of events) await input(page, cdp, event).catch(() => undefined);
+    for (const event of events) enqueue(event);
+    if (!processing) dispatch = dispatchPending();
   }
+  await dispatch;
 } finally {
   await browser.close();
 }

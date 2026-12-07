@@ -47,11 +47,12 @@ class MobileBrowser:
 
     def read_frames(self):
         try:
-            for line in self.process.stdout:
-                frame = base64.b64decode(line, validate=False)
-                with self.updated:
-                    self.frame = frame
-                    self.updated.notify_all()
+            with self.process.stdout as frames:
+                for line in frames:
+                    frame = base64.b64decode(line, validate=False)
+                    with self.updated:
+                        self.frame = frame
+                        self.updated.notify_all()
         finally:
             self.close()
 
@@ -80,6 +81,8 @@ class MobileBrowser:
 
     def stream(self):
         previous = None
+        part = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+        yield part
         while True:
             with self.updated:
                 self.updated.wait_for(lambda previous=previous: self.closed or self.frame is not previous, timeout=5)
@@ -87,7 +90,7 @@ class MobileBrowser:
                     return
                 previous = self.frame
             if previous:
-                yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(previous) + previous + b"\r\n"
+                yield previous + b"\r\n" + part
 
 
 sessions = {}

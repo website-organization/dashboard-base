@@ -30,7 +30,9 @@ install-media-test-tools:
 prepare-local-previews:
     .venv/bin/python scripts/local_preview_tls.py
 
-mobile-integration:
+mobile-integration: build-mock-browser
     docker compose -f compose.dev.yml run --rm --no-deps -T --user dashboard \
+        -v "$PWD/dist/mock-browser/browser:/application/browser:ro" \
         -v "$PWD/app:/application/app:ro" -v "$PWD/integration:/application/integration:ro" \
-        --entrypoint sh flask -ec 'TEST_DATABASE_URL="$DATABASE_URL" exec python -m unittest -v integration.mobile_preview'
+        --entrypoint sh flask -ec 'TEST_DATABASE_URL="$DATABASE_URL" exec python -m unittest -v "$@"' \
+        tests integration.mobile_preview integration.mobile_button_input
