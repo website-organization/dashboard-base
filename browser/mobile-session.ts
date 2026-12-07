@@ -12,11 +12,17 @@ interface Input {
 }
 
 const profile = devices["Pixel 7"];
+const captureScale = 2;
 const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
 const first = await lines.next();
 if (first.done) process.exit(1);
 const { url, proxy, certificate } = JSON.parse(first.value) as { url: string; proxy: number; certificate?: string };
-const args = ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--proxy-bypass-list=<-loopback>"];
+const args = [
+  `--force-device-scale-factor=${captureScale}`,
+  "--disable-quic",
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+  "--proxy-bypass-list=<-loopback>",
+];
 if (certificate) {
   const key = new X509Certificate(readFileSync(certificate)).publicKey.export({ type: "spki", format: "der" });
   args.push("--ignore-certificate-errors-spki-list=" + createHash("sha256").update(key).digest("base64"));
@@ -84,8 +90,8 @@ try {
   await cdp.send("Page.startScreencast", {
     format: "jpeg",
     quality: 82,
-    maxWidth: profile.viewport.width * 2,
-    maxHeight: profile.viewport.height * 2,
+    maxWidth: profile.viewport.width * captureScale,
+    maxHeight: profile.viewport.height * captureScale,
   });
   let dispatch = Promise.resolve();
   for await (const line of lines) {

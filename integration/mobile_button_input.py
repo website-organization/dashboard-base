@@ -28,6 +28,7 @@ class MobileButtonInputCases(TestCase):
                 frame = browser.frame
             self.assertIsNotNone(frame)
             with Image.open(BytesIO(frame)) as image:
+                self.assertEqual(image.size, (824, 1678))
                 bounds = image.getchannel("B").point(lambda value: 255 if value > 180 else 0).getbbox()
                 self.assertIsNotNone(bounds)
                 left, top, right, bottom = bounds
