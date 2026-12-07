@@ -108,7 +108,7 @@ def active_mobile_grants():
         return {browser.grant for browser in sessions.values() if not browser.closed and browser.grant}
 
 
-def start_browser(owner, destination, preview, grant=None):
+def start_browser(owner, destination, preview, grant=None, generation=None):
     with allocation:
         for expired in [key for key, browser in sessions.items() if browser.closed]:
             del sessions[expired]
@@ -119,15 +119,19 @@ def start_browser(owner, destination, preview, grant=None):
             browser.grant = grant
             sessions[owner] = browser
         browser = sessions[owner]
+        if generation is not None:
+            browser.generation = generation
         browser.lease = time.monotonic()
         return browser.generation
 
 
-def current_browser(owner, generation):
+def current_browser(owner, generation, *, release=False):
     with allocation:
         browser = sessions.get(owner)
         if not browser or browser.closed or generation != browser.generation:
             abort(410, "Die mobile Browsersitzung wurde beendet.")
+        if release:
+            del sessions[owner]
         return browser
 
 

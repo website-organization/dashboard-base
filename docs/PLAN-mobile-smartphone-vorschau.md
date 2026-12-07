@@ -8,8 +8,8 @@ Admins öffnen Original und Vorschau zur mobilen Kontrolle in eigenen Tabs. Kund
   und einer Pixeldichte von 2,625.
 - Bis zu acht mobile Vorschauen können gleichzeitig laufen. Jeder Tab hat ein eigenes Browserprofil.
   Original und generierte Website lassen sich gleichzeitig bedienen und vergleichen.
-- Der Viewer empfängt Bilder mit 1082 × 2203 Pixeln und zeigt sie bis zu 824 Pixel breit. Bei geringer Fensterhöhe ist der Gerätebereich scrollbar.
-  Klick, Ziehen, Mausrad, Texteingabe und Zurück steuern die geöffnete Website.
+- Der Viewer empfängt Bilder mit 1082 × 2203 Pixeln. Der gesamte Gerätebildschirm passt sich proportional an Fensterhöhe und -breite an.
+  Klicks, Ziehen, Mausrad und Texteingaben bedienen die Website innerhalb des Gerätebildschirms.
 - Chromium führt Layout, JavaScript und Navigation der Website aus. Das Profil emuliert die Webseite im mobilen Browser.
   Android-Systemoberfläche und Bildschirmtastatur sind außerhalb des Umfangs.
 
@@ -22,8 +22,8 @@ Admins öffnen Original und Vorschau zur mobilen Kontrolle in eigenen Tabs. Kund
 | Arbeitsvorschau | Aktueller Arbeitsstand über ein separates Ticket für berechtigte Reviewer oder Administratoren |
 
 Der Viewer läuft auf dem Portal-Origin. Der Server prüft Admin-Berechtigung, Kundenzuordnung, Freigabe und CSRF-Token.
-Die mobile Website erhält nur ihren eigenen Vorschauzugang. Eine pro Tab erzeugte Kennung verbindet nach dem Neuladen wieder mit derselben Sitzung.
-Die Sitzung endet beim Klick auf „Beenden“, nach 30 Sekunden ohne Verbindung oder nach zehn Minuten ohne Eingabe.
+Die mobile Website erhält nur ihren eigenen Vorschauzugang. Beim Schließen des Tabs wird dessen Vorschauplatz freigegeben.
+Neuladen öffnet die Ansicht erneut. Bei einem Verbindungsabbruch läuft die Sitzung nach 30 Sekunden aus, bei Inaktivität nach zehn Minuten.
 
 ## Lokaler Betrieb
 

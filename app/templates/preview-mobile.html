@@ -9,12 +9,7 @@
     <script type="module" src="/static/portal/mobile.js"></script>
   </head>
   <body class="smartphone" data-scope="{{ scope }}" data-kind="{{ kind }}" data-csrf-token="{{ csrf_token }}">
-    <header class="smartphone-toolbar">
-      <h1>{{ 'Original' if kind == 'original' else 'Arbeitsvorschau' if kind == 'working' else 'Vorschau' }} mobil</h1>
-      <button id="phone-back" type="button" disabled>Zurück</button>
-      <button id="phone-end" type="button" disabled>Beenden</button>
-    </header>
-    <main class="smartphone-screen">
+    <main class="smartphone-screen" aria-label="Mobile Website">
       <template id="phone-display"></template>
       <div id="phone-message" class="smartphone-message">
         <p id="phone-status" role="status">Smartphone wird vorbereitet …</p>

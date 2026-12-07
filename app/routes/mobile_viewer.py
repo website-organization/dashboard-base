@@ -22,6 +22,7 @@ from app.website_publication import PublicationUnavailable, published_website
 from app.working_preview import working_candidate
 
 mobile_viewer = Blueprint("mobile_viewer", __name__, url_prefix="/portal/mobile")
+frame_route = "/<scope>/<kind>/frames/<tab>/<generation>"
 
 
 @mobile_viewer.before_request
@@ -96,12 +97,15 @@ def update():
     if not local_preview_enabled():
         abort(503, "Die Chromium-Geräteemulation ist lokal verfügbar.")
     if action == "open":
+        generation = body.get("generation")
+        if generation is not None and (not isinstance(generation, str) or not re.fullmatch(r"[a-f0-9]{32}", generation)):
+            abort(400)
         grant = scope.removeprefix("grant-") if scope.startswith("grant-") else None
         preview = None if kind == "original" else preview_url(customer.slug)
-        generation = start_browser(owner, lambda: website_destination(customer, kind, reviewer, version), preview, grant)
+        generation = start_browser(owner, lambda: website_destination(customer, kind, reviewer, version), preview, grant, generation)
         stream = url_for("mobile_viewer.frames", scope=scope, kind=kind, tab=tab, generation=generation)
         return jsonify(generation=generation, stream=stream)
-    browser = current_browser(owner, body.get("generation"))
+    browser = current_browser(owner, body.get("generation"), release=action == "release")
     if action == "release":
         browser.close()
     elif action == "input":
@@ -120,11 +124,7 @@ def update():
 
 
 def authorized_browser(scope, kind, tab, generation):
-    owner, *_ = session_identity(scope, kind, tab)
-    return current_browser(owner, generation)
-
-
-frame_route = "/<scope>/<kind>/frames/<tab>/<generation>"
+    return current_browser(session_identity(scope, kind, tab)[0], generation)
 
 
 @mobile_viewer.get(frame_route)

@@ -1,5 +1,6 @@
 export interface ClientOptions {
   baseUrl?: string;
+  keepalive?: boolean;
   csrfToken?: () => string;
   authorization?: () => string;
 }
@@ -33,6 +34,7 @@ export async function request<T>(
     method,
     credentials: "same-origin",
     headers,
+    keepalive: options.keepalive,
     body:
       body === undefined ? undefined : isForm ? body : JSON.stringify(body, (_key, value: unknown) => (value instanceof Set ? [...value] : value)),
   });

@@ -4,7 +4,10 @@ properties:
   scope: {type: string}
   kind: {type: string, enum: [original, published, working]}
   tab: {type: string, pattern: "^[a-f0-9]{32}$"}
-  generation: {type: string}
+  generation:
+    type: string
+    pattern: "^[a-f0-9]{32}$"
+    description: Kennung des aktuellen Öffnungsvorgangs. Beim Öffnen optional, für alle Folgeaktionen erforderlich.
   action: {type: string, enum: [open, heartbeat, input, release]}
   events:
     type: array

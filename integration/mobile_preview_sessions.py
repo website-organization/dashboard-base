@@ -19,7 +19,7 @@ class MobileSessionCases:
         owners = []
         destinations = []
 
-        def start(owner, destination, preview, grant):
+        def start(owner, destination, preview, grant, generation):
             owners.append(owner)
             destinations.append(urlsplit(destination()))
             return "d" * 32
@@ -60,6 +60,11 @@ class MobileSessionCases:
             self.assertEqual([item.status_code for item in opened], [200] * 8)
             self.assertEqual(request("open", 8).status_code, 429)
             self.assertEqual(request("open", 0).json, opened[0].json)
+            previous = opened[0].json["generation"]
+            opened[0] = request("open", 0, token_hex(16))
+            self.assertNotEqual(opened[0].json["generation"], previous)
+            self.assertEqual(request("release", 0, previous).status_code, 410)
+            self.assertEqual(request("heartbeat", 0, opened[0].json["generation"]).status_code, 200)
             upgrade = {"Connection": "Upgrade", "Upgrade": "websocket", "Origin": "https://unrelated.example.invalid"}
             self.assertEqual(client.get(opened[0].json["stream"], headers=upgrade).status_code, 403)
             streams = [client.get(item.json["stream"]) for item in opened]
