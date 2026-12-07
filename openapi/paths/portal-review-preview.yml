@@ -3,6 +3,9 @@ parameters:
 get:
   tags: [PortalReview]
   operationId: launchAdminPreviewReview
+  parameters:
+    - {name: working, in: query, schema: {type: string, enum: ["1"]}}
+    - {name: mobile, in: query, schema: {type: string, enum: ["1"]}}
   responses:
     "303": {description: "Einmalige kurzlebige Vorschau-Anmeldung, an aktuellen Stand und bestehende Admin-Rolle gebunden"}
     default: {$ref: ../responses/error.yml}

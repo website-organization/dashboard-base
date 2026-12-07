@@ -11,7 +11,7 @@ import { customerDetails } from "./customer-details";
 import { describeHealth } from "./website-health";
 import { websiteDeadline } from "./website-deadline";
 import { previewDeletion } from "./preview-deletion";
-import { adminPreviewLink } from "./admin-preview-link";
+import { adminPreviewLink, mobilePreviewButton } from "./admin-preview-link";
 
 export interface WebsiteDialogClients {
   inventory: WebsiteInventoryApi;
@@ -66,6 +66,7 @@ export async function websiteDetails(clients: WebsiteDialogClients, slug: string
       if (identifier !== null) links.append(actionLink("Vollständigen Lead öffnen", () => openLead(clients.targets, identifier)));
       const customer = site.customer_id;
       if (customer !== null) links.append(actionLink("Kunde öffnen", () => customerDetails(clients.customers, customer)));
+      if (site.customer_id && site.source_url) links.append(mobilePreviewButton(site.customer_id, site.source_url, true));
       for (const [title, url] of [
         ["Vorschau öffnen", site.preview_url],
         ["Live-Website öffnen", site.production_url],
@@ -77,6 +78,7 @@ export async function websiteDetails(clients: WebsiteDialogClients, slug: string
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         links.append(link);
+        if (title === "Vorschau öffnen") links.append(mobilePreviewButton(site.customer_id, url));
       }
       const identity = JSON.stringify([
         site.preview_url,

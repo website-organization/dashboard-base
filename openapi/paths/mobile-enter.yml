@@ -1,0 +1,8 @@
+get:
+  tags: [MobileViewer]
+  operationId: enterMobileViewer
+  parameters:
+    - {name: ticket, in: query, required: true, schema: {type: string}}
+  responses:
+    "303": {description: Berechtigter Viewer ohne Zugangsticket in der Adresse}
+    default: {$ref: ../responses/error.yml}

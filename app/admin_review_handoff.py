@@ -57,7 +57,9 @@ def consume_admin_review_entry(customer, token):
     database.session.delete(ticket)
     database.session.commit()
     current = database.session.get(User, session.get("user_id")) if type(session.get("user_id")) is int else None
-    if not current or current.role != "ADMIN":
+    same_reviewer = session.get("portal_reviewer_id") == user.id and session.get("portal_reviewer_version") == details["version"]
+    if not same_reviewer and (not current or current.role != "ADMIN"):
         session.clear()
-    session.update(portal_reviewer_id=user.id, portal_reviewer_version=details["version"], portal_csrf=secrets.token_urlsafe(32))
+    session.update(portal_reviewer_id=user.id, portal_reviewer_version=details["version"])
+    session.setdefault("portal_csrf", secrets.token_urlsafe(32))
     session.permanent = True

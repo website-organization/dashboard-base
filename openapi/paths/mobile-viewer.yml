@@ -1,0 +1,9 @@
+get:
+  tags: [MobileViewer]
+  operationId: showMobileViewer
+  parameters:
+    - {name: scope, in: path, required: true, schema: {type: string}}
+    - {name: kind, in: path, required: true, schema: {type: string, enum: [original, published, working]}}
+  responses:
+    "200": {description: Bedienbare mobile Website}
+    default: {$ref: ../responses/error.yml}

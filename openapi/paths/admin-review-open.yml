@@ -4,7 +4,8 @@ get:
   security: [{cookieAuth: []}]
   parameters:
     - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
-    - {name: destination, in: query, schema: {type: string, enum: [review, preview], default: review}}
+    - {name: destination, in: query, schema: {type: string, enum: [review, preview, original], default: review}}
+    - {name: mobile, in: query, schema: {type: string, enum: ["1"]}, description: Vorschau in einer mobilen Ansicht öffnen}
   responses:
     "303":
       description: Einmalige Übergabe der bestehenden Admin-Anmeldung an die Abnahmeseite

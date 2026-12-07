@@ -5,6 +5,11 @@ export default defineConfig({
   build: {
     outDir: resolve("dist/portal"),
     emptyOutDir: true,
-    lib: { entry: resolve("frontends/customer/main.ts"), name: "CustomerPortal", formats: ["es"], fileName: "portal", cssFileName: "portal" },
+    lib: {
+      entry: { portal: resolve("frontends/customer/main.ts"), mobile: resolve("frontends/customer/mobile.ts") },
+      formats: ["es"],
+      fileName: (_format, name) => `${name}.js`,
+      cssFileName: "portal",
+    },
   },
 });

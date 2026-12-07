@@ -20,6 +20,7 @@ from app.routes.job_planning import job_planning
 from app.routes.lead_workflow import lead_workflow_routes
 from app.routes.leads import leads
 from app.routes.mail import mail
+from app.routes.mobile_viewer import mobile_viewer
 from app.routes.mock_websites import mock_websites
 from app.routes.offer_settings import offer_settings
 from app.routes.payments import payments
@@ -62,6 +63,7 @@ def register_routes(application):
         lead_workflow_routes,
         mail,
         mock_websites,
+        mobile_viewer,
         offer_settings,
         payments,
         portal_api,

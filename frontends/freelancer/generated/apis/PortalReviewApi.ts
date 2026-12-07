@@ -24,10 +24,21 @@ export class PortalReviewApi {
     const body = form;
     return request(this.options, path, "POST", query, body, headers);
   }
-  async launchAdminPreviewReview(parameters: { code: string }): Promise<ApiProblem> {
+  async consumeAdminReviewEntry(parameters: { code: string; ticket: string; mobile?: "original" | "published" }): Promise<ApiProblem> {
+    const path = "/portal/review/{code}/admin-entry".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    if (parameters.ticket !== undefined) query.set("ticket", String(parameters.ticket));
+    if (parameters.mobile !== undefined) query.set("mobile", String(parameters.mobile));
+    const body = undefined;
+    return request(this.options, path, "GET", query, body, headers);
+  }
+  async launchAdminPreviewReview(parameters: { code: string; working?: "1"; mobile?: "1" }): Promise<ApiProblem> {
     const path = "/portal/review/{code}/preview".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.working !== undefined) query.set("working", String(parameters.working));
+    if (parameters.mobile !== undefined) query.set("mobile", String(parameters.mobile));
     const body = undefined;
     return request(this.options, path, "GET", query, body, headers);
   }

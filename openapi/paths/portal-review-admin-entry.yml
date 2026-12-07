@@ -1,0 +1,10 @@
+get:
+  tags: [PortalReview]
+  operationId: consumeAdminReviewEntry
+  parameters:
+    - {name: code, in: path, required: true, schema: {type: string, minLength: 10, maxLength: 10}}
+    - {name: ticket, in: query, required: true, schema: {type: string}}
+    - {name: mobile, in: query, schema: {type: string, enum: [original, published]}}
+  responses:
+    "303": {description: Öffnet die Abnahme oder die zugehörige Smartphone-Ansicht im Kundenportal.}
+    default: {$ref: ../responses/error.yml}

@@ -1,0 +1,11 @@
+get:
+  tags: [MobileViewer]
+  operationId: mobileBrowserFrames
+  parameters:
+    - {name: scope, in: path, required: true, schema: {type: string}}
+    - {name: kind, in: path, required: true, schema: {type: string}}
+    - {name: tab, in: path, required: true, schema: {type: string}}
+    - {name: generation, in: path, required: true, schema: {type: string}}
+  responses:
+    "200": {description: Laufende JPEG-Bildfolge des mobilen Browsers}
+    default: {$ref: ../responses/error.yml}

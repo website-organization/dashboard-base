@@ -17,14 +17,18 @@ admin_review = Blueprint("admin_review", __name__, url_prefix="/api/admin/review
 def open_review(code):
     customer = review_customer(code)
     destination = request.args.get("destination", "review")
-    if destination == "preview":
+    mobile = request.args.get("mobile") == "1"
+    if destination == "preview" and not mobile:
         token = issue_ticket(customer, g.user.id)
         location = preview_url(customer.slug) + "/__preview/enter"
-    elif destination == "review":
+    elif destination in {"preview", "review", "original"}:
         token = issue_admin_review_entry(customer, g.user)
         location = customer_portal_url(f"/portal/review/{code}/admin-entry")
     else:
         abort(400, "Ungültiges Vorschauziel")
-    response = redirect(location + "?" + urlencode({"ticket": token}), code=303)
+    parameters = {"ticket": token}
+    if destination == "original" or (destination == "preview" and mobile):
+        parameters["mobile"] = "original" if destination == "original" else "published"
+    response = redirect(location + "?" + urlencode(parameters), code=303)
     response.headers["Referrer-Policy"] = "no-referrer"
     return response

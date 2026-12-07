@@ -32,7 +32,16 @@ def forward_preview_response(handler, result):
     status, headers, content = result
     handler.send_response(status)
     for name, value in headers:
-        if name.lower() in {"content-type", "set-cookie", "location", "x-website-release", "referrer-policy"}:
+        if name.lower() in {
+            "content-type",
+            "set-cookie",
+            "location",
+            "x-website-release",
+            "referrer-policy",
+            "content-security-policy",
+            "x-frame-options",
+            "x-robots-tag",
+        }:
             handler.send_header(name, value)
     handler.send_header("Content-Length", str(len(content)))
     handler.send_header("Cache-Control", "no-store")

@@ -1,0 +1,16 @@
+post:
+  tags: [MobileViewer]
+  operationId: updateMobileSession
+  security: [{cookieAuth: []}]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../schemas/MobileViewerRequest.yml}
+  responses:
+    "200":
+      description: Smartphone-Sitzung des angemeldeten Besuchers
+      content:
+        application/json:
+          schema: {$ref: ../schemas/MobileViewerResult.yml}
+    default: {$ref: ../responses/error.yml}

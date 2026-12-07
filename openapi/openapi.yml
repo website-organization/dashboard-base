@@ -13,6 +13,10 @@
 "./paths/admin-test-runs.yml"},"/api/tests/runs/{identifier}/cancel":{"$ref":"./paths/admin-test-cancel.yml"},
 "/api/tests/runs/{identifier}/images/{index}":{"$ref":"./paths/admin-test-image.yml"},"/portal":{"$ref":"./paths/portal-page.yml"},"/portal/login":{
 "$ref":"./paths/portal-login.yml"},"/portal/logout":{"$ref":"./paths/portal-logout.yml"},"/portal/requests":{"$ref":"./paths/portal-requests.yml"},
+"/portal/review/{code}/admin-entry":{"$ref":"./paths/portal-review-admin-entry.yml"},
+"/portal/mobile/{scope}/{kind}/frames/{tab}/{generation}":{"$ref":"./paths/mobile-frames.yml"},
+"/portal/mobile/session":{"$ref":"./paths/mobile-session.yml"},
+"/portal/mobile/{scope}/{kind}":{"$ref":"./paths/mobile-viewer.yml"},"/portal/mobile/enter":{"$ref":"./paths/mobile-enter.yml"},
 "/portal/uploads/{identifier}":{"$ref":"./paths/portal-upload.yml"},"/portal/state":{"$ref":"./paths/portal-state.yml"},"/portal/updates":{"$ref":
 "./paths/portal-updates.yml"},"/portal/accept":{"$ref":"./paths/portal-accept.yml"},"/portal/undo":{"$ref":"./paths/portal-undo.yml"},
 "/portal/preview":{"$ref":"./paths/portal-preview.yml"},"/portal/review/{code}":{"$ref":"./paths/portal-review.yml"},"/portal/review/{code}/login":{
@@ -131,4 +135,7 @@
 "./schemas/PresentationEvidenceItem.yml"},"RebuildPlanEvidence":{"$ref":"./schemas/RebuildPlanEvidence.yml"},"RebuildPlanBlocker":{"$ref":
 "./schemas/RebuildPlanBlocker.yml"},"LeadWorkflow":{"$ref":"./schemas/LeadWorkflow.yml"},"LeadUndoRequest":{"$ref":"./schemas/LeadUndoRequest.yml"},
 "LeadDecisionChange":{"$ref":"./schemas/LeadDecisionChange.yml"},"LeadDecisionBatchRequest":{"$ref":"./schemas/LeadDecisionBatchRequest.yml"},
+"MobileViewerRequest":{"$ref":"./schemas/MobileViewerRequest.yml"},
+"MobileViewerResult":{"$ref":"./schemas/MobileViewerResult.yml"},
+"MobileInput":{"$ref":"./schemas/MobileInput.yml"},
 "LeadDecisionBatchResult":{"$ref":"./schemas/LeadDecisionBatchResult.yml"}}}}

@@ -44,6 +44,25 @@
           >
             <span>{{ 'Vorschau ansehen' if state.preview_available else 'Vorschau derzeit nicht verfügbar' }}</span>
           </a>
+          <div class="review-links">
+            {% if source_url %}
+            <a href="/portal/mobile/customer/original" target="_blank" rel="noopener noreferrer">Original mobil öffnen ↗</a>
+            {% endif %}
+            <a
+              id="mobile-published"
+              href="/portal/mobile/customer/published"
+              target="_blank"
+              rel="noopener noreferrer"
+              {%
+              if
+              not
+              state.preview_available
+              %}hidden{%
+              endif
+              %}
+              >Vorschau mobil öffnen ↗</a
+            >
+          </div>
           <div id="preview-progress" class="progress" aria-hidden="true" hidden></div>
           {% include 'portal-acceptance.html' %} {% include 'portal-undo.html' %}
           <div class="guide">

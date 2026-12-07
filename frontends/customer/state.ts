@@ -30,6 +30,7 @@ export function renderState(state: PortalState): void {
       state.active_request ? "Neue Vorschau entsteht" : state.preview_accepted ? "Vorschau angenommen" : "Vorschau derzeit nicht verfügbar",
     );
   }
+  node("#mobile-published").hidden = !state.preview_available;
   lastVersion = state.preview_version;
   setText(node("#preview-status"), state.preview_message);
   node("#preview-progress").hidden = !state.active_request;

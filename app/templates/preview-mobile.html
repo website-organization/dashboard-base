@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{{ 'Original' if kind == 'original' else 'Vorschau' }} · Smartphone</title>
+    <link rel="stylesheet" href="/static/portal/portal.css" />
+    <script type="module" src="/static/portal/mobile.js"></script>
+  </head>
+  <body class="smartphone" data-scope="{{ scope }}" data-kind="{{ kind }}" data-csrf-token="{{ csrf_token }}">
+    <header class="smartphone-toolbar">
+      <h1>{{ 'Original' if kind == 'original' else 'Arbeitsvorschau' if kind == 'working' else 'Vorschau' }} mobil</h1>
+      <button id="phone-back" type="button" disabled>Zurück</button>
+      <button id="phone-end" type="button" disabled>Beenden</button>
+    </header>
+    <main class="smartphone-screen">
+      <template id="phone-display"></template>
+      <div id="phone-message" class="smartphone-message">
+        <p id="phone-status" role="status">Smartphone wird vorbereitet …</p>
+        <button id="phone-retry" type="button" hidden>Erneut versuchen</button>
+      </div>
+    </main>
+  </body>
+</html>

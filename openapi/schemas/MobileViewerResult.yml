@@ -1,0 +1,4 @@
+type: object
+properties:
+  generation: {type: string}
+  stream: {type: string}

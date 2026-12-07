@@ -1,0 +1,8 @@
+type: object
+required: [type]
+properties:
+  type: {type: string, enum: [down, move, up, wheel, key, text, back]}
+  x: {type: number}
+  y: {type: number}
+  delta: {type: number}
+  key: {type: string, maxLength: 2048}

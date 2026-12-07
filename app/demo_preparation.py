@@ -1,5 +1,3 @@
-from urllib.parse import urlsplit
-
 from flask import abort
 from sqlalchemy import select
 
@@ -11,6 +9,7 @@ from app.demo_work import demo_jobs
 from app.interactive_access import guard_interactive_business
 from app.job_history import requeue_job
 from app.job_retry import prepare_build_retry
+from app.mobile_target import original_website_url
 from app.models import AuditLog, Customer, Job, JobLog, Target
 from app.portal_updates import submit_portal_update
 from app.preview_approval_state import latest_build
@@ -27,12 +26,7 @@ def preparation_details(customer):
     build = latest_build(customer)
     jobs = active_demo_jobs(customer)
     target = database.session.get(Target, customer.target_id)
-    source = target.url.strip()
-    try:
-        address = urlsplit(source)
-        source = source if address.scheme in {"http", "https"} and address.hostname and not address.username else None
-    except ValueError:
-        source = None
+    source = original_website_url(target)
     try:
         publication = published_website(customer.slug)
     except PublicationUnavailable:

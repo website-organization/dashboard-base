@@ -3,6 +3,7 @@ catalog = [
     "integration.job_start_time",
     "integration.job_controls",
     "integration.generation_deletion",
+    "integration.mobile_preview",
     "integration.admin_change_phases",
     "integration.admin_change_phase_validation",
     "integration.job_control_recovery",
