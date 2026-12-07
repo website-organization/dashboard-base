@@ -1,10 +1,10 @@
-from contextlib import suppress
-from pathlib import Path
 import json
 import os
 import signal
 import subprocess
 import sys
+from contextlib import suppress
+from pathlib import Path
 
 from app.probe_protocol import source_result
 from app.source_capture_archive import configure_source_capture, private_capture_directory

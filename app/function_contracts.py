@@ -25,44 +25,49 @@ def prepare_function_contracts(progress, workspace):
         plan = review.get("function_planning", {}).get("pages", {}).get(key)
         if plan is None:
             continue
-        issues = list(inventory.get("ownership_findings", [])) if page["source_page"] == 0 else []
-        payload = {
-            "source_sha256": inventory["source_sha256"],
-            "plan_sha256": inventory_digest(plan),
-            "path": page["path"],
-            "cases": deepcopy(plan["cases"]),
-            "information": {"paths": [page["path"]], "texts": [], "media": []},
-        }
-        options = {
-            "information": lambda: update_information_scope(review, page) if review.get("update_plan") else source_information_scope(review, page),
-            "presentation": lambda: {"policy": 1, "paths": presentation_paths(review, page)},
-            "tours": lambda: source_function_tours(review, plan, page, issues),
-            "downloads": lambda: source_function_downloads(review, plan, page, issues),
-            "forms": lambda: source_function_forms(review, plan, page, issues),
-            "maps": lambda: requested_function_maps(plan, page),
-            "catalogs": lambda: source_function_catalogs(review, plan, page, progress.build_id),
-            "collections": lambda: source_function_collections(review, plan, page, issues),
-        }
-        for name, prepare in options.items():
-            try:
-                value = prepare()
-                if value and (name != "presentation" or value["paths"] is not None):
-                    payload[name] = value
-            except round_failures as error:
-                issues.append(
-                    {
-                        "path": page["path"],
-                        "source_page": page["source_page"],
-                        "code": "check-not-executable",
-                        "check": name,
-                        "message": str(error)[:4000],
-                        "external": external_failure(error),
-                    }
-                )
-        executable_contract_cases(payload, issues)
+        payload, issues = prepare_page_contract(progress, review, inventory, page, plan)
         prepared[key] = {"payload": payload, "issues": issues, "website_sha256": workspace.fingerprint()}
     progress.save("FUNCTION_CONTRACTS_PLANNED", function_contracts=prepared, candidate_files=review["candidate_files"])
     return prepared
+
+
+def prepare_page_contract(progress, review, inventory, page, plan):
+    issues = list(inventory.get("ownership_findings", [])) if page["source_page"] == 0 else []
+    payload = {
+        "source_sha256": inventory["source_sha256"],
+        "plan_sha256": inventory_digest(plan),
+        "path": page["path"],
+        "cases": deepcopy(plan["cases"]),
+        "information": {"paths": [page["path"]], "texts": [], "media": []},
+    }
+    options = {
+        "information": lambda: update_information_scope(review, page) if review.get("update_plan") else source_information_scope(review, page),
+        "presentation": lambda: {"policy": 1, "paths": presentation_paths(review, page)},
+        "tours": lambda: source_function_tours(review, plan, page, issues),
+        "downloads": lambda: source_function_downloads(review, plan, page, issues),
+        "forms": lambda: source_function_forms(review, plan, page, issues),
+        "maps": lambda: requested_function_maps(plan, page),
+        "catalogs": lambda: source_function_catalogs(review, plan, page, progress.build_id),
+        "collections": lambda: source_function_collections(review, plan, page, issues),
+    }
+    for name, prepare in options.items():
+        try:
+            value = prepare()
+            if value and (name != "presentation" or value["paths"] is not None):
+                payload[name] = value
+        except round_failures as error:
+            issues.append(
+                {
+                    "path": page["path"],
+                    "source_page": page["source_page"],
+                    "code": "check-not-executable",
+                    "check": name,
+                    "message": str(error)[:4000],
+                    "external": external_failure(error),
+                }
+            )
+    executable_contract_cases(payload, issues)
+    return payload, issues
 
 
 def frozen_function_payload(review, plan, page):

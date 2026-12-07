@@ -1,12 +1,12 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import suppress
-from pathlib import Path
 import hashlib
 import json
 import os
 import signal
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import suppress
+from pathlib import Path
 
 from app.resource_capture_checkpoint import partial_resource_checkpoint, save_resource_checkpoint
 from app.source_capture_archive import configure_source_capture, private_capture_directory
@@ -83,9 +83,9 @@ def collect_public_resources(urls, archive_directory, timeout=115):
             raise SourceUnavailable("Originaldateisicherung überschreitet ihr Zeitlimit") from None
         raise
     if process.returncode or len(content) > 1048576:
-        if partial := partial_resource_checkpoint(archive_directory, urls):
-            if resource_result(partial, urls):
-                return partial["resources"]
+        partial = partial_resource_checkpoint(archive_directory, urls)
+        if partial and resource_result(partial, urls):
+            return partial["resources"]
         raise SourceUnavailable("Originaldateien konnten nicht vollständig gesichert werden")
     try:
         result = json.loads(content)

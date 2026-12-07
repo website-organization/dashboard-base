@@ -2,7 +2,7 @@ import hashlib
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.build_artifact_records import artifact_records, required_artifact
+from app.build_artifact_records import artifact_records, delete_artifact_records
 from app.build_progress import BuildProgress
 from app.database import database
 from app.job_build_progress import job_build_progress, step_counts
@@ -10,12 +10,12 @@ from app.models import Target, WebsiteBuild
 from app.source_capture_archive import capture_source_response, configure_source_capture
 from app.source_function_inventory import inventory_digest
 from app.source_initial_media import prepare_original_inputs
-from app.source_preservation import SourceFunctionUnavailable
 from app.source_resource_preparation import prepare_source_resources
 from app.source_resource_process import resource_result
 from app.source_resource_storage import store_original_resource_batch
 from app.source_snapshot import store_source_snapshot
 from app.test_cases.source_fixtures import source_page
+from app.website_pipeline_state import pipeline_phase
 from integration.fixtures import approved_customer
 from integration.support import IntegrationCase
 
@@ -85,9 +85,7 @@ class OriginalResourcePreparationCases(IntegrationCase):
         with patch("app.source_resource_preparation.collect_public_resources", side_effect=AssertionError("Duplicate network capture")):
             self.assertEqual(prepare_source_resources(restarted, self.directory), result)
         self.assertEqual(database.session.get(WebsiteBuild, self.build.id).review["source"], self.source)
-        row = required_artifact("resources", None, url=self.url + "photo.png")
-        database.session.delete(row)
-        database.session.flush()
+        self.assertEqual(delete_artifact_records("resources", self.build.id, url=self.url + "photo.png"), 1)
         with self.assertRaisesRegex(ValueError, "persistent"):
             prepare_source_resources(restarted, self.directory)
 
@@ -122,11 +120,22 @@ class OriginalResourcePreparationCases(IntegrationCase):
         with patch("app.source_resource_preparation.collect_public_resources", side_effect=AssertionError("Duplicate network capture")):
             self.assertEqual(prepare_source_resources(restarted, self.directory), original)
         self.assertEqual(restarted.state["stage"], "GENERATING")
+        pipeline_phase(restarted, 0)
         with (
             patch("app.source_initial_media.prepare_source_resources", side_effect=ValueError("Originalbestand verändert")),
-            self.assertRaisesRegex(SourceFunctionUnavailable, "Originalbestand verändert"),
+            patch("app.source_initial_media.prepare_missing_umap_backups", side_effect=RuntimeError("Next action interrupted")),
+            self.assertRaisesRegex(RuntimeError, "Next action interrupted"),
         ):
             prepare_original_inputs(restarted, SimpleNamespace(root=self.directory))
+        state = BuildProgress({"build_id": self.build.id}).state
+        actions = {entry["name"]: entry["status"] for entry in state["pipeline"]["rounds"][-1]["phases"]["0"]["actions"]}
+        self.assertEqual(actions["original_resources"], "FAILED")
+        finding = next(entry for entry in state["round_findings"] if entry["action"] == "original_resources")
+        self.assertEqual(finding["feedback"]["issues"][0]["message"], "Originalbestand verändert")
+        self.assertEqual(state["generation_next_page"], 1)
+
+    def test_legacy_source_review_shows_the_blocked_resource_step_and_reason(self):
+        self.progress.save("SOURCE_REVIEW", source_review_step="original_resources", source_review="Originalbestand verändert")
         job = SimpleNamespace(status="FAILED", last_error="SourceFunctionUnavailable")
         steps = {entry["id"]: entry for entry in job_build_progress(job, self.build)["steps"]}
         self.assertEqual(steps["original_resources"]["status"], "BLOCKED")

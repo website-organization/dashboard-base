@@ -1,11 +1,12 @@
-from PIL import Image
-from flask import Flask
+import json
+import sys
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-import json
-import sys
+
+from flask import Flask
+from PIL import Image
 
 from app.agent_assessment import assess_source_functions
 from app.assessment_images import MissingImageInspection

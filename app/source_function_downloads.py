@@ -1,6 +1,6 @@
+import re
 from pathlib import PurePosixPath
 from urllib.parse import urldefrag
-import re
 
 from app.agent_files import media_extensions, website_path
 from app.download_filename import valid_download_filename

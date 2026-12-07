@@ -1,10 +1,11 @@
-from PIL import Image
+import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
-import hashlib
-import json
+
+from PIL import Image
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
 from app.assessment_documents import prepare_assessment_documents

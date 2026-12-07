@@ -28,14 +28,14 @@ class RecordedProgress:
 class PipelineRoundContractCases(TestCase):
     def test_partial_candidate_is_retained_without_entry_page_or_style_gate(self):
         content = "<p>" + "a" * 160 + "</p>"
-        response = page_response({"pages": {"pages/own.html": [content]}, "files": []}, ["index.html", "pages/own.html"])
+        response = page_response({"pages": {"pages/own.html": [content]}, "files": [], "delete": []}, ["index.html", "pages/own.html"])
         with agent_workspace("own-source") as workspace:
             workspace.apply(response)
             self.assertEqual((workspace.site / "pages/own.html").read_text(), content + "\n")
             self.assertNotIn("index.html", workspace.inventory())
 
     def test_unresolved_round_finding_prevents_admin_ready_even_when_all_checks_pass(self):
-        report = acceptance_report({})
+        report = acceptance_report({"pipeline": initial_pipeline()})
         report["plan"] = {"complete": True, "execution_ready": True, "checks": [{"id": name, "required": True} for name in checks]}
         for name in checks:
             report = finish_check(report, name, "PASSED", {})
@@ -53,10 +53,10 @@ class PipelineRoundContractCases(TestCase):
         self.assertEqual(run_round_action(progress, 0, "other_resource", lambda: "captured"), "captured")
         self.assertEqual(progress.state["pipeline"]["rounds"][-1]["phases"]["0"]["actions"][-1]["status"], "COMPLETED")
 
-    def test_prefixed_failure_replans_only_its_own_page_and_clears_execution_failures(self):
+    def test_plan_failure_replans_only_its_own_page_and_clears_execution_failures(self):
         review = {
             "function_planning": {"pages": {"0": {}, "1": {}}, "page_inputs": {"0": "a", "1": "b"}},
-            "function_execution": {"pages": {"0": {}, "1": {}}, "failures": {"unsupported:0": {"code": "unsupported"}}},
+            "function_execution": {"pages": {"0": {}, "1": {}}, "failures": {"contract:0": {"issues": [{"code": "FUNCTION_PLAN_INVALID"}]}}},
         }
         state = function_retry_state(review)
         self.assertEqual(set(state["function_planning"]["pages"]), {"1"})

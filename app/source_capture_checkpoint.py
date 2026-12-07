@@ -1,6 +1,6 @@
-from pathlib import Path
 import json
 import os
+from pathlib import Path
 
 from app.probe_protocol import source_result
 from app.source_limits import maximum_source_output_bytes

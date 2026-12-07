@@ -15,9 +15,12 @@ def executable_contract_cases(payload, issues):
                         "message": "Der erforderliche konkrete Funktionsvertrag fehlt; unabhängige Fälle werden ausgeführt.",
                     }
                 )
-            if step["kind"] == "frame" and step["value"].startswith("https:"):
-                if not any(entry["frame_url"] == step["value"] and entry["case_id"] == case["id"] for entry in payload.get("maps", [])):
-                    blocked.add(case["id"])
+            if (
+                step["kind"] == "frame"
+                and step["value"].startswith("https:")
+                and not any(entry["frame_url"] == step["value"] and entry["case_id"] == case["id"] for entry in payload.get("maps", []))
+            ):
+                blocked.add(case["id"])
     if blocked:
         payload["blocked_cases"] = sorted(blocked)
         for group in [*groups.values(), "maps"]:

@@ -1,6 +1,6 @@
-from pathlib import Path
 import json
 import os
+from pathlib import Path
 
 
 def save_resource_checkpoint(directory, entries):

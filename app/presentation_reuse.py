@@ -1,4 +1,5 @@
 from copy import deepcopy
+
 from sqlalchemy import select
 
 from app.database import database
