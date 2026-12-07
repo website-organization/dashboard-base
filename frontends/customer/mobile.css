@@ -47,7 +47,7 @@ body.smartphone {
 }
 #phone-screen {
   flex: none;
-  width: min(520px, 100%);
+  width: min(824px, 100%);
   height: auto;
   margin-block: auto;
   aspect-ratio: 412 / 839;

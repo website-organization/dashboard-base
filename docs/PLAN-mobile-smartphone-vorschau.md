@@ -8,7 +8,7 @@ Admins öffnen Original und Vorschau zur mobilen Kontrolle in eigenen Tabs. Kund
   und einer Pixeldichte von 2,625.
 - Bis zu acht mobile Vorschauen können gleichzeitig laufen. Jeder Tab hat ein eigenes Browserprofil.
   Original und generierte Website lassen sich gleichzeitig bedienen und vergleichen.
-- Der Viewer zeigt das Smartphone-Bild bis zu 520 Pixel breit. Bei geringer Fensterhöhe ist der Gerätebereich scrollbar.
+- Der Viewer zeigt das Smartphone-Bild bis zu 824 Pixel breit. Bei geringer Fensterhöhe ist der Gerätebereich scrollbar.
   Klick, Ziehen, Mausrad, Texteingabe und Zurück steuern die geöffnete Website.
 - Chromium führt Layout, JavaScript und Navigation der Website aus. Das Profil emuliert die Webseite im mobilen Browser.
   Android-Systemoberfläche und Bildschirmtastatur sind außerhalb des Umfangs.
