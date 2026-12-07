@@ -44,12 +44,22 @@ def build_artifact_directory(build_id, create=True):
     if create:
         private_artifact_directory(lead)
     action = "initiale_vorschau_erstellung" if row.update_request_id is None else "aenderung_" + str(row.update_request_id)
+    if row.update_request_id is not None:
+        from app.admin_change_identity import admin_change_job_id
+
+        if identifier := admin_change_job_id(build_id):
+            parent = private_artifact_directory(lead / "admin_aenderungen") if create else lead / "admin_aenderungen"
+            return private_artifact_directory(parent / f"auftrag_{identifier}") if create else parent / f"auftrag_{identifier}"
     return private_artifact_directory(lead / action) if create else lead / action
 
 
 def phase_artifact_directory(directory, number, phase):
     path = directory / "manifest.json"
     manifest = json.loads(path.read_text()) if path.exists() else {}
+    if manifest.get("pipeline_policy") == 7:
+        from app.website_project_results import project_phase_directory
+
+        return project_phase_directory(directory, number, phase - 1, 7)
     count = 8
     if manifest.get("workflow") == "independent":
         order = phase_order({"policy": manifest.get("pipeline_policy", 3)})
@@ -57,7 +67,8 @@ def phase_artifact_directory(directory, number, phase):
         count = len(order)
     if type(number) is not int or number < 1 or type(phase) is not int or phase not in range(1, count + 1):
         raise ValueError("Arbeitsdateien benötigen eine gültige Schleife und Phase")
-    iteration = private_artifact_directory(directory / ("schleife_" + str(number)))
+    single_run = manifest.get("workflow") == "independent" and manifest.get("pipeline_policy", 1) >= 5
+    iteration = directory if single_run else private_artifact_directory(directory / ("schleife_" + str(number)))
     for index in range(1, count + 1):
         private_artifact_directory(iteration / ("phase_" + str(index)))
     return iteration / ("phase_" + str(phase))

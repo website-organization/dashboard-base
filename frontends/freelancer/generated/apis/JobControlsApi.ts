@@ -22,6 +22,13 @@ export class JobControlsApi {
     const body = undefined;
     return request(this.options, path, "POST", query, body, headers);
   }
+  async deleteGenerationJob(parameters: { jobId: number }): Promise<CreateCustomerDemo202Response> {
+    const path = "/api/jobs/{job_id}".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "DELETE", query, body, headers);
+  }
   async pauseJob(parameters: { jobId: number }): Promise<CreateCustomerDemo202Response> {
     const path = "/api/jobs/{job_id}/pause".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
     const query = new URLSearchParams();
@@ -39,7 +46,7 @@ export class JobControlsApi {
   async retryJobPhase(parameters: {
     jobId: number;
     number: number;
-    phase: 0 | 5 | 6 | 2 | 7 | 4 | 8;
+    phase: 0 | 5 | 6 | 9 | 2 | 7 | 4 | 8;
     jobPhaseRetryRequest: JobPhaseRetryRequest;
   }): Promise<CreateCustomerDemo202Response> {
     const path = "/api/jobs/{job_id}/rounds/{number}/phases/{phase}/retry"

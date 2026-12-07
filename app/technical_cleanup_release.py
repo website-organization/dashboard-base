@@ -19,6 +19,10 @@ def technical_tooling(repository):
     root = Path(__file__).parent
     for path in root.glob("technical_cleanup*.py"):
         identity["cleanup/" + path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if getattr(repository, "scope", None) is not None:
+        identity["changed_files"] = inventory_digest(repository.scope)
+        for name in ("admin_change_technical.py", "admin_change_type_check.py"):
+            identity["cleanup/" + name] = hashlib.sha256((root / name).read_bytes()).hexdigest()
     return inventory_digest(identity)
 
 

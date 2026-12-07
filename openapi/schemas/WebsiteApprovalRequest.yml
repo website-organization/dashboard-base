@@ -1,9 +1,8 @@
 type: object
 additionalProperties: false
-required: [build_id, commit, sequence, confirmed, checks]
+required: [build_id, commit, sequence, confirmed]
 properties:
   build_id: { type: integer, minimum: 1 }
   commit: { type: string, pattern: "^[0-9a-f]{40}$" }
   sequence: { type: integer, format: int64, minimum: 1 }
   confirmed: { type: boolean }
-  checks: { $ref: ./WebsiteManualChecks.yml }

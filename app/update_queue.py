@@ -10,6 +10,7 @@ from app.job_action_required import JobActionRequired
 from app.job_deferred import JobDeferred
 from app.models import Customer, JobLog, UpdateRequest, WebsiteBuild
 from app.update_context import UpdateAuthorizationError, authorized_update
+from app.website_job_payload import valid_website_payload
 
 
 class UpdateUnavailable(JobActionRequired):
@@ -17,12 +18,7 @@ class UpdateUnavailable(JobActionRequired):
 
 
 def update_request(payload):
-    if (
-        not isinstance(payload, dict)
-        or set(payload) != {"update_request_id"}
-        or type(payload["update_request_id"]) is not int
-        or not 1 <= payload["update_request_id"] <= 2147483647
-    ):
+    if not valid_website_payload("UPDATE", payload):
         raise UpdateAuthorizationError("Eindeutiger Änderungsauftrag erforderlich")
     request = database.session.get(UpdateRequest, payload["update_request_id"])
     if not request:

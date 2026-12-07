@@ -1,0 +1,48 @@
+import json
+from copy import deepcopy
+
+from app.rebuild_form_materials import planning_form_materials
+from app.website_goal_downloads import implementation_download_materials
+from app.website_phase_model_data import phase_model_data
+from app.website_planning_state import require_stage
+from app.website_project_agents import project_agent_instructions
+
+
+def implementation_inputs(progress, source, page):
+    mapping = require_stage(progress, "MAPPING")
+    own = deepcopy(mapping)
+    elements = mapping.get("elements", {})
+    entries = elements.values() if isinstance(elements, dict) else elements
+    selected = [entry for entry in entries if any(place["page_id"] == page["id"] for place in entry.get("placements", []))]
+    own["elements"] = selected
+    replaced = {entry["original_path"] for entry in progress.state.get("prepared_media_bindings", [])}
+    return phase_model_data(
+        {
+            "design": require_stage(progress, "DESIGN"),
+            "mapping": own,
+            "original_website": source,
+            "media_plan": [entry for entry in progress.state.get("media_plan", []) if entry["path"] not in replaced],
+            "prepared_media_bindings": progress.state.get("prepared_media_bindings", []),
+            "media_library": [entry for entry in progress.state.get("media_library", []) if entry["path"] not in replaced],
+            "source_downloads": implementation_download_materials(source, progress.state.get("source_downloads", [])),
+            "form_materials": planning_form_materials(progress.state),
+            "context": {key: progress.context[key] for key in ("round", "phase", "instructions")},
+        }
+    )
+
+
+def implementation_goal_prompt(progress, workspace, page, inputs):
+    entry = "src/pages/" + page["id"] + "/main.tsx"
+    objective = (
+        f"Setze die Zielseite {page['title']} unter {page['path']} vollständig mit React/TSX um. "
+        "Behebe dabei alle vom Schreibzugriff und validate_implementation gemeldeten Fehler, "
+        "bis die aktuelle Seite erfolgreich gespeichert und validiert ist."
+    )
+    instructions = (
+        project_agent_instructions(workspace)
+        + "\n"
+        + objective
+        + "\n"
+        + json.dumps({"target_page": page, "entry": entry, "inputs": list(inputs)}, ensure_ascii=False)
+    )
+    return objective, instructions

@@ -34,6 +34,8 @@ def reset_phase_results(review, number, phase, now):
     pipeline = old["pipeline"]
     current_round = pipeline["round"]
     selected = next(entry for entry in pipeline["rounds"] if entry["number"] == number)
+    if pipeline.get("policy") == 7:
+        selected["phases"].setdefault("7", {"label": "Technische Bereinigung", "status": "PENDING"})
     history = {}
     for key, windows in old.get("phase_time_history", {}).items():
         previous_round, logical = map(int, key.split(":"))
@@ -87,7 +89,8 @@ def reset_phase_results(review, number, phase, now):
     requests = [old.get("iteration_browser", {}).get("current")]
     if position == 1:
         requests.append(old.get("original_audit", {}).get("current"))
-    state["phase_retry_cleanup"]["requests"] = [entry["id"] for entry in requests if entry and position <= 7]
+        requests.extend(old.get("original_audit", {}).get("currents", {}).values())
+    state["phase_retry_cleanup"]["requests"] = [entry["id"] for entry in requests if entry and position <= project_phases[4]]
     if number > 1:
         state["round_instructions"] = deepcopy(results.get(str(number - 1), {}).get("8", {}))
     for logical in project_phases:
@@ -103,7 +106,7 @@ def reset_phase_results(review, number, phase, now):
         state["technical_cleanup"] = deepcopy(results[str(number)].get("7", {}).get("data", {}).get("technical_cleanup", {}))
     if position > project_phases[4] and old.get("iteration_browser", {}).get("round") == number:
         state["iteration_browser"] = deepcopy(old.get("iteration_browser", {}))
-    owners = {"DESIGN": 2, "MAPPING": 3, "IMPLEMENTATION": 4, "PAGE_PLANS": 4}
+    owners = {"DESIGN": 2, "MAPPING": 3, "IMPLEMENTATION": 5, "PAGE_PLANS": 5}
     state["website_planning_findings"] = [
         entry
         for entry in old.get("website_planning_findings", [])
@@ -111,4 +114,12 @@ def reset_phase_results(review, number, phase, now):
     ]
     findings = old.get("round_findings", []) if current_round == number else []
     state["round_findings"] = [entry for entry in findings if project_phases[entry["phase"]] < position]
+    if pipeline.get("policy") == 7:
+        prior = old.get("admin_change", {})
+        calls = {key: value for key, value in prior.get("calls", {}).items() if project_phases[int(key)] < position}
+        state["admin_change"] = {"calls": calls}
+        if phase != 0:
+            state["admin_change"]["plan"] = deepcopy(prior["plan"])
+        if phase in {7, 4}:
+            state["admin_change"]["goals"] = deepcopy(prior.get("goals", {}))
     return state

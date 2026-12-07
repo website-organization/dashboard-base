@@ -15,6 +15,6 @@ export function jobRowTiming(api: JobsApi, job: JobRecord, container: HTMLElemen
     displays.set(container, record);
   }
   const queued = !job.started_at && job.status === "PENDING" ? `Eingereiht seit ${jobDate(job.at)} · ` : "";
-  record.display.bind(record.field, { started_at: job.started_at, finished_at: job.finished_at }, queued);
+  record.display.bind(record.field, { started_at: job.started_at, finished_at: job.finished_at, aggregate_phases: true }, queued);
   record.display.tick();
 }

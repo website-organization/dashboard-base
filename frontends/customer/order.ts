@@ -17,6 +17,7 @@ document.addEventListener("input", edited);
 document.addEventListener("change", edited);
 liveView({
   element: main,
+  preserveFocus: false,
   tables: [
     "customers",
     "targets",

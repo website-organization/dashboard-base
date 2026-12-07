@@ -25,6 +25,12 @@ def clean_phase_retry_files(progress):
         return
     with artifact_manifest(progress.build_id, write=True) as (directory, manifest):
         for iteration in directory.iterdir():
+            flat_phase = re.fullmatch(r"phase_(\d+)", iteration.name)
+            if flat_phase and int(flat_phase[1]) >= position:
+                if iteration.is_symlink():
+                    raise ValueError("Phasenverzeichnis darf keine Verknüpfung sein")
+                shutil.rmtree(iteration)
+                continue
             match = re.fullmatch(r"schleife_(\d+)", iteration.name)
             if not match or int(match[1]) < number:
                 continue
@@ -49,6 +55,9 @@ def clean_phase_retry_files(progress):
         def retained(row):
             references = row.get("_files", {}).values()
             for reference in references:
+                flat_phase = re.match(r"phase_(\d+)/", reference["file"])
+                if flat_phase and int(flat_phase[1]) >= position:
+                    return False
                 match = re.match(r"schleife_(\d+)/phase_(\d+)/", reference["file"])
                 if match and (int(match[1]) > number or int(match[1]) == number and int(match[2]) >= position):
                     return False

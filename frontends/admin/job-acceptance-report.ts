@@ -50,10 +50,7 @@ export function jobAcceptanceReport(
   function update(summary: JobAcceptanceSummary | null | undefined, dataCleaned = false, reportsDeleted = false): void {
     cleaned = dataCleaned;
     if (reportsDeleted) planPanels.clear();
-    note.textContent = [
-      summary?.blocked_reason,
-      reportsDeleted ? "Detailberichte gelöscht. Nur Zeiten und Status der Schleifen bleiben erhalten." : "",
-    ]
+    note.textContent = [summary?.blocked_reason, reportsDeleted ? "Detailberichte gelöscht. Nur Zeiten und Status der Phasen bleiben erhalten." : ""]
       .filter(Boolean)
       .join(" ");
     note.hidden = !note.textContent;
@@ -61,22 +58,26 @@ export function jobAcceptanceReport(
       note.hidden = false;
       note.textContent = reportsDeleted
         ? "Die Detailberichte dieses Auftrags wurden gelöscht."
-        : "Für diesen Auftrag sind keine Schleifenberichte überliefert.";
+        : "Für diesen Auftrag sind keine Phasenberichte überliefert.";
       rounds.replaceChildren();
       panels.clear();
       planPanels.clear();
       return;
     }
     const rows: HTMLElement[] = [];
+    const singleRun = summary.single_run === true;
+    if (singleRun && summary.rounds[0])
+      timing.bind(title, { ...summary.rounds[0], aggregate_phases: true, phase_round: summary.round }, "Übersicht · ");
+    else title.textContent = "Übersicht";
     for (const round of [...summary.rounds].sort((left, right) => left.number - right.number)) {
       let panel = panels.get(round.number);
       if (!panel) {
         panel = jobLazyDetails("", async () => {
-          const report = await api.getJobAcceptanceReport({ jobId: identifier, round: round.number });
+          const report = await planning.getJobAcceptanceReport({ jobId: identifier, round: round.number, compact: true });
           const retry =
             controls && !cleaned
               ? async (index: number, generation: number): Promise<void> => {
-                  const phase = ([0, 5, 6, 2, 7, 4, 8] as const).find((value) => value === index);
+                  const phase = ([0, 5, 6, 9, 2, 7, 4, 8] as const).find((value) => value === index);
                   if (phase === undefined) throw new Error("Unbekannte Phase");
                   await controls.retryJobPhase({
                     jobId: identifier,
@@ -88,20 +89,41 @@ export function jobAcceptanceReport(
                   update(latest.acceptance_summary, latest.job.data_cleaned === true, latest.job.reports_deleted);
                 }
               : undefined;
-          return jobRoundDetails(report, cleaned ? null : originals, timing, (scope, kind) => planPanel(round.number, scope, kind), retry);
+          return jobRoundDetails(
+            report,
+            cleaned ? null : originals,
+            timing,
+            (scope, kind) => planPanel(round.number, scope, kind),
+            retry,
+            async (phase) => {
+              const selected = ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const).find((value) => value === phase);
+              if (selected === undefined) throw new Error("Unbekannte Phase");
+              return planning.getJobAcceptanceReport({ jobId: identifier, round: round.number, phase: selected });
+            },
+          );
         });
         panels.set(round.number, panel);
       }
       panel.element.dataset.status = round.status;
       const revision = summary.version.startsWith("archived:") ? `:${summary.version}` : "";
-      panel.update(jobRoundLabel(round), `${round.finished_at ?? summary.version}${revision}`);
+      panel.element.open = singleRun ? element.open : panel.element.open;
       const heading = panel.element.querySelector("summary");
-      if (heading) timing.bind(heading, round, `${jobRoundLabel(round)} · `);
+      if (heading) heading.hidden = singleRun;
+      panel.update(singleRun ? "" : jobRoundLabel(round), `${round.finished_at ?? summary.version}${revision}`);
+      if (heading && !singleRun) timing.bind(heading, { ...round, aggregate_phases: true, phase_round: round.number }, `${jobRoundLabel(round)} · `);
       rows.push(panel.element);
     }
     if (rounds.children.length !== rows.length || rows.some((row, index) => rounds.children[index] !== row)) rounds.replaceChildren(...rows);
     timing.tick();
   }
+  element.addEventListener("toggle", () => {
+    for (const panel of panels.values()) {
+      if (panel.element.querySelector("summary")?.hidden) {
+        panel.element.open = element.open;
+        panel.element.dispatchEvent(new Event("toggle"));
+      }
+    }
+  });
   update(null);
   return { element, update };
 }

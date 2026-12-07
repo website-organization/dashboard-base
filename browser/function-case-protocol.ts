@@ -26,7 +26,8 @@ export function functionStep(value: unknown): FunctionStep {
   validateNumericInteraction(step.kind, step.value);
   if (step.kind === "tour" && !/^p[0-9]{1,3}:panorama[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_PANORAMA_STEP_ID");
   if (step.kind === "frame" && !functionPath(step.value) && !mapFrameUrl(step.value)) throw new Error("FUNCTION_FRAME_EXPECTATION");
-  if (step.kind === "download" && !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(step.value)) throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
+  if (step.kind === "download" && !/^(?:p[0-9]{1,3}:control[0-9]{1,5}|change:[a-z0-9][a-z0-9_-]{0,63})$/.test(step.value))
+    throw new Error("FUNCTION_DOWNLOAD_STEP_ID");
   if (step.kind === "form" && !/^p[0-9]{1,3}:form[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_FORM_STEP_ID");
   if (step.kind === "catalog" && !/^p[0-9]{1,3}:catalog0$/.test(step.value)) throw new Error("FUNCTION_CATALOG_STEP_ID");
   if (step.kind === "locations" && !/^p[0-9]{1,3}:control[0-9]{1,3}$/.test(step.value)) throw new Error("FUNCTION_COLLECTION_STEP_ID");

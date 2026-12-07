@@ -3,6 +3,7 @@ import json
 
 from app.acceptance_gate import acceptance_gate_error
 from app.agent_context import AgentRequestError, build_context
+from app.build_review_metadata import build_review_metadata
 from app.source_function_review import source_function_review_error
 from app.update_context import UpdateAuthorizationError
 
@@ -30,10 +31,11 @@ manual_checks = (
 
 
 def required_build_checks(build):
-    if (build.review or {}).get("independent_website"):
-        return {"technical_cleanup", "iteration_inspection", "selective_build"}
+    if build_review_metadata(build).get("independent_website"):
+        completed = build_review_metadata(build).get("pipeline", {}).get("status") == "COMPLETED"
+        return {"selective_build"} if completed else {"iteration_inspection", "selective_build"}
     required = build_checks
-    if (build.review or {}).get("pipeline", {}).get("technical_cleanup_policy"):
+    if build_review_metadata(build).get("pipeline", {}).get("technical_cleanup_policy"):
         required = required - {"lint", "formatting"} | {"technical_cleanup"}
     if build.update_request_id:
         return required - {"original_text", "original_links", "original_forms"} | {"update_scope", "local_links", "existing_forms"}
@@ -41,7 +43,7 @@ def required_build_checks(build):
 
 
 def required_artifact_checks(build):
-    if "pipeline" in (build.review or {}):
+    if "pipeline" in build_review_metadata(build):
         return {"selective_build"}
     return required_build_checks(build)
 
@@ -49,7 +51,7 @@ def required_artifact_checks(build):
 def matches_publication(build, publication):
     if not publication:
         return False
-    source_tree = (build.review or {}).get("source_tree")
+    source_tree = build_review_metadata(build).get("source_tree")
     if source_tree and publication.get("source_tree"):
         return source_tree == publication["source_tree"]
     return publication["commit"] == build.commit_sha
@@ -63,7 +65,7 @@ def build_review_error(build, publication):
     except (AgentRequestError, UpdateAuthorizationError) as error:
         return str(error)
     identity = hashlib.sha256(json.dumps(brief, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
-    review = build.review or {}
+    review = build_review_metadata(build)
     if review.get("request") != identity:
         return "Die Erstellungsfreigabe wurde seit diesem Build geändert."
     if any(review.get("checks", {}).get(name) != "PASSED" for name in required_build_checks(build)):

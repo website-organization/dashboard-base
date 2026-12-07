@@ -4,6 +4,7 @@ const labels = {
   PENDING: "Ausstehend",
   RUNNING: "Läuft",
   PASSED: "Bestanden",
+  COMPLETED: "Abgeschlossen mit Fehlern",
   FAILED: "Mit Befunden",
   BLOCKED: "Nicht ausführbar",
   UNKNOWN: "Daten nicht überliefert",

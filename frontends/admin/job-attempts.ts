@@ -7,6 +7,7 @@ export function jobAttempts(records: JobDetails["attempts"], groupWaiting = true
   const labels = {
     RUNNING: "Läuft",
     DONE: "Erfolgreich",
+    COMPLETED: "Abgeschlossen mit Fehlern",
     FAILED: "Fehlgeschlagen",
     CANCELLED: "Abgebrochen",
     DEFERRED: "Wegen Abhängigkeit zurückgestellt",

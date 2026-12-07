@@ -1,6 +1,6 @@
 import type { JobWebsitePlanningStage } from "./generated/models/JobWebsitePlanningStage";
 import type { JobWebsitePlanningPage } from "./generated/models/JobWebsitePlanningPage";
-import { jobWebsiteMapping, planningDetails, planningText } from "./job-website-mapping";
+import { jobWebsiteMapping, planningDetails, planningText, whenPlanningOpens } from "./job-website-mapping";
 import { jobDesignDiagnostics } from "./job-design-diagnostics";
 import { jobMappingDiagnostics } from "./job-mapping-diagnostics";
 
@@ -85,10 +85,15 @@ export function jobWebsitePlanning(stage: JobWebsitePlanningStage | undefined, k
     if (page.path) detail.append(planningText(`Zielseite: ${page.path}`));
     for (const paragraph of page.details) detail.append(planningText(paragraph));
     if (kind === "MAPPING") {
-      detail.append(planningText(`${page.elements.length} Originalelemente zugeordnet`), jobWebsiteMapping(page.elements, page.id));
-      const functions = planningDetails(`${page.functions.length} zugeordnete Funktionen`, `website-mapping-functions-${page.id}`);
-      for (const item of page.functions) functions.append(planningText(`${item.id}: ${item.original}`));
-      detail.append(functions);
+      detail.append(planningText(`${page.elements.length} Originalelemente zugeordnet`));
+      whenPlanningOpens(detail, () => {
+        detail.append(jobWebsiteMapping(page.elements, page.id));
+        const functions = planningDetails(`${page.functions.length} zugeordnete Funktionen`, `website-mapping-functions-${page.id}`);
+        whenPlanningOpens(functions, () => {
+          for (const item of page.functions) functions.append(planningText(`${item.id}: ${item.original}`));
+        });
+        detail.append(functions);
+      });
     }
     if (kind === "PAGE_PLANS") {
       if (mappingComplete && page.id !== "__global__") detail.append(pageFunctions(page));
@@ -112,7 +117,7 @@ export function jobWebsitePlanning(stage: JobWebsitePlanningStage | undefined, k
   }
   if (kind === "MAPPING") {
     const discarded = planningDetails(`Verworfene Originalelemente und Medien (${stage.discarded.length})`, "website-discarded");
-    discarded.append(jobWebsiteMapping(stage.discarded, "discarded"));
+    whenPlanningOpens(discarded, () => discarded.append(jobWebsiteMapping(stage.discarded, "discarded")));
     content.append(discarded);
   }
   for (const finding of stage.findings) content.append(planningText(finding));

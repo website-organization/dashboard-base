@@ -1,7 +1,7 @@
-from sqlalchemy import String, and_, case, cast, or_, select
+from sqlalchemy import and_, case, or_, select
 
 from app.demo_work import demo_jobs
-from app.models import Customer, CustomerOrder, Domain, Invoice, Job, MailDelivery, WebsiteBuild
+from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, WebsiteBuild
 from app.preview_requirements import build_checks
 
 customer_categories = (
@@ -23,7 +23,11 @@ def customer_stage(paid):
     checked = or_(
         and_(
             WebsiteBuild.review["independent_website"].as_boolean().is_(True),
-            *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in ("technical_cleanup", "iteration_inspection", "selective_build")),
+            WebsiteBuild.review["checks"]["selective_build"].astext == "PASSED",
+            or_(
+                WebsiteBuild.review["checks"]["iteration_inspection"].astext == "PASSED",
+                WebsiteBuild.review["job_view"]["pipeline"]["status"].astext == "COMPLETED",
+            ),
         ),
         and_(WebsiteBuild.update_request_id.is_(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in build_checks)),
         and_(WebsiteBuild.update_request_id.is_not(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in update_checks)),
@@ -45,17 +49,7 @@ def customer_stage(paid):
         .where(MailDelivery.customer_id == Customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
         .exists()
     )
-    inactive_initial = (
-        select(Job.id)
-        .where(
-            Job.kind.in_(["BUILD", "PREVIEW"]),
-            Job.status.in_(["CANCELLED", "FAILED"]),
-            Job.payload["build_id"].astext == cast(WebsiteBuild.id, String),
-            WebsiteBuild.update_request_id.is_(None),
-        )
-        .correlate(WebsiteBuild)
-        .exists()
-    )
+    unfinished_initial = and_(WebsiteBuild.update_request_id.is_(None), WebsiteBuild.status.not_in(["PUSHED", "UNCHANGED"]))
     return case(
         (and_(paid, Customer.live.is_(True), Domain.dns_ready.is_(True), Domain.tls_ready.is_(True), Domain.publish_state == "LIVE"), "LIVE"),
         (and_(paid, Domain.dns_ready.is_(True)), "LIVE_PREPARING"),
@@ -64,7 +58,7 @@ def customer_stage(paid):
         (sent, "MAIL_SENT"),
         (demo_jobs(Customer.id, True).correlate(Customer).exists(), "DEMO_UPDATING"),
         (demo_jobs(Customer.id, False).correlate(Customer).exists(), "DEMO_PREPARING"),
-        (or_(inactive_initial, WebsiteBuild.id.is_(None)), "DEMO_NOT_STARTED"),
+        (or_(unfinished_initial, WebsiteBuild.id.is_(None)), "DEMO_NOT_STARTED"),
         (
             and_(
                 checked,

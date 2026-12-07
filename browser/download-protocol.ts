@@ -6,7 +6,8 @@ export function downloadContract(value: unknown): FunctionDownloadContract {
   const contract = record(value);
   if (Object.keys(contract).sort().join() !== "bytes,case_id,contract_sha256,filename,id,path,sha256,source_url")
     throw new Error("FUNCTION_DOWNLOAD_CONTRACT_FIELDS");
-  if (!string(contract.id, 100) || !/^p[0-9]{1,3}:control[0-9]{1,5}$/.test(contract.id)) throw new Error("FUNCTION_DOWNLOAD_ID");
+  if (!string(contract.id, 100) || !/^(?:p[0-9]{1,3}:control[0-9]{1,5}|change:[a-z0-9][a-z0-9_-]{0,63})$/.test(contract.id))
+    throw new Error("FUNCTION_DOWNLOAD_ID");
   if (!string(contract.case_id, 64) || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(contract.case_id)) throw new Error("FUNCTION_DOWNLOAD_CASE");
   if (!string(contract.source_url, 4096) || !/^https?:\/\//.test(contract.source_url)) throw new Error("FUNCTION_DOWNLOAD_SOURCE");
   const extensions = "png|jpe?g|webp|gif|ico|woff2|mp4|svgz|avif|webm|ogg|wav|mp3|pdf|html|zip|docx?|xlsx?|pptx?|odt|ods|odp|rtf|csv|bin";

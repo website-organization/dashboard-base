@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.database import database
 from app.job_action_required import JobActionRequired
+from app.job_completed import JobCompletedWithFindings
 from app.job_history import end_attempt, requeue_job, start_attempt
 from app.models import Job, JobLog
 
@@ -98,7 +99,9 @@ def finish(envelope, error=None):
     )
     if not job:
         return
-    if error is None:
+    if isinstance(error, JobCompletedWithFindings):
+        job.status, job.last_error = "COMPLETED", None
+    elif error is None:
         job.status, job.last_error = "DONE", None
     else:
         job.status = "FAILED" if job.attempts >= 5 or isinstance(error, JobActionRequired) else "PENDING"
@@ -106,8 +109,8 @@ def finish(envelope, error=None):
         job.available_at = datetime.now(UTC) + timedelta(seconds=min(300, 4**job.attempts))
     job.lease_until, job.lease_token = None, None
     now = datetime.now(UTC)
-    end_attempt(job, "FAILED" if error else "DONE", job.last_error, now)
-    job.finished_at = now if job.status in {"DONE", "FAILED"} else None
+    end_attempt(job, "COMPLETED" if job.status == "COMPLETED" else "FAILED" if error else "DONE", job.last_error, now)
+    job.finished_at = now if job.status in {"DONE", "COMPLETED", "FAILED"} else None
     job.queued_at = now if job.status == "PENDING" else job.queued_at
     job.wait_reason = job.last_error if job.status == "PENDING" else None
     database.session.add(JobLog(job_id=job.id, event=job.status + (f":{job.last_error}" if job.last_error else "")))

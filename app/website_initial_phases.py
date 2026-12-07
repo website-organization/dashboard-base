@@ -6,6 +6,7 @@ from app.source_process import collect_public_source
 from app.website_design import prepare_website_design
 from app.website_mapping import prepare_website_mapping
 from app.website_mapping_functions import original_mapping_functions
+from app.website_media_phase import prepare_media_phase
 from app.website_project_implementation import implement_project
 
 
@@ -19,9 +20,11 @@ def initial_iteration_phase(progress, workspace, repository, phase):
         return {"design": prepare_website_design(progress, workspace, [])["data"]}
     if phase == 6:
         return {"mapping": prepare_website_mapping(progress)["data"]}
+    if phase == 9:
+        return prepare_media_phase(progress, workspace)
     if phase == 2:
         return implement_project(progress, workspace)
-    raise ValueError("Unbekannte Phase der ersten Erstellungsschleife")
+    raise ValueError("Unbekannte Phase des Durchlaufs")
 
 
 def captured_iteration_data(progress):

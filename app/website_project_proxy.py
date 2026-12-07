@@ -16,7 +16,7 @@ def deliver_live_project(handler, slug):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         headers = {"Host": "127.0.0.1:" + str(port)}
-        for name in ("Accept", "Accept-Encoding", "If-None-Match", "Range"):
+        for name in ("Accept", "Accept-Encoding", "If-None-Match", "If-Modified-Since", "Range", "If-Range"):
             if handler.headers.get(name):
                 headers[name] = handler.headers[name]
         connection.request(handler.command, handler.path, headers=headers)
@@ -24,10 +24,11 @@ def deliver_live_project(handler, slug):
         body = response.read()
         handler.send_response(response.status)
         for name, value in response.getheaders():
-            if name.lower() not in {"connection", "transfer-encoding", "content-length", "cache-control"}:
+            if name.lower() not in {"connection", "transfer-encoding", "content-length"}:
                 handler.send_header(name, value)
         handler.send_header("Content-Length", str(len(body)))
-        handler.send_header("Cache-Control", "no-store")
+        if not response.getheader("Cache-Control"):
+            handler.send_header("Cache-Control", "no-cache")
         handler.end_headers()
         if handler.command != "HEAD":
             handler.wfile.write(body)

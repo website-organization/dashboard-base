@@ -18,7 +18,9 @@ export async function performFunctionAction(
     return;
   }
   const element = page.locator("css=" + step.selector);
-  if ((await element.count()) !== 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
+  const count = await element.count();
+  if (count > 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
+  if (!count) throw new Error("FUNCTION_TARGET_MISSING");
   if (step.kind === "click") await element.click();
   else if (step.kind === "contextclick") await element.click({ button: "right" });
   else if (step.kind === "fill") await element.fill(step.value);

@@ -7,10 +7,8 @@ from app.database import database
 from app.job_deferred import JobDeferred
 from app.mock_browser_files import browser_directories
 from app.source_audit_archive import owned_audit_directory, publish_original_archive, release_original_archive
-from app.source_audit_page import capture_original_page
-from app.source_audit_storage import stored_original_audit
+from app.source_audit_parallel import cancel_pending_original_pages, capture_original_pages
 from app.source_errors import SourceUnavailable
-from app.source_function_cleanup import remove_function_request
 from app.source_function_inventory import inventory_digest
 from app.source_interaction_program import interaction_program_sha256
 from app.source_observation_pages import refresh_original_observation_pages
@@ -64,39 +62,15 @@ def run_original_audit(progress):
             state["attempts"].pop(key, None)
         state.update(attempt_round=round_number, failures={})
     requests, responses = browser_directories()
-    if refresh_original_observation_pages(progress, state, source) and state["current"]:
-        remove_function_request(requests, state["current"]["id"])
-        state["attempts"].pop(str(state["current"]["page_index"]), None)
-        state["current"] = None
+    if refresh_original_observation_pages(progress, state, source):
+        cancel_pending_original_pages(state, requests)
     if not state.get("complete") and (not state.get("archive") or not original_archive_available(requests, state["id"], state["archive"])):
         progress.save("SOURCE_AUDIT", original_audit=state)
         state["archive"] = publish_original_archive(requests, state["id"], progress.build_id, digest)
         progress.save("SOURCE_AUDIT", original_audit=state)
     if not set(state["pages"]) <= {str(index) for index in range(len(source["pages"]))}:
         raise ValueError("Originalbrowser enthält Nachweise fremder Originalseiten")
-    for index, page in enumerate(source["pages"]):
-        key = str(index)
-        if key in state["pages"]:
-            try:
-                stored_original_audit(progress.build_id, digest, index, state["pages"][key])
-                if state["pages"][key].get("interaction_complete") is True:
-                    continue
-            except (ValueError, TypeError, KeyError, OSError):
-                state["pages"].pop(key, None)
-                state["complete"] = False
-        if key in state.get("failures", {}):
-            continue
-        try:
-            capture_original_page(progress, state, source, index, page, requests, responses)
-        except (ValueError, TypeError, KeyError, OSError, SourceUnavailable) as error:
-            database.session.rollback()
-            current = state.get("current")
-            if current:
-                remove_function_request(requests, current["id"])
-            state["current"] = None
-            state["pages"].pop(key, None)
-            state.setdefault("failures", {})[key] = {"url": page["url"], "reason": str(error)[:2000]}
-            progress.save("SOURCE_AUDIT", original_audit=state)
+    capture_original_pages(progress, state, source, requests, responses)
     if state.get("failures"):
         reasons = [entry["url"] + ": " + entry["reason"] for entry in state["failures"].values()]
         raise SourceFunctionUnavailable("Originalbrowser-Befunde: " + "; ".join(reasons)[:4000])
@@ -116,9 +90,6 @@ def prepare_original_audit(progress):
     except (ValueError, TypeError, KeyError, OSError, SourceUnavailable) as error:
         database.session.rollback()
         state = dict(progress.state.get("original_audit", {}))
-        current = state.get("current")
-        if current:
-            remove_function_request(browser_directories()[0], current["id"])
-            state["current"] = None
+        cancel_pending_original_pages(state, browser_directories()[0])
         progress.save("SOURCE_REVIEW", original_audit=state, source_review=str(error)[:2000], source_review_step="original_verification")
         raise SourceFunctionUnavailable("Originalbrowser benötigt eine Klärung: " + str(error)) from error

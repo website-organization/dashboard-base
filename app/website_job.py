@@ -2,6 +2,7 @@ from flask import g
 
 from app.agent_context import build_context
 from app.database import database
+from app.job_completed import JobCompletedWithFindings
 from app.models import WebsiteBuild
 
 
@@ -24,3 +25,5 @@ def run_website_job(payload):
     build = database.session.get(WebsiteBuild, build_id)
     if build.status == "PUSHED" and build.commit_sha:
         check_preview(payload)
+    if (build.review_summary or {}).get("job_view", {}).get("pipeline", {}).get("status") == "COMPLETED":
+        raise JobCompletedWithFindings("Die Vorschau ist zur Adminfreigabe bereit. Websitebefunde stehen im Prüfbericht.")

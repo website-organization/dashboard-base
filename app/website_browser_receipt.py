@@ -4,9 +4,10 @@ from datetime import UTC, datetime, timedelta
 from app.function_result_protocol import function_result
 from app.website_browser_download_proof import inspect_download_receipt
 from app.website_browser_form_proof import inspect_form_receipt
+from app.website_browser_gestures import inspect_gesture_receipt
 
 
-def inspect_browser_receipt(proof, task, program, path, build_id, number):
+def inspect_browser_receipt(proof, task, program, path, build_id, number, *, change_only=False):
     fields = {"id", "build_id", "round", "path", "checked_at", "status", "views", "error"}
     if not isinstance(proof, dict) or set(proof) != fields:
         raise ValueError("Vollständiger Browsernachweis der aktuellen Vorschauseite fehlt")
@@ -29,8 +30,21 @@ def inspect_browser_receipt(proof, task, program, path, build_id, number):
     widths, downloaded = set(), set()
     for view in proof["views"]:
         fields = {"width", "presentation", "cases", "errors"}
-        if not isinstance(view, dict) or not fields <= set(view) <= fields | {"downloads", "forms"}:
+        if not isinstance(view, dict) or not fields <= set(view) <= fields | {"downloads", "forms", "diagnostics"}:
             raise ValueError("Browseransicht benötigt vollständige aktuelle Belege")
+        diagnostics = view.get("diagnostics", [])
+        if not isinstance(diagnostics, list) or len(diagnostics) > 512:
+            raise ValueError("Browserdiagnosen überschreiten ihren begrenzten Umfang")
+        for diagnostic in diagnostics:
+            if not isinstance(diagnostic, dict) or not {"code", "url", "message"} <= set(diagnostic) <= {"code", "url", "message", "status"}:
+                raise ValueError("Browserdiagnose benötigt Fehlercode, URL und konkrete Ursache")
+            if any(
+                not isinstance(diagnostic[key], str) or len(diagnostic[key]) > limit
+                for key, limit in (("code", 100), ("url", 4096), ("message", 8192))
+            ):
+                raise ValueError("Browserdiagnose enthält unzulässige Angaben")
+            if "status" in diagnostic and (type(diagnostic["status"]) is not int or not 100 <= diagnostic["status"] <= 599):
+                raise ValueError("Browserdiagnose benötigt einen gültigen HTTP-Status")
         width = view["width"]
         if type(width) is not int or width not in {1440, 390} or width in widths:
             raise ValueError("Browseransicht hat eine fremde oder doppelte Breite")
@@ -44,13 +58,16 @@ def inspect_browser_receipt(proof, task, program, path, build_id, number):
             raise ValueError("Browseransicht benötigt ihre ausgeführten Fälle")
         recorded = set()
         for entry in view["cases"]:
-            if not isinstance(entry, dict) or set(entry) != {"result", "image", "text", "viewport"}:
+            fields = {"result", "image", "text", "viewport"}
+            if not isinstance(entry, dict) or not fields <= set(entry) <= fields | {"gestures"}:
                 raise ValueError("Browserfall benötigt Ergebnis, Bildbeleg und tatsächlichen Seitentext")
             identifier = entry["result"].get("id")
             if identifier not in expected_cases or identifier in recorded:
                 raise ValueError("Browseransicht enthält einen fremden oder doppelten Fall")
             recorded.add(identifier)
             result = function_result(entry["result"], cases[identifier])
+            if change_only or "gestures" in entry:
+                inspect_gesture_receipt(entry, cases[identifier])
             if not isinstance(entry["text"], str) or len(entry["text"]) > 128000:
                 raise ValueError("Browserfall besitzt keinen begrenzten tatsächlichen Seitentext")
             viewport = entry["viewport"]

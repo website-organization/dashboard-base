@@ -6,6 +6,8 @@ from app.models import AuditLog, Job, JobLog
 
 
 def cleanup_pending(job):
+    if job.wait_reason == "DELETE_REQUESTED":
+        return True
     return job.data_cleaned is False and (
         job.wait_reason == "CLEANUP_REQUESTED"
         or job.status == "CANCELLED"
@@ -16,8 +18,9 @@ def cleanup_pending(job):
 
 def can_cleanup(job):
     return (
-        job.kind in {"BUILD", "PREVIEW", "UPDATE"}
-        and job.status in {"FAILED", "CANCELLED"}
+        job.wait_reason not in {"DELETE_REQUESTED", "DELETE_FAILED"}
+        and job.kind in {"BUILD", "PREVIEW", "UPDATE"}
+        and job.status in {"FAILED", "COMPLETED", "CANCELLED"}
         and job.data_cleaned is not True
         and not cleanup_pending(job)
     )

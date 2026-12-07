@@ -15,20 +15,7 @@ export function jobLazyDetails(title: string, load: () => Promise<HTMLElement>) 
     try {
       const result = await load();
       if (requested === version && element.isConnected) {
-        const opened = new Set(
-          Array.from(content.querySelectorAll<HTMLDetailsElement>("details[data-panel-key][open]"), (item) => item.dataset.panelKey),
-        );
-        content.replaceChildren(result);
-        for (let pass = 0; pass < opened.size; pass++) {
-          let changed = false;
-          for (const item of content.querySelectorAll<HTMLDetailsElement>("details[data-panel-key]")) {
-            if (!opened.has(item.dataset.panelKey) || item.open) continue;
-            item.open = true;
-            item.dispatchEvent(new Event("toggle"));
-            changed = true;
-          }
-          if (!changed) break;
-        }
+        replacePanelContent(content, result);
         loaded = requested;
       }
     } catch {
@@ -57,3 +44,4 @@ export function jobLazyDetails(title: string, load: () => Promise<HTMLElement>) 
   update(title, "");
   return { element, update };
 }
+import { replacePanelContent } from "./job-panel-retention";

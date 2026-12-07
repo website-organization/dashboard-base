@@ -1,0 +1,31 @@
+get:
+  tags: [JobMedia]
+  operationId: getJobMediaImage
+  security: [{cookieAuth: []}]
+  parameters:
+    - name: build_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1, maximum: 2147483647}
+    - name: medium_id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{24}$'}
+    - name: variant
+      in: path
+      required: true
+      schema: {type: string, pattern: '^(original|[1-9][0-9]*)$'}
+    - name: thumbnail
+      in: query
+      schema: {type: boolean, default: false}
+  responses:
+    "200":
+      description: Gesichertes Original oder Zwischen-/Endergebnis der Medienaufbereitung
+      content:
+        image/png:
+          schema: {type: string, format: binary}
+        image/jpeg:
+          schema: {type: string, format: binary}
+        image/webp:
+          schema: {type: string, format: binary}
+    default: {$ref: ../responses/error.yml}

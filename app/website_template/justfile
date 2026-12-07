@@ -29,3 +29,6 @@ fix:
 
 manual-python file:
     python3 "$1"
+
+goal-check entry:
+    node_modules/.bin/tsx scripts/check-goal.ts "$1"

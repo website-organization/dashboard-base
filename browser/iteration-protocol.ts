@@ -23,6 +23,7 @@ export interface IterationTask {
   payload_sha256: string;
 }
 export interface IterationPayload {
+  scope?: "CHANGES";
   path: string;
   cases: (FunctionCase & { widths: number[] })[];
   downloads?: FunctionDownloadContract[];
@@ -50,7 +51,6 @@ export const inspectionStepKinds = [
   "attribute",
   "range",
   "size",
-  "frame",
   "url",
 ];
 
@@ -86,8 +86,9 @@ export async function readIterationPayload(directory: string, task: IterationTas
     if (
       !Object.hasOwn(payload, "cases") ||
       !Object.hasOwn(payload, "path") ||
-      Object.keys(payload).some((key) => !["cases", "downloads", "forms", "path"].includes(key)) ||
-      !functionPath(payload.path)
+      Object.keys(payload).some((key) => !["cases", "downloads", "forms", "path", "scope"].includes(key)) ||
+      (payload.scope !== undefined && payload.scope !== "CHANGES") ||
+      !(functionPath(payload.path) || (payload.scope === "CHANGES" && payload.path === "/"))
     )
       throw new Error("INSPECTION_PAYLOAD_SCOPE");
     if (!Array.isArray(payload.cases) || !payload.cases.length) throw new Error("INSPECTION_CASES_MISSING");
@@ -109,7 +110,13 @@ export async function readIterationPayload(directory: string, task: IterationTas
       return { id: scenario.id, description: scenario.description, path, steps, widths };
     });
     if (new Set(cases.map((scenario) => scenario.id)).size !== cases.length) throw new Error("INSPECTION_CASE_DUPLICATE");
-    return { path, cases, downloads: iterationDownloads(payload.downloads, cases), forms: iterationForms(payload.forms, cases) };
+    return {
+      path,
+      cases,
+      downloads: iterationDownloads(payload.downloads, cases),
+      forms: iterationForms(payload.forms, cases),
+      ...(payload.scope === "CHANGES" ? { scope: "CHANGES" as const } : {}),
+    };
   } finally {
     await file.close();
   }

@@ -51,8 +51,12 @@ def main():
     if typescript_files:
         run("node_modules/.bin/eslint", "--max-warnings", "0", *typescript_files)
         run("node_modules/.bin/tsc", "--noEmit")
-    if html_files:
-        run("node_modules/.bin/html-validate", *html_files)
+    template_html = [name for name in html_files if name.startswith("app/website_template/")]
+    normal_html = [name for name in html_files if name not in template_html]
+    if normal_html:
+        run("node_modules/.bin/html-validate", *normal_html)
+    if template_html:
+        run("node", "--import", "tsx", "scripts/check_website_html.ts", *template_html)
     if typescript_files or html_files:
         run("node_modules/.bin/prettier", "--check", *typescript_files, *html_files)
 

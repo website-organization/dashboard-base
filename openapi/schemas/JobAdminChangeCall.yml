@@ -1,0 +1,9 @@
+type: object
+required: [prompt, status, started_at]
+properties:
+  prompt: {type: string}
+  output: {type: string, nullable: true}
+  status: {type: string, enum: [RUNNING, COMPLETED, FAILED]}
+  started_at: {type: string, format: date-time}
+  finished_at: {type: string, format: date-time, nullable: true}
+  error: {type: string, nullable: true}

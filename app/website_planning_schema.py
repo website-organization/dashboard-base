@@ -26,38 +26,9 @@ def correction_schema():
 
 
 def design_schema():
-    return strict_object(
-        {
-            "overall_effect": text,
-            "visual_hierarchy": text,
-            "navigation": text,
-            "typography": text,
-            "colors": text,
-            "spacing": text,
-            "content_widths": text,
-            "imagery": text,
-            "recurring_elements": text,
-            "desktop": text,
-            "mobile": text,
-            "pages": collection(
-                strict_object(
-                    {
-                        "id": {**identifier, "description": "Eindeutige Seitenkennung, mit der diese Seite unter links referenziert wird."},
-                        "path": {**identifier, "description": "Relativer HTML-Dateipfad; nicht als Zielseitenkennung unter links verwenden."},
-                        "title": text,
-                        "purpose": text,
-                        "links": {
-                            **collection(identifier),
-                            "description": "Interne Kennungen aus pages[].id, jede einmal. Keine HTML-Dateipfade, URLs, tel: oder mailto:.",
-                        },
-                    }
-                ),
-                1,
-            ),
-            "findings": collection(finding_schema(classified=True)),
-            "corrections": correction_schema(),
-        }
-    )
+    from app.website_design_schema import design_schema as schema
+
+    return schema()
 
 
 def mapping_schema(item_ids, page_ids):
@@ -80,6 +51,24 @@ def mapping_schema(item_ids, page_ids):
                         "treatment": {"type": "string", "enum": ["PRESERVE", "IMPROVE", "REPLACE", "DISCARD"]},
                         "reason": text,
                         "replacement": {"type": ["string", "null"]},
+                        "execution_target": {
+                            "type": ["string", "null"],
+                            "enum": ["IMPLEMENTATION", "MEDIA_PREPARATION", None],
+                            "description": "MEDIA_PREPARATION erzeugt eine Bilddatei; HTML, CSS, Entfernen oder Layout sind IMPLEMENTATION.",
+                        },
+                        "media_work": {
+                            "anyOf": [
+                                {"type": "null"},
+                                strict_object(
+                                    {
+                                        "action": {"type": "string", "enum": ["ENHANCE", "REPLACE"]},
+                                        "source_url": text,
+                                        "instruction": text,
+                                        "expected_result": text,
+                                    }
+                                ),
+                            ]
+                        },
                         "original_finding_resolution": {
                             "type": ["string", "null"],
                             "enum": ["PRESERVE_ADDITION", "REIMPLEMENT_FUNCTION", "ORIGINAL_DEFECT", "SUPPORT_ONLY", "UNRESOLVED", None],

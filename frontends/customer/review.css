@@ -4,25 +4,6 @@
 .review-shell h1 {
   overflow-wrap: anywhere;
 }
-.review-shell form[action$="/approve"] label {
-  display: flex;
-  align-items: start;
-  gap: 0.7rem;
-  font-weight: 400;
-}
-.review-shell input[type="checkbox"] {
-  width: 1.1rem;
-  height: 1.1rem;
-  padding: 0;
-  margin: 0.25rem 0 0;
-  flex: 0 0 auto;
-}
-.review-shell fieldset {
-  padding: 1rem;
-  margin: 1rem 0;
-  border: 1px solid #cbd6cb;
-  border-radius: 12px;
-}
 .review-shell button {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -32,6 +13,36 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+}
+.review-related-jobs {
+  margin-top: 1.5rem;
+}
+.review-job {
+  padding: 1rem 0;
+  border-bottom: 1px solid #cbd6cb;
+}
+.review-job > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.review-job > summary::-webkit-details-marker {
+  display: none;
+}
+.review-job-arrow {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  flex: 0 0 auto;
+}
+.review-job[open] > summary .review-job-arrow {
+  transform: rotate(225deg);
 }
 .review-shell .card + .card {
   margin-top: 1.5rem;

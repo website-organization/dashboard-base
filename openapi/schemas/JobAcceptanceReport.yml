@@ -2,12 +2,13 @@ type: object
 nullable: true
 required: [status, round, commit, checks, pipeline_status, blocked_reason, rounds, plan]
 properties:
+  single_run: {type: boolean}
   details_deleted: { type: boolean }
   inspection_pages:
     type: array
     items: { $ref: JobInspectionPage.yml }
   plan: { $ref: JobAcceptancePlan.yml }
-  pipeline_status: { type: string, enum: [RUNNING, PASSED, BLOCKED] }
+  pipeline_status: { type: string, enum: [RUNNING, PASSED, COMPLETED, FAILED, BLOCKED] }
   blocked_reason: { type: string, nullable: true }
   rounds:
     type: array

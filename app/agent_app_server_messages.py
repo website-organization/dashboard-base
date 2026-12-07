@@ -33,13 +33,21 @@ def dispatch_response(server, message):
 
 def dispatch_notification(server, message):
     if "id" in message:
+        if message.get("method") == "item/tool/call":
+            with server.lock:
+                queue = server.events.get(message.get("params", {}).get("threadId"))
+            if queue:
+                queue.put(message)
+                return
         server.send({"id": message["id"], "error": {"code": -32601, "message": "Client action is not permitted"}})
         return
     params, method = message.get("params", {}), message["method"]
-    if method not in {"item/completed", "turn/completed", "error"}:
+    if method not in {"item/completed", "turn/completed", "error", "thread/goal/updated"}:
         return
-    if method == "item/completed" and params.get("item", {}).get("type") != "agentMessage":
-        return
+    if method == "item/completed":
+        item = params.get("item", {})
+        if item.get("type") not in {"agentMessage", "imageGeneration"} and item.get("kind") != "image_gen.generation":
+            return
     with server.lock:
         queue = server.events.get(params.get("threadId"))
     if queue:

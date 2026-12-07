@@ -20,7 +20,7 @@ def await_acceptance_build(build):
         .order_by(Job.status.in_(["PENDING", "RUNNING"]).desc(), Job.id.desc())
         .limit(1)
     )
-    if job is None or job.status in {"FAILED", "DONE", "CANCELLED"}:
+    if job is None or job.status in {"FAILED", "DONE", "COMPLETED", "CANCELLED"}:
         reason = "Kein ausführbarer Website-Korrekturauftrag vorhanden."
         if job:
             reason = f"Korrekturauftrag #{job.id} ist {job.status}: {failure_description(job.last_error)}"

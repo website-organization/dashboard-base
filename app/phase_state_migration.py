@@ -9,9 +9,11 @@ def migrate_phase_files(directory, manifest, state):
     if not state.get("independent_website") or manifest.get("state", {}).get("policy") == 2:
         return
     logical = {position: phase for phase, position in project_phases.items()}
-    paths = sorted(directory.glob("schleife_*/phase_*/**/ergebnis.json"))
+    paths = sorted([*directory.glob("schleife_*/phase_*/**/ergebnis.json"), *directory.glob("phase_*/**/ergebnis.json")])
     for path in paths:
-        number, position = int(path.parts[len(directory.parts)].split("_")[1]), int(path.parts[len(directory.parts) + 1].split("_")[1])
+        parts = path.relative_to(directory).parts
+        number = int(parts[0].split("_")[1]) if parts[0].startswith("schleife_") else state["pipeline"]["round"]
+        position = int(parts[1 if parts[0].startswith("schleife_") else 0].split("_")[1])
         if position not in logical:
             continue
         payload = json.loads(read_artifact_file(path, maximum=path.stat().st_size))

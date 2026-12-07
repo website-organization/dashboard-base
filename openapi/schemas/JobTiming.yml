@@ -1,6 +1,11 @@
 type: object
 required: [observed_at, tracked_from, online, paused]
 properties:
+  phase_windows:
+    type: array
+    nullable: true
+    description: Phasenzeitfenster als gemeinsame Grundlage für Phasen- und Gesamtzeiten, einschließlich früherer Versuche als Pause.
+    items: {$ref: JobTimingPhaseWindow.yml}
   observed_at: {type: string, format: date-time}
   tracked_from: {type: string, format: date-time, nullable: true}
   online:

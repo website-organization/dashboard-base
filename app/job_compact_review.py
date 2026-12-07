@@ -1,3 +1,6 @@
+from app.website_inspection_status import public_inspection_phase
+
+
 def selected(value, fields):
     return {key: value[key] for key in fields if key in value}
 
@@ -6,10 +9,19 @@ def retry_windows(windows):
     return [selected(window, ("started_at", "finished_at", "activities")) for window in windows if window.get("activities") == []]
 
 
+def generation_progress(state):
+    generation = state.get("project_generation", {})
+    return {
+        **selected(generation, ("round", "completed", "current_pages")),
+        "goals": {key: selected(value, ("status", "error")) for key, value in generation.get("goals", {}).items()},
+    }
+
+
 def compact_job_review(state):
     if not state.get("independent_website") or not state.get("pipeline"):
         return None
-    result = selected(state, ("stage", "independent_website", "retry_updated_at", "inspection_updated_at"))
+    result = selected(state, ("stage", "independent_website", "retry_updated_at", "inspection_updated_at", "admin_change_updated_at"))
+    result["project_generation"] = generation_progress(state)
     pipeline = state["pipeline"]
     result["pipeline"] = selected(pipeline, ("policy", "technical_cleanup_policy", "round", "phase", "status", "blocked_reason"))
     rounds = []
@@ -17,7 +29,9 @@ def compact_job_review(state):
         entry = selected(iteration, ("number", "started_at", "finished_at"))
         entry["phases"] = {}
         for key, phase in iteration.get("phases", {}).items():
-            record = selected(phase, ("label", "status", "started_at", "finished_at", "reason", "reused"))
+            if key == "4":
+                phase = public_inspection_phase(phase, state, iteration["number"])
+            record = selected(phase, ("label", "status", "started_at", "finished_at", "reason", "reused", "retry_generation"))
             record["actions"] = [selected(action, ("name", "status", "started_at", "finished_at", "reused")) for action in phase.get("actions", [])]
             record["previous_windows"] = retry_windows(phase.get("previous_windows", []))
             entry["phases"][key] = record
@@ -29,7 +43,11 @@ def compact_job_review(state):
         result["phase_results"][number] = {
             "4": {
                 "areas": {
-                    area: {"status": value["status"], "findings": [selected(finding, ("id", "status")) for finding in value.get("findings", [])]}
+                    area: {
+                        **selected(value, ("status", "evaluation_incomplete")),
+                        "execution_errors": bool(value.get("execution_errors")),
+                        "findings": [selected(finding, ("id", "status")) for finding in value.get("findings", [])],
+                    }
                     for area, value in phases.get("4", {}).get("areas", {}).items()
                 }
             },
@@ -59,4 +77,10 @@ def job_review(build):
         return {}
     summary = build.review_summary or {}
     cached = summary.get("job_view")
-    return cached if isinstance(cached, dict) else build.review or {}
+    if isinstance(cached, dict):
+        phases = cached.get("phase_results", {}).values()
+        areas = [area for phase in phases for area in phase.get("4", {}).get("areas", {}).values()]
+        if any("execution_errors" not in area for area in areas):
+            return compact_job_review(build.review or {}) or cached
+        return cached
+    return build.review or {}

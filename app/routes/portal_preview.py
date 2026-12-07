@@ -43,6 +43,6 @@ def enter():
         max_age=3600 if reviewer_id else 14 * 86400,
         secure=True,
         httponly=True,
-        samesite="Strict",
+        samesite="Lax",
     )
     return response

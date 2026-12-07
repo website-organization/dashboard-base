@@ -18,14 +18,25 @@ export function planningDetails(label: string, key: string): HTMLDetailsElement 
   return details;
 }
 
+export function whenPlanningOpens(details: HTMLDetailsElement, render: () => void): void {
+  let rendered = false;
+  details.addEventListener("toggle", () => {
+    if (!details.open || rendered) return;
+    rendered = true;
+    render();
+  });
+}
+
 export function jobWebsiteMapping(elements: JobWebsiteMappedElement[], key: string): HTMLElement {
   const list = document.createElement("ul");
   for (const element of elements) {
     const item = document.createElement("li");
     const detail = planningDetails(`${element.kind} · ${necessity[element.necessity]} · ${treatment[element.treatment]}`, `${key}-${element.id}`);
-    detail.append(planningText(element.id), planningText(element.original), planningText(element.reason));
-    if (element.replacement) detail.append(planningText(`Ersatzlösung: ${element.replacement}`));
-    for (const place of element.placements) detail.append(planningText(place));
+    whenPlanningOpens(detail, () => {
+      detail.append(planningText(element.id), planningText(element.original), planningText(element.reason));
+      if (element.replacement) detail.append(planningText(`Ersatzlösung: ${element.replacement}`));
+      for (const place of element.placements) detail.append(planningText(place));
+    });
     item.append(detail);
     list.append(item);
   }

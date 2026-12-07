@@ -5,6 +5,7 @@ from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_source_projection import apply_original_projection, native_original_projection
 from app.source_function_inventory import inventory_digest
 from app.source_text_constants import constant_files, constant_marker
+from app.source_text_formatting import format_project_texts
 from app.website_planning_routes import designed_original_paths
 
 
@@ -47,3 +48,4 @@ def provide_project_texts(workspace, source, response):
         changed.append(entry)
     for start in range(0, len(changed), 128):
         workspace.apply({"files": changed[start : start + 128], "delete": []}, original_texts=True)
+    format_project_texts(workspace, files)

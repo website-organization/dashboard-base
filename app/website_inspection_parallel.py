@@ -14,6 +14,7 @@ from app.website_inspection_area import inspect_current_area
 from app.website_inspection_prompts import inspection_prompt_templates
 from app.website_inspection_trace import inspection_recording, save_inspection_trace
 from app.website_iteration_context import record_iteration_area
+from app.website_project_agents import project_agent_instructions
 
 
 class InspectionProgress:
@@ -41,6 +42,7 @@ class InspectionProgress:
 
 
 def parallel_inspection(progress, context, workspace, browser_check, areas, inherited):
+    rules = project_agent_instructions(workspace, 4)
     application = current_app._get_current_object()
     envelope = deepcopy(g.get("job_envelope"))
     requests, stopped = Queue(), Event()
@@ -58,6 +60,7 @@ def parallel_inspection(progress, context, workspace, browser_check, areas, inhe
         with application.app_context():
             if envelope:
                 g.job_envelope = deepcopy(envelope)
+            g.website_inspection_rules = rules
             g.technical_cleanup_observer = snapshot.verify
 
             def trace(identifier, values):
@@ -73,12 +76,14 @@ def parallel_inspection(progress, context, workspace, browser_check, areas, inhe
                     raise
                 message = "Stichprobe konnte nicht vollständig geprüft werden: " + str(error)
                 return {
-                    "status": "FAILED",
+                    "status": "BLOCKED",
                     "evidence": message,
-                    "findings": [
-                        *inherited[area],
-                        {"id": area + "-execution", "status": "OPEN", "problem": message, "evidence": message, "expected": "Auswertbare Stichprobe"},
-                    ],
+                    "findings": [],
+                    "errors": [],
+                    "interesting": [],
+                    "notes": [],
+                    "execution_errors": [{"problem": message, "evidence": message}],
+                    "inherited_phase_errors": inherited[area],
                 }
             finally:
                 database.session.remove()

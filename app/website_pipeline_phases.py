@@ -3,6 +3,12 @@ planning_phases = {0: "Erfassung", 5: "Design", 6: "Mapping", 1: "Seitenpläne",
 
 
 def phase_order(pipeline):
+    if pipeline.get("policy") == 7:
+        return (0, 2, 7, 4)
+    if pipeline.get("policy", 1) >= 6:
+        return (0, 5, 6, 9, 2, 7, 4)
+    if pipeline.get("policy", 1) >= 5:
+        return (0, 5, 6, 2, 7, 4)
     if pipeline.get("policy", 1) >= 4:
         return (0, 5, 6, 2, 7, 4, 8)
     if pipeline.get("policy", 1) >= 3:
@@ -14,6 +20,10 @@ def phase_order(pipeline):
 
 
 def phase_label(pipeline, index):
+    if pipeline.get("policy") == 7:
+        return {0: "Planung", 2: "Umsetzung", 7: "Technische Bereinigung", 4: "Prüfung"}[index]
+    if index == 9:
+        return "Medienaufbereitung"
     if index == 8:
         return "Korrekturplanung"
     if index == 7:

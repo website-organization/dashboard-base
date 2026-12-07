@@ -1,0 +1,9 @@
+type: object
+required: [message, evidence, expected, element_ids]
+properties:
+  message: {type: string}
+  evidence: {type: string}
+  expected: {type: string}
+  element_ids:
+    type: array
+    items: {type: string}

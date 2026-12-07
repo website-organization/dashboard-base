@@ -51,7 +51,7 @@ def collect_scripts(page, deadline, cache):
                 cache[address] = {"url": final, "text": script_text(content, message), "external": False}
             except (UnicodeError, LookupError):
                 raise SourceUnavailable("Website-Skript konnte nicht eingelesen werden") from None
-            if sum(len(value["text"].encode()) for value in cache.values()) > 512 * 1024:
+            if sum(len(value["text"].encode()) for value in list(cache.values())) > 512 * 1024:
                 raise SourceUnavailable("Website-Skripte sind insgesamt zu umfangreich")
             scripts.append(cache[address])
         else:

@@ -1,6 +1,11 @@
 type: object
 required: [label, status, started_at, finished_at, reused, actions]
 properties:
+  admin_change: {$ref: JobAdminChangePhase.yml}
+  agent_instructions: {type: string, nullable: true}
+  media_preparation:
+    type: array
+    items: {$ref: JobMediaPreparation.yml}
   can_retry: {type: boolean}
   retry_generation: {type: integer, minimum: 0}
   previous_windows:
@@ -8,7 +13,7 @@ properties:
     description: Frühere Zeitabschnitte zählen nach erneutem Versuch vollständig als Pause; alte Ergebnisse werden entfernt.
     items: {$ref: JobPhaseTimeWindow.yml}
   label: {type: string}
-  status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED, UNKNOWN]}
+  status: {type: string, enum: [PENDING, RUNNING, PASSED, COMPLETED, FAILED, BLOCKED, UNKNOWN]}
   started_at: {type: string, format: date-time, nullable: true}
   finished_at: {type: string, format: date-time, nullable: true}
   reused: {type: boolean}

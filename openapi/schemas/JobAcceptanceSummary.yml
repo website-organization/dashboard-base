@@ -2,8 +2,9 @@ type: object
 nullable: true
 required: [round, pipeline_status, blocked_reason, passed, failed, pending, checks, rounds, has_plan, version]
 properties:
+  single_run: {type: boolean}
   round: {type: integer, minimum: 0}
-  pipeline_status: {type: string, enum: [RUNNING, PASSED, BLOCKED]}
+  pipeline_status: {type: string, enum: [RUNNING, PASSED, COMPLETED, FAILED, BLOCKED]}
   blocked_reason: {type: string, nullable: true}
   passed: {type: integer, minimum: 0}
   failed: {type: integer, minimum: 0}
@@ -30,5 +31,5 @@ properties:
       properties:
         number: {type: integer, minimum: 1}
         started_at: {type: string, format: date-time, nullable: true}
-        status: {type: string, enum: [PENDING, RUNNING, PASSED, FAILED, BLOCKED, UNKNOWN]}
+        status: {type: string, enum: [PENDING, RUNNING, PASSED, COMPLETED, FAILED, BLOCKED, UNKNOWN]}
         finished_at: {type: string, format: date-time, nullable: true}

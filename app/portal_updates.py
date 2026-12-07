@@ -49,7 +49,7 @@ def authorized_portal_update(update, depth=0):
     return record
 
 
-def submit_portal_update(customer, prompt, key, uploads, reply_to=None, *, initialize=None):
+def submit_portal_update(customer, prompt, key, uploads, reply_to=None, *, initialize=None, admin_change=False):
     from app.portal_questions import reply_context
 
     guard_interactive_business(customer)
@@ -97,6 +97,7 @@ def submit_portal_update(customer, prompt, key, uploads, reply_to=None, *, initi
         parent_update.status = "ANSWERED"
     if initialize:
         initialize(record, update)
-    enqueue("UPDATE", "portal-update:" + str(update.id), {"update_request_id": update.id})
+    payload = {"update_request_id": update.id, **({"admin_change": True} if admin_change else {})}
+    enqueue("UPDATE", "portal-update:" + str(update.id), payload)
     database.session.commit()
     return record

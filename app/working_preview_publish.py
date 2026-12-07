@@ -4,6 +4,7 @@ import sys
 
 from app.agent_workspace import agent_workspace
 from app.build_fencing import build_publication_guard
+from app.build_review_metadata import build_review_metadata
 from app.local_preview_configuration import local_preview_enabled
 from app.preview_publish import publisher_environment
 from app.runner_commands import run_command
@@ -53,15 +54,19 @@ def publish_working_preview(progress, repository):
 
 def working_preview_state(customer):
     from app.preview_approval_state import latest_build
+    from app.website_project_preview_recovery import restore_project_preview
     from app.working_preview import working_candidate
 
+    restore_project_preview(customer)
     publication = working_candidate(customer)
     build = latest_build(customer)
     if not publication or not build:
         return None
-    review = build.review or {}
+    review = build_review_metadata(build)
     phases = next((entry["phases"] for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == publication["round"]), {})
-    findings = any(phase.get("status") in {"FAILED", "BLOCKED"} for phase in phases.values())
+    findings = review.get("pipeline", {}).get("status") == "COMPLETED" or any(
+        phase.get("status") in {"FAILED", "BLOCKED"} for phase in phases.values()
+    )
     return {
         **publication,
         "status_text": "Mit Befunden"

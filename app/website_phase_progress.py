@@ -14,10 +14,10 @@ class WebsitePhaseProgress:
         self.brief = {**progress.brief, "independent_website": True}
         self.phase = phase
         self.context = iteration_phase_context(progress, phase)
-        if self.context["round"] > 1:
+        if self.context["round"] > 1 and progress.state["pipeline"].get("policy", 1) < 5:
             self.brief = {"slug": progress.brief["slug"], "independent_website": True}
         self.state = {key: deepcopy(progress.state[key]) for key in runtime_fields if key in progress.state}
-        if self.context["round"] > 1:
+        if self.context["round"] > 1 and progress.state["pipeline"].get("policy", 1) < 5:
             baseline = next((entry.get("context_data", {}) for entry in self.context["instructions"] if "context_data" in entry), {})
             values = baseline.get("state", {})
             if phase == 0 and any(entry["finding_ids"] for entry in self.context["instructions"]):

@@ -1,13 +1,14 @@
 from copy import deepcopy
 
 from app.function_plan_schema import function_plan_schema, strict_object
-from app.function_step_kinds import assertions
-from app.function_step_validation import validate_function_step
+from app.website_browser_case_validation import validate_browser_cases
 from app.website_browser_downloads import bind_browser_downloads, browser_download_materials
 from app.website_browser_forms import bind_browser_forms, browser_form_materials
 from app.website_browser_payload import browser_page_payload as browser_page_payload
-from app.website_inspection_sampling import assess_inspection, browser_sample_target, inspection_instructions_context
+from app.website_browser_plan_repair import assess_browser_plan
+from app.website_inspection_sampling import browser_sample_target, inspection_instructions_context
 from app.website_planning_validation import validate_schema
+from app.website_project_agents import phase_rule_section
 
 inspection_step_kinds = {
     "click",
@@ -31,7 +32,6 @@ inspection_step_kinds = {
     "attribute",
     "range",
     "size",
-    "frame",
     "url",
 }
 
@@ -76,27 +76,7 @@ def browser_program_prompt(context, target, workspace, snapshot=None):
     forms = browser_form_materials(context, target)
     prompt = {
         "inspection_stage": "PLAN",
-        "instructions": (
-            "Lege selbst eine kleine sinnvolle Stichprobe fest und erstelle dazu ausführbare Playwright-Schritte. "
-            "Wähle Seiten, Inhalte und Funktionen anhand des verbindlichen Designs und Mappings; der Code trifft keine Vorauswahl. "
-            "Erstelle ausschließlich die Prüfliste. Prüfe jetzt noch keine Fehler und formuliere noch kein Ergebnis. "
-            "Technische Bibliotheken und Herkunftseinträge sind keine eigenständigen Besucherfunktionen; erfinde dafür keine Interaktionen. "
-            "Ab Schleife 2 bewerte ausschließlich die aktuellen Phasenergebnisse und ihre Anweisungen. "
-            "Wähle selbst eine kleine sinnvolle Stichprobe aus requirements; covers nennt ausschließlich die ausgewählten Kennungen. Gib keine leeren oder bloßen body-visible-Scheinprüfungen zurück. "
-            "Jede Interaktion benötigt vorab einen überprüften Ausgangszustand und danach konkrete Ergebnisprüfungen. "
-            "Statische Inhalte dürfen mit reinen Assertions geprüft werden. widths ordnet jeden Fall den passenden Ansichten 1440 und/oder 390 zu. "
-            "Prüfe gemeinsame Funktionen in beiden Ansichten, ausschließlich mobile oder Desktop-Bedienzustände nur in ihrer jeweiligen Ansicht. "
-            "Verwende reine CSS-Selektoren und ausschließlich die erlaubten Schritte. value nennt exakte erwartete Werte oder Texte. "
-            "attribute ist nur bei attribute/range gesetzt; url/resize besitzen keinen Selektor. Keine externen Navigationen oder echten Sendungen. "
-            "Jede ausgewählte Downloadfunktion benötigt einen download-Schritt mit ihrer Originalkennung unter value. "
-            "Dieser Schritt prüft die tatsächliche heruntergeladene Datei und ihren Original-Dateinamen; eine href-Assertion reicht nicht. "
-            "Jede ausgewählte Formularfunktion benötigt einen form-Schritt mit ihrer Originalkennung unter value und einem Formularselektor. "
-            "Er prüft die Originalfelder, löst die eigene CAPTCHA-Prüfung und leitet die echte Eingabe ausschließlich an den sicheren verify-Dienst. "
-            "Dieser liefert die signierte Serverbestätigung ohne eine Nachricht zu speichern oder zu versenden. "
-            "Leite Erwartungen ausschließlich aus dem aktuellen Design und Mapping ab; nutze den Code ausschließlich, um Elemente und "
-            "Selektoren zu finden. "
-            "Erfinde keinen bestandenen Zustand, führe keine Programme aus und ändere keine Dateien."
-        ),
+        "instructions": (phase_rule_section(4, "BROWSER")),
         "context": inspection_instructions_context(context, (2,)),
         "target": target,
         "website_files": workspace.snapshot() if snapshot is None else snapshot,
@@ -108,33 +88,16 @@ def browser_program_prompt(context, target, workspace, snapshot=None):
 
 def prepare_browser_program(context, target, workspace):
     prompt, downloads, forms = browser_program_prompt(context, target, workspace)
-    result = assess_inspection(prompt, browser_program_schema(), document_input=True)
-    return validate_browser_program(result, target, downloads, forms)
+    return assess_browser_plan(prompt, browser_program_schema(), lambda result: validate_browser_program(result, target, downloads, forms))
 
 
 def validate_browser_program(result, target, downloads, forms):
     validate_schema(result, browser_program_schema())
     cases = result["cases"]
-    identifiers = [entry["id"] for entry in cases]
-    if len(set(identifiers)) != len(identifiers):
-        raise ValueError("Vorschauprüfung enthält doppelte Fallkennungen")
+    if not cases:
+        raise ValueError("Vorschauprüfung muss eine nicht leere Stichprobe abdecken")
+    validate_browser_cases(cases, target)
     covered = {item for case in cases for item in case["covers"]}
-    if not covered or not covered <= set(target["requirements"]):
-        raise ValueError("Vorschauprüfung muss die ausgewählte Stichprobe abdecken")
-    for case in cases:
-        if len(set(case["widths"])) != len(case["widths"]):
-            raise ValueError("Vorschauprüffall enthält doppelte Ansichtsbreiten")
-        for step in case["steps"]:
-            validate_function_step(step)
-        if not any(step["kind"] in assertions for step in case["steps"]):
-            raise ValueError("Vorschauprüfung benötigt konkrete überprüfbare Erwartungen")
-        if all(step["kind"] == "visible" and step["selector"] in {"body", "html", "*"} for step in case["steps"]):
-            raise ValueError("Eine bloß sichtbare Seitenhülle belegt keine Stichprobe")
-        if any(step["kind"] not in assertions for step in case["steps"]):
-            first = next(index for index, step in enumerate(case["steps"]) if step["kind"] not in assertions)
-            last = max(index for index, step in enumerate(case["steps"]) if step["kind"] not in assertions)
-            if not any(step["kind"] in assertions for step in case["steps"][:first]) or last == len(case["steps"]) - 1:
-                raise ValueError("Vorschauinteraktionen benötigen geprüfte Ausgangs- und Ergebniszustände")
     selected = {identifier.removeprefix("function:") for identifier in covered if identifier.startswith("function:")}
     selected.update(step["value"] for case in cases for step in case["steps"] if step["kind"] in {"download", "form"})
     return bind_browser_forms(

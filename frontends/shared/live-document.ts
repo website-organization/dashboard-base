@@ -1,3 +1,5 @@
+import { retainLiveFocus } from "./live-focus";
+
 function forms(section: HTMLElement, incoming: HTMLElement): boolean {
   let preserved = false;
   for (const form of section.querySelectorAll<HTMLFormElement>('form[data-live-edited="true"]')) {
@@ -27,6 +29,7 @@ export async function refreshLiveDocument(main: HTMLElement): Promise<void> {
   const response = await fetch(location.pathname, { credentials: "same-origin", cache: "no-store" });
   if (!response.ok) throw new Error("Der aktuelle Kundenstand konnte nicht geladen werden.");
   const html = new DOMParser().parseFromString(await response.text(), "text/html");
+  const restoreFocus = retainLiveFocus(main);
   const heading = main.querySelector(":scope > header");
   const newHeading = html.querySelector("main > header");
   if (heading && newHeading && heading.outerHTML !== newHeading.outerHTML) heading.replaceWith(newHeading);
@@ -67,4 +70,5 @@ export async function refreshLiveDocument(main: HTMLElement): Promise<void> {
   notice.textContent = preserved
     ? "Der aktuelle Stand wurde aktualisiert. Ihre ungespeicherten Eingaben bleiben erhalten; prüfen Sie die Angaben vor dem Absenden."
     : "";
+  restoreFocus();
 }

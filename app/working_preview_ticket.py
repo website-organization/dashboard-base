@@ -10,15 +10,17 @@ from sqlalchemy import delete, select
 from app.admin_preview_settings import preview_settings_version
 from app.database import database
 from app.models import Customer, PreviewTicket, User
+from app.website_project_preview_recovery import restore_project_preview
 from app.working_preview import working_candidate
 from app.working_preview_session import valid_working_session, working_identity, working_serializer
 
 
 def issue_working_ticket(customer, reviewer_id, version):
     user = database.session.get(User, reviewer_id)
-    publication = working_candidate(customer)
     if not user or user.role != "ADMIN" or version != preview_settings_version():
         abort(403, "Aktueller Adminzugang erforderlich")
+    restore_project_preview(customer)
+    publication = working_candidate(customer)
     if not publication:
         abort(409, "Noch keine auslieferbare Arbeitsvorschau vorhanden")
     value = working_identity(customer, publication, reviewer_id, version)

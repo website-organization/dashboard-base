@@ -1,0 +1,15 @@
+type: object
+required: [round, phase, started_at, finished_at, previous_windows]
+properties:
+  round: {type: integer, minimum: 1}
+  phase: {type: integer, minimum: 0}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  retry_generation: {type: integer, minimum: 0}
+  previous_windows:
+    type: array
+    items: {$ref: JobPhaseTimeWindow.yml}
+  activities:
+    type: array
+    nullable: true
+    items: {$ref: JobPipelineAction.yml}

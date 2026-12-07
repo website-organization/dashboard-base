@@ -9,6 +9,7 @@ import time
 from contextlib import suppress
 from pathlib import Path
 
+from app.admin_change_identity import website_code_directory
 from app.build_artifact_files import json_artifact, read_artifact_file, write_artifact_file
 from app.build_artifact_layout import build_artifact_directory
 from app.database import database
@@ -81,7 +82,8 @@ def live_project_publication(slug):
     if not path.exists():
         return None
     record = json.loads(read_artifact_file(path))
-    if record.get("build_id") != build.id or record.get("slug") != slug or not project_preview_process(directory / "website-code", record):
+    site = website_code_directory(directory) if directory.parent.name == "admin_aenderungen" else directory / "website-code"
+    if record.get("build_id") != build.id or record.get("slug") != slug or not project_preview_process(site, record):
         return None
     manifest = json.loads(read_artifact_file(directory / "manifest.json"))
     if manifest.get("build_id") != build.id:
@@ -108,17 +110,18 @@ def stop_project_preview(build_id):
         record = json.loads(read_artifact_file(path))
         if record.get("build_id") != build_id:
             raise ValueError("Live-Vorschau gehört zu einem anderen Website-Auftrag")
-        if project_preview_process(directory / "website-code", record):
+        site = website_code_directory(directory) if directory.parent.name == "admin_aenderungen" else directory / "website-code"
+        if project_preview_process(site, record):
             identifier = record["pid"]
             if os.getpgid(identifier) != identifier:
                 raise ValueError("Live-Vorschau besitzt keine eigene Prozessgruppe")
             with suppress(ProcessLookupError):
                 os.killpg(identifier, signal.SIGTERM)
             for _ in range(50):
-                if not project_preview_process(directory / "website-code", record):
+                if not project_preview_process(site, record):
                     break
                 time.sleep(0.1)
-            if project_preview_process(directory / "website-code", record):
+            if project_preview_process(site, record):
                 with suppress(ProcessLookupError):
                     os.killpg(identifier, signal.SIGKILL)
         path.unlink(missing_ok=True)

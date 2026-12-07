@@ -11,6 +11,4 @@ def administration_url():
 
 
 def admin_review_url(code):
-    if local_preview_enabled():
-        return customer_portal_url(f"/portal/review/{code}")
     return administration_url() + f"/api/admin/reviews/{code}/open"

@@ -66,7 +66,9 @@ export function jobDialog(clients: JobClients, identifier: number, changed: () =
         ["Beendet", jobDate(job.finished_at)],
         ["Nächste Ausführung", job.status === "PENDING" ? jobDate(job.available_at) : "—"],
         ["Technischer Fehler", job.last_error],
-        ["Berichtsspeicher in DB", reportSize(job.report_bytes)],
+        ["Berichtsspeicher", reportSize(job.report_bytes + job.report_file_bytes)],
+        ["Davon Berichtsdateien", reportSize(job.report_file_bytes)],
+        ["Davon DB-Archiv", reportSize(job.report_bytes)],
       ]),
       links,
     );

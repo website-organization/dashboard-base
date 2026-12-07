@@ -6,6 +6,9 @@ from app.function_reuse_history import snapshot_field
 from app.job_website_planning_pages import public_mapping_element, public_planning_page
 
 design_labels = {
+    "usp": "Konkreter Mehrwert gegenüber dem Original",
+    "information_distribution": "Informationsverteilung",
+    "compact_footer": "Kompakter Footer",
     "overall_effect": "Gesamtwirkung festgelegt",
     "visual_hierarchy": "Visuelle Hierarchie festgelegt",
     "navigation": "Seitenaufbau, Anzahl der Unterseiten und Navigation festgelegt",
@@ -38,7 +41,7 @@ def planning_stage_snapshot(build, review, number, name, phase):
         return {}
 
 
-def job_website_planning(build, review, number):
+def job_website_planning(build, review, number, phase_index=None):
     record = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
     if not {"5", "6"}.intersection(record.get("phases", {})):
         return {}
@@ -52,6 +55,8 @@ def job_website_planning(build, review, number):
     originals = {item["id"]: item for item in catalogue.catalogue["items"]} if catalogue else {}
     result = {}
     for kind, stage in stages.items():
+        if phase_index is not None and kind != {5: "DESIGN", 6: "MAPPING", 1: "PAGE_PLANS"}.get(phase_index):
+            continue
         if not stage:
             continue
         pages = list(design.get("pages", []))
@@ -101,6 +106,20 @@ def job_website_planning(build, review, number):
             "planned_functions": sum(function["planned"] for page in public for function in page["functions"]),
             "total_functions": sum(len(page["functions"]) for page in public),
         }
+        if kind == "DESIGN":
+            result[kind]["decisions"].extend(
+                {"label": "Originalschwäche → Verbesserung → Besuchernutzen", "value": json.dumps(entry, ensure_ascii=False)}
+                for entry in design.get("improvements", [])
+            )
+            result[kind]["decisions"].extend(
+                {"label": "Bildposition und Aussage", "value": json.dumps(entry, ensure_ascii=False)} for entry in design.get("image_positions", [])
+            )
+            if stage.get("work_step"):
+                result[kind]["decisions"].insert(0, {"label": "Aktueller Arbeitsschritt", "value": stage["work_step"]})
+            if stage.get("value_assessment"):
+                result[kind]["decisions"].append(
+                    {"label": "Originalbewertung und Mehrwert", "value": json.dumps(stage["value_assessment"], ensure_ascii=False)}
+                )
         if kind == "MAPPING" and stage.get("assignment_policy") == 2:
             total = stage.get("element_total", 0)
             size = stage.get("batch_size", 64)

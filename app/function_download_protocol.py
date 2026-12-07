@@ -4,7 +4,7 @@ from app.source_download_urls import source_download_control
 
 
 def validate_download_step(value):
-    if not isinstance(value, str) or not re.fullmatch(r"p[0-9]{1,3}:control[0-9]{1,5}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"p[0-9]{1,3}:control[0-9]{1,5}|change:[a-z0-9][a-z0-9_-]{0,63}", value):
         raise ValueError("Browser-Download benötigt eine erfasste eigene Originalfunktion")
 
 

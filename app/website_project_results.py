@@ -1,13 +1,25 @@
+import json
 from copy import deepcopy
 
 from app.build_artifact_files import json_artifact, write_artifact_file
 from app.build_artifact_layout import private_artifact_directory
 
-project_phases = {0: 1, 5: 2, 6: 3, 2: 4, 7: 5, 4: 6, 8: 7}
+project_phases = {0: 1, 5: 2, 6: 3, 9: 4, 2: 5, 7: 6, 4: 7, 8: 8}
 
 
-def project_phase_directory(directory, number, phase):
-    iteration = private_artifact_directory(directory / ("schleife_" + str(number)))
+def project_phase_number(phase, policy):
+    return {0: 1, 2: 2, 7: 3, 4: 4}[phase] if policy == 7 else project_phases[phase]
+
+
+def project_phase_directory(directory, number, phase, policy=None):
+    if policy is None:
+        path = directory / "manifest.json"
+        manifest = json.loads(path.read_text()) if path.exists() else {}
+        policy = manifest.get("pipeline_policy", 5)
+    iteration = directory if policy >= 5 else private_artifact_directory(directory / ("schleife_" + str(number)))
+    if policy == 7:
+        name = {0: "phase_1_planung", 2: "phase_2_umsetzung", 7: "phase_3_technische_bereinigung", 4: "phase_4_pruefung"}[phase]
+        return private_artifact_directory(iteration / name)
     return private_artifact_directory(iteration / ("phase_" + str(project_phases[phase])))
 
 
@@ -28,15 +40,16 @@ def store_project_results(directory, manifest, state, encode=None):
     manifest["round"] = number
     if current["number"] != number:
         return
-    destination = project_phase_directory(directory, number, phase)
+    destination = project_phase_directory(directory, number, phase, pipeline["policy"])
     phase_state = deepcopy(current["phases"][str(phase)])
     result = state.get("phase_results", {}).get(str(number), {}).get(str(phase), {})
-    payload = {"phase": project_phases[phase], "round": number, **phase_state, "result": public_result(result)}
+    position = project_phase_number(phase, pipeline["policy"])
+    payload = {"phase": position, "round": number, **phase_state, "result": public_result(result)}
     if encode:
         payload = {key: encode(value) for key, value in payload.items()}
     write_artifact_file(destination / "ergebnis.json", json_artifact(payload))
     reference = (destination / "ergebnis.json").relative_to(directory).as_posix()
-    manifest.setdefault("phases", {}).setdefault(str(number), {})[str(project_phases[phase])] = reference
+    manifest.setdefault("phases", {}).setdefault(str(number), {})[str(position)] = reference
     cleanup = state.get("technical_cleanup", {})
     if phase == 7 and cleanup.get("outer_round") == number:
         store_project_subloops(destination, cleanup, encode=encode)

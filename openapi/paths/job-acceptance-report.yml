@@ -1,5 +1,5 @@
 get:
-  tags: [Jobs]
+  tags: [JobPlanning]
   operationId: getJobAcceptanceReport
   parameters:
     - name: job_id
@@ -10,6 +10,12 @@ get:
       in: query
       description: Eine einzelne Schleife; ohne Angabe nur aktueller Prüfstand ohne Historie.
       schema: {type: integer, minimum: 1, maximum: 2147483647}
+    - name: compact
+      in: query
+      schema: {type: boolean, default: false}
+    - name: phase
+      in: query
+      schema: {type: integer, enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
   responses:
     "200":
       description: Vollständige Belege für den ausgewählten Prüfstand

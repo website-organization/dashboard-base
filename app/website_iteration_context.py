@@ -13,7 +13,7 @@ def iteration_phase_results(state):
 
 def iteration_instructions(state, phase):
     number = state["pipeline"]["round"]
-    if number == 1:
+    if number == 1 or state["pipeline"].get("policy", 1) >= 5:
         return []
     correction = state.get("round_instructions") or state.get("correction_plan", {})
     if correction.get("for_round") != number:
@@ -33,7 +33,7 @@ def iteration_phase_context(progress, phase):
         if int(name) in project_phases and project_phases[int(name)] < project_phases[phase]
     }
     context = {"round": number, "phase": project_phases[phase], "instructions": iteration_instructions(progress.state, phase), "results": preceding}
-    if number == 1:
+    if number == 1 or progress.state["pipeline"].get("policy", 1) >= 5:
         context["request"] = deepcopy(progress.brief)
     return context
 
@@ -61,6 +61,10 @@ def record_iteration_area(progress, area, result, phase_result):
         "notes",
         "categories_ready",
         "model_calls",
+        "execution_errors",
+        "inherited_phase_errors",
+        "not_checked_pages",
+        "evaluation_incomplete",
     )
     overview = {key: result[key] for key in fields if key in result}
     record_round_action(

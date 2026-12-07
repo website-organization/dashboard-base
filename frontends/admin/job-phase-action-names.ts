@@ -1,4 +1,6 @@
 const names: Record<string, string> = {
+  design_value: "Original bewerten und konkreten Mehrwert festlegen",
+  design_plan: "Verbindlichen Designplan erstellen",
   planned_generation: "Verbindlichen Umsetzungsauftrag übernehmen",
   website_design: "Verbindliches Gesamtdesign festlegen",
   website_mapping: "Originalelemente den Zielseiten zuordnen",
@@ -29,13 +31,13 @@ const names: Record<string, string> = {
   panorama_media: "Panoramamedien vorbereiten",
   generation_capacity: "Umsetzungsabschnitte vorbereiten",
   generation: "Website-Code erstellen oder gezielt ändern",
+  source_formatting: "Website-Dateien automatisch formatieren",
   panorama_bindings: "Panoramafunktionen einbinden",
   catalog_bindings: "Katalogfunktionen einbinden",
   map_bindings: "Kartenfunktionen einbinden",
   interaction_bindings: "Weitere Bedienfunktionen einbinden",
   source_links: "Interne und ursprüngliche Links zuordnen",
   media_materialization: "Mediendateien bereitstellen",
-  source_formatting: "Dateien formatieren",
   repository_receive: "Erzeugte Dateien übernehmen",
   snapshot: "Vollständigen Dateistand sichern",
   working_preview: "Aktuellen Stand als Arbeitsvorschau bereitstellen",
@@ -46,5 +48,6 @@ const names: Record<string, string> = {
 };
 
 export function jobPhaseActionName(name: string): string {
+  if (name.startsWith("medium:")) return "Medium aufbereiten und prüfen";
   return names[name] ?? name.replaceAll("_", " ");
 }

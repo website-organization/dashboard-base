@@ -11,7 +11,8 @@ const listing = `<section id="job-list"><header><h2>Aufträge</h2>
 <form id="job-filters"><label>Suchen<input id="job-search" type="search" maxlength="200" placeholder="ID, Kunde, Domain oder Art" /></label>
 <label>Zeilen je Seite<select id="job-size"><option>10</option><option>20</option><option>50</option></select></label>
 <label id="job-result-field" hidden>Ergebnis<select id="job-result"><option value="ALL">Alle Ergebnisse</option>
-<option value="DONE">Erfolgreich</option><option value="FAILED">Fehlgeschlagen</option><option value="CANCELLED">Abgebrochen</option>
+<option value="DONE">Erfolgreich</option><option value="COMPLETED">Abgeschlossen mit Fehlern</option>
+<option value="FAILED">Fehlgeschlagen</option><option value="CANCELLED">Abgebrochen</option>
 </select></label><label class="job-checkbox"><input id="job-system" type="checkbox" />Systemaufträge anzeigen</label>
 <button type="submit">Anwenden</button></form>
 <p class="muted">Regelmäßige Systemaufträge sind standardmäßig ausgeblendet. Systemfehler bleiben sichtbar.

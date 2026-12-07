@@ -5,7 +5,7 @@ def browser_image_groups(proof):
     for view in proof["views"]:
         observations = {}
 
-        def remember(image, viewport, observation):
+        def remember(image, viewport, observation, observations=observations):
             key = image["sha256"], viewport["width"], viewport["height"]
             entry = observations.setdefault(key, {"image": image, "viewport": viewport, "observations": []})
             entry["observations"].append(observation)
@@ -20,11 +20,17 @@ def browser_image_groups(proof):
                 if type(top) is not int or not 0 <= top <= reached or top + 1000 > height:
                     raise ValueError("Seitenbilder enthalten fehlende oder widersprüchliche Ausschnitte")
                 reached = max(reached, top + 1000)
-            if reached != height:
+            sampled = presentation.get("sampled", False)
+            if type(sampled) is not bool or sampled and (len(presentation["tiles"]) != 1 or presentation["tiles"][0]["top"] != 0):
+                raise ValueError("Stichprobenaufnahme benötigt ihren ausdrücklich begrenzten Übersichtsbereich")
+            if reached != height and not sampled:
                 raise ValueError("Seitenbilder zeigen nicht die vollständige aktuelle Vorschauseite")
             for tile in presentation["tiles"]:
-                remember(tile["image"], {"width": view["width"], "height": 1000}, {"top": tile["top"], "page_height": height})
+                remember(tile["image"], {"width": view["width"], "height": 1000}, {"top": tile["top"], "page_height": height, "sampled": sampled})
         for entry in view["cases"]:
+            for gesture in entry.get("gestures", []):
+                for moment in ("before", "after"):
+                    remember(gesture[moment], gesture["viewport"], {"case_id": entry["result"]["id"], "gesture": gesture, "moment": moment})
             if entry["image"]:
                 viewport = entry["viewport"] or {"width": view["width"], "height": 1000}
                 remember(entry["image"], viewport, {"case": entry["result"], "text": entry["text"]})

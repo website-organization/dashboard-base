@@ -1,8 +1,9 @@
 from flask import abort, jsonify
 
 from app.access import require_role
-from app.job_controls import control_jobs
 from app.job_cleanup_request import request_job_cleanup
+from app.job_controls import control_jobs
+from app.job_deletion_request import request_job_deletion
 from app.job_phase_retry import retry_job_phase
 from app.requests import json_body
 from app.routes.jobs import detail_context, jobs
@@ -50,3 +51,11 @@ def retry_phase(job_id, number, phase):
         abort(409, "Website-Kontext fehlt")
     retry_job_phase(build.id, number, phase, generation)
     return jsonify(status="ok")
+
+
+@jobs.delete("/jobs/<int:job_id>")
+@require_role("ADMIN")
+def delete_generation_job(job_id):
+    row, _, identifiers = detail_context(job_id)
+    request_job_deletion(row, identifiers)
+    return jsonify(status="ok"), 202

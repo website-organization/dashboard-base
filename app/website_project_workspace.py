@@ -1,6 +1,7 @@
 import hashlib
 from pathlib import Path
 
+from app.admin_change_identity import website_code_directory
 from app.agent_files import AgentFileError, change_set, media_extensions
 from app.agent_workspace import AgentWorkspace
 from app.build_artifact_files import write_artifact_file
@@ -16,7 +17,9 @@ class WebsiteProjectWorkspace(AgentWorkspace):
     def __init__(self, directory, slug):
         self.directory = Path(directory)
         self.slug = slug
-        self.site = self.directory / "website-code"
+        self.site = website_code_directory(self.directory) if self.directory.parent.name == "admin_aenderungen" else self.directory / "website-code"
+        if self.site.resolve() != self.site:
+            raise AgentFileError("Website-Code benötigt seinen eigenen unverknüpften Arbeitsordner")
         self.site.mkdir(mode=0o700, exist_ok=True)
         self.select_phase(1, 0)
 

@@ -104,13 +104,19 @@ async function processRequest(name: string): Promise<void> {
 while (true) {
   try {
     const files = (await readdir(requests)).filter((name) => /^[a-f0-9]{32}\.json$/.test(name)).sort();
-    for (const name of files) {
-      try {
-        await processRequest(name);
-      } catch {
-        process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
-      }
-    }
+    let cursor = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(64, files.length) }, async () => {
+        while (cursor < files.length) {
+          const name = files[cursor++];
+          try {
+            await processRequest(name);
+          } catch {
+            process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
+          }
+        }
+      }),
+    );
     const artifacts = "(?:[0-9]{3,9}\\.jpg|download-[0-9]{3,9}\\.bin)(?:\\.partial)?";
     const generated = new RegExp(`^[a-f0-9]{32}(?:\\.(?:json|partial|progress|progress\\.partial)|-(?:1440|390)-${artifacts})$`);
     for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {

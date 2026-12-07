@@ -7,7 +7,7 @@ from app.website_mapping_findings import mapping_finding_schema
 from app.website_planning_schema import mapping_schema
 
 
-def mapping_element_schema(element, finding):
+def mapping_element_schema(element, finding, image_urls=()):
     properties = deepcopy(element["properties"])
     properties.pop("id")
     resolution = properties["original_finding_resolution"]
@@ -15,9 +15,19 @@ def mapping_element_schema(element, finding):
         {"type": "string", "enum": [value for value in resolution["enum"] if value is not None]} if finding else {"type": "null"}
     )
     variants = []
-    for treatment in ("PRESERVE", "IMPROVE", "REPLACE", "DISCARD"):
+    choices = [("PRESERVE", None), ("DISCARD", None), ("IMPROVE", "IMPLEMENTATION"), ("REPLACE", "IMPLEMENTATION")]
+    if image_urls:
+        choices.extend([(treatment, "MEDIA_PREPARATION") for treatment in ("IMPROVE", "REPLACE")])
+    for treatment, target in choices:
         fields = deepcopy(properties)
         fields["treatment"]["enum"] = [treatment]
+        fields["execution_target"] = {"type": "null"} if target is None else {"type": "string", "enum": [target]}
+        if target != "MEDIA_PREPARATION":
+            fields["media_work"] = {"type": "null"}
+        else:
+            fields["media_work"] = deepcopy(fields["media_work"]["anyOf"][1])
+            fields["media_work"]["properties"]["source_url"] = {"type": "string", "enum": list(image_urls)}
+            fields["media_work"]["properties"]["action"]["enum"] = ["REPLACE" if treatment == "REPLACE" else "ENHANCE"]
         if treatment == "DISCARD":
             fields["necessity"]["enum"] = ["UNNECESSARY"]
             fields["placements"]["maxItems"] = 0
@@ -40,9 +50,10 @@ def mapping_batch_schema(items, page_ids, known_findings=()):
     definitions, entries = {}, {}
     for item in items:
         finding = item["kind"] == "FINDING"
-        name = "mapping_finding" if finding else "mapping_element"
+        image_urls = item.get("image_source_urls", [])
+        name = "mapping_image_" + str(len(entries)) if image_urls else "mapping_finding" if finding else "mapping_element"
         if name not in definitions:
-            definitions[name] = mapping_element_schema(element, finding)
+            definitions[name] = mapping_element_schema(element, finding, image_urls)
         entries[item["id"]] = {"$ref": "#/$defs/" + name}
     schema["$defs"] = definitions
     schema["properties"]["elements"] = strict_object(entries)

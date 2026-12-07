@@ -6,6 +6,7 @@ import { performFunctionAction } from "./function-actions.js";
 import type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 import { functionInteractions } from "./function-types.js";
 import { matchesFunctionFrame, type FunctionMapContract } from "./map-frames.js";
+import type { InspectionDiagnostic } from "./inspection-diagnostics.js";
 export type { FunctionCase, FunctionResult, FunctionStep } from "./function-types.js";
 
 const interactions = new Set<string>(functionInteractions);
@@ -32,12 +33,13 @@ async function matches(page: Page, step: FunctionStep, origin: string, maps: Fun
   const elements = page.locator("css=" + step.selector);
   const count = await elements.count();
   if (step.kind === "count") return count === Number(step.value);
+  if (count > 1) throw new Error("FUNCTION_TARGET_AMBIGUOUS");
   if (step.kind === "hidden") return count === 0 || (count === 1 && !(await visible(elements)));
+  if (step.kind === "attribute") return count === 1 && (await elements.getAttribute(step.attribute)) === step.value;
   if (count !== 1 || !(await visible(elements))) return false;
   if (step.kind === "visible") return true;
   if (step.kind === "text") return normalize(await elements.innerText()) === normalize(step.value);
   if (step.kind === "value") return (await elements.inputValue()) === step.value;
-  if (step.kind === "attribute") return (await elements.getAttribute(step.attribute)) === step.value;
   if (step.kind === "frame") {
     return matchesFunctionFrame(page, elements, step.value, origin, maps);
   }
@@ -68,6 +70,8 @@ export async function executeFunctionCase(
   catalog?: FunctionTourRunner,
   locations?: FunctionTourRunner,
   observe?: () => Promise<void>,
+  diagnose?: (diagnostic: InspectionDiagnostic) => void,
+  control?: { perform(step: FunctionStep, action: () => Promise<void>): Promise<void>; finish(): Promise<void>; dispose(): Promise<void> },
 ): Promise<FunctionResult> {
   const started = performance.now();
   const viewport = page.viewportSize();
@@ -85,8 +89,27 @@ export async function executeFunctionCase(
     const response = await page.goto(destination.href);
     if (response?.status() !== 200) throw new Error("FUNCTION_PAGE_UNAVAILABLE");
     for (const step of scenario.steps) {
-      if (interactions.has(step.kind)) await performFunctionAction(page, step, tour, download, form, catalog, locations);
-      else {
+      if (step.selector) {
+        let count: number;
+        try {
+          count = await page.locator("css=" + step.selector).count();
+        } catch {
+          throw new Error("FUNCTION_SELECTOR_INVALID");
+        }
+        if (count > 1 && step.kind !== "count") {
+          diagnose?.({
+            code: "FUNCTION_TARGET_AMBIGUOUS",
+            url: page.url(),
+            message: JSON.stringify({ case_id: scenario.id, step: result.completed_steps, selector: step.selector, matches: count }),
+          });
+          throw new Error("FUNCTION_TARGET_AMBIGUOUS");
+        }
+      }
+      if (interactions.has(step.kind)) {
+        const action = () => performFunctionAction(page, step, tour, download, form, catalog, locations);
+        if (control) await control.perform(step, action);
+        else await action();
+      } else {
         const deadline = performance.now() + 5000;
         while (
           !(await matches(
@@ -104,12 +127,14 @@ export async function executeFunctionCase(
       result.completed_steps += 1;
       result.failed_step = result.completed_steps;
     }
+    await control?.finish();
     result.status = "PASSED";
     result.failed_step = null;
   } catch (error) {
     const message = error instanceof Error ? error.message : "FUNCTION_EXECUTION_FAILED";
     result.error = /^FUNCTION_[A-Z_]{1,60}$/.test(message) ? message : "FUNCTION_EXECUTION_FAILED";
   }
+  await control?.dispose();
   if (observe) await observe();
   const finalViewport = page.viewportSize();
   if (viewport && (finalViewport?.width !== viewport.width || finalViewport.height !== viewport.height)) await page.setViewportSize(viewport);

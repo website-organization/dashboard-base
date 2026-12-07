@@ -5,7 +5,7 @@ from app.source_routes import session_bound_media_urls
 
 def source_image_urls(source, variants=True):
     urls = {}
-    kinds = {"img", "source", "image", "poster", "resource", "background", "panorama-content", "map-popup"}
+    kinds = {"img", "source", "image", "poster", "resource", "background", "panorama-content", "panorama-ui", "map-popup"}
     for page in source["pages"]:
         challenges = {url for form in page.get("forms", []) for url in session_bound_media_urls(page, form)}
         urls.update(dict.fromkeys(item["url"] for item in page.get("media", []) if item.get("kind") in kinds and item["url"] not in challenges))

@@ -15,11 +15,14 @@ export interface JobRecord {
   slug: string | null;
   domain: string | null;
   report_bytes: number;
+  report_file_bytes: number;
   reports_deleted: boolean;
   paused: boolean;
   data_cleaned: boolean | null;
   cleanup_pending: boolean;
   can_cleanup: boolean;
+  can_delete: boolean;
+  deletion_pending: boolean;
   can_retry: boolean;
   retry_blocked_reason: string | null;
   at: string | null;

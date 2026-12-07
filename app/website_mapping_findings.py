@@ -3,27 +3,9 @@ from copy import deepcopy
 
 from app.function_plan_schema import strict_object
 from app.website_planning_schema import finding_schema, text
+from app.website_project_agents import phase_rule_section
 
-mapping_finding_instructions = (
-    " Prüfe ausschließlich original_elements dieses Pakets. Andere Katalogpositionen werden getrennt bearbeitet; "
-    "ihr Fehlen im Paket ist keine Erfassungs- oder Mappinglücke. Der vollständige Designplan ist verbindlich, "
-    "einschließlich seiner dokumentierten Originalfehler, erledigten Abgleiche und bereits festgelegten Lösungen. "
-    "Setze diese Vorgaben in deinen Zuordnungen um, statt sie erneut als offene Befunde zu melden. "
-    "mapping_evidence enthält ausschließlich gebundene Nachweise zur jeweiligen Originalposition; getrennte Text- und "
-    "Linkpositionen sind keine fehlenden Informationen. Beurteile Skripte anhand des beigefügten gesicherten Inhalts. "
-    "findings bleibt leer, wenn alle Entscheidungen anhand von Design und Positionsnachweisen möglich sind. "
-    "Ein neuer Befund benötigt die betroffenen element_ids dieses Pakets sowie einen konkreten evidence-Nachweis. "
-    "OPEN ist nur bei einer tatsächlich ungeklärten Entscheidung zulässig: Benenne bei MISSING_EVIDENCE unter "
-    "missing_evidence den konkret erforderlichen, in den Positionsnachweisen und im Design fehlenden Beleg. "
-    "CONFLICTING_REQUIREMENTS bezeichnet einen konkreten unaufgelösten Widerspruch. Allgemeine Archivgrenzen, "
-    "bekannte Originaldefekte und bloße Umsetzungsvorgaben sind höchstens DOCUMENTED/IMPLEMENTATION_NOTE. "
-    "Falls du einen vorhandenen Designbefund erwähnst, referenziere seine id unter source_finding_id und erhalte "
-    "dessen dokumentierten oder erledigten Status. Formuliere denselben Befund nicht als neue Lücke um. "
-    "Anforderungen an spätere Phasen erhalten deren owner; sie sind keine offenen Mappingfehler."
-    " ARCHIVED_RESPONSE, ARCHIVE_INTEGRITY und RESOURCE dokumentieren Herkunft und Sicherung. Entscheide dort nur "
-    "über diesen technischen Nachweis; fordere keine erneute visuelle oder funktionale Bewertung des eigentlichen "
-    "Mediums. Seine Besucherfunktion wird an der eigenen MEDIA-, Steuerungs- oder Funktionsposition zugeordnet."
-)
+mapping_finding_instructions = phase_rule_section(6, "BEFUNDE")
 
 
 def mapping_finding_schema(item_ids, page_ids, known):

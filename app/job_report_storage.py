@@ -14,7 +14,7 @@ def report_sizes(build_ids):
     identifiers = {value for value in build_ids if value is not None}
     if not identifiers:
         return {}
-    size = func.pg_column_size(JobReport.summary) + func.pg_column_size(JobReport.report)
+    size = func.coalesce(func.pg_column_size(JobReport.summary), 0) + func.coalesce(func.pg_column_size(JobReport.report), 0)
     return dict(database.session.execute(select(JobReport.build_id, size).where(JobReport.build_id.in_(identifiers))).all())
 
 

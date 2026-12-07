@@ -1,7 +1,9 @@
 from app.function_plan_schema import strict_object
+from app.website_browser_plan_repair import assess_browser_plan
 from app.website_browser_program import browser_program_prompt, browser_program_schema, validate_browser_program
+from app.website_browser_source_selection import browser_planning_target, selected_browser_files
 from app.website_inspection_sampling import selected_browser_target
-from app.website_inspection_trace import assess_inspection, inspection_update
+from app.website_inspection_trace import inspection_update
 from app.website_planning_validation import validate_schema
 
 
@@ -16,6 +18,7 @@ def browser_plan_elements(pages, inherited):
             "id": entry["id"],
             "label": entry.get("problem") or entry.get("reason") or entry["id"],
             "check": "Übernommenen Hinweis anhand der aktuellen Vorschau einordnen",
+            "origin": "INHERITED",
         }
         for entry in inherited
     )
@@ -24,33 +27,41 @@ def browser_plan_elements(pages, inherited):
     return elements
 
 
+def browser_phase_errors(inherited):
+    return [entry for entry in inherited if entry.get("code") in {"implementation-failed", "phase_execution-failed"}]
+
+
 def prepare_browser_programs(context, targets, workspace, inherited):
     materials = {}
-    snapshot = workspace.snapshot()
+    snapshot = selected_browser_files(workspace.snapshot(), targets)
     for target in targets:
         prompt, downloads, forms = browser_program_prompt(context, target, workspace, snapshot)
-        materials[target["page"]["id"]] = {"target": target, "available_downloads": downloads, "available_forms": forms}
+        materials[target["page"]["id"]] = {"target": browser_planning_target(target), "available_downloads": downloads, "available_forms": forms}
     program_schema = browser_program_schema()
     program_schema["properties"]["cases"]["minItems"] = 0
     schema = strict_object(
         {"pages": strict_object({identifier: program_schema for identifier in materials}), "selection_reason": {"type": "string", "minLength": 1}}
     )
-    result = assess_inspection(
-        {
-            "inspection_stage": "PLAN",
-            "instructions": prompt["instructions"]
-            + (
-                " Begründe deine Stichprobe unter selection_reason. Für nicht ausgewählte Seiten liefere cases=[]. "
-                "Erstelle die vollständige Prüfliste in dieser einen Antwort. Prüfe noch keine Fehler."
-            ),
-            "context": prompt["context"],
-            "website_files": prompt["website_files"],
-            "pages": materials,
-            "inherited": inherited,
-        },
-        schema,
-        document_input=True,
-    )
+    prompt = {
+        "inspection_stage": "PLAN",
+        "instructions": prompt["instructions"]
+        + (
+            " Wähle selbst eine kleine konkrete Stichprobe von Seiten, Inhalten und Funktionen. "
+            "Begründe diese unter selection_reason. Für nicht ausgewählte Seiten liefere cases=[]. "
+            "Erstelle die vollständige Prüfliste in dieser einen Antwort. Prüfe noch keine Fehler."
+        ),
+        "context": prompt["context"],
+        "design": targets[0]["design"],
+        "website_files": prompt["website_files"],
+        "pages": materials,
+        "inherited": inherited,
+    }
+    pages, result = assess_browser_plan(prompt, schema, lambda result: validate_browser_programs(result, schema, targets, materials))
+    inspection_update(checked_elements=browser_plan_elements(pages, inherited), categories_ready=False, selection_reason=result["selection_reason"])
+    return pages
+
+
+def validate_browser_programs(result, schema, targets, materials):
     validate_schema(result, schema)
     pages = {}
     for target in targets:
@@ -59,12 +70,12 @@ def prepare_browser_programs(context, targets, workspace, inherited):
         if not result["pages"][identifier]["cases"]:
             continue
         selected = selected_browser_target(target, result["pages"][identifier])
-        pages[identifier] = {
-            "program": validate_browser_program(result["pages"][identifier], target, own["available_downloads"], own["available_forms"]),
-            "sample": selected["sample"],
-            "path": target["page"]["path"],
-        }
+        try:
+            program = validate_browser_program(result["pages"][identifier], target, own["available_downloads"], own["available_forms"])
+        except ValueError as error:
+            cases = ", ".join(case["id"] for case in result["pages"][identifier]["cases"])
+            raise ValueError(f"Seite {target['page']['path']}, Prüffälle {cases}: {error}") from error
+        pages[identifier] = {"program": program, "sample": selected["sample"], "path": target["page"]["path"]}
     if not pages:
         raise ValueError("Das Modell muss eine nicht leere Vorschau-Stichprobe festlegen")
-    inspection_update(checked_elements=browser_plan_elements(pages, inherited), categories_ready=False, selection_reason=result["selection_reason"])
-    return pages
+    return pages, result

@@ -7,8 +7,10 @@ import type { SourceFunctionView } from "./function-proof.js";
 import type { SourceFunctionTask } from "./function-task.js";
 import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { PresentationPage } from "./presentation-types.js";
-import { recordInformationFailure, PresentationCaptureFailure } from "./presentation-failure.js";
+import { recordInformationFailure, PresentationCaptureFailure, PresentationGeometryError } from "./presentation-failure.js";
+import { preparePresentationLayout } from "./presentation-layout.js";
 import { waitPresentationReady } from "./presentation-ready.js";
+import { waitVisibleEmbeddedFrames } from "./inspection-embedded-frames.js";
 
 export function presentationIdentifier(identifier: string): string {
   return createHash("sha256")
@@ -24,29 +26,36 @@ export async function capturePresentation(
   width: number,
   artifacts: Pick<PanoramaArtifacts, "write">,
   remember?: (result: PresentationPage) => void,
+  sampling = false,
+  navigate = true,
 ): Promise<PresentationPage> {
   const destination = new URL(path, task.origin + "/").href;
-  const response = await page.goto(destination);
-  if (response?.status() !== 200 || page.url() !== destination) throw new Error("FUNCTION_PRESENTATION_PAGE_UNAVAILABLE");
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    for (let top = 0; top < Math.min(document.documentElement.scrollHeight, 24000); top += innerHeight) {
-      scrollTo(0, top);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    }
-    scrollTo(0, 0);
-  });
+  if (navigate) {
+    const response = await page.goto(destination);
+    if (response?.status() !== 200) throw new Error("FUNCTION_PRESENTATION_PAGE_UNAVAILABLE");
+  }
+  if (page.url() !== destination) throw new Error("FUNCTION_PRESENTATION_PAGE_UNAVAILABLE");
+  await preparePresentationLayout(page);
   await waitPresentationReady(page);
   const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: innerHeight, width: innerWidth }));
-  if (geometry.width !== width || geometry.viewport !== 1000 || geometry.height < 1000 || geometry.height > 24000)
-    throw new Error("FUNCTION_PRESENTATION_GEOMETRY");
+  if (geometry.width !== width || geometry.viewport !== 1000 || geometry.height < 1000 || (!sampling && geometry.height > 24000))
+    throw new PresentationGeometryError({
+      actual_width: geometry.width,
+      expected_width: width,
+      actual_viewport_height: geometry.viewport,
+      expected_viewport_height: 1000,
+      actual_page_height: geometry.height,
+      minimum_page_height: 1000,
+      maximum_page_height: sampling ? null : 24000,
+    });
   const result: PresentationPage = { path, height: geometry.height, viewport_height: geometry.viewport, tiles: [] };
+  if (sampling && geometry.height > 24000) result.sampled = true;
   remember?.(result);
   for (let desired = 0; ; desired += 800) {
     if (Date.parse(task.expires_at) <= Date.now() || result.tiles.length >= 32) throw new Error("FUNCTION_PRESENTATION_CAPTURE_LIMIT");
     const top = Math.min(desired, geometry.height - geometry.viewport);
     const observed = await page.evaluate(async (position) => {
-      scrollTo(0, position);
+      scrollTo({ top: position, behavior: "instant" });
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       return { top: scrollY, height: document.documentElement.scrollHeight, width: innerWidth };
     }, top);
@@ -60,11 +69,12 @@ export async function capturePresentation(
         expected_width: width,
         actual_width: observed.width,
       });
+    await waitVisibleEmbeddedFrames(page);
     const content = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
     result.tiles.push({ top, image: await artifacts.write(width, content) });
-    if (top + geometry.viewport >= geometry.height) break;
+    if (result.sampled || top + geometry.viewport >= geometry.height) break;
   }
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   return result;
 }
 

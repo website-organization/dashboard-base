@@ -2,9 +2,11 @@ import type { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction, showError } from "../shared/elements";
 import { actionLink } from "./action-link";
 import { jobCleanupStatus, jobControls } from "./job-controls";
+import { deleteGenerationJob } from "./job-deletion";
 import { deleteReports, reportStorage } from "./job-report-storage";
 import { jobLinks } from "./job-links";
-import { jobDialog, type JobClients } from "./job-dialog";
+import type { JobClients } from "./job-dialog";
+import { jobDeepLink } from "./job-deep-link";
 import { jobRowTiming } from "./job-row-timing";
 import { jobBadge, jobDate } from "./job-format";
 import { jobPanels, jobViews } from "./job-layout";
@@ -12,6 +14,7 @@ import { sectionNavigation } from "./section-navigation";
 import { savedState, saveState, tablePageSize, tableState } from "./table-state";
 
 export function jobTable(clients: JobClients): () => Promise<void> {
+  const dialogs = jobDeepLink(clients, refresh);
   const saved = tableState("jobs", ["#job-search", "#job-size", "#job-result"]);
   element<HTMLInputElement>("#job-system").checked = savedState("jobs-system").enabled === true;
   let page = saved.page;
@@ -20,11 +23,6 @@ export function jobTable(clients: JobClients): () => Promise<void> {
   let lastRows = "";
   let initializing = true;
   let view: keyof typeof jobViews = "RUNNING";
-  let dialogRefresh = (): Promise<void> => Promise.resolve();
-  async function open(identifier: number): Promise<void> {
-    dialogRefresh = jobDialog(clients, identifier, refresh);
-    await dialogRefresh();
-  }
   async function refresh(): Promise<void> {
     const requested = ++revision;
     const result = element<HTMLSelectElement>("#job-result").value;
@@ -34,7 +32,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
       pageSize: tablePageSize("#job-size"),
       search: element<HTMLInputElement>("#job-search").value,
       includeSystem: element<HTMLInputElement>("#job-system").checked,
-      result: result === "DONE" || result === "FAILED" || result === "CANCELLED" ? result : "ALL",
+      result: result === "DONE" || result === "COMPLETED" || result === "FAILED" || result === "CANCELLED" ? result : "ALL",
     };
     const response = await clients.jobs.listJobs(parameters);
     if (requested !== revision) return;
@@ -73,7 +71,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
           next.textContent = job.paused ? "Automatische Verarbeitung pausiert" : `Nächste Ausführung: ${jobDate(job.available_at)}`;
           timing.append(next);
         }
-        const details = actionLink("Details", () => open(job.id));
+        const details = actionLink("Details", () => dialogs.open(job.id));
         details.id = `job-details-${job.id}`;
         const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt"];
         if (view === "WAITING") {
@@ -87,7 +85,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
         }
         const actions = row.insertCell();
         actions.append(details, jobControls(clients.controls, job, refresh));
-        if (view === "HISTORY") actions.append(deleteReports(clients.planning, job, refresh));
+        if (view === "HISTORY") actions.append(deleteReports(clients.planning, job, refresh), deleteGenerationJob(clients.controls, job, refresh));
         labels.push("Aktionen");
         Array.from(row.cells).forEach((column, index) => (column.dataset.label = labels[index]));
       }
@@ -104,7 +102,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
     element("#job-updated").textContent = `Aktualisiert: ${jobDate(response.observed_at)} · Zähler ohne Ergebnisfilter`;
     saved.save(page);
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
-    await dialogRefresh();
+    await dialogs.refresh();
   }
   sectionNavigation("jobs", jobPanels, (id) => {
     const selected = (Object.keys(jobViews) as (keyof typeof jobViews)[]).find((value) => value === id);

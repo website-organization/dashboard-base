@@ -13,7 +13,7 @@ from app.source_function_cleanup import remove_function_request
 from app.source_function_files import function_payload_bytes, publish_function_payload
 from app.source_function_receipt import read_function_receipt
 from app.website_browser_assessment import assess_browser_page
-from app.website_browser_plan import prepare_browser_programs
+from app.website_browser_plan import browser_phase_errors, prepare_browser_programs
 from app.website_browser_program import browser_page_payload, iteration_browser_targets
 from app.website_browser_receipt import inspect_browser_receipt
 from app.website_browser_summary import complete_project_browser
@@ -21,16 +21,21 @@ from app.website_inspection_access import inspection_authorization
 from app.website_inspection_sampling import selected_browser_target
 
 
-def inspect_project_browser(progress, context, workspace, inherited):
+def inspect_project_browser(progress, context, workspace, inherited, change_programs=None):
+    inherited = [entry for entry in inherited if entry not in browser_phase_errors(inherited)]
     number = context["round"]
     state = deepcopy(progress.state.get("iteration_browser") or {})
-    if state.get("round") != number or state.get("planning_policy") != 2:
-        state = {"round": number, "pages": {}, "current": None, "sampling_policy": 1, "planning_policy": 2}
+    if state.get("round") != number or state.get("planning_policy") != 3:
+        state = {"round": number, "pages": {}, "current": None, "sampling_policy": 1, "planning_policy": 3}
         progress.save("ITERATION_BROWSER", iteration_browser=state)
     requests, responses = browser_directories()
-    targets = iteration_browser_targets(context)
+    targets = change_programs if change_programs is not None else iteration_browser_targets(context)
     if not state["pages"]:
-        state["pages"] = prepare_browser_programs(context, targets, workspace, inherited)
+        state["pages"] = (
+            {target["page"]["id"]: {"path": target["page"]["path"], "program": target["program"], "change_only": True} for target in targets}
+            if change_programs is not None
+            else prepare_browser_programs(context, targets, workspace, inherited)
+        )
         progress.save("ITERATION_BROWSER", iteration_browser=deepcopy(state))
     for target in targets:
         identifier, path = target["page"]["id"], target["page"]["path"]
@@ -39,7 +44,8 @@ def inspect_project_browser(progress, context, workspace, inherited):
             continue
         if page is None:
             continue
-        target = selected_browser_target(target, page["program"])
+        if change_programs is None:
+            target = selected_browser_target(target, page["program"])
         payload = browser_page_payload(page, path)
         current = state["current"]
         if current and current["page_id"] != identifier:
@@ -56,10 +62,14 @@ def inspect_project_browser(progress, context, workspace, inherited):
         response = responses / (current["id"] + ".json")
         if "proof" not in page and response.exists():
             page["proof"] = read_function_receipt(response)
-            inspect_browser_receipt(page["proof"], current, page["program"], path, progress.build_id, number)
+            inspect_browser_receipt(
+                page["proof"], current, page["program"], path, progress.build_id, number, change_only=bool(page.get("change_only"))
+            )
             progress.save("ITERATION_BROWSER_RECEIVED", iteration_browser=deepcopy(state))
         if "proof" in page:
-            checked = inspect_browser_receipt(page["proof"], current, page["program"], path, progress.build_id, number)
+            checked = inspect_browser_receipt(
+                page["proof"], current, page["program"], path, progress.build_id, number, change_only=bool(page.get("change_only"))
+            )
             assess_browser_page(progress, workspace, state, target, context, checked)
             remove_function_request(requests, current["id"])
             continue
@@ -78,6 +88,8 @@ def inspect_project_browser(progress, context, workspace, inherited):
                     }
                 ],
             )
+            if change_programs is not None:
+                page.update(status="BLOCKED", execution_errors=deepcopy(page["findings"]), findings=[])
             state["current"] = None
             progress.save("ITERATION_BROWSER_EXPIRED", iteration_browser=deepcopy(state))
             remove_function_request(requests, current["id"])
@@ -99,4 +111,4 @@ def inspect_project_browser(progress, context, workspace, inherited):
         }
         publish_browser_request(requests, current["id"], task)
         raise JobDeferred("ITERATION_BROWSER_PENDING", 3)
-    return complete_project_browser(context, state, inherited, workspace)
+    return state if change_programs is not None else complete_project_browser(context, state, inherited, workspace)

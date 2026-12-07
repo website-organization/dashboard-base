@@ -11,7 +11,6 @@ from app.mock_run_checks import publication_version, waiting
 from app.mock_run_state import owned_run_site
 from app.preview_approval import approve_preview
 from app.preview_approval_state import latest_build, matches_approval, review_context
-from app.preview_requirements import manual_checks
 from app.website_publication import PublicationUnavailable
 
 
@@ -86,7 +85,6 @@ def review_interactive_build(case, updated=False):
             "commit": publication["commit"],
             "sequence": publication["sequence"],
             "confirmed": True,
-            "checks": dict.fromkeys(manual_checks, True),
         },
         run.requested_by,
     )

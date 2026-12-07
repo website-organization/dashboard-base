@@ -3,6 +3,7 @@ import { jobInspectionCalls } from "./job-inspection-calls";
 import { inspectionRecords, jobInspectionCategories, jobInspectionElements } from "./job-inspection-elements";
 import { planningDetails, planningText } from "./job-website-mapping";
 import "./job-inspection-details.css";
+import { jobInspectionContext } from "./job-inspection-context";
 
 export function jobInspectionDetails(
   parent: HTMLElement,
@@ -32,6 +33,7 @@ export function jobInspectionDetails(
     "Prüfe die festgelegte Liste. Ordne jedes Element genau einmal Fehler, Interessant oder Notizen zu. Liefere alle drei Listen gemeinsam.",
   );
   jobInspectionCategories(parent, value, key);
+  jobInspectionContext(parent, value, key);
   prompt("RESULT", "Formuliere aus der unveränderten Prüfliste und den drei Listen das Ergebnis. Nur echte Fehler verhindern das Bestehen.");
   const result = planningDetails("Ergebnis", key + "-result");
   result.className = "job-inspection-section";

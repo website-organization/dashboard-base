@@ -24,7 +24,8 @@ export function jobTiming(job: JobRecord): string {
 export function jobBadge(job: JobRecord): HTMLElement {
   const badge = document.createElement("strong");
   badge.className = `job-status job-status-${job.status.toLowerCase()}`;
-  const symbol = job.status === "DONE" ? "✓" : job.status === "FAILED" ? "!" : job.status === "CANCELLED" ? "×" : "◷";
+  const symbol =
+    job.status === "DONE" ? "✓" : job.status === "COMPLETED" ? "•" : job.status === "FAILED" ? "!" : job.status === "CANCELLED" ? "×" : "◷";
   badge.textContent = `${symbol} ${job.status_label}`;
   return badge;
 }

@@ -7,7 +7,6 @@ from app.mock_run_state import owned_run_site, save_mock_step
 from app.models import MailDelivery, PortalAcceptance, PortalRequest, UpdateRequest
 from app.preview_approval import approve_preview
 from app.preview_approval_state import latest_build, review_context
-from app.preview_requirements import manual_checks
 
 
 def inspect_case_preview(case, updated=False):
@@ -32,7 +31,6 @@ def inspect_case_preview(case, updated=False):
             "commit": publication["commit"],
             "sequence": publication["sequence"],
             "confirmed": True,
-            "checks": dict.fromkeys(manual_checks, True),
         },
         run.requested_by,
     )

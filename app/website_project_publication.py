@@ -8,6 +8,7 @@ from app.repository_publish import publish_build, published_build
 from app.runner_commands import run_command
 from app.website_project_files import project_directories
 from app.website_project_gate import require_project_workflow
+from app.website_project_release_build import build_project_release
 from app.website_project_workflow import run_project_workflow
 from app.website_repository import website_repository
 
@@ -32,12 +33,15 @@ def project_release(progress, repository, commit):
         "source_tree": repository.git("rev-parse", f"{commit}:all_websites/{repository.slug}"),
     }
     environment = {**repository.environment, "SITE_RELEASE_COMMIT": commit, "SITE_RELEASE_SEQUENCE": sequence}
-    repository.check_command("build", ["just", "build-site", repository.slug], environment)
+    build_project_release(repository, expected, environment)
     if json.loads((root / ".website-release.json").read_text()) != expected:
         raise ValueError("Veröffentlichungsartefakt gehört nicht zum aktuellen Website-Auftrag")
     repository.validated_release = {"identity": expected, "files": release_files(root)}
     repository.check_scope()
-    progress.save("VALIDATED", checks={**progress.state.get("checks", {}), "selective_build": "PASSED"}, validated_release=expected)
+    checks = {**progress.state.get("checks", {}), "selective_build": "PASSED"}
+    if progress.state.get("pipeline", {}).get("policy") != 7:
+        checks["technical_cleanup"] = "PASSED"
+    progress.save("VALIDATED", checks=checks, validated_release=expected)
     return expected
 
 
@@ -51,6 +55,7 @@ def publish_website_project(progress, options):
                 shutil.rmtree(repository.site)
             shutil.copytree(workspace.site, repository.site, ignore=shutil.ignore_patterns(*project_directories))
             repository.check_scope()
+            repository.git("add", "--force", "--", f"all_websites/{repository.slug}/package-lock.json")
             commit = publish_build(
                 repository,
                 progress.marker,

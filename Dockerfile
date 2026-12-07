@@ -80,6 +80,7 @@ COPY migrations migrations
 COPY alembic.ini .
 COPY gunicorn_conf.py .
 COPY scripts/local_runtime_health.py scripts/local_runtime_health.py
+COPY scripts/delete_generation_release.py scripts/delete_generation_release.py
 USER dashboard
 EXPOSE 5000 5001 5002
 CMD ["python", "-m", "app.serve"]

@@ -36,7 +36,7 @@ def mapping_server(command, configuration):
                     command[index + 1] for index, item in enumerate(command) if item == "--config" and command[index + 1].split("=", 1)[0] == name
                 )
                 arguments.extend(["--config", original])
-        arguments.extend(["--config", "mcp_servers={}", "--config", "thread_unload_delay_secs=0"])
+        arguments.extend(["--config", "mcp_servers={}", "--config", "thread_unload_delay_secs=0", "--config", "features.goals=true"])
         server = CodexAppServer(arguments, codex_environment(configuration.get("CODEX_HOME")), configuration["WEBSITE_RUNNER_DIRECTORY"])
         servers[key] = server
         atexit.register(server.close)
@@ -47,6 +47,7 @@ def assess_with_app_server(command, configuration, root, encoded, schema, output
     server = mapping_server(command, configuration)
     deadline = time.monotonic() + configuration["CODEX_TIMEOUT"]
     settings = command_settings(command)
+    settings["features.goals"] = False
     thread_id, turn_id, answer = None, None, None
     try:
         result = server.request(

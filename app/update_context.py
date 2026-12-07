@@ -60,6 +60,10 @@ def update_brief(build, customer):
         "message_sha256": receipt.content_sha256,
         "allowed_directory": f"all_websites/{slug}/",
     }
+    from app.admin_change_identity import admin_change_job_id
+
+    if identifier := admin_change_job_id(build.id):
+        brief["admin_change_job_id"] = identifier
     if request.message_id.startswith("portal:"):
         from app.portal_updates import stored_uploads
 

@@ -4,6 +4,22 @@ from app.website_correction_schema import inspection_areas
 
 
 def iteration_check_records(review, number):
+    if review.get("pipeline", {}).get("policy") == 7:
+        status = review["pipeline"].get("status", "RUNNING")
+        return {
+            "changes": {
+                "id": "changes",
+                "label": "Prüfung der Adminänderungen",
+                "status": "FAILED" if status == "COMPLETED" else status,
+                "expected": "Beauftragte Änderungen korrekt umgesetzt",
+                "method": "Git-Diff, Werkzeuge und gezielte Playwright-Prüfung",
+                "waiting_for": [],
+                "reused": False,
+                "checked_at": None,
+                "evidence": "",
+                "findings": [],
+            }
+        }
     result = review.get("phase_results", {}).get(str(number), {}).get("4", {}).get("areas", {})
     iteration = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
     actions = {entry["name"]: entry for entry in iteration.get("phases", {}).get("4", {}).get("actions", [])}

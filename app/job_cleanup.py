@@ -50,9 +50,10 @@ def cleanup_cancelled_jobs():
             .where(
                 or_(
                     and_(Job.status == "CANCELLED", Job.last_error == "MANUAL_CANCEL"),
-                    and_(Job.status.in_(["FAILED", "CANCELLED"]), Job.wait_reason == "CLEANUP_REQUESTED"),
+                    and_(Job.status.in_(["FAILED", "COMPLETED", "CANCELLED"]), Job.wait_reason == "CLEANUP_REQUESTED"),
                 ),
                 Job.data_cleaned.is_(False),
+                or_(Job.wait_reason.is_(None), Job.wait_reason.not_in(["DELETE_REQUESTED", "DELETE_FAILED"])),
                 or_(Job.wait_reason.is_(None), Job.wait_reason != "CLEANUP_FAILED"),
             )
             .order_by(Job.id)
@@ -99,6 +100,9 @@ def start_job_cleanup(application):
         while True:
             try:
                 with application.app_context():
+                    from app.job_deletion import delete_requested_jobs
+
+                    delete_requested_jobs()
                     cleanup_cancelled_jobs()
             except Exception as error:
                 logger.error("Auftragsbereinigung nicht verfügbar: %s", type(error).__name__)

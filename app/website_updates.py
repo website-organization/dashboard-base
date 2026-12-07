@@ -5,6 +5,7 @@ from app.agent_clarification import AgentClarification
 from app.build_progress import JobLeaseLost, check_job_lease
 from app.database import database
 from app.job_action_required import JobActionRequired
+from app.job_completed import JobCompletedWithFindings
 from app.job_deferred import JobDeferred
 from app.models import Customer, Job, UpdateRequest
 from app.update_queue import prepare_update, update_event, update_lock, update_request
@@ -38,6 +39,10 @@ def update_problem(payload, error):
 
 def update_website(payload):
     try:
+        if payload.get("admin_change") is True:
+            from app.admin_change_job import execute_admin_change_job
+
+            return execute_admin_change_job(payload)
         build_id = prepare_update(payload)
         if build_id is None:
             return
@@ -53,6 +58,8 @@ def update_website(payload):
             check_job_lease(lock=True)
             database.session.commit()
     except JobDeferred:
+        raise
+    except JobCompletedWithFindings:
         raise
     except AgentClarification as error:
         from app.portal_questions import wait_for_customer

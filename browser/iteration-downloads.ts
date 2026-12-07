@@ -4,6 +4,7 @@ import type { FunctionDownloadContract, FunctionDownloadProof } from "./download
 import { downloadContract } from "./download-protocol.js";
 import { FunctionDownloadArtifacts } from "./download-artifacts.js";
 import { executeFunctionDownload } from "./download-execute.js";
+import { inspectionDiagnostic, type InspectionDiagnostic } from "./inspection-diagnostics.js";
 
 export function iterationDownloads(value: unknown, cases: FunctionCase[]): FunctionDownloadContract[] {
   const required = cases.flatMap((scenario) =>
@@ -32,6 +33,7 @@ export class IterationDownloads {
     directory: string,
     identifier: string,
     private readonly width: number,
+    private readonly diagnostics: InspectionDiagnostic[] = [],
   ) {
     this.artifacts = new FunctionDownloadArtifacts(directory, identifier, null);
   }
@@ -44,6 +46,27 @@ export class IterationDownloads {
     const contract = this.contracts.find((entry) => entry.id === identifier && entry.case_id === caseId);
     if (!contract || this.proofs.some((entry) => entry.id === identifier && entry.case_id === caseId))
       throw new Error("FUNCTION_DOWNLOAD_CONTRACT_UNAVAILABLE");
-    this.proofs.push(await executeFunctionDownload(page, target, contract, this.width, this.artifacts));
+    await executeFunctionDownload(
+      page,
+      target,
+      contract,
+      this.width,
+      this.artifacts,
+      (proof) => {
+        this.proofs.push(proof);
+        inspectionDiagnostic(this.diagnostics, {
+          code: "INSPECTION_DOWNLOAD_COMPARISON",
+          url: new URL(contract.path, page.url()).href,
+          message: JSON.stringify({
+            case_id: caseId,
+            expected: { filename: contract.filename, bytes: contract.bytes, sha256: contract.sha256 },
+            actual: { filename: proof.filename, bytes: proof.bytes, sha256: proof.sha256 },
+            filename_matches: proof.filename === contract.filename,
+            content_matches: proof.sha256 === contract.sha256 && proof.bytes === contract.bytes,
+          }),
+        });
+      },
+      (diagnostic) => inspectionDiagnostic(this.diagnostics, diagnostic),
+    );
   }
 }

@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 from flask import abort
 from sqlalchemy import select
 
+from app.admin_review_findings import review_jobs
 from app.build_creation import request_build
 from app.database import database
 from app.demo_restart import restart_cancelled_demo
@@ -41,7 +42,6 @@ def preparation_details(customer):
         "build_status": build.status if build else "NOT_STARTED",
         "active": bool(jobs),
         "source_url": source,
-        "can_build": not jobs and (not build or build.status != "PUSHED"),
         "can_change": bool(build and publication and not jobs and not build_review_error(build, publication)),
         "status_text": "Ein Website-Auftrag wird bearbeitet."
         if jobs
@@ -52,7 +52,7 @@ def preparation_details(customer):
         else "Die Demo wurde noch nicht erstellt.",
         "publication_available": bool(publication),
         "working_preview": working_preview_state(customer),
-        "jobs": [{"id": job.id, "kind": job.kind, "status": job.status} for job in jobs],
+        "related_jobs": review_jobs(customer),
     }
 
 
@@ -98,6 +98,6 @@ def change_review_demo(customer, actor_id, expected, prompt, key):
     if not build or not preparation_details(customer)["can_change"]:
         abort(409, "Bitte zuerst die laufende Demo-Erstellung abschließen lassen.")
     customer.preview_status = "PENDING"
-    record = submit_portal_update(customer, prompt, key, [])
+    record = submit_portal_update(customer, prompt, key, [], admin_change=True)
     database.session.add(AuditLog(actor_id=actor_id, action="REQUEST_ADMIN_DEMO_CHANGE", entity=str(record.id)))
     database.session.commit()

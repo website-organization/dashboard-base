@@ -2,6 +2,7 @@ import { ESLint } from "eslint";
 import { HtmlValidate, type ConfigData } from "html-validate";
 import { readFile } from "node:fs/promises";
 import { sourceFiles } from "./source-files";
+import { phoneLinkPlugin } from "./phone-link-rule";
 import "./check-styles";
 
 const files = sourceFiles();
@@ -13,7 +14,8 @@ if (typed.length) {
   failed = results.some((result) => result.errorCount > 0 || result.warningCount > 0);
   console.error(await (await eslint.loadFormatter("stylish")).format(results));
 }
-const html = new HtmlValidate(JSON.parse(await readFile(".htmlvalidate.json", "utf8")) as ConfigData);
+const configuration = JSON.parse(await readFile(".htmlvalidate.json", "utf8")) as ConfigData;
+const html = new HtmlValidate({ ...configuration, plugins: [...(configuration.plugins ?? []), phoneLinkPlugin] });
 for (const path of files.filter((name) => name.endsWith(".html"))) {
   const result = await html.validateString(await readFile(path, "utf8"), path);
   if (result.errorCount || result.warningCount) {

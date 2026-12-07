@@ -1,5 +1,6 @@
 from app.job_descriptions import failure_description
 from app.technical_cleanup_records import public_cleanup_phase
+from app.website_inspection_status import public_inspection_phase
 from app.website_pipeline_phases import phase_label, phase_order
 
 
@@ -15,6 +16,8 @@ def pipeline_build_progress(job, review):
         cleanup = review.get("technical_cleanup", {})
         if index == 7 and cleanup.get("outer_round") == pipeline["round"]:
             record = public_cleanup_phase(record, review["technical_cleanup"])
+        if index == 4:
+            record = public_inspection_phase(record, review, pipeline["round"])
         actions = record.get("actions", [])
         status = record.get("status", "PENDING")
         reason = record.get("reason")
@@ -26,7 +29,8 @@ def pipeline_build_progress(job, review):
         completed = sum(action["status"] in {"COMPLETED", "REUSED"} for action in actions)
         failed = sum(action["status"] == "FAILED" for action in actions)
         reused = sum(bool(action.get("reused")) for action in actions)
-        detail = f"Runde {pipeline['round']} · {completed}/{len(actions)} Aktionen abgeschlossen · {failed} fehlgeschlagen · {reused} wiederverwendet"
+        prefix = "" if pipeline.get("policy", 1) >= 5 else f"Runde {pipeline['round']} · "
+        detail = f"{prefix}{completed}/{len(actions)} Aktionen abgeschlossen · {failed} fehlgeschlagen · {reused} wiederverwendet"
         if index == 4:
             checks = review.get("acceptance", {}).get("checks", {})
             if checks:
@@ -45,8 +49,7 @@ def pipeline_build_progress(job, review):
             detail = f"Subschleife {number} · {activity} · {status}" if number else "Technische Bereinigung ausstehend"
             total = None
         updated = [
-            action.get("finished_at") or action.get("started_at")
-            for action in actions if action.get("finished_at") or action.get("started_at")
+            action.get("finished_at") or action.get("started_at") for action in actions if action.get("finished_at") or action.get("started_at")
         ]
         attempts = sum(bool(entry.get("phases", {}).get(str(index), {}).get("started_at")) for entry in rounds)
         result.append(

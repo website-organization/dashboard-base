@@ -1,270 +1,133 @@
-openapi: 3.0.3
-info: { title: Website-Projekt Dashboard API, version: 0.1.0 }
-security: [{ cookieAuth: [] }]
-paths:
-  {
-    "/api/website/forms/{identifier}/{key}/challenge.png": { $ref: ./paths/website-form-challenge.yml },
-    "/api/website/forms/{identifier}/{key}": { $ref: ./paths/website-form-submit.yml },
-    "/api/website/forms/{identifier}/{key}/verify": { $ref: ./paths/website-form-verification.yml },
-    "/api/website/forms/{identifier}/{key}/receipt/{nonce}": { $ref: ./paths/website-form-receipt.yml },
-    "/api/live": { $ref: ./paths/live-events.yml },
-    "/api/admin/preview-password": { $ref: ./paths/admin-preview-password.yml },
-    "/api/tests": { $ref: ./paths/admin-tests.yml },
-    "/api/tests/history": { $ref: ./paths/admin-unit-history.yml },
-    "/api/interactive-tests/runs": { $ref: ./paths/interactive-runs.yml },
-    "/api/interactive-tests/runs/{identifier}/{action}": { $ref: ./paths/interactive-control.yml },
-    "/api/interactive-tests/runs/{identifier}/report": { $ref: ./paths/interactive-report.yml },
-    "/api/e2e-tests": { $ref: ./paths/e2e-tests.yml },
-    "/api/e2e-tests/catalog": { $ref: ./paths/e2e-catalog.yml },
-    "/api/e2e-tests/sequences": { $ref: ./paths/e2e-sequences.yml },
-    "/api/e2e-tests/sequences/{identifier}": { $ref: ./paths/e2e-sequence.yml },
-    "/api/e2e-tests/sequences/{identifier}/cancel": { $ref: ./paths/e2e-sequence-cancel.yml },
-    "/api/e2e-tests/runs/{identifier}": { $ref: ./paths/e2e-test-run.yml },
-    "/api/e2e-tests/runs/{identifier}/report": { $ref: ./paths/e2e-full-report.yml },
-    "/api/tests/runs": { $ref: ./paths/admin-test-runs.yml },
-    "/api/tests/runs/{identifier}/cancel": { $ref: ./paths/admin-test-cancel.yml },
-    "/api/tests/runs/{identifier}/images/{index}": { $ref: ./paths/admin-test-image.yml },
-    "/portal": { $ref: ./paths/portal-page.yml },
-    "/portal/login": { $ref: ./paths/portal-login.yml },
-    "/portal/logout": { $ref: ./paths/portal-logout.yml },
-    "/portal/requests": { $ref: ./paths/portal-requests.yml },
-    "/portal/uploads/{identifier}": { $ref: ./paths/portal-upload.yml },
-    "/portal/state": { $ref: ./paths/portal-state.yml },
-    "/portal/updates": { $ref: ./paths/portal-updates.yml },
-    "/portal/accept": { $ref: ./paths/portal-accept.yml },
-    "/portal/undo": { $ref: ./paths/portal-undo.yml },
-    "/portal/preview": { $ref: ./paths/portal-preview.yml },
-    "/portal/review/{code}": { $ref: ./paths/portal-review.yml },
-    "/portal/review/{code}/login": { $ref: ./paths/portal-review-login.yml },
-    "/portal/review/{code}/preview": { $ref: ./paths/portal-review-preview.yml },
-    "/portal/review/{code}/approve": { $ref: ./paths/portal-review-approve.yml },
-    "/portal/review/{code}/build": { $ref: ./paths/portal-review-build.yml },
-    "/portal/review/{code}/changes": { $ref: ./paths/portal-review-changes.yml },
-    "/api/mock-websites": { $ref: ./paths/mock-websites.yml },
-    "/api/mock-websites/setup": { $ref: ./paths/mock-website-setup.yml },
-    "/api/mock-websites/runs": { $ref: ./paths/mock-runs.yml },
-    "/api/mock-websites/runs/{run_id}/cancel": { $ref: ./paths/mock-run-cancel.yml },
-    "/api/mock-websites/browser-tasks/{task_id}/images/{index}": { $ref: ./paths/mock-screenshot.yml },
-    "/api/mock-websites/browser-tasks/{task_id}/preview-entry": { $ref: ./paths/mock-preview-entry.yml },
-    "/api/admin/customers": { $ref: ./paths/admin-customers.yml },
-    "/api/admin/customers/{customer_id}": { $ref: ./paths/admin-customer.yml },
-    "/api/admin/customers/{customer_id}/demo": { $ref: ./paths/admin-customer-demo.yml },
-    "/api/admin/customers/{customer_id}/approval": { $ref: ./paths/admin-customer-approval.yml },
-    "/api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}": { $ref: ./paths/admin-customer-document.yml },
-    "/api/hosting-reservations/{reservation_id}/authorize": { $ref: ./paths/hosting-authorize.yml },
-    "/api/hosting-servers": { $ref: ./paths/hosting-servers.yml },
-    "/api/hosting-servers/{server_id}": { $ref: ./paths/hosting-server.yml },
-    "/api/hosting-servers/refresh": { $ref: ./paths/hosting-refresh.yml },
-    "/api/demo-retirements/{operation}/authorize": { $ref: ./paths/demo-retirement-authorize.yml },
-    "/preview/login": { $ref: ./paths/preview-login.yml },
-    "/preview/enter": { $ref: ./paths/preview-enter.yml },
-    "/api/billing-settings": { $ref: ./paths/billing-settings.yml },
-    "/api/offer-settings": { $ref: ./paths/offer-settings.yml },
-    "/api/customers/{customer_id}/domain": { $ref: ./paths/customer-domain.yml },
-    "/api/customers/{customer_id}/domain/check": { $ref: ./paths/customer-domain-check.yml },
-    "/api/payments": { $ref: ./paths/payments.yml },
-    "/api/payments/{payment_id}/assignment": { $ref: ./paths/payment-assignment.yml },
-    "/api/payments/{payment_id}/reviews": { $ref: ./paths/payment-reviews.yml },
-    "/api/mail-deliveries": { $ref: ./paths/mail-deliveries.yml },
-    "/api/mail-deliveries/{delivery_id}/attachments/{part_id}": { $ref: ./paths/mail-attachment.yml },
-    "/api/mail-deliveries/{delivery_id}": { $ref: ./paths/mail-detail.yml },
-    "/api/mail-deliveries/{delivery_id}/check": { $ref: ./paths/mail-check.yml },
-    "/api/mail-deliveries/{delivery_id}/resume": { $ref: ./paths/mail-resume.yml },
-    "/api/websites/{slug}/approval": { $ref: ./paths/website-approval.yml },
-    "/api/websites": { $ref: ./paths/websites.yml },
-    "/api/websites/{slug}/preview/delete": { $ref: ./paths/preview-delete.yml },
-    "/api/websites/{slug}/health": { $ref: ./paths/website-health.yml },
-    "/api/customers/{customer_id}": { $ref: ./paths/customer.yml },
-    "/api/customers/{customer_id}/orders": { $ref: ./paths/customer-orders.yml },
-    "/api/website/authorize": { $ref: ./paths/website-authorize.yml },
-    "/api/health": { $ref: ./paths/health.yml },
-    "/api/login": { $ref: ./paths/login.yml },
-    "/api/session": { $ref: ./paths/session.yml },
-    "/api/logout": { $ref: ./paths/logout.yml },
-    "/api/freelancers": { $ref: ./paths/freelancers.yml },
-    "/api/freelancers/progress": { $ref: ./paths/progress.yml },
-    "/api/targets": { $ref: ./paths/targets.yml },
-    "/api/targets/import": { $ref: ./paths/import.yml },
-    "/api/leads": { $ref: ./paths/leads.yml },
-    "/api/leads/workflow": { $ref: ./paths/lead-workflow.yml },
-    "/api/leads/undo": { $ref: ./paths/lead-undo.yml },
-    "/api/leads/decisions": { $ref: ./paths/lead-decisions.yml },
-    "/api/leads/reserve": { $ref: ./paths/reserve.yml },
-    "/api/leads/{target_id}/status": { $ref: ./paths/lead-status.yml },
-    "/api/jobs": { $ref: ./paths/jobs.yml },
-    "/api/jobs/{job_id}": { $ref: ./paths/job-details.yml },
-    "/api/jobs/{job_id}/logs": { $ref: ./paths/job-logs.yml },
-    "/api/jobs/{job_id}/pause": { $ref: ./paths/job-pause.yml },
-    "/api/jobs/{job_id}/timing": { $ref: ./paths/job-timing.yml },
-    "/api/jobs/{job_id}/resume": { $ref: ./paths/job-resume.yml },
-    "/api/jobs/{job_id}/cancel": { $ref: ./paths/job-cancel.yml },
-    "/api/jobs/{job_id}/retry": { $ref: ./paths/job-retry.yml },
-    "/api/jobs/{job_id}/acceptance-report": { $ref: ./paths/job-acceptance-report.yml },
-    "/api/jobs/{job_id}/rounds/{number}/phases/{phase}/retry": { $ref: ./paths/job-phase-retry.yml },
-    "/api/jobs/{job_id}/cleanup": { $ref: ./paths/job-cleanup.yml },
-    "/api/jobs/{job_id}/planning-reports": { $ref: ./paths/job-report-deletion.yml },
-    "/api/jobs/{job_id}/rounds/{round_number}/test-planning/{scope_id}": { $ref: ./paths/job-test-planning-scope.yml },
-    "/api/jobs/{job_id}/rounds/{round_number}/planning/{scope_id}": { $ref: ./paths/job-planning-scope.yml },
-    "/api/admin/reviews/{code}/open": { $ref: ./paths/admin-review-open.yml },
-    "/api/jobs/{job_id}/activity": { $ref: ./paths/job-activity.yml },
-    "/api/jobs/{job_id}/originals": { $ref: ./paths/job-originals.yml },
-    "/api/jobs/{job_id}/originals/{page_index}": { $ref: ./paths/job-original-page.yml },
-    "/api/jobs/{job_id}/originals/{page_index}/{width}.jpg": { $ref: ./paths/job-original-image.yml },
-    "/api/jobs/{job_id}/originals/{page_index}/presentations": { $ref: ./paths/job-presentations.yml },
-    "/api/jobs/{job_id}/originals/{page_index}/presentations/{capture_sha256}.jpg": { $ref: ./paths/job-presentation-image.yml },
-  }
-components:
-  securitySchemes:
-    {
-      sourceFunctionAccess: { $ref: ./security/source-function.yml },
-      workingSession: { $ref: ./security/working-session.yml },
-      iterationAccess: { $ref: ./security/iteration-access.yml },
-      iterationCookie: { $ref: ./security/iteration-cookie.yml },
-      mockReviewToken: { type: apiKey, in: header, name: Authorization, description: Versionsgebundener eigener Mock-Browser-Prüfschritt },
-      previewPassword: { type: http, scheme: bearer },
-      previewSession: { type: apiKey, in: cookie, name: website_preview },
-      cookieAuth: { type: apiKey, in: cookie, name: session },
-      csrfToken: { type: apiKey, in: header, name: X-CSRF-Token },
-    }
-  schemas:
-    {
-      JobTestPlanning: { $ref: ./schemas/JobTestPlanning.yml },
-      JobRebuildPlanning: { $ref: ./schemas/JobRebuildPlanning.yml },
-      LiveChange: { $ref: ./schemas/LiveChange.yml },
-      JobWebsitePlanningStage: { $ref: ./schemas/JobWebsitePlanningStage.yml },
-      JobWebsitePlanningPage: { $ref: ./schemas/JobWebsitePlanningPage.yml },
-      JobWebsiteMappedElement: { $ref: ./schemas/JobWebsiteMappedElement.yml },
-      JobWebsitePlanFunction: { $ref: ./schemas/JobWebsitePlanFunction.yml },
-      JobWebsitePlanSection: { $ref: ./schemas/JobWebsitePlanSection.yml },
-      JobPlanningScope: { $ref: ./schemas/JobPlanningScope.yml },
-      JobPlanningCall: { $ref: ./schemas/JobPlanningCall.yml },
-      JobAcceptanceSummary: { $ref: ./schemas/JobAcceptanceSummary.yml },
-      JobActivity: { $ref: ./schemas/JobActivity.yml },
-      InteractiveTestRun: { $ref: ./schemas/InteractiveTestRun.yml },
-      InteractiveTestPage: { $ref: ./schemas/InteractiveTestPage.yml },
-      InteractiveScreenshot: { $ref: ./schemas/InteractiveScreenshot.yml },
-      MockWebsiteCatalog: { $ref: ./schemas/MockWebsiteCatalog.yml },
-      InteractiveTestEvent: { $ref: ./schemas/InteractiveTestEvent.yml },
-      InteractiveTestBranch: { $ref: ./schemas/InteractiveTestBranch.yml },
-      AdminPreviewSettings: { $ref: ./schemas/AdminPreviewSettings.yml },
-      AdminPreviewGenerate: { $ref: ./schemas/AdminPreviewGenerate.yml },
-      AdminTestScreenshot: { $ref: ./schemas/AdminTestScreenshot.yml },
-      TestCancellationRequest: { $ref: ./schemas/TestCancellationRequest.yml },
-      AdminTestCatalog: { $ref: ./schemas/AdminTestCatalog.yml },
-      AdminTestDefinition: { $ref: ./schemas/AdminTestDefinition.yml },
-      AdminTestRun: { $ref: ./schemas/AdminTestRun.yml },
-      AdminTestCheck: { $ref: ./schemas/AdminTestCheck.yml },
-      AdminTestCase: { $ref: ./schemas/AdminTestCase.yml },
-      AdminTestGroup: { $ref: ./schemas/AdminTestGroup.yml },
-      AdminTestRunRequest: { $ref: ./schemas/AdminTestRunRequest.yml },
-      AdminUnitHistory: { $ref: ./schemas/AdminUnitHistory.yml },
-      E2EHistory: { $ref: ./schemas/E2EHistory.yml },
-      E2ERunSummary: { $ref: ./schemas/E2ERunSummary.yml },
-      E2ERunDetail: { $ref: ./schemas/E2ERunDetail.yml },
-      E2ERunProgress: { $ref: ./schemas/E2ERunProgress.yml },
-      E2EFullReport: { $ref: ./schemas/E2EFullReport.yml },
-      E2ESoftwareVersion: { $ref: ./schemas/E2ESoftwareVersion.yml },
-      E2EPhaseRecord: { $ref: schemas/E2EPhaseRecord.yml },
-      E2ECatalog: { $ref: schemas/E2ECatalog.yml },
-      E2EDefinition: { $ref: schemas/E2EDefinition.yml },
-      E2ESequence: { $ref: ./schemas/E2ESequence.yml },
-      E2ESequencePage: { $ref: ./schemas/E2ESequencePage.yml },
-      E2ESequenceResult: { $ref: ./schemas/E2ESequenceResult.yml },
-      E2ESelectionRequest: { $ref: ./schemas/E2ESelectionRequest.yml },
-      MailDeliveryDetail: { $ref: ./schemas/MailDeliveryDetail.yml },
-      MockWebsite: { $ref: ./schemas/MockWebsite.yml },
-      MockRunStatus: { $ref: ./schemas/MockRunStatus.yml },
-      MockRunRecord: { $ref: ./schemas/MockRunRecord.yml },
-      MockRunSiteRecord: { $ref: ./schemas/MockRunSiteRecord.yml },
-      MockRunRequest: { $ref: ./schemas/MockRunRequest.yml },
-      MockBrowserCheck: { $ref: ./schemas/MockBrowserCheck.yml },
-      MockScreenshot: { $ref: ./schemas/MockScreenshot.yml },
-      PortalState: { $ref: ./schemas/PortalState.yml },
-      PortalRequestRecord: { $ref: ./schemas/PortalRequestRecord.yml },
-      PortalUploadRecord: { $ref: ./schemas/PortalUploadRecord.yml },
-      PortalSubmission: { $ref: ./schemas/PortalSubmission.yml },
-      PortalAccepted: { $ref: ./schemas/PortalAccepted.yml },
-      AdminCustomer: { $ref: ./schemas/AdminCustomer.yml },
-      AdminCustomerPage: { $ref: ./schemas/AdminCustomerPage.yml },
-      CustomerDocument: { $ref: ./schemas/CustomerDocument.yml },
-      HostingServerRequest: { $ref: ./schemas/HostingServerRequest.yml },
-      HostingServerUpdateRequest: { $ref: ./schemas/HostingServerUpdateRequest.yml },
-      HostingServerRecord: { $ref: ./schemas/HostingServerRecord.yml },
-      HostingServerList: { $ref: ./schemas/HostingServerList.yml },
-      HostingResources: { $ref: ./schemas/HostingResources.yml },
-      HostingAssessment: { $ref: ./schemas/HostingAssessment.yml },
-      HostingPoint: { $ref: ./schemas/HostingPoint.yml },
-      HostingOverview: { $ref: ./schemas/HostingOverview.yml },
-      HostingPolicy: { $ref: ./schemas/HostingPolicy.yml },
-      HostingMeasurement: { $ref: ./schemas/HostingMeasurement.yml },
-      HostingCapacity: { $ref: ./schemas/HostingCapacity.yml },
-      BillingSettingsRequest: { $ref: ./schemas/BillingSettingsRequest.yml },
-      BillingSettingsRecord: { $ref: ./schemas/BillingSettingsRecord.yml },
-      OfferSettingsRequest: { $ref: ./schemas/OfferSettingsRequest.yml },
-      OfferSettingsRecord: { $ref: ./schemas/OfferSettingsRecord.yml },
-      CustomerDomain: { $ref: ./schemas/CustomerDomain.yml },
-      DomainDnsResult: { $ref: ./schemas/DomainDnsResult.yml },
-      CustomerDomainRequest: { $ref: ./schemas/CustomerDomainRequest.yml },
-      CustomerDomainCheckRequest: { $ref: ./schemas/CustomerDomainCheckRequest.yml },
-      PaymentRecord: { $ref: ./schemas/PaymentRecord.yml },
-      PaymentPage: { $ref: ./schemas/PaymentPage.yml },
-      PaymentAssignmentRequest: { $ref: ./schemas/PaymentAssignmentRequest.yml },
-      PaymentReviewRecord: { $ref: ./schemas/PaymentReviewRecord.yml },
-      MailRecovery: { $ref: ./schemas/MailRecovery.yml },
-      MailResumeRequest: { $ref: ./schemas/MailResumeRequest.yml },
-      MailDeliveryRecord: { $ref: ./schemas/MailDeliveryRecord.yml },
-      MailDeliveryPage: { $ref: ./schemas/MailDeliveryPage.yml },
-      WebsiteApproval: { $ref: ./schemas/WebsiteApproval.yml },
-      WebsiteApprovalRequest: { $ref: ./schemas/WebsiteApprovalRequest.yml },
-      WebsiteManualChecks: { $ref: ./schemas/WebsiteManualChecks.yml },
-      WebsiteRecord: { $ref: ./schemas/WebsiteRecord.yml },
-      WebsitePage: { $ref: ./schemas/WebsitePage.yml },
-      WebsiteHealthRecord: { $ref: ./schemas/WebsiteHealthRecord.yml },
-      BillingDetails: { $ref: ./schemas/BillingDetails.yml },
-      CustomerOffer: { $ref: ./schemas/CustomerOffer.yml },
-      CustomerOrderRequest: { $ref: ./schemas/CustomerOrderRequest.yml },
-      ApiProblem: { $ref: ./schemas/ApiProblem.yml },
-      Health: { $ref: ./schemas/Health.yml },
-      LoginRequest: { $ref: ./schemas/LoginRequest.yml },
-      UserSession: { $ref: ./schemas/UserSession.yml },
-      FreelancerCredentials: { $ref: ./schemas/FreelancerCredentials.yml },
-      TargetRecord: { $ref: ./schemas/TargetRecord.yml },
-      ImportResult: { $ref: ./schemas/ImportResult.yml },
-      ReserveResult: { $ref: ./schemas/ReserveResult.yml },
-      LeadStatusRequest: { $ref: ./schemas/LeadStatusRequest.yml },
-      LeadStatusResult: { $ref: ./schemas/LeadStatusResult.yml },
-      FreelancerProgress: { $ref: ./schemas/FreelancerProgress.yml },
-      TargetPage: { $ref: ./schemas/TargetPage.yml },
-      JobRecord: { $ref: ./schemas/JobRecord.yml },
-      JobLogRecord: { $ref: ./schemas/JobLogRecord.yml },
-      JobPage: { $ref: ./schemas/JobPage.yml },
-      JobDetails: { $ref: ./schemas/JobDetails.yml },
-      JobAttempt: { $ref: ./schemas/JobAttempt.yml },
-      JobBuildProgress: { $ref: ./schemas/JobBuildProgress.yml },
-      JobBuildStep: { $ref: ./schemas/JobBuildStep.yml },
-      JobTiming: { $ref: ./schemas/JobTiming.yml },
-      JobTimingInterval: { $ref: ./schemas/JobTimingInterval.yml },
-      JobPipelinePhase: { $ref: ./schemas/JobPipelinePhase.yml },
-      JobPipelineAction: { $ref: ./schemas/JobPipelineAction.yml },
-      JobPhaseTimeWindow: { $ref: ./schemas/JobPhaseTimeWindow.yml },
-      JobPhaseRetryRequest: { $ref: ./schemas/JobPhaseRetryRequest.yml },
-      JobAcceptanceReport: { $ref: ./schemas/JobAcceptanceReport.yml },
-      JobAcceptanceCheck: { $ref: ./schemas/JobAcceptanceCheck.yml },
-      JobAcceptancePlan: { $ref: ./schemas/JobAcceptancePlan.yml },
-      JobPhasePage: { $ref: ./schemas/JobPhasePage.yml },
-      JobInspectionPage: { $ref: ./schemas/JobInspectionPage.yml },
-      JobInspectionResult: { $ref: ./schemas/JobInspectionResult.yml },
-      OriginalEvidencePage: { $ref: ./schemas/OriginalEvidencePage.yml },
-      OriginalEvidenceItem: { $ref: ./schemas/OriginalEvidenceItem.yml },
-      OriginalEvidenceDetail: { $ref: ./schemas/OriginalEvidenceDetail.yml },
-      OriginalEvidenceView: { $ref: ./schemas/OriginalEvidenceView.yml },
-      PresentationEvidencePage: { $ref: ./schemas/PresentationEvidencePage.yml },
-      PresentationEvidenceItem: { $ref: ./schemas/PresentationEvidenceItem.yml },
-      RebuildPlanEvidence: { $ref: ./schemas/RebuildPlanEvidence.yml },
-      RebuildPlanBlocker: { $ref: ./schemas/RebuildPlanBlocker.yml },
-      LeadWorkflow: { $ref: ./schemas/LeadWorkflow.yml },
-      LeadUndoRequest: { $ref: ./schemas/LeadUndoRequest.yml },
-      LeadDecisionChange: { $ref: ./schemas/LeadDecisionChange.yml },
-      LeadDecisionBatchRequest: { $ref: ./schemas/LeadDecisionBatchRequest.yml },
-      LeadDecisionBatchResult: { $ref: ./schemas/LeadDecisionBatchResult.yml },
-    }
+{"openapi":"3.0.3","info":{"title":"Website-Projekt Dashboard API","version":"0.1.0"},"security":[{"cookieAuth":[]}],"paths":{
+"/api/jobs/website-builds/{build_id}/media/{medium_id}/{variant}":{"$ref":"./paths/job-media-image.yml"},
+"/api/website/forms/{identifier}/{key}/challenge.png":{"$ref":"./paths/website-form-challenge.yml"},"/api/website/forms/{identifier}/{key}":{"$ref":
+"./paths/website-form-submit.yml"},"/api/website/forms/{identifier}/{key}/verify":{"$ref":"./paths/website-form-verification.yml"},
+"/api/website/forms/{identifier}/{key}/receipt/{nonce}":{"$ref":"./paths/website-form-receipt.yml"},"/api/live":{"$ref":"./paths/live-events.yml"},
+"/api/admin/preview-password":{"$ref":"./paths/admin-preview-password.yml"},"/api/tests":{"$ref":"./paths/admin-tests.yml"},"/api/tests/history":{
+"$ref":"./paths/admin-unit-history.yml"},"/api/interactive-tests/runs":{"$ref":"./paths/interactive-runs.yml"},
+"/api/interactive-tests/runs/{identifier}/{action}":{"$ref":"./paths/interactive-control.yml"},"/api/interactive-tests/runs/{identifier}/report":{
+"$ref":"./paths/interactive-report.yml"},"/api/e2e-tests":{"$ref":"./paths/e2e-tests.yml"},"/api/e2e-tests/catalog":{"$ref":"./paths/e2e-catalog.yml"}
+,"/api/e2e-tests/sequences":{"$ref":"./paths/e2e-sequences.yml"},"/api/e2e-tests/sequences/{identifier}":{"$ref":"./paths/e2e-sequence.yml"},
+"/api/e2e-tests/sequences/{identifier}/cancel":{"$ref":"./paths/e2e-sequence-cancel.yml"},"/api/e2e-tests/runs/{identifier}":{"$ref":
+"./paths/e2e-test-run.yml"},"/api/e2e-tests/runs/{identifier}/report":{"$ref":"./paths/e2e-full-report.yml"},"/api/tests/runs":{"$ref":
+"./paths/admin-test-runs.yml"},"/api/tests/runs/{identifier}/cancel":{"$ref":"./paths/admin-test-cancel.yml"},
+"/api/tests/runs/{identifier}/images/{index}":{"$ref":"./paths/admin-test-image.yml"},"/portal":{"$ref":"./paths/portal-page.yml"},"/portal/login":{
+"$ref":"./paths/portal-login.yml"},"/portal/logout":{"$ref":"./paths/portal-logout.yml"},"/portal/requests":{"$ref":"./paths/portal-requests.yml"},
+"/portal/uploads/{identifier}":{"$ref":"./paths/portal-upload.yml"},"/portal/state":{"$ref":"./paths/portal-state.yml"},"/portal/updates":{"$ref":
+"./paths/portal-updates.yml"},"/portal/accept":{"$ref":"./paths/portal-accept.yml"},"/portal/undo":{"$ref":"./paths/portal-undo.yml"},
+"/portal/preview":{"$ref":"./paths/portal-preview.yml"},"/portal/review/{code}":{"$ref":"./paths/portal-review.yml"},"/portal/review/{code}/login":{
+"$ref":"./paths/portal-review-login.yml"},"/portal/review/{code}/preview":{"$ref":"./paths/portal-review-preview.yml"},
+"/portal/review/{code}/approve":{"$ref":"./paths/portal-review-approve.yml"},
+"/portal/review/{code}/changes":{"$ref":"./paths/portal-review-changes.yml"},"/api/mock-websites":{"$ref":"./paths/mock-websites.yml"},
+"/api/mock-websites/setup":{"$ref":"./paths/mock-website-setup.yml"},"/api/mock-websites/runs":{"$ref":"./paths/mock-runs.yml"},
+"/api/mock-websites/runs/{run_id}/cancel":{"$ref":"./paths/mock-run-cancel.yml"},"/api/mock-websites/browser-tasks/{task_id}/images/{index}":{"$ref":
+"./paths/mock-screenshot.yml"},"/api/mock-websites/browser-tasks/{task_id}/preview-entry":{"$ref":"./paths/mock-preview-entry.yml"},
+"/api/admin/customers":{"$ref":"./paths/admin-customers.yml"},"/api/admin/customers/{customer_id}":{"$ref":"./paths/admin-customer.yml"},
+"/api/admin/customers/{customer_id}/demo":{"$ref":"./paths/admin-customer-demo.yml"},"/api/admin/customers/{customer_id}/approval":{"$ref":
+"./paths/admin-customer-approval.yml"},"/api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}":{"$ref":
+"./paths/admin-customer-document.yml"},"/api/hosting-reservations/{reservation_id}/authorize":{"$ref":"./paths/hosting-authorize.yml"},
+"/api/hosting-servers":{"$ref":"./paths/hosting-servers.yml"},"/api/hosting-servers/{server_id}":{"$ref":"./paths/hosting-server.yml"},
+"/api/hosting-servers/refresh":{"$ref":"./paths/hosting-refresh.yml"},"/api/demo-retirements/{operation}/authorize":{"$ref":
+"./paths/demo-retirement-authorize.yml"},"/preview/login":{"$ref":"./paths/preview-login.yml"},"/preview/enter":{"$ref":"./paths/preview-enter.yml"},
+"/api/billing-settings":{"$ref":"./paths/billing-settings.yml"},"/api/offer-settings":{"$ref":"./paths/offer-settings.yml"},
+"/api/customers/{customer_id}/domain":{"$ref":"./paths/customer-domain.yml"},"/api/customers/{customer_id}/domain/check":{"$ref":
+"./paths/customer-domain-check.yml"},"/api/payments":{"$ref":"./paths/payments.yml"},"/api/payments/{payment_id}/assignment":{"$ref":
+"./paths/payment-assignment.yml"},"/api/payments/{payment_id}/reviews":{"$ref":"./paths/payment-reviews.yml"},"/api/mail-deliveries":{"$ref":
+"./paths/mail-deliveries.yml"},"/api/mail-deliveries/{delivery_id}/attachments/{part_id}":{"$ref":"./paths/mail-attachment.yml"},
+"/api/mail-deliveries/{delivery_id}":{"$ref":"./paths/mail-detail.yml"},"/api/mail-deliveries/{delivery_id}/check":{"$ref":"./paths/mail-check.yml"},
+"/api/mail-deliveries/{delivery_id}/resume":{"$ref":"./paths/mail-resume.yml"},"/api/websites/{slug}/approval":{"$ref":"./paths/website-approval.yml"}
+,"/api/websites":{"$ref":"./paths/websites.yml"},"/api/websites/{slug}/preview/delete":{"$ref":"./paths/preview-delete.yml"},
+"/api/websites/{slug}/health":{"$ref":"./paths/website-health.yml"},"/api/customers/{customer_id}":{"$ref":"./paths/customer.yml"},
+"/api/customers/{customer_id}/orders":{"$ref":"./paths/customer-orders.yml"},"/api/website/authorize":{"$ref":"./paths/website-authorize.yml"},
+"/api/health":{"$ref":"./paths/health.yml"},"/api/login":{"$ref":"./paths/login.yml"},"/api/session":{"$ref":"./paths/session.yml"},"/api/logout":{
+"$ref":"./paths/logout.yml"},"/api/freelancers":{"$ref":"./paths/freelancers.yml"},"/api/freelancers/progress":{"$ref":"./paths/progress.yml"},
+"/api/targets":{"$ref":"./paths/targets.yml"},"/api/targets/import":{"$ref":"./paths/import.yml"},"/api/leads":{"$ref":"./paths/leads.yml"},
+"/api/leads/workflow":{"$ref":"./paths/lead-workflow.yml"},"/api/leads/undo":{"$ref":"./paths/lead-undo.yml"},"/api/leads/decisions":{"$ref":
+"./paths/lead-decisions.yml"},"/api/leads/reserve":{"$ref":"./paths/reserve.yml"},"/api/leads/{target_id}/status":{"$ref":"./paths/lead-status.yml"},
+"/api/jobs":{"$ref":"./paths/jobs.yml"},"/api/jobs/{job_id}":{"$ref":"./paths/job-details.yml"},"/api/jobs/{job_id}/logs":{"$ref":
+"./paths/job-logs.yml"},"/api/jobs/{job_id}/pause":{"$ref":"./paths/job-pause.yml"},"/api/jobs/{job_id}/timing":{"$ref":"./paths/job-timing.yml"},
+"/api/jobs/{job_id}/resume":{"$ref":"./paths/job-resume.yml"},"/api/jobs/{job_id}/cancel":{"$ref":"./paths/job-cancel.yml"},
+"/api/jobs/{job_id}/retry":{"$ref":"./paths/job-retry.yml"},"/api/jobs/{job_id}/acceptance-report":{"$ref":"./paths/job-acceptance-report.yml"},
+"/api/jobs/{job_id}/rounds/{number}/phases/{phase}/retry":{"$ref":"./paths/job-phase-retry.yml"},"/api/jobs/{job_id}/cleanup":{"$ref":
+"./paths/job-cleanup.yml"},"/api/jobs/{job_id}/planning-reports":{"$ref":"./paths/job-report-deletion.yml"},
+"/api/jobs/{job_id}/rounds/{round_number}/test-planning/{scope_id}":{"$ref":"./paths/job-test-planning-scope.yml"},
+"/api/jobs/{job_id}/rounds/{round_number}/planning/{scope_id}":{"$ref":"./paths/job-planning-scope.yml"},"/api/admin/reviews/{code}/open":{"$ref":
+"./paths/admin-review-open.yml"},"/api/jobs/{job_id}/activity":{"$ref":"./paths/job-activity.yml"},"/api/jobs/{job_id}/originals":{"$ref":
+"./paths/job-originals.yml"},"/api/jobs/{job_id}/originals/{page_index}":{"$ref":"./paths/job-original-page.yml"},
+"/api/jobs/{job_id}/originals/{page_index}/{width}.jpg":{"$ref":"./paths/job-original-image.yml"},
+"/api/jobs/{job_id}/originals/{page_index}/presentations":{"$ref":"./paths/job-presentations.yml"},
+"/api/jobs/{job_id}/originals/{page_index}/presentations/{capture_sha256}.jpg":{"$ref":"./paths/job-presentation-image.yml"}},"components":{
+"securitySchemes":{"sourceFunctionAccess":{"$ref":"./security/source-function.yml"},"workingSession":{"$ref":"./security/working-session.yml"},
+"iterationAccess":{"$ref":"./security/iteration-access.yml"},"iterationCookie":{"$ref":"./security/iteration-cookie.yml"},"mockReviewToken":{"type":
+"apiKey","in":"header","name":"Authorization","description":"Versionsgebundener eigener Mock-Browser-Prüfschritt"},"previewPassword":{"type":"http",
+"scheme":"bearer"},"previewSession":{"type":"apiKey","in":"cookie","name":"website_preview"},"cookieAuth":{"type":"apiKey","in":"cookie","name":
+"session"},"csrfToken":{"type":"apiKey","in":"header","name":"X-CSRF-Token"}},"schemas":{"JobTestPlanning":{"$ref":"./schemas/JobTestPlanning.yml"},
+"JobRebuildPlanning":{"$ref":"./schemas/JobRebuildPlanning.yml"},"LiveChange":{"$ref":"./schemas/LiveChange.yml"},"JobWebsitePlanningStage":{"$ref":
+"./schemas/JobWebsitePlanningStage.yml"},"JobWebsitePlanningPage":{"$ref":"./schemas/JobWebsitePlanningPage.yml"},"JobWebsiteMappedElement":{"$ref":
+"./schemas/JobWebsiteMappedElement.yml"},"JobWebsitePlanFunction":{"$ref":"./schemas/JobWebsitePlanFunction.yml"},"JobWebsitePlanSection":{"$ref":
+"./schemas/JobWebsitePlanSection.yml"},"JobPlanningScope":{"$ref":"./schemas/JobPlanningScope.yml"},"JobPlanningCall":{"$ref":
+"./schemas/JobPlanningCall.yml"},"JobAcceptanceSummary":{"$ref":"./schemas/JobAcceptanceSummary.yml"},"JobActivity":{"$ref":
+"./schemas/JobActivity.yml"},"InteractiveTestRun":{"$ref":"./schemas/InteractiveTestRun.yml"},"InteractiveTestPage":{"$ref":
+"./schemas/InteractiveTestPage.yml"},"InteractiveScreenshot":{"$ref":"./schemas/InteractiveScreenshot.yml"},"MockWebsiteCatalog":{"$ref":
+"./schemas/MockWebsiteCatalog.yml"},"InteractiveTestEvent":{"$ref":"./schemas/InteractiveTestEvent.yml"},"InteractiveTestBranch":{"$ref":
+"./schemas/InteractiveTestBranch.yml"},"AdminPreviewSettings":{"$ref":"./schemas/AdminPreviewSettings.yml"},"AdminPreviewGenerate":{"$ref":
+"./schemas/AdminPreviewGenerate.yml"},"AdminTestScreenshot":{"$ref":"./schemas/AdminTestScreenshot.yml"},"TestCancellationRequest":{"$ref":
+"./schemas/TestCancellationRequest.yml"},"AdminTestCatalog":{"$ref":"./schemas/AdminTestCatalog.yml"},"AdminTestDefinition":{"$ref":
+"./schemas/AdminTestDefinition.yml"},"AdminTestRun":{"$ref":"./schemas/AdminTestRun.yml"},"AdminTestCheck":{"$ref":"./schemas/AdminTestCheck.yml"},
+"AdminTestCase":{"$ref":"./schemas/AdminTestCase.yml"},"AdminTestGroup":{"$ref":"./schemas/AdminTestGroup.yml"},"AdminTestRunRequest":{"$ref":
+"./schemas/AdminTestRunRequest.yml"},"AdminUnitHistory":{"$ref":"./schemas/AdminUnitHistory.yml"},"E2EHistory":{"$ref":"./schemas/E2EHistory.yml"},
+"E2ERunSummary":{"$ref":"./schemas/E2ERunSummary.yml"},"E2ERunDetail":{"$ref":"./schemas/E2ERunDetail.yml"},"E2ERunProgress":{"$ref":
+"./schemas/E2ERunProgress.yml"},"E2EFullReport":{"$ref":"./schemas/E2EFullReport.yml"},"E2ESoftwareVersion":{"$ref":"./schemas/E2ESoftwareVersion.yml"
+},"E2EPhaseRecord":{"$ref":"schemas/E2EPhaseRecord.yml"},"E2ECatalog":{"$ref":"schemas/E2ECatalog.yml"},"E2EDefinition":{"$ref":
+"schemas/E2EDefinition.yml"},"E2ESequence":{"$ref":"./schemas/E2ESequence.yml"},"E2ESequencePage":{"$ref":"./schemas/E2ESequencePage.yml"},
+"E2ESequenceResult":{"$ref":"./schemas/E2ESequenceResult.yml"},"E2ESelectionRequest":{"$ref":"./schemas/E2ESelectionRequest.yml"},
+"MailDeliveryDetail":{"$ref":"./schemas/MailDeliveryDetail.yml"},"MockWebsite":{"$ref":"./schemas/MockWebsite.yml"},"MockRunStatus":{"$ref":
+"./schemas/MockRunStatus.yml"},"MockRunRecord":{"$ref":"./schemas/MockRunRecord.yml"},"MockRunSiteRecord":{"$ref":"./schemas/MockRunSiteRecord.yml"},
+"MockRunRequest":{"$ref":"./schemas/MockRunRequest.yml"},"MockBrowserCheck":{"$ref":"./schemas/MockBrowserCheck.yml"},"MockScreenshot":{"$ref":
+"./schemas/MockScreenshot.yml"},"PortalState":{"$ref":"./schemas/PortalState.yml"},"PortalRequestRecord":{"$ref":"./schemas/PortalRequestRecord.yml"},
+"PortalUploadRecord":{"$ref":"./schemas/PortalUploadRecord.yml"},"PortalSubmission":{"$ref":"./schemas/PortalSubmission.yml"},"PortalAccepted":{
+"$ref":"./schemas/PortalAccepted.yml"},"AdminCustomer":{"$ref":"./schemas/AdminCustomer.yml"},"AdminCustomerPage":{"$ref":
+"./schemas/AdminCustomerPage.yml"},"CustomerDocument":{"$ref":"./schemas/CustomerDocument.yml"},"HostingServerRequest":{"$ref":
+"./schemas/HostingServerRequest.yml"},"HostingServerUpdateRequest":{"$ref":"./schemas/HostingServerUpdateRequest.yml"},"HostingServerRecord":{"$ref":
+"./schemas/HostingServerRecord.yml"},"HostingServerList":{"$ref":"./schemas/HostingServerList.yml"},"HostingResources":{"$ref":
+"./schemas/HostingResources.yml"},"HostingAssessment":{"$ref":"./schemas/HostingAssessment.yml"},"HostingPoint":{"$ref":"./schemas/HostingPoint.yml"},
+"HostingOverview":{"$ref":"./schemas/HostingOverview.yml"},"HostingPolicy":{"$ref":"./schemas/HostingPolicy.yml"},"HostingMeasurement":{"$ref":
+"./schemas/HostingMeasurement.yml"},"HostingCapacity":{"$ref":"./schemas/HostingCapacity.yml"},"BillingSettingsRequest":{"$ref":
+"./schemas/BillingSettingsRequest.yml"},"BillingSettingsRecord":{"$ref":"./schemas/BillingSettingsRecord.yml"},"OfferSettingsRequest":{"$ref":
+"./schemas/OfferSettingsRequest.yml"},"OfferSettingsRecord":{"$ref":"./schemas/OfferSettingsRecord.yml"},"CustomerDomain":{"$ref":
+"./schemas/CustomerDomain.yml"},"DomainDnsResult":{"$ref":"./schemas/DomainDnsResult.yml"},"CustomerDomainRequest":{"$ref":
+"./schemas/CustomerDomainRequest.yml"},"CustomerDomainCheckRequest":{"$ref":"./schemas/CustomerDomainCheckRequest.yml"},"PaymentRecord":{"$ref":
+"./schemas/PaymentRecord.yml"},"PaymentPage":{"$ref":"./schemas/PaymentPage.yml"},"PaymentAssignmentRequest":{"$ref":
+"./schemas/PaymentAssignmentRequest.yml"},"PaymentReviewRecord":{"$ref":"./schemas/PaymentReviewRecord.yml"},"MailRecovery":{"$ref":
+"./schemas/MailRecovery.yml"},"MailResumeRequest":{"$ref":"./schemas/MailResumeRequest.yml"},"MailDeliveryRecord":{"$ref":
+"./schemas/MailDeliveryRecord.yml"},"MailDeliveryPage":{"$ref":"./schemas/MailDeliveryPage.yml"},"WebsiteApproval":{"$ref":
+"./schemas/WebsiteApproval.yml"},"WebsiteApprovalRequest":{"$ref":"./schemas/WebsiteApprovalRequest.yml"},
+"WebsiteRecord":{"$ref":"./schemas/WebsiteRecord.yml"},"WebsitePage":{"$ref":"./schemas/WebsitePage.yml"},
+"WebsiteHealthRecord":{"$ref":"./schemas/WebsiteHealthRecord.yml"},"BillingDetails":{"$ref":"./schemas/BillingDetails.yml"},"CustomerOffer":{"$ref":
+"./schemas/CustomerOffer.yml"},"CustomerOrderRequest":{"$ref":"./schemas/CustomerOrderRequest.yml"},"ApiProblem":{"$ref":"./schemas/ApiProblem.yml"},
+"Health":{"$ref":"./schemas/Health.yml"},"LoginRequest":{"$ref":"./schemas/LoginRequest.yml"},"UserSession":{"$ref":"./schemas/UserSession.yml"},
+"FreelancerCredentials":{"$ref":"./schemas/FreelancerCredentials.yml"},"TargetRecord":{"$ref":"./schemas/TargetRecord.yml"},"ImportResult":{"$ref":
+"./schemas/ImportResult.yml"},"ReserveResult":{"$ref":"./schemas/ReserveResult.yml"},"LeadStatusRequest":{"$ref":"./schemas/LeadStatusRequest.yml"},
+"LeadStatusResult":{"$ref":"./schemas/LeadStatusResult.yml"},"FreelancerProgress":{"$ref":"./schemas/FreelancerProgress.yml"},"TargetPage":{"$ref":
+"./schemas/TargetPage.yml"},"JobRecord":{"$ref":"./schemas/JobRecord.yml"},"JobLogRecord":{"$ref":"./schemas/JobLogRecord.yml"},"JobPage":{"$ref":
+"./schemas/JobPage.yml"},"JobDetails":{"$ref":"./schemas/JobDetails.yml"},"JobAttempt":{"$ref":"./schemas/JobAttempt.yml"},"JobBuildProgress":{"$ref":
+"./schemas/JobBuildProgress.yml"},"JobBuildStep":{"$ref":"./schemas/JobBuildStep.yml"},"JobTiming":{"$ref":"./schemas/JobTiming.yml"},
+"JobMediaPreparation":{"$ref":"./schemas/JobMediaPreparation.yml"},
+"JobAdminChangePhase":{"$ref":"./schemas/JobAdminChangePhase.yml"},
+"JobAdminChangeGoal":{"$ref":"./schemas/JobAdminChangeGoal.yml"},
+"JobAdminChangeCall":{"$ref":"./schemas/JobAdminChangeCall.yml"},
+"JobAdminChangeNote":{"$ref":"./schemas/JobAdminChangeNote.yml"},
+"JobMediaVariant":{"$ref":"./schemas/JobMediaVariant.yml"},
+"JobTimingPhaseWindow":{"$ref":"./schemas/JobTimingPhaseWindow.yml"},
+"JobTimingInterval":{"$ref":"./schemas/JobTimingInterval.yml"},"JobPipelinePhase":{"$ref":"./schemas/JobPipelinePhase.yml"},"JobPipelineAction":{
+"$ref":"./schemas/JobPipelineAction.yml"},"JobPhaseTimeWindow":{"$ref":"./schemas/JobPhaseTimeWindow.yml"},"JobPhaseRetryRequest":{"$ref":
+"./schemas/JobPhaseRetryRequest.yml"},"JobAcceptanceReport":{"$ref":"./schemas/JobAcceptanceReport.yml"},"JobAcceptanceCheck":{"$ref":
+"./schemas/JobAcceptanceCheck.yml"},"JobAcceptancePlan":{"$ref":"./schemas/JobAcceptancePlan.yml"},"JobPhasePage":{"$ref":"./schemas/JobPhasePage.yml"
+},"JobInspectionPage":{"$ref":"./schemas/JobInspectionPage.yml"},"JobInspectionResult":{"$ref":"./schemas/JobInspectionResult.yml"},
+"OriginalEvidencePage":{"$ref":"./schemas/OriginalEvidencePage.yml"},"OriginalEvidenceItem":{"$ref":"./schemas/OriginalEvidenceItem.yml"},
+"OriginalEvidenceDetail":{"$ref":"./schemas/OriginalEvidenceDetail.yml"},"OriginalEvidenceView":{"$ref":"./schemas/OriginalEvidenceView.yml"},
+"PresentationEvidencePage":{"$ref":"./schemas/PresentationEvidencePage.yml"},"PresentationEvidenceItem":{"$ref":
+"./schemas/PresentationEvidenceItem.yml"},"RebuildPlanEvidence":{"$ref":"./schemas/RebuildPlanEvidence.yml"},"RebuildPlanBlocker":{"$ref":
+"./schemas/RebuildPlanBlocker.yml"},"LeadWorkflow":{"$ref":"./schemas/LeadWorkflow.yml"},"LeadUndoRequest":{"$ref":"./schemas/LeadUndoRequest.yml"},
+"LeadDecisionChange":{"$ref":"./schemas/LeadDecisionChange.yml"},"LeadDecisionBatchRequest":{"$ref":"./schemas/LeadDecisionBatchRequest.yml"},
+"LeadDecisionBatchResult":{"$ref":"./schemas/LeadDecisionBatchResult.yml"}}}}

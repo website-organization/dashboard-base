@@ -22,6 +22,7 @@ business_fields = {
     "form_backend_source_build",
     "manual_approval",
     "independent_website",
+    "admin_change_ready",
 }
 
 

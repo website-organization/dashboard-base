@@ -1,9 +1,10 @@
 from app.acceptance_contract import acceptance_ready
 from app.acceptance_report import digest
+from app.build_review_metadata import build_review_metadata
 
 
 def acceptance_gate_error(build, publication):
-    review = build.review or {}
+    review = build_review_metadata(build)
     if review.get("independent_website"):
         from app.website_project_gate import project_workflow_error
 

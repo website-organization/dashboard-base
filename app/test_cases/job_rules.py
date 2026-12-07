@@ -31,7 +31,8 @@ class JobRuleCases(unittest.TestCase):
 
     def test_failed_jobs_are_also_history(self):
         self.assertIn("FAILED", views["FAILED"])
-        self.assertEqual(set(views["HISTORY"]), {"DONE", "FAILED", "CANCELLED"})
+        self.assertEqual(set(views["HISTORY"]), {"DONE", "COMPLETED", "FAILED", "CANCELLED"})
+        self.assertNotIn("COMPLETED", views["FAILED"])
         self.assertNotIn("CANCELLED", views["FAILED"])
         self.assertEqual(set(views["RUNNING"]) & set(views["HISTORY"]), set())
 

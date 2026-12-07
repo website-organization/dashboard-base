@@ -15,7 +15,7 @@ export function adminNavigation(): void {
       element(`#panel-${id}`).hidden = !current;
     }
     saveState("navigation", { tab: identifier });
-    history.replaceState(null, "", `#${identifier}`);
+    history.replaceState(null, "", `${location.pathname}${location.search}#${identifier}`);
   }
   for (const { id } of adminPanels) {
     const button = element<HTMLButtonElement>(`#tab-${id}`);

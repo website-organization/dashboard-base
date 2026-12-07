@@ -32,6 +32,9 @@ def validate_design(value):
             if target in seen:
                 errors.append(location + f": Zielseitenkennung {target!r} ist mehrfach verknüpft.")
             seen.add(target)
+    for entry in [*value.get("improvements", []), *value.get("image_positions", [])]:
+        if set(entry["page_ids"]) - pages.keys():
+            errors.append("Mehrwert oder Bildposition verweist auf fehlende Zielseiten.")
     if errors:
         raise DesignValidationError(errors)
     reachable, pending = set(), [next(page["id"] for page in pages.values() if page["path"] == "index.html")]

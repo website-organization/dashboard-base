@@ -32,7 +32,8 @@ def capture_page(page, index, path, state, phase):
         findings.append(str(failure.get("reason") or "Originalbrowser-Erfassung fehlgeschlagen"))
     complete = summary.get("interaction_complete") is True
     status = "FAILED" if blocking or failure else "COMPLETED" if complete else "PENDING"
-    if not blocking and not failure and (audit.get("current") or {}).get("page_index") == index:
+    pending = [audit.get("current"), *audit.get("currents", {}).values()]
+    if not blocking and not failure and any(current and current.get("page_index") == index for current in pending):
         status = "RUNNING"
     files = [entry["url"] for name in ("media", "scripts") for entry in page.get(name, []) if entry.get("url")]
     files.extend(entry["url"] for entry in page.get("links", []) if entry.get("url") and urlsplit(entry["url"]).path.lower().endswith(".pdf"))

@@ -1,5 +1,6 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
+from app.build_review_metadata import build_review_metadata
 from app.database import database
 from app.demo_access import demo_accessible
 from app.models import Customer, WebsiteBuild, WebsiteHealth
@@ -19,7 +20,7 @@ def previously_approved(customer):
     query = select(WebsiteBuild.id).where(
         WebsiteBuild.customer_id == customer.id,
         approval["approved_at"].astext.is_not(None),
-        approval["checks"] == dict.fromkeys(manual_checks, True),
+        or_(approval["method"].astext == "BUTTON", approval["checks"] == dict.fromkeys(manual_checks, True)),
     )
     return database.session.scalar(query.limit(1)) is not None
 
@@ -27,14 +28,14 @@ def previously_approved(customer):
 def matches_approval(build, publication):
     if not build or not publication:
         return False
-    approval = (build.review or {}).get("manual_approval", {})
+    approval = build_review_metadata(build).get("manual_approval", {})
     return bool(
         approval.get("commit") == publication["commit"]
         and approval.get("sequence") == publication["sequence"]
         and approval.get("build_id") == build.id
         and approval.get("approved_at")
         and type(approval.get("approved_by")) is int
-        and approval.get("checks") == dict.fromkeys(manual_checks, True)
+        and (approval.get("method") == "BUTTON" or approval.get("checks") == dict.fromkeys(manual_checks, True))
         and build_review_error(build, publication) is None
     )
 
@@ -65,7 +66,7 @@ def review_context(slug):
     if customer and active_demo_jobs(customer):
         reason = "Ein Website-Auftrag wird noch bearbeitet. Bitte den Abschluss abwarten."
     approved = preview_ready(customer, publication, build)
-    saved = (build.review or {}).get("manual_approval", {}) if build else {}
+    saved = build_review_metadata(build).get("manual_approval", {}) if build else {}
     state = {
         "slug": slug,
         "customer_id": customer.access_code if customer else None,
@@ -75,7 +76,6 @@ def review_context(slug):
         "status": "APPROVED" if approved else "UNAVAILABLE" if reason else "REVIEW_REQUIRED",
         "can_approve": not reason and not approved,
         "reason": reason,
-        "required_checks": list(manual_checks),
         "approved_at": saved.get("approved_at") if approved else None,
         "approved_by": saved.get("approved_by") if approved else None,
     }

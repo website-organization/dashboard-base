@@ -5,6 +5,7 @@ type LiveView = {
   element: HTMLElement;
   tables: string[];
   refresh: () => Promise<void>;
+  preserveFocus?: boolean;
   failed?: (error: unknown) => void;
 };
 
@@ -25,7 +26,7 @@ export function liveView(view: LiveView): () => void {
     if (stopped || running || !dirty || !visible()) return;
     running = true;
     dirty = false;
-    const restoreFocus = retainLiveFocus(view.element);
+    const restoreFocus = view.preserveFocus === false ? () => undefined : retainLiveFocus(view.element);
     try {
       await view.refresh();
     } catch (error) {

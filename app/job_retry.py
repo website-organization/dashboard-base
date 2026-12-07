@@ -5,6 +5,7 @@ from app.acceptance_function_retry import function_retry_state
 from app.database import database
 from app.generation_scope import retryable_generation_failure
 from app.models import JobLog, UpdateRequest, WebsiteBuild
+from app.website_job_payload import valid_website_payload
 from app.website_pipeline_retry import resume_pipeline_build
 
 
@@ -58,7 +59,7 @@ def prepare_build_retry(job):
     if job.kind not in {"BUILD", "UPDATE"} or not isinstance(job.payload, dict):
         return
     key = "update_request_id" if job.kind == "UPDATE" else "build_id"
-    if set(job.payload) != {key} or type(job.payload.get(key)) is not int or not 1 <= job.payload[key] <= 2147483647:
+    if not valid_website_payload(job.kind, job.payload):
         abort(409, "Auftrag hat keinen gültigen Website-Kontext")
     if job.kind == "UPDATE":
         request = database.session.scalar(
@@ -72,6 +73,10 @@ def prepare_build_retry(job):
         WebsiteBuild.update_request_id == job.payload[key] if job.kind == "UPDATE" else WebsiteBuild.id == job.payload[key]
     )
     build = database.session.scalar(query.with_for_update().execution_options(populate_existing=True))
+    if job.payload.get("admin_change"):
+        if build and (build.review or {}).get("lead_git", {}).get("before"):
+            abort(409, "Adminänderungen bitte über Erneut versuchen in der betreffenden Phase neu starten.")
+        return
     blocked = build_retry_blocker(build)
     if blocked:
         abort(409, blocked)

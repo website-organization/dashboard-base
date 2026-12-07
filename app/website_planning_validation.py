@@ -62,6 +62,18 @@ def validate_mapping(value, items):
             message = "FINDING benötigt eine Befundbewertung" if originals[element["id"]]["kind"] == "FINDING" else "Befundbewertung muss null sein"
             raise ValueError(element["id"] + ": " + message)
         treatment, placements = element["treatment"], element["placements"]
+        work = element.get("media_work")
+        target = element.get("execution_target")
+        if treatment in {"PRESERVE", "DISCARD"} and target is not None:
+            raise ValueError(element["id"] + ": Unveränderte oder verworfene Positionen benötigen keinen Änderungsauftrag")
+        if treatment in {"IMPROVE", "REPLACE"} and target not in {"IMPLEMENTATION", "MEDIA_PREPARATION"}:
+            raise ValueError(element["id"] + ": Änderung benötigt eine eindeutige Zuständigkeit für Umsetzung oder Medienaufbereitung")
+        if (target == "MEDIA_PREPARATION") != bool(work):
+            raise ValueError(element["id"] + ": Bildbearbeitungsauftrag und zuständige Phase widersprechen sich")
+        if work and (treatment not in {"IMPROVE", "REPLACE"} or originals[element["id"]]["kind"] not in {"MEDIA", "RENDERED_MEDIA", "ELEMENT"}):
+            raise ValueError("Bildbearbeitungsauftrag benötigt eine tatsächliche Medienposition mit IMPROVE oder REPLACE")
+        if work and (work["action"] == "REPLACE") != (treatment == "REPLACE"):
+            raise ValueError("Medienauftrag und Mappingbehandlung widersprechen sich")
         if treatment == "DISCARD":
             if element["necessity"] != "UNNECESSARY" or placements:
                 raise ValueError("Nur nachweislich entbehrliche Elemente dürfen ohne Ziel verworfen werden")

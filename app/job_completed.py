@@ -1,0 +1,2 @@
+class JobCompletedWithFindings(RuntimeError):
+    pass

@@ -34,9 +34,9 @@ def begin_stage(progress, name, inputs):
     number = progress.state["pipeline"]["round"]
     if prior.get("round") == number:
         if prior.get("input_sha256") != digest:
-            raise ValueError("Planungseingaben wurden innerhalb derselben Schleife verändert: " + name)
+            raise ValueError("Planungseingaben wurden während derselben Phase verändert: " + name)
         if prior.get("status") == "FAILED":
-            raise ValueError("Fehlgeschlagene Planungsphase wird erst in der nächsten Schleife korrigiert: " + name)
+            raise ValueError("Fehlgeschlagene Planungsphase über Erneut versuchen zurücksetzen: " + name)
         return prior
     return save_stage(
         progress,
@@ -116,7 +116,7 @@ def fail_planning_stage(progress, name, error):
         "page_id": page_id,
         "subject": name,
         "reason": str(error),
-        "next_action": "Den konkreten Phasenbefund anhand der vollständigen Eingaben in der nächsten Schleife korrigieren.",
+        "next_action": "Den konkreten Phasenbefund anhand der vollständigen Eingaben beim erneuten Versuch der zuständigen Phase korrigieren.",
     }
     record_planning_findings(progress, name, [finding])
     save_stage(progress, name, stage, status="FAILED", error=str(error), validation_errors=getattr(error, "validation_errors", [str(error)]))

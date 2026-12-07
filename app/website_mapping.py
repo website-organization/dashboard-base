@@ -1,70 +1,23 @@
-from app.assessment_context import phase_assessments
 from app.original_catalogue_storage import load_original_catalogue
-from app.pipeline_failure_types import round_failures
 from app.source_function_inventory import inventory_digest
+from app.website_mapping_batch import map_original_batch as map_original_batch
 from app.website_mapping_derivations import mapping_functions
 from app.website_mapping_evidence import mapping_evidence
-from app.website_mapping_findings import mapping_finding_instructions, normalize_mapping_findings
 from app.website_mapping_functions import original_mapping_functions
 from app.website_mapping_parallel import assign_mapping_batches
-from app.website_mapping_policy import mapping_batch_size, mapping_model_options
-from app.website_mapping_response import mapping_batch_schema, mapping_response_diagnostic
+from app.website_mapping_policy import mapping_batch_size
 from app.website_mapping_routes import mapping_page_sources, mapping_routes
-from app.website_planning_instructions import mapping_instructions
+from app.website_media_orders import mapping_media_orders
 from app.website_planning_materials import planning_materials
 from app.website_planning_state import (
     begin_stage,
     finish_stage,
     planning_corrections,
-    planning_response,
     require_stage,
     save_stage,
 )
 from app.website_planning_validation import validate_mapping
-
-
-def map_original_batch(progress, context, items):
-    if not 1 <= len(items) <= mapping_batch_size:
-        raise ValueError(f"Ein Mappingaufruf benötigt zwischen 1 und {mapping_batch_size} Katalogeinträgen")
-    page_ids = [entry["id"] for entry in context["design"]["pages"]]
-    captured = {}
-
-    def remember(raw):
-        captured["raw_response"] = raw
-
-    try:
-        with phase_assessments(None):
-            result = planning_response(
-                progress,
-                mapping_instructions
-                + mapping_finding_instructions
-                + (
-                    " Bewerte jede beauftragte Originalposition genau einmal für sämtliche vorgesehenen Zielseiten gemeinsam. "
-                    "Ordne sie unmittelbar allen tatsächlich passenden Zielseiten in placements zu oder verwerfe sie begründet. "
-                    "Gemeinsam genutzte Inhalte benötigen mehrere placements derselben Entscheidung, keine erneute Bewertung je Seite. "
-                    "Die vollständige Liste unter design.pages ist verbindlich; erfinde keine Zielseiten. "
-                    "elements ist ein Objekt: Jede beauftragte Katalogkennung ist ein verpflichtendes Feld mit genau einer Entscheidung. "
-                    "Füge innerhalb der Entscheidung kein weiteres id-Feld hinzu. Lasse keine Kennung aus, auch bei Unklarheiten. "
-                    "Begründe Weglassen ausdrücklich mit DISCARD; dokumentiere Unklarheiten unter reason und findings. "
-                    "DISCARD verlangt UNNECESSARY und leere placements; alle anderen Behandlungen verlangen mindestens einen Einsatzort. "
-                    "original_finding_resolution muss nur für FINDING gesetzt sein und bei allen anderen Katalogtypen null bleiben. "
-                    "Verwende ausschließlich den vollständigen Designplan und die beigefügten Originalpositionen samt ihrer Herkunftsbelege. "
-                    "Frühere Ergebnisse werden nicht zusätzlich herangezogen; corrections bleibt in diesem Zuordnungsaufruf leer."
-                ),
-                mapping_batch_schema(items, page_ids, context["design"].get("findings", [])),
-                {"design": context["design"], "original_elements": items},
-                response_observer=remember,
-                document_input=False,
-                **mapping_model_options,
-            )
-        result = {**result, "elements": [{"id": key, **entry} for key, entry in result["elements"].items()]}
-        validate_mapping(result, items)
-        return normalize_mapping_findings(result, items, context["design"])
-    except round_failures as error:
-        diagnostic = mapping_response_diagnostic(captured.get("raw_response"), [item["id"] for item in items], error)
-        error.mapping_diagnostic = diagnostic
-        error.validation_errors = diagnostic["errors"]
-        raise
+from app.website_project_agents import build_phase_instructions
 
 
 def prepare_website_mapping(progress):
@@ -72,6 +25,7 @@ def prepare_website_mapping(progress):
     catalogue = load_original_catalogue(progress.state, progress.build_id)
     functions = original_mapping_functions(progress.state["source"], catalogue)
     context = {
+        "phase_rules": build_phase_instructions(6, progress.build_id),
         "design": design,
         "source": progress.state["source"],
         "capture": {key: value for key, value in progress.state.items() if key.startswith("original_")},
@@ -133,16 +87,16 @@ def prepare_website_mapping(progress):
                 "functions": page_functions[page["id"]],
             }
         )
-    discarded = [entry for entry in elements if entry["treatment"] == "DISCARD"]
     return finish_stage(
         progress,
         "MAPPING",
         stage,
         {
+            "media_orders": mapping_media_orders(context["source"], catalogue, elements),
             "pages": pages,
             "elements": known,
             "element_kinds": {item["id"]: item["kind"] for item in catalogue["items"]},
-            "discarded": discarded,
+            "discarded": [entry for entry in elements if entry["treatment"] == "DISCARD"],
             "routes": routes,
             "function_dispositions": dispositions,
             "corrections": stage["data"].get("corrections", []),

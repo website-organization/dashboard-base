@@ -14,6 +14,7 @@ from app.source_connection import pinned_connection as pinned_connection
 from app.source_cookies import RedirectCookies
 from app.source_errors import SourceUnavailable as SourceUnavailable
 from app.source_http_request import send_source_request
+from app.source_request_lock import serialized_capture_request
 
 
 class SourceHttpError(SourceUnavailable):
@@ -65,6 +66,7 @@ def public_address(url):
     return parsed, host, port, addresses[:4]
 
 
+@serialized_capture_request
 def fetch_public(
     url, maximum_bytes=1048576, timeout=20, allow_gzip=False, html_only=False, redirect_cookies=None, response_metadata=None, catalog_request=None
 ):

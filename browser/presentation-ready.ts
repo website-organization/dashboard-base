@@ -15,6 +15,8 @@ export async function waitPresentationReady(page: Page): Promise<void> {
       await frame.waitForFunction(
         () => {
           if (document.readyState === "loading" || document.fonts.status === "loading") return false;
+          const application = document.getElementById("root");
+          if (application && (!application.firstElementChild || application.textContent?.trim() === "Seite wird geladen …")) return false;
           const roots = document.querySelectorAll<HTMLElement>("[data-panorama-fit-frame], .panorama:has(.panorama-view)");
           if ([...roots].some((root) => root.dataset.panoramaReady !== "true")) return false;
           return [...document.images].every((image) => {
@@ -28,10 +30,10 @@ export async function waitPresentationReady(page: Page): Promise<void> {
           });
         },
         null,
-        { timeout: 15_000 },
+        { timeout: 15_000, polling: 100 },
       );
-      await frame.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     }
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   } catch {
     throw new Error("FUNCTION_PRESENTATION_NOT_READY");
   }

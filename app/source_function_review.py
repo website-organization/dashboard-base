@@ -1,5 +1,6 @@
 import re
 
+from app.build_review_metadata import build_review_metadata
 from app.function_inventory import function_inventory
 from app.function_planning_state import function_planner_identity
 from app.function_result_protocol import validate_function_results
@@ -87,7 +88,7 @@ def validate_source_function_review(review, proof, build_id, publication):
 
 
 def source_function_review_error(build, publication):
-    review = build.review or {}
+    review = build_review_metadata(build)
     if review.get("independent_website"):
         from app.website_project_gate import project_workflow_error
 

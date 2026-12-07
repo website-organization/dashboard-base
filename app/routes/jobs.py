@@ -12,8 +12,8 @@ from app.job_compact_review import job_review
 from app.job_context import job_query, related_jobs
 from app.job_history import requeue_job
 from app.job_inventory import job_record, list_job_inventory, retry_blocked_reason, workflow_record
-from app.job_report_errors import JobRoundNotFound
 from app.job_report_history import history_report, history_summary
+from app.job_report_response import job_report_response
 from app.job_report_storage import report_deleted, report_sizes, without_plan_contents
 from app.job_retry import prepare_build_retry
 from app.job_timing import job_timing
@@ -60,16 +60,7 @@ def job_details(job_id):
 @require_role("ADMIN")
 def job_report(job_id):
     row = detail_context(job_id)[0]
-    number = request.args.get("round")
-    if number is not None and (not number.isascii() or not number.isdigit() or not 1 <= int(number) <= 2147483647):
-        abort(400, "Ungültige Schleife")
-    try:
-        selected = int(number) if number is not None else None
-        report = job_acceptance_report(row[4], round_number=selected, current_only=True)
-        report = report or history_report(row[4], selected, current_only=True)
-        return jsonify(without_plan_contents(report) if report_deleted(row) else report)
-    except JobRoundNotFound:
-        abort(404, "Prüfschleife fehlt")
+    return job_report_response(row[4], report_deleted(row))
 
 
 @jobs.get("/jobs/<int:job_id>/timing")

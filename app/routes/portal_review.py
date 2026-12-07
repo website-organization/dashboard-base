@@ -7,7 +7,7 @@ from werkzeug.exceptions import HTTPException
 from app.admin_review_handoff import consume_admin_review_entry
 from app.build_progress import BuildAlreadyRunning
 from app.database import database
-from app.demo_preparation import change_review_demo, preparation_details, start_review_build
+from app.demo_preparation import change_review_demo, preparation_details
 from app.models import Target
 from app.portal_access import portal_csrf, verify_portal_csrf
 from app.portal_address import administration_url
@@ -16,7 +16,6 @@ from app.preview_address import preview_url
 from app.preview_approval import approve_preview
 from app.preview_approval_state import review_context
 from app.preview_handoff import issue_ticket
-from app.preview_requirements import manual_checks
 from app.website_health import HealthAlreadyRunning
 from app.website_publication import PublicationUnavailable
 from app.working_preview_ticket import issue_working_ticket
@@ -68,18 +67,14 @@ def login(code):
     return redirect(url_for("portal_review.show", code=code), code=303)
 
 
-@portal_review.post("/<code>/build")
 @portal_review.post("/<code>/changes")
-def prepare(code):
+def changes(code):
     user = require_reviewer()
     verify_portal_csrf()
     customer = review_customer(code)
     try:
         expected = int(request.form.get("build_id", ""))
-        if request.path.endswith("/build"):
-            start_review_build(customer, user.id, expected)
-        else:
-            change_review_demo(customer, user.id, expected, request.form.get("prompt"), request.form.get("request_key"))
+        change_review_demo(customer, user.id, expected, request.form.get("prompt"), request.form.get("request_key"))
     except (ValueError, HTTPException) as error:
         database.session.rollback()
         status = error.code if isinstance(error, HTTPException) else 400
@@ -114,7 +109,6 @@ def approve(code):
             "sequence": sequence,
             "commit": request.form.get("commit"),
             "confirmed": request.form.get("confirmed") == "yes",
-            "checks": {name: request.form.get(name) == "yes" for name in manual_checks},
         }
         approve_preview(customer.slug, body, user.id)
     except HTTPException as error:

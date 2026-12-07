@@ -1,6 +1,7 @@
 from copy import deepcopy
 from uuid import uuid4
 
+from app.assessment_context import phase_assessments
 from app.original_catalogue_storage import load_original_catalogue
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding
@@ -14,6 +15,7 @@ from app.website_original_failure import classify_original_failures
 from app.website_phase_progress import WebsitePhaseProgress
 from app.website_pipeline_state import pipeline_phase
 from app.website_planning_state import fail_planning_stage
+from app.website_project_agents import project_agent_instructions
 
 stage_names = {5: "DESIGN", 6: "MAPPING"}
 
@@ -32,8 +34,9 @@ def execute_project_phase(progress, workspace, repository, phase):
     data, findings = {}, []
     capture = None
     try:
-        if number == 1:
-            data = initial_iteration_phase(scoped, workspace, repository, phase)
+        if number == 1 or progress.state["pipeline"].get("policy", 1) >= 5:
+            with phase_assessments({"phase_rules": project_agent_instructions(workspace, phase)}):
+                data = initial_iteration_phase(scoped, workspace, repository, phase)
         else:
             data, findings = corrected_iteration_phase(scoped, workspace, repository, phase)
         if phase == 0 and scoped.state.get("source", {}).get("pages"):

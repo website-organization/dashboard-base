@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 
 from app.database import database
 from app.job_compact_review import job_review
+from app.job_phase_timing import phase_timing_windows
 from app.models import JobLog, JobReport
 from app.models.runtime_sessions import RuntimeSession
 
@@ -63,4 +64,5 @@ def job_timing(identifiers, build=None):
         "tracked_from": database.session.scalar(select(func.min(RuntimeSession.started_at))).isoformat() if sessions else None,
         "online": online,
         "paused": paused,
+        "phase_windows": phase_timing_windows(build),
     }

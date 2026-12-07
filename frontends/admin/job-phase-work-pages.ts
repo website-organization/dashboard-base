@@ -29,7 +29,7 @@ export function jobPhaseWorkPages(pages: JobPhasePage[], phase: JobPipelinePhase
   }
   if (!pages.length) {
     const empty = document.createElement("p");
-    empty.textContent = "Für diese Schleife sind noch keine seitenspezifischen Daten verfügbar.";
+    empty.textContent = "Für diesen Durchlauf sind noch keine seitenspezifischen Daten verfügbar.";
     section.append(empty);
     return section;
   }

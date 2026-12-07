@@ -6,9 +6,12 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from flask import g
+
 from app.agent_assessment import assess_source_functions
 from app.assessment_context import phase_assessments
 from app.pipeline_round_actions import record_round_action
+from app.website_project_agents import phase_agent_instructions
 
 inspection_trace = ContextVar("inspection_trace", default=None)
 
@@ -29,6 +32,7 @@ def inspection_update(**values):
 
 
 def assess_inspection(prompt, schema, images=(), **options):
+    prompt = {**prompt, "phase_rules": getattr(g, "website_inspection_rules", None) or phase_agent_instructions(4)}
     sink, identifier = inspection_trace.get(), uuid4().hex
 
     def observe(**values):

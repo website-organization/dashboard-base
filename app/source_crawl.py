@@ -6,7 +6,6 @@ from email.message import Message
 from urllib.parse import urldefrag, urlsplit
 
 from app.source_capture_checkpoint import checkpoint_pages, finish_capture
-from app.source_capture_enrichment import enrich_captured_page
 from app.source_cookies import RedirectCookies
 from app.source_document import SourceDocument
 from app.source_embeds import embedded_document_addresses
@@ -39,7 +38,7 @@ def source_document(url, timeout=20):
 
 def collect_source(url, parallel=False, previous=None, archive_directory=None):
     deadline = time.monotonic() + 110
-    with SourceReader(source_document, deadline, parallel) as reader:
+    with SourceReader(source_document, deadline, parallel, previous, enrich=True) as reader:
         return collect_pages(url, reader, deadline, previous, archive_directory)
 
 
@@ -49,8 +48,6 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
     collected = {page["url"] for page in pages}
     requested = {*collected, *pending}
     origin = urlsplit(pages[0]["url"]) if pages else None
-    scripts = {entry["url"]: entry for page in pages for entry in page.get("scripts", []) if entry.get("url") and entry.get("text")}
-    caches = ({}, scripts, {}, {}, {})
     unavailable_pages = list((previous or {}).get("unavailable_pages", []))
     deferred, attempted, findings = [], set(), []
     for address in pending:
@@ -70,7 +67,10 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
         checkpoint([requested_url])
         existing = next((page for page in pages if requested_url in [page["url"], *page.get("aliases", [])]), None)
         try:
-            page = existing or reader.read(requested_url)
+            page = reader.read(requested_url)
+            if existing is not None:
+                existing.update(page)
+                page = existing
         except SourceNotHtml:
             if not pages:
                 raise
@@ -123,7 +123,7 @@ def collect_pages(url, reader, deadline, previous=None, archive_directory=None):
             pages.append(page)
         collected.add(canonical)
         checkpoint([requested_url])
-        failures = enrich_captured_page(page, reader, deadline, caches, lambda requested_url=requested_url: checkpoint([requested_url]))
+        failures = page.get("capture_errors", [])
         if failures:
             deferred.append(requested_url)
         links = [*page["links"], *({"url": address} for address in embedded_document_addresses(page))]

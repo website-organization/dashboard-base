@@ -1,5 +1,7 @@
 from pathlib import Path, PurePosixPath
 
+from app.admin_change_identity import website_code_directory
+from app.admin_change_workspace import AdminChangeWorkspace
 from app.build_artifact_files import read_artifact_file
 from app.website_project_files import project_configuration
 from app.website_project_workspace import WebsiteProjectWorkspace
@@ -7,9 +9,13 @@ from app.website_project_workspace import WebsiteProjectWorkspace
 
 class TechnicalWebsiteAccess:
     def __init__(self, manifest):
-        self.workspace = WebsiteProjectWorkspace.__new__(WebsiteProjectWorkspace)
+        self.scope = manifest.get("scope")
+        workspace_type = AdminChangeWorkspace if self.scope is not None else WebsiteProjectWorkspace
+        self.workspace = workspace_type.__new__(workspace_type)
         self.workspace.directory = Path(manifest["directory"])
-        self.workspace.site = self.workspace.directory / "website-code"
+        self.workspace.site = (
+            website_code_directory(self.workspace.directory) if self.scope is not None else self.workspace.directory / "website-code"
+        )
         self.workspace.slug = manifest["slug"]
         self.protected = set(manifest["protected"])
         self.pages = set(manifest["pages"])
@@ -25,10 +31,13 @@ class TechnicalWebsiteAccess:
         ]
 
     def writable(self, name):
+        if self.scope is not None and name in self.scope["existing"] and name not in self.scope["files"]:
+            return False
         return (
             name not in project_configuration
             and name not in self.protected
-            and not name.startswith(("source-texts/", "scripts/"))
+            and not name.startswith("scripts/")
+            and (self.scope is not None or not name.startswith("source-texts/"))
             and PurePosixPath(name).suffix in {".html", ".css", ".ts", ".tsx", ".json", ".svg", ".txt"}
         )
 

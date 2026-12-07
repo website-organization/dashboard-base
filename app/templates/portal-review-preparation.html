@@ -13,15 +13,7 @@
     {% endif %}
     <a href="/portal/review/{{customer.access_code}}">Status aktualisieren</a>
   </div>
-  {% if preparation.working_preview %}
-  <p>Arbeitsvorschau · Schleife {{ preparation.working_preview.round }} · {{ preparation.working_preview.status_text }}.</p>
-  <p>Dieser Zwischenstand kann angesehen werden. Die Freigabe bleibt bis zur erfolgreich abgeschlossenen Prüfung gesperrt.</p>
-  {% endif %}
-  <form action="/portal/review/{{customer.access_code}}/build" method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-    <input type="hidden" name="build_id" value="{{ preparation.build_id }}" />
-    <p><button type="submit" {% if not preparation.can_build %}disabled{% endif %}>Demo erstellen / fortsetzen</button></p>
-  </form>
+  {% include 'portal-review-jobs.html' %}
   <form action="/portal/review/{{customer.access_code}}/changes" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
     <input type="hidden" name="build_id" value="{{ preparation.build_id }}" />

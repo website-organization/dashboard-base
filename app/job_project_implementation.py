@@ -12,13 +12,18 @@ def project_implementation_pages(state, phase):
     for page in design.get("pages", []):
         target = mapped.get(page["id"], {})
         own = [entry for entry in issues if entry.get("page_id") == page["id"] or entry.get("path") == page["path"]]
+        goal = generation.get("goals", {}).get(page["id"], {})
+        entry = "src/pages/" + page["id"] + "/main.tsx"
+        ready = page["id"] in completed and (entry in available or page["path"] in available)
         status = "PENDING"
         if own:
             status = "FAILED"
+        elif goal.get("status") == "PENDING":
+            status = "PENDING"
         elif page["id"] in active:
             status = "RUNNING"
         elif page["id"] in completed:
-            status = "COMPLETED" if page["path"] in available else "FAILED"
+            status = "COMPLETED" if ready else "FAILED"
         sources = target.get("source_pages", [])
         originals = state.get("source", {}).get("pages", [])
         url = originals[sources[0]]["url"] if len(sources) == 1 and sources[0] < len(originals) else None
@@ -29,13 +34,13 @@ def project_implementation_pages(state, phase):
                 "path": page["path"],
                 "original_url": url,
                 "status": status,
-                "ready": page["path"] in available,
+                "ready": ready,
                 "details": [
                     {"label": "Zugeordnete Originalseiten", "value": str(len(sources))},
                     {"label": "Zugeordnete Funktionen", "value": str(len(target.get("functions", [])))},
                     {"label": "Prüfung", "value": "Technische Bereinigung und Prüfung folgen auf die Umsetzung"},
                 ],
-                "files": [page["path"]] if page["path"] in available else [],
+                "files": sorted({name for name in [page["path"], *goal.get("files", [])] if name in available}),
                 "findings": [str(entry.get("message") or entry.get("code") or "Offener Umsetzungsbefund") for entry in own],
             }
         )

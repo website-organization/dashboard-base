@@ -3,6 +3,7 @@ import hashlib
 from app.build_artifact_records import artifact_records
 from app.original_catalogue_storage import load_original_catalogue
 from app.source_function_inventory import inventory_digest
+from app.website_inspection_dependencies import capture_dependencies
 from app.website_inspection_sampling import inspection_instructions_context
 
 
@@ -33,19 +34,21 @@ def capture_sample_materials(context, build_id, references=None):
     indices = [index for index in range(len(pages)) if "page:" + str(index) in references]
     if not indices:
         raise ValueError("Das Modell muss mindestens eine bekannte Originalseite für die Erfassungsstichprobe auswählen")
+    dependencies = capture_dependencies(pages, indices)
+    included = [*indices, *dependencies]
     digest = inventory_digest(source)
     images, views = [], []
-    for row in artifact_records("views", build_id, source_sha256=digest, page_index=indices):
+    for row in artifact_records("views", build_id, source_sha256=digest, page_index=included):
         content = row.screenshot
         if hashlib.sha256(content).hexdigest() != row.screenshot_sha256:
             raise ValueError("Originalbild der Erfassungsstichprobe wurde verändert")
         views.append({"page_index": row.page_index, "width": row.width, "image": len(images), "observed": row.proof["view"]})
         images.append(content)
-    if {(view["page_index"], view["width"]) for view in views} != {(index, width) for index in indices for width in (1440, 390)}:
+    if {(view["page_index"], view["width"]) for view in views} != {(index, width) for index in included for width in (1440, 390)}:
         raise ValueError("Erfassungsstichprobe benötigt unabhängige Desktop- und Mobilansichten ihrer Originalseiten")
     resources = artifact_records("resources", build_id, source_sha256=digest)
     documents = []
-    for index in indices:
+    for index in included:
         rows = [row for row in resources if row.url == pages[index]["url"] and "html" in row.content_type.lower()]
         for row in rows:
             content = row.content
@@ -56,6 +59,9 @@ def capture_sample_materials(context, build_id, references=None):
         {
             **inspection_instructions_context(context, (0,)),
             "captured_pages": [{"page_index": index, "capture": pages[index]} for index in indices],
+            "embedded_dependencies": [{"page_index": index, "capture": pages[index]} for index in dependencies],
+            "capture_inventory": [{"page_index": index, "url": page["url"]} for index, page in enumerate(pages)],
+            "unavailable_pages": source.get("unavailable_pages", []),
             "original_views": views,
             "original_documents": documents,
             "sample": {

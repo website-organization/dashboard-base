@@ -1,9 +1,10 @@
 from copy import deepcopy
 
+from app.admin_change_identity import lead_directory
 from app.build_artifact_layout import build_artifact_directory
 from app.lead_git_repository import LeadGitRepository
 from app.website_phase_git_recovery import begin_git_restore
-from app.website_project_results import project_phases
+from app.website_project_results import project_phase_number, project_phases
 
 
 def phase_git_key(number, phase):
@@ -13,7 +14,7 @@ def phase_git_key(number, phase):
 
 
 def phase_git_repository(progress):
-    return LeadGitRepository(build_artifact_directory(progress.build_id).parent)
+    return LeadGitRepository(lead_directory(build_artifact_directory(progress.build_id)))
 
 
 def git_reference(progress, name):
@@ -74,7 +75,9 @@ def after_phase_commit(progress, phase):
         reference = git_reference(progress, f"after/{number}-{phase}-{generation}")
         commit = repository.reference(reference)
         if commit is None:
-            commit = repository.snapshot(f"Schleife {number} · Phase {project_phases[phase]} · {record['label']} · {record['status']}")
+            prefix = "" if pipeline.get("policy", 1) >= 5 else f"Schleife {number} · "
+            position = project_phase_number(phase, pipeline.get("policy", 1))
+            commit = repository.snapshot(f"{prefix}Phase {position} · {record['label']} · {record['status']}")
             repository.point(reference, commit)
     known["after"][key] = commit
     progress.save(progress.state["stage"], lead_git=known)

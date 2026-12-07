@@ -28,6 +28,9 @@
 .job-status-failed {
   color: #a02b26;
 }
+.job-status-completed {
+  color: #795414;
+}
 .job-status-running {
   color: #1c557d;
 }

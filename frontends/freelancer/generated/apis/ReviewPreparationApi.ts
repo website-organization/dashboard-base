@@ -16,14 +16,4 @@ export class ReviewPreparationApi {
     const body = form;
     return request(this.options, path, "POST", query, body, headers);
   }
-  async startAdminDemoBuild(parameters: { code: string; csrfToken: string; buildId: string }): Promise<ApiProblem> {
-    const path = "/portal/review/{code}/build".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
-    const query = new URLSearchParams();
-    const headers: Record<string, string> = {};
-    const form = new FormData();
-    form.set("csrf_token", parameters.csrfToken);
-    form.set("build_id", parameters.buildId);
-    const body = form;
-    return request(this.options, path, "POST", query, body, headers);
-  }
 }

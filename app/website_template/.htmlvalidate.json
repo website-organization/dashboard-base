@@ -1,7 +1,9 @@
 {
   "extends": ["html-validate:recommended"],
   "rules": {
-    "void-style": ["error", {"style": "selfclose"}],
-    "doctype-style": ["error", {"style": "lowercase"}]
+    "tel-non-breaking": "off",
+    "website/phone-number-non-breaking": "error",
+    "void-style": ["error", { "style": "selfclose" }],
+    "doctype-style": ["error", { "style": "lowercase" }]
   }
 }

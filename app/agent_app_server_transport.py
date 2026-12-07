@@ -46,7 +46,8 @@ class CodexAppServer:
         update_server_metrics(self)
         threading.Thread(target=self.read, name="mapping-app-server", daemon=True).start()
         try:
-            self.request("initialize", {"clientInfo": {"name": "website-mapping", "version": "1"}}, time.monotonic() + 30)
+            initialization = {"clientInfo": {"name": "website-runner", "version": "1"}, "capabilities": {"experimentalApi": True}}
+            self.request("initialize", initialization, time.monotonic() + 30)
             self.send({"method": "initialized", "params": {}})
         except BaseException:
             self.close()
@@ -102,9 +103,9 @@ class CodexAppServer:
 
     def read(self):
         try:
-            while line := self.process.stdout.readline(8 * 1024 * 1024):
+            while line := self.process.stdout.readline(32 * 1024 * 1024):
                 if not line.endswith(b"\n"):
-                    raise CodexExecutionError("Mapping-App-Server-Nachricht überschreitet 8 MiB")
+                    raise CodexExecutionError("App-Server-Nachricht einschließlich Bildausgabe überschreitet 32 MiB")
                 message = json.loads(line)
                 if "method" not in message:
                     dispatch_response(self, message)

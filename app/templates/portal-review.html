@@ -31,32 +31,18 @@
         <h3>Demo freigegeben</h3>
         <p>Die Kundenkennung ist freigeschaltet. Der Versand der Vorschau-E-Mail ist beauftragt.</p>
         {% elif state.can_approve %}
-        <h3>Desktop und Mobil prüfen</h3>
-        <p>Öffne die Vorschau und prüfe beide Ansichten. Die Freigabe gilt ausschließlich für den angezeigten Stand.</p>
         <p>Version {{ state.commit[:8] }} · Veröffentlichung {{ state.sequence }}</p>
         <form action="/portal/review/{{customer.access_code}}/approve" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
           <input type="hidden" name="build_id" value="{{ state.build_id }}" />
           <input type="hidden" name="sequence" value="{{ state.sequence }}" />
           <input type="hidden" name="commit" value="{{ state.commit }}" />
-          {% for mode, label in [('desktop', 'Desktop'), ('mobile', 'Mobil')] %}
-          <fieldset>
-            <legend>{{ label }}</legend>
-            {% for name, title in [('navigation', 'Navigation'), ('layout', 'Darstellung'), ('media', 'Medien'), ('functions', 'Funktionen')] %}
-            <label><input type="checkbox" name="{{ mode }}_{{ name }}" value="yes" required /> {{ title }} geprüft</label>
-            {% endfor %}
-          </fieldset>
-          {% endfor %}
-          <label
-            ><input type="checkbox" name="confirmed" value="yes" required /> Diesen Stand für den Kunden freigeben und die Vorschau-E-Mail
-            senden.</label
-          >
-          <p><button type="submit">Demo passt – E-Mail an Kunden</button></p>
+          <p><button type="submit" name="confirmed" value="yes">Demo passt – E-Mail an Kunden</button></p>
         </form>
         {% else %}
         <h3>Demo noch nicht abnahmebereit</h3>
         <p>{{ state.reason }}</p>
-        <p>Prüfe den Stand unter „Demo-Vorbereitung“. Erst eine erfolgreich erstellte und geprüfte Vorschau kann freigegeben werden.</p>
+        <p>Öffne den vorhandenen Stand unter „Demo-Vorbereitung“.</p>
         {% endif %}
       </section>
     </main>

@@ -7,6 +7,9 @@ export type TimedWindow = {
   activities?: JobPipelineAction[] | null;
   previous_windows?: TimedWindow[];
   retry_generation?: number;
+  aggregate_phases?: boolean;
+  phase_round?: number;
+  phase_index?: number;
 };
 type Interval = [number, number];
 
@@ -29,7 +32,7 @@ function union(intervals: Interval[]): Interval[] {
   return result;
 }
 
-export function timingValues(
+function measuredTimingValues(
   window: TimedWindow,
   context: JobTiming | undefined,
   now: number,
@@ -38,7 +41,7 @@ export function timingValues(
   if (!window.started_at && !window.previous_windows?.length && (window.retry_generation ?? 0) > 0) return { total: 0, active: 0, paused: 0 };
   if (window.previous_windows?.length) {
     const values = [...window.previous_windows, { ...window, previous_windows: undefined }]
-      .map((entry) => timingValues(entry, context, now, connected))
+      .map((entry) => measuredTimingValues(entry, context, now, connected))
       .filter((entry) => entry !== null);
     return {
       total: values.reduce((sum, entry) => sum + entry.total, 0),
@@ -91,4 +94,34 @@ export function timingValues(
   }
   const activeSeconds = Math.min(total, Math.max(0, active));
   return { total, active: activeSeconds, paused: total - activeSeconds };
+}
+
+export function timingValues(
+  window: TimedWindow,
+  context: JobTiming | undefined,
+  now: number,
+  connected: boolean,
+): { total: number; active: number | null; paused: number | null } | null {
+  if (window.phase_index !== undefined && context?.phase_windows) {
+    const phase = context.phase_windows.find(
+      (phase) => phase.phase === window.phase_index && (window.phase_round === undefined || phase.round === window.phase_round),
+    );
+    if (phase) return timingValues(phase, context, now, connected);
+  }
+  if (window.aggregate_phases && context?.phase_windows) {
+    const values = context.phase_windows
+      .filter((phase) => window.phase_round === undefined || phase.round === window.phase_round)
+      .map((phase) => timingValues(phase, context, now, connected))
+      .filter((entry) => entry !== null);
+    return {
+      total: values.reduce((sum, entry) => sum + entry.total, 0),
+      active: values.some((entry) => entry.active === null) ? null : values.reduce((sum, entry) => sum + (entry.active ?? 0), 0),
+      paused: values.some((entry) => entry.paused === null) ? null : values.reduce((sum, entry) => sum + (entry.paused ?? 0), 0),
+    };
+  }
+  const values = measuredTimingValues(window, context, now, connected);
+  if (!values) return null;
+  const total = Math.floor(values.total);
+  const active = values.active === null ? null : Math.floor(values.active);
+  return { total, active, paused: active === null ? null : total - active };
 }

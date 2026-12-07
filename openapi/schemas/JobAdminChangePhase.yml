@@ -1,0 +1,18 @@
+type: object
+nullable: true
+properties:
+  summary: {type: string, nullable: true}
+  rules: {type: string, nullable: true}
+  goals:
+    type: array
+    items: {$ref: JobAdminChangeGoal.yml}
+  calls:
+    type: array
+    items: {$ref: JobAdminChangeCall.yml}
+  answer: {type: string, nullable: true, enum: [Ja, Nein]}
+  missing:
+    type: array
+    items: {type: string}
+  result: {type: string, nullable: true}
+  diff: {type: string, nullable: true}
+  execution_errors: {type: string}

@@ -7,6 +7,7 @@ export interface PresentationImage {
 export interface PresentationPage {
   path: string;
   capture_error?: string;
+  sampled?: boolean;
   height: number;
   viewport_height: number;
   tiles: { top: number; image: PresentationImage }[];

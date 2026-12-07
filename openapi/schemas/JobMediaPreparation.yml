@@ -1,0 +1,18 @@
+type: object
+required: [id, label, status, instruction, original_url, original_path, prompt, variants]
+properties:
+  id: {type: string}
+  label: {type: string}
+  status: {type: string}
+  instruction: {type: string}
+  original_url: {type: string}
+  original_path: {type: string}
+  started_at: {type: string, format: date-time, nullable: true}
+  finished_at: {type: string, format: date-time, nullable: true}
+  prompt: {type: string}
+  output: {type: string, nullable: true}
+  error: {type: string, nullable: true}
+  approved_variant: {type: string, nullable: true}
+  variants:
+    type: array
+    items: {$ref: JobMediaVariant.yml}

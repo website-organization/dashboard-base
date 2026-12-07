@@ -14,7 +14,7 @@ lint-changed: prepare-website-tests
     .venv/bin/python scripts/lint_changed.py
 
 dev-up: prepare-controller-tests prepare-website-tests
-    .venv/bin/python scripts/local_compose.py up --build --wait -d
+    .venv/bin/python scripts/local_compose.py up --build --force-recreate --wait -d
 
 dev-down:
     .venv/bin/python scripts/local_compose.py down

@@ -1,8 +1,10 @@
 from io import BytesIO
 
-from flask import Blueprint, jsonify, send_file
+from flask import Blueprint, abort, jsonify, request, send_file
+from PIL import Image
 
 from app.access import require_role
+from app.job_media_preparation import media_preparation_image
 from app.original_evidence import original_evidence_detail, original_evidence_image, original_evidence_page
 from app.pagination import requested_page
 from app.presentation_evidence import presentation_evidence_image, presentation_evidence_page
@@ -40,3 +42,19 @@ def presentation_pages(job_id, page_index):
 @require_role("ADMIN")
 def presentation_image(job_id, page_index, capture_sha256):
     return send_file(BytesIO(presentation_evidence_image(job_id, page_index, capture_sha256)), mimetype="image/jpeg", etag=False)
+
+
+@job_originals.get("/website-builds/<int:build_id>/media/<medium_id>/<variant>")
+@require_role("ADMIN")
+def prepared_media_image(build_id, medium_id, variant):
+    thumbnail = request.args.get("thumbnail", "false")
+    if thumbnail not in {"true", "false"}:
+        abort(400, "Ungültige Bildvorschau")
+    content, kind = media_preparation_image(build_id, medium_id, variant)
+    if thumbnail == "true" and kind != "image/svg+xml":
+        with Image.open(BytesIO(content)) as image:
+            image.thumbnail((128, 96))
+            output = BytesIO()
+            image.convert("RGBA").save(output, format="PNG")
+        content, kind = output.getvalue(), "image/png"
+    return send_file(BytesIO(content), mimetype=kind, etag=False)

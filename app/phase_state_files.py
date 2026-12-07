@@ -19,8 +19,8 @@ class PhaseStateFiles:
             pipeline = self.state.get("pipeline", {})
             number, phase = pipeline.get("round", 1), pipeline.get("phase", 0)
             destination = (
-                project_phase_directory(self.directory, number, phase)
-                if self.state.get("independent_website") and pipeline.get("rounds")
+                project_phase_directory(self.directory, number, phase, pipeline.get("policy", 1))
+                if self.state.get("independent_website")
                 else phase_artifact_directory(self.directory, number, phase + 1)
             )
             path = destination / (digest + ".body")

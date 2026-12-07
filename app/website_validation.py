@@ -1,7 +1,8 @@
 import re
 
-from app.agent_files import website_path
+from app.agent_files import AgentFileError, website_path
 from app.runner_commands import RunnerCommandError
+from app.website_project_files import project_configuration
 
 
 class SiteValidationError(RunnerCommandError):
@@ -18,7 +19,11 @@ def validation_feedback(diagnostics, root, slug, step):
     for line in content.splitlines():
         match = pattern.search(line)
         if match:
-            current = website_path(match[1], media=True)
+            try:
+                current = match[1] if match[1] in project_configuration else website_path(match[1], media=True)
+            except AgentFileError:
+                current = None
+                continue
             if "Dateigrenze verletzt:" in line:
                 issues.append({"path": current, "code": "file-limit", "message": "Datei überschreitet 150 Zeilen oder 150 Zeichen pro Zeile"})
             if "[warn]" in line:

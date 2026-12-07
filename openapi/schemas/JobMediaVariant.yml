@@ -1,0 +1,8 @@
+type: object
+required: [id, image_url, status]
+properties:
+  id: {type: string}
+  image_url: {type: string}
+  status: {type: string}
+  review: {type: string, nullable: true}
+  instruction: {type: string, nullable: true}

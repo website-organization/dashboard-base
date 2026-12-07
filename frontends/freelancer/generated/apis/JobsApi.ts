@@ -1,7 +1,5 @@
 import type { ApiProblem } from "../models/ApiProblem";
 export type { ApiProblem };
-import type { JobAcceptanceReport } from "../models/JobAcceptanceReport";
-export type { JobAcceptanceReport };
 import type { JobActivity } from "../models/JobActivity";
 export type { JobActivity };
 import type { JobDetails } from "../models/JobDetails";
@@ -24,14 +22,6 @@ import { request, type ClientOptions } from "../runtime";
 
 export class JobsApi {
   constructor(private readonly options: ClientOptions = {}) {}
-  async getJobAcceptanceReport(parameters: { jobId: number; round?: number }): Promise<JobAcceptanceReport> {
-    const path = "/api/jobs/{job_id}/acceptance-report".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
-    const query = new URLSearchParams();
-    const headers: Record<string, string> = {};
-    if (parameters.round !== undefined) query.set("round", String(parameters.round));
-    const body = undefined;
-    return request(this.options, path, "GET", query, body, headers);
-  }
   async getJobActivity(parameters: { jobId: number }): Promise<JobActivity> {
     const path = "/api/jobs/{job_id}/activity".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
     const query = new URLSearchParams();
@@ -119,7 +109,7 @@ export class JobsApi {
     parameters: {
       view?: "RUNNING" | "WAITING" | "FAILED" | "HISTORY";
       includeSystem?: boolean;
-      result?: "ALL" | "DONE" | "FAILED" | "CANCELLED";
+      result?: "ALL" | "DONE" | "COMPLETED" | "FAILED" | "CANCELLED";
       search?: string;
       page?: number;
       pageSize?: 10 | 20 | 50;

@@ -68,7 +68,7 @@ def prepare_website_page_plans(progress):
                         "page_id": page["id"],
                         "subject": function["id"],
                         "reason": "Die konkrete Umsetzung einschließlich Bedienverhalten und Zuständen ist noch nicht eingeplant.",
-                        "next_action": "Funktion im Seitenplan der nächsten Schleife vollständig beschreiben.",
+                        "next_action": "Funktion beim erneuten Versuch des Seitenplans vollständig beschreiben.",
                     }
                 )
         record_planning_findings(progress, "PAGE_PLANS", result["findings"])

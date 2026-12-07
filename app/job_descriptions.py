@@ -1,3 +1,4 @@
+from app.job_status_labels import status_labels as status_labels
 from app.website_pipeline_phases import phase_label, phase_order
 
 kind_labels = {
@@ -20,7 +21,6 @@ kind_labels = {
     "ADMIN_TEST": "Admin-Test ausführen",
     "MOCK_RUN": "Website-Gesamttest ausführen",
 }
-status_labels = {"PENDING": "Wartet", "RUNNING": "Läuft", "DONE": "Erfolgreich", "FAILED": "Fehlgeschlagen", "CANCELLED": "Abgebrochen"}
 wait_labels = {
     "WEBSITE_PREVIEW_PENDING": "Die Live-Arbeitsvorschau wird gestartet",
     "ITERATION_BROWSER_PENDING": "Die aktuelle Live-Vorschau wird anhand der Seitenpläne mit Playwright geprüft",
@@ -96,6 +96,7 @@ error_labels = {
     "CodexUsageLimit": "Der KI-Dienst begrenzt derzeit weitere Anfragen.",
     "AgentFileError": "Die erzeugten Website-Dateien erfüllen die erlaubte Struktur oder Dateigrenzen nicht.",
     "SourceFunctionUnavailable": "Die Funktionen der Ausgangswebsite konnten nicht zuverlässig übernommen werden.",
+    "WebsiteInspectionFailed": "Der Durchlauf konnte nicht vollständig ausgeführt werden. Betroffene Phase über Erneut versuchen neu starten.",
     "SiteValidationError": "Die erzeugte Website hat die vorgeschriebene Prüfung nicht bestanden.",
     "BankAuthorizationRequired": "Die Bankanmeldung oder persönliche Bankfreigabe muss geprüft werden.",
     "BankProviderError": "Der Bankabruf konnte nicht abgeschlossen werden.",
@@ -121,6 +122,8 @@ def job_step(job, build, review=None):
     from app.job_display_status import displayed_status
 
     status = displayed_status(job)
+    if status == "COMPLETED":
+        return "Erstellung und Prüfung abgeschlossen; Websitefehler stehen im Prüfbericht"
     if status == "PENDING":
         if job.paused:
             return "Manuell pausiert"
@@ -135,7 +138,9 @@ def job_step(job, build, review=None):
                 return "Pipeline wartet auf Klärung: " + str(pipeline.get("blocked_reason") or "Voraussetzung fehlt")
             index = pipeline.get("phase")
             if type(index) is int and index in phase_order(pipeline):
-                return f"Runde {pipeline['round']} · {phase_label(pipeline, index)}"
+                return (
+                    phase_label(pipeline, index) if pipeline.get("policy", 1) >= 5 else f"Runde {pipeline['round']} · {phase_label(pipeline, index)}"
+                )
         stage = review.get("stage", build.status)
         if stage in stage_labels:
             return stage_labels[stage]

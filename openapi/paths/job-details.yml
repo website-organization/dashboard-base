@@ -5,15 +5,35 @@ get:
     - name: compact
       in: query
       description: Liefert die leichte Prüfübersicht; vollständigen Bericht und Aktivität bei Bedarf separat abrufen.
-      schema: {type: boolean, default: false}
+      schema: { type: boolean, default: false }
     - name: job_id
       in: path
       required: true
-      schema: {type: integer, minimum: 1, maximum: 2147483647}
+      schema: { type: integer, minimum: 1, maximum: 2147483647 }
   responses:
     "200":
       description: Auftrag mit dauerhaft erhaltenen Versuchen, explizit verbundenen Verarbeitungsschritten und vollständigem Protokoll
       content:
         application/json:
-          schema: {$ref: ../schemas/JobDetails.yml}
-    default: {$ref: ../responses/error.yml}
+          schema: { $ref: ../schemas/JobDetails.yml }
+    default: { $ref: ../responses/error.yml }
+delete:
+  tags: [JobControls]
+  operationId: deleteGenerationJob
+  security: [{ cookieAuth: [], csrfToken: [] }]
+  parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1, maximum: 2147483647 }
+  responses:
+    "202":
+      description: Vollständige Löschung des beendeten Website-Generierungsauftrags einschließlich seiner zugeordneten Daten eingeplant
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: { type: string, enum: [ok] }
+    default: { $ref: ../responses/error.yml }

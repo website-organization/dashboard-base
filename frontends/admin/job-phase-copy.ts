@@ -45,7 +45,13 @@ export function phaseCopyText(root: HTMLDetailsElement): string {
   }
 }
 
-export function phaseCopyControls(root: HTMLDetailsElement, name: string, position: number, round?: number): HTMLElement {
+export function phaseCopyControls(
+  root: HTMLDetailsElement,
+  name: string,
+  position: number,
+  round?: number,
+  prepare?: () => Promise<void>,
+): HTMLElement {
   const controls = document.createElement("span");
   controls.className = "job-phase-copy";
   controls.dataset.phaseCopyControl = "true";
@@ -65,6 +71,7 @@ export function phaseCopyControls(root: HTMLDetailsElement, name: string, positi
     const heading = `${round === undefined ? "" : `Schleife ${round} · `}Phase ${position}`;
     void (async () => {
       try {
+        await prepare?.();
         const text = `${heading}\n\n${phaseCopyText(root)}`;
         await navigator.clipboard.writeText(text);
         feedback.textContent = "Kopiert.";

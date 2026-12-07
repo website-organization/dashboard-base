@@ -3,6 +3,7 @@
 .local
 .playwright-cli
 node_modules
+**/node_modules
 dist
 test-sources
 __pycache__

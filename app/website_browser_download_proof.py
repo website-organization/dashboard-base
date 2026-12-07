@@ -17,7 +17,7 @@ def inspect_download_receipt(view, program, passed, used):
         if key not in contracts or key in recorded:
             raise ValueError("Download gehört nicht eindeutig zum aktuellen Mapping und Browserfall")
         recorded.add(key)
-        validate_download_structure(entry, contracts[key], sequence_limit=None)
+        validate_download_structure(entry, contracts[key], sequence_limit=None, compare=passed)
         if entry["file"] in used:
             raise ValueError("Download-Datei wurde für mehrere aktuelle Browseraktionen wiederverwendet")
         used.add(entry["file"])

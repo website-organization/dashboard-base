@@ -9,22 +9,13 @@ post:
       application/x-www-form-urlencoded:
         schema:
           type: object
-          required: [csrf_token, build_id, commit, sequence, confirmed, desktop_navigation, desktop_layout, desktop_media,
-                     desktop_functions, mobile_navigation, mobile_layout, mobile_media, mobile_functions]
+          required: [csrf_token, build_id, commit, sequence, confirmed]
           properties:
             csrf_token: {type: string}
             build_id: {type: string, pattern: "^[1-9][0-9]*$"}
             commit: {type: string, pattern: "^[0-9a-f]{40}$"}
             sequence: {type: string, pattern: "^[1-9][0-9]*$"}
             confirmed: {type: string, enum: ["yes"]}
-            desktop_navigation: {type: string, enum: ["yes"]}
-            desktop_layout: {type: string, enum: ["yes"]}
-            desktop_media: {type: string, enum: ["yes"]}
-            desktop_functions: {type: string, enum: ["yes"]}
-            mobile_navigation: {type: string, enum: ["yes"]}
-            mobile_layout: {type: string, enum: ["yes"]}
-            mobile_media: {type: string, enum: ["yes"]}
-            mobile_functions: {type: string, enum: ["yes"]}
   responses:
-    "303": {description: "Genau geprüften Stand freigegeben, Kundenkennung entsperrt und Vorschau-Versand eingereiht"}
+    "303": {description: "Angezeigten Stand per Button freigegeben, Kundenkennung entsperrt und Vorschau-Versand eingereiht"}
     default: {$ref: ../responses/error.yml}

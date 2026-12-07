@@ -4,10 +4,11 @@ import { request, type ClientOptions } from "../runtime";
 
 export class AdminReviewApi {
   constructor(private readonly options: ClientOptions = {}) {}
-  async openAdminReview(parameters: { code: string }): Promise<ApiProblem> {
+  async openAdminReview(parameters: { code: string; destination?: "review" | "preview" }): Promise<ApiProblem> {
     const path = "/api/admin/reviews/{code}/open".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
     const query = new URLSearchParams();
     const headers: Record<string, string> = {};
+    if (parameters.destination !== undefined) query.set("destination", String(parameters.destination));
     const body = undefined;
     return request(this.options, path, "GET", query, body, headers);
   }

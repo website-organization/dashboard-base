@@ -11,14 +11,6 @@ export class PortalReviewApi {
     commit: string;
     sequence: string;
     confirmed: string;
-    desktopNavigation: string;
-    desktopLayout: string;
-    desktopMedia: string;
-    desktopFunctions: string;
-    mobileNavigation: string;
-    mobileLayout: string;
-    mobileMedia: string;
-    mobileFunctions: string;
   }): Promise<ApiProblem> {
     const path = "/portal/review/{code}/approve".replace("{" + "code" + "}", encodeURIComponent(String(parameters.code)));
     const query = new URLSearchParams();
@@ -29,14 +21,6 @@ export class PortalReviewApi {
     form.set("commit", parameters.commit);
     form.set("sequence", parameters.sequence);
     form.set("confirmed", parameters.confirmed);
-    form.set("desktop_navigation", parameters.desktopNavigation);
-    form.set("desktop_layout", parameters.desktopLayout);
-    form.set("desktop_media", parameters.desktopMedia);
-    form.set("desktop_functions", parameters.desktopFunctions);
-    form.set("mobile_navigation", parameters.mobileNavigation);
-    form.set("mobile_layout", parameters.mobileLayout);
-    form.set("mobile_media", parameters.mobileMedia);
-    form.set("mobile_functions", parameters.mobileFunctions);
     const body = form;
     return request(this.options, path, "POST", query, body, headers);
   }

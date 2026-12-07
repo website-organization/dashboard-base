@@ -1,0 +1,33 @@
+{% if preparation.related_jobs %}
+<section class="review-related-jobs" aria-labelledby="review-jobs-title">
+  <h3 id="review-jobs-title">Zugehörige Aufträge</h3>
+  {% for job in preparation.related_jobs %}
+  <details class="review-job" data-job="{{ job.id }}">
+    <summary>
+      <span>
+        <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Auftrag #{{ job.id }} · {{ job.label }}</a>
+        · {{ job.status_text }}
+      </span>
+      <span class="review-job-arrow" aria-hidden="true"></span>
+    </summary>
+    {% if job.findings %}
+    <ul>
+      {% for finding in job.findings %}
+      <li>
+        <strong>{{ finding.area }}</strong>
+        <p>{{ finding.problem }}</p>
+        {% if finding.evidence %}
+        <p>Nachweis: {{ finding.evidence }}</p>
+        {% endif %} {% if finding.expected %}
+        <p>Erwartetes Ergebnis: {{ finding.expected }}</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Keine offenen Befunde gespeichert.</p>
+    {% endif %}
+  </details>
+  {% endfor %}
+</section>
+{% endif %}

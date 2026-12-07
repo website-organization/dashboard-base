@@ -11,6 +11,7 @@ import { customerDetails } from "./customer-details";
 import { describeHealth } from "./website-health";
 import { websiteDeadline } from "./website-deadline";
 import { previewDeletion } from "./preview-deletion";
+import { adminPreviewLink } from "./admin-preview-link";
 
 export interface WebsiteDialogClients {
   inventory: WebsiteInventoryApi;
@@ -71,7 +72,7 @@ export async function websiteDetails(clients: WebsiteDialogClients, slug: string
       ]) {
         if (!url) continue;
         const link = document.createElement("a");
-        link.href = url;
+        link.href = title === "Vorschau öffnen" ? adminPreviewLink(site.customer_id, url) : url;
         link.textContent = title;
         link.target = "_blank";
         link.rel = "noopener noreferrer";

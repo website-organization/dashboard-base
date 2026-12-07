@@ -9,8 +9,9 @@ export function retainLiveFocus(container: HTMLElement): () => void {
   const selection =
     active instanceof HTMLTextAreaElement ||
     (active instanceof HTMLInputElement && ["text", "search", "tel", "url", "password"].includes(active.type))
-      ? ([active.selectionStart, active.selectionEnd] as const)
+      ? ([active.selectionStart, active.selectionEnd, active.selectionDirection ?? "none"] as const)
       : null;
+  const scroll = { top: active.scrollTop, left: active.scrollLeft };
   return () => {
     if (!container.isConnected) return;
     if (document.activeElement === active || (document.activeElement !== document.body && document.activeElement !== active)) return;
@@ -27,5 +28,9 @@ export function retainLiveFocus(container: HTMLElement): () => void {
             : undefined;
     target?.focus({ preventScroll: true });
     if (selection && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.setSelectionRange(...selection);
+    if (target) {
+      target.scrollTop = scroll.top;
+      target.scrollLeft = scroll.left;
+    }
   };
 }

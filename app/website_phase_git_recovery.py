@@ -1,9 +1,10 @@
+from app.admin_change_identity import lead_directory
 from app.build_artifact_files import json_artifact, read_artifact_file, write_artifact_file
 from app.build_artifact_layout import build_artifact_directory
 
 
 def restore_journal_path(build_id):
-    return build_artifact_directory(build_id, create=False).parent / ".git" / f"restore-{build_id}.json"
+    return lead_directory(build_artifact_directory(build_id, create=False)) / ".git" / f"restore-{build_id}.json"
 
 
 def begin_git_restore(progress, commit):

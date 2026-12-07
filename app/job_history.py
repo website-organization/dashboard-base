@@ -15,7 +15,7 @@ def legacy_completion(record):
             if started:
                 return None
             started = True
-        elif started and kind in {"DONE", "FAILED", "CANCELLED", "PENDING", "DEFERRED"}:
+        elif started and kind in {"DONE", "COMPLETED", "FAILED", "CANCELLED", "PENDING", "DEFERRED"}:
             return log.created_at, "FAILED" if kind == "PENDING" else kind, error or None
     return None
 

@@ -34,7 +34,7 @@ def bound_function_plan(function, contract):
         "id": function["id"],
         "method": next(iter(methods)) if len(methods) == 1 else "STATIC_NATIVE" if descriptions else "UNRESOLVED",
         "reason": "Aus dem verbindlichen Seitenplan übernommen" if descriptions else "Konkrete Funktionsplanung ist noch offen",
-        "implementation": "\n".join(descriptions) or "In der nächsten Schleife anhand des dokumentierten Befunds konkret planen.",
+        "implementation": "\n".join(descriptions) or "Beim erneuten Versuch anhand des dokumentierten Befunds konkret planen.",
         "acceptance": ["Bedienverhalten und sämtliche im Seitenplan beschriebenen Zustände auf Desktop und Mobil prüfen"],
     }
 

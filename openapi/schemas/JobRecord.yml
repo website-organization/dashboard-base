@@ -17,11 +17,14 @@ required:
     slug,
     domain,
     report_bytes,
+    report_file_bytes,
     reports_deleted,
     paused,
     data_cleaned,
     cleanup_pending,
     can_cleanup,
+    can_delete,
+    deletion_pending,
     can_retry,
     retry_blocked_reason,
     at,
@@ -49,11 +52,14 @@ properties:
   slug: { type: string, nullable: true }
   domain: { type: string, nullable: true }
   report_bytes: { type: integer, format: int64, minimum: 0 }
+  report_file_bytes: { type: integer, format: int64, minimum: 0 }
   reports_deleted: { type: boolean }
   paused: { type: boolean }
   data_cleaned: { type: boolean, nullable: true }
   cleanup_pending: { type: boolean }
   can_cleanup: { type: boolean }
+  can_delete: { type: boolean }
+  deletion_pending: { type: boolean }
   can_retry: { type: boolean }
   retry_blocked_reason: { type: string, nullable: true }
   at: { type: string, format: date-time, nullable: true }

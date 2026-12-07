@@ -9,6 +9,7 @@ import { websiteCopy } from "./website-copy";
 import { websiteDeadline } from "./website-deadline";
 import { describeHealth } from "./website-health";
 import { websiteHosting } from "./website-hosting";
+import { adminPreviewLink } from "./admin-preview-link";
 
 export function websiteRow(
   row: HTMLTableRowElement,
@@ -25,7 +26,7 @@ export function websiteRow(
   const address = row.insertCell();
   if (url) {
     const link = document.createElement("a");
-    link.href = url;
+    link.href = view === "preview" ? adminPreviewLink(site.customer_id, url) : url;
     link.textContent = url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";

@@ -3,6 +3,7 @@ from pathlib import Path
 from flask import current_app
 
 from app.agent_context import build_context
+from app.agent_files import AgentFileError
 from app.build_progress import BuildProgress, build_lock
 from app.pipeline_retry_state import retry_round_state
 from app.pipeline_round_actions import record_round_finding, round_failures
@@ -48,7 +49,11 @@ def create_website(payload):
         if independent and not progress.brief.get("update_request_id") and not progress.state.get("undo"):
             from app.website_project_publication import publish_website_project
 
-            publish_website_project(progress, options)
+            try:
+                publish_website_project(progress, options)
+            except AgentFileError as error:
+                current_app.logger.exception("Website-Auftrag %s: %s: %s", progress.build_id, error.path, str(error)[:4000])
+                raise
             return
         with website_repository(progress.brief["slug"], **options) as repository:
             if progress.state.get("undo"):
