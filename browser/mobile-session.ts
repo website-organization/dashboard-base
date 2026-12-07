@@ -12,7 +12,7 @@ interface Input {
 }
 
 const profile = devices["Pixel 7"];
-const captureScale = 2;
+const captureScale = profile.deviceScaleFactor;
 const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
 const first = await lines.next();
 if (first.done) process.exit(1);
@@ -89,9 +89,9 @@ try {
   });
   await cdp.send("Page.startScreencast", {
     format: "jpeg",
-    quality: 82,
-    maxWidth: profile.viewport.width * captureScale,
-    maxHeight: profile.viewport.height * captureScale,
+    quality: 86,
+    maxWidth: Math.ceil(profile.viewport.width * captureScale),
+    maxHeight: Math.ceil(profile.viewport.height * captureScale),
   });
   let dispatch = Promise.resolve();
   for await (const line of lines) {
