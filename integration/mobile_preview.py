@@ -120,13 +120,21 @@ class ActualMobilePreviewCases(MobileSessionCases, IntegrationCase):
         self.assertEqual(authorized.status_code, 204)
         self.assertEqual(authorized.headers["X-Website-Release"], "000000000000-" + "c" * 40)
 
-    def test_admin_review_contains_mobile_button_and_handoff_preserves_mobile_parameter(self):
+    def test_admin_review_groups_mobile_and_desktop_buttons_and_preserves_mobile_handoff(self):
         route = f"/portal/review/{self.customer.access_code}"
         page = self.preview.admin_client.get(route)
         self.assertEqual(page.status_code, 200)
         self.assertIn((route + "/preview?mobile=1").encode(), page.data)
         self.assertIn(f"/portal/mobile/review-{self.customer.access_code}/original".encode(), page.data)
-        self.assertIn("Original mobil öffnen".encode(), page.data)
+        mobile, desktop = page.data.split(b"<h3>Desktop</h3>")
+        mobile = mobile.split(b"<h3>Mobil</h3>")[1]
+        desktop = desktop.split(b"</section>", 1)[0]
+        for group in (mobile, desktop):
+            self.assertEqual(group.count(b'<button type="button" data-preview-url='), 2)
+            self.assertIn("Original öffnen</button>".encode(), group)
+            self.assertIn("Vorschau öffnen</button>".encode(), group)
+        self.assertIn(f'data-preview-url="{route}/preview"'.encode(), desktop)
+        self.assertNotIn(b"/mobile/", desktop)
         launch = self.preview.admin_client.get(route + "/preview?mobile=1")
         self.assertEqual(launch.status_code, 303)
         self.assertEqual(launch.location, f"/portal/mobile/review-{self.customer.access_code}/published")

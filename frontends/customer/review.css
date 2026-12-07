@@ -8,11 +8,17 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.review-devices {
+  margin-block: 1.25rem;
+}
+.review-devices h3 {
+  margin-bottom: 0.5rem;
+}
 .review-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.65rem;
 }
 .review-related-jobs {
   margin-top: 1.5rem;

@@ -38,23 +38,27 @@ body.smartphone {
   outline-offset: -3px;
 }
 .smartphone-screen {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   position: relative;
   min-height: 0;
-  place-items: center;
-  container-type: size;
+  overflow: auto;
 }
 #phone-screen {
-  width: min(412px, 100cqw, 100cqh * 412 / 839);
+  flex: none;
+  width: min(520px, 100%);
   height: auto;
+  margin-block: auto;
   aspect-ratio: 412 / 839;
-  min-height: 0;
   object-fit: contain;
   touch-action: none;
   user-select: none;
 }
 .smartphone-message {
   position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   padding: 1rem;
   color: #203047;
   background: #fff;

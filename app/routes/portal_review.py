@@ -20,6 +20,22 @@ from app.website_publication import PublicationUnavailable
 portal_review = Blueprint("portal_review", __name__, url_prefix="/portal/review")
 
 
+def preview_groups(code, preparation, state):
+    published = preparation["publication_available"] and (state["can_approve"] or state["status"] == "APPROVED")
+    working = bool(preparation["working_preview"] and not published)
+    groups = []
+    for device in ("Mobil", "Desktop"):
+        mobile = device == "Mobil"
+        original = preparation["source_url"]
+        if mobile and original:
+            original = url_for("mobile_viewer.show", scope="review-" + code, kind="original")
+        preview = None
+        if published or working:
+            preview = url_for("portal_review.preview", code=code, working=1 if working else None, mobile=1 if mobile else None)
+        groups.append((device, original, preview, "Arbeitsvorschau öffnen" if working else "Vorschau öffnen"))
+    return groups
+
+
 def review_page(code, error=None, status=200):
     if reviewer() is None:
         return render_template("portal-review-login.html", code=code, csrf_token=portal_csrf(), error=error), status
@@ -28,12 +44,14 @@ def review_page(code, error=None, status=200):
         state = review_context(customer.slug)[0]
     except PublicationUnavailable:
         state = {"can_approve": False, "status": "UNAVAILABLE", "reason": "Die Vorschau wird noch vorbereitet."}
+    preparation = preparation_details(customer)
     return render_template(
         "portal-review.html",
+        preview_groups=preview_groups(code, preparation, state),
         customer=customer,
         target=database.session.get(Target, customer.target_id),
         state=state,
-        preparation=preparation_details(customer),
+        preparation=preparation,
         request_key=secrets.token_hex(16),
         csrf_token=portal_csrf(),
         administration_url=administration_url(),

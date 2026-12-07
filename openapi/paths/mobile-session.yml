@@ -9,7 +9,7 @@ post:
         schema: {$ref: ../schemas/MobileViewerRequest.yml}
   responses:
     "200":
-      description: Smartphone-Sitzung des angemeldeten Besuchers
+      description: Smartphone-Sitzung des angemeldeten Administrators
       content:
         application/json:
           schema: {$ref: ../schemas/MobileViewerResult.yml}

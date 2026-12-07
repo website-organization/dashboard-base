@@ -88,7 +88,7 @@ screen.addEventListener("error", () => {
 bindMobileInput(screen, send);
 back.addEventListener("click", () => {
   send({ type: "back" });
-  screen.focus();
+  screen.focus({ preventScroll: true });
 });
 retry.addEventListener("click", () => void start());
 end.addEventListener("click", () => {

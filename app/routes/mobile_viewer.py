@@ -12,7 +12,7 @@ from app.mobile_browser import current_browser, start_browser, valid_input
 from app.mobile_handoff import enter_viewer, grant_reviewer
 from app.mobile_target import original_website_url, website_destination
 from app.models import Customer, Target
-from app.portal_access import portal_csrf, portal_customer, verify_portal_csrf
+from app.portal_access import portal_csrf, verify_portal_csrf
 from app.portal_address import customer_portal_url
 from app.portal_review_access import require_reviewer, review_customer
 from app.preview_address import preview_url
@@ -31,10 +31,6 @@ def portal_origin():
 def access(scope, kind):
     if kind not in {"original", "working", "published"}:
         abort(404)
-    if scope == "customer":
-        if kind == "working":
-            abort(403)
-        return portal_customer(), None, None
     category, _, reference = scope.partition("-")
     if category == "review":
         reviewer = require_reviewer()

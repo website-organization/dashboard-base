@@ -7,6 +7,12 @@ if (!main) throw new Error("Kundenbereich nicht verfügbar.");
 if (main.dataset.liveCustomer) {
   configureLiveEvents("/api/live?" + new URLSearchParams({ customer: main.dataset.liveCustomer }).toString());
 }
+if (main.dataset.liveReview) {
+  main.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-preview-url]") : null;
+    if (button?.dataset.previewUrl) window.open(button.dataset.previewUrl, "_blank", "noopener,noreferrer");
+  });
+}
 function edited(event: Event): void {
   const target = event.target;
   if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) && target.form) {

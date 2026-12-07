@@ -25,7 +25,9 @@ def grant_reviewer(customer, grant):
         if not valid_preview_session(customer, cookie):
             abort(401)
         details = preview_serializer().loads(cookie)
-    return details.get("reviewer"), details.get("reviewer_version")
+    if "reviewer" not in details:
+        abort(403)
+    return details["reviewer"], details["reviewer_version"]
 
 
 def mobile_preview_response():

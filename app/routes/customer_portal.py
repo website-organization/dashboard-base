@@ -7,7 +7,6 @@ from sqlalchemy import select
 from werkzeug.exceptions import HTTPException
 
 from app.database import database
-from app.mobile_target import original_website_url
 from app.models import PortalRequest, PortalUpload, Target, UpdateRequest
 from app.portal_access import login_customer, portal_csrf, portal_customer, verify_portal_csrf
 from app.portal_state import customer_state
@@ -26,12 +25,10 @@ def portal_page(error=None, status=200):
         .order_by(PortalRequest.id.desc())
         .limit(50)
     ).all()
-    target = database.session.get(Target, customer.target_id)
     return render_template(
         "portal.html",
         customer=customer,
-        target=target,
-        source_url=original_website_url(target),
+        target=database.session.get(Target, customer.target_id),
         entries=entries,
         state=state,
         csrf_token=portal_csrf(),

@@ -1,21 +1,23 @@
 <section class="card" aria-labelledby="preparation-title">
   <h2 id="preparation-title">Demo-Vorbereitung</h2>
   <p>{{ preparation.status_text }}</p>
-  <div class="review-links">
-    {% if preparation.source_url %}
-    <a class="primary" href="{{ preparation.source_url }}" target="_blank" rel="noopener noreferrer">Originalwebsite öffnen ↗</a>
-    <a href="/portal/mobile/review-{{customer.access_code}}/original" target="_blank" rel="noopener noreferrer">Original mobil öffnen ↗</a>
-    {% endif %} {% if preparation.publication_available and (state.can_approve or state.status == 'APPROVED') %}
-    <a class="primary" href="/portal/review/{{customer.access_code}}/preview" target="_blank" rel="noopener">Vorschau öffnen ↗</a>
-    <a class="primary" href="/portal/review/{{customer.access_code}}/preview?mobile=1" target="_blank" rel="noopener">Vorschau mobil öffnen ↗</a>
-    {% elif preparation.working_preview %}
-    <a class="primary" href="/portal/review/{{customer.access_code}}/preview?working=1" target="_blank" rel="noopener">Arbeitsvorschau öffnen ↗</a>
-    <a href="/portal/review/{{customer.access_code}}/preview?working=1&amp;mobile=1" target="_blank" rel="noopener">Vorschau mobil öffnen ↗</a>
-    {% else %}
-    <button type="button" disabled>Vorschau noch nicht verfügbar</button>
-    {% endif %}
-    <a href="/portal/review/{{customer.access_code}}">Status aktualisieren</a>
-  </div>
+  {% for device, original, preview, preview_label in preview_groups %}
+  <section class="review-devices" aria-label="{{ device }}">
+    <h3>{{ device }}</h3>
+    <div class="review-links">
+      {% if original %}
+      <button type="button" data-preview-url="{{ original }}">Original öffnen</button>
+      {% else %}
+      <button type="button" disabled>Original nicht verfügbar</button>
+      {% endif %} {% if preview %}
+      <button type="button" data-preview-url="{{ preview }}">{{ preview_label }}</button>
+      {% else %}
+      <button type="button" disabled>Vorschau noch nicht verfügbar</button>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+  <a href="{{ url_for('portal_review.show', code=customer.access_code) }}">Status aktualisieren</a>
   {% include 'portal-review-jobs.html' %}
   <form action="/portal/review/{{customer.access_code}}/changes" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />

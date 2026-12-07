@@ -1,6 +1,8 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from app.demo_access import preview_session
+
 
 class MobileSessionCases:
     def test_session_requires_csrf_and_uses_same_owner_on_reconnect(self):
@@ -34,7 +36,7 @@ class MobileSessionCases:
             body.update(kind="working", scope="customer")
             self.assertEqual(client.post(endpoint, json=body, headers=headers).status_code, 403)
 
-    def test_customer_opens_both_mobile_links_with_own_login(self):
+    def test_customer_keeps_regular_preview_and_cannot_access_admin_emulation(self):
         client = self.browser
         self.assertEqual(client.get("/portal/login").status_code, 200)
         with client.session_transaction() as state:
@@ -45,21 +47,20 @@ class MobileSessionCases:
         self.assertEqual(portal.status_code, 200)
         with client.session_transaction() as state:
             headers = {"X-CSRF-Token": state["portal_csrf"]}
-        destinations = []
-
-        def start(owner, destination, preview):
-            destinations.append(urlsplit(destination()))
-            return "d" * 32
-
-        with patch("app.routes.mobile_viewer.start_browser", side_effect=start):
-            for kind in ("original", "published"):
-                viewer = "/portal/mobile/customer/" + kind
-                self.assertIn(f'href="{viewer}"'.encode(), portal.data)
-                self.assertEqual(client.get(viewer).status_code, 200)
-                body = {"scope": "customer", "kind": kind, "tab": "e" * 32, "action": "open"}
-                result = client.post("/portal/mobile/session", json=body, headers=headers)
-                self.assertEqual(result.status_code, 200)
-                self.assertTrue(result.json["stream"].startswith(viewer + "/frames/"))
-        self.assertEqual(destinations[0].hostname, "example.org")
-        self.assertEqual(destinations[1].netloc, urlsplit(self.origin).netloc)
-        self.assertEqual(client.get("/portal/mobile/customer/working").status_code, 403)
+        self.assertNotIn(b"/portal/mobile/", portal.data)
+        self.assertIn(b'href="/portal/preview"', portal.data)
+        launch = client.get("/portal/preview")
+        self.assertEqual(launch.status_code, 303)
+        normal = self.get(ticket=parse_qs(urlsplit(launch.location).query)["ticket"][0])
+        self.assertEqual((normal.status_code, normal.location), (303, "/"))
+        self.assertEqual(self.get(mobile="1").status_code, 403)
+        with client.session_transaction() as state:
+            state["mobile_grants"] = {"old": {"customer": self.customer.id, "kind": "published", "cookie": preview_session(self.customer)}}
+        for scope in ("customer", "grant-old", "review-" + self.customer.access_code):
+            for kind in ("original", "published", "working"):
+                viewer = f"/portal/mobile/{scope}/{kind}"
+                status = 401 if scope.startswith("review-") else 403
+                self.assertEqual(client.get(viewer).status_code, status)
+                body = {"scope": scope, "kind": kind, "tab": "e" * 32, "action": "open"}
+                self.assertEqual(client.post("/portal/mobile/session", json=body, headers=headers).status_code, status)
+                self.assertEqual(client.get(viewer + "/frames/" + body["tab"] + "/" + "f" * 32).status_code, status)

@@ -11,7 +11,7 @@ export function bindMobileInput(screen: HTMLImageElement, send: (event: MobileIn
   screen.addEventListener("pointerdown", (e) => {
     if (pointer !== undefined || e.button !== 0) return;
     e.preventDefault();
-    screen.focus();
+    screen.focus({ preventScroll: true });
     pointer = e.pointerId;
     screen.setPointerCapture(pointer);
     send({ type: "down", ...point(e) });
