@@ -1,6 +1,6 @@
 bind = "0.0.0.0:5000"
 workers = 1
-threads = 8
+threads = 16
 
 
 def post_worker_init(worker):

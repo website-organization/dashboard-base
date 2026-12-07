@@ -3,12 +3,14 @@ import hmac
 import re
 import time
 
-from flask import Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, g, jsonify, redirect, render_template, request, session, url_for
+from flask_sock import Sock
 
 from app.database import database
 from app.demo_access import demo_accessible
 from app.local_preview_configuration import local_preview_enabled
 from app.mobile_browser import current_browser, start_browser, valid_input
+from app.mobile_frames import http_frames, socket_frames
 from app.mobile_handoff import enter_viewer, grant_reviewer
 from app.mobile_target import original_website_url, website_destination
 from app.models import Customer, Target
@@ -26,6 +28,10 @@ mobile_viewer = Blueprint("mobile_viewer", __name__, url_prefix="/portal/mobile"
 def portal_origin():
     if request.host_url != customer_portal_url("/"):
         abort(403)
+    if request.endpoint == "mobile_viewer.socket_frames":
+        if request.headers.get("Origin") != request.host_url.rstrip("/"):
+            abort(403)
+        g.frame_browser = authorized_browser(**request.view_args)
 
 
 def access(scope, kind):
@@ -90,9 +96,9 @@ def update():
     if not local_preview_enabled():
         abort(503, "Die Chromium-Geräteemulation ist lokal verfügbar.")
     if action == "open":
-        generation = start_browser(
-            owner, lambda: website_destination(customer, kind, reviewer, version), preview_url(customer.slug) if kind != "original" else None
-        )
+        grant = scope.removeprefix("grant-") if scope.startswith("grant-") else None
+        preview = None if kind == "original" else preview_url(customer.slug)
+        generation = start_browser(owner, lambda: website_destination(customer, kind, reviewer, version), preview, grant)
         stream = url_for("mobile_viewer.frames", scope=scope, kind=kind, tab=tab, generation=generation)
         return jsonify(generation=generation, stream=stream)
     browser = current_browser(owner, body.get("generation"))
@@ -113,10 +119,20 @@ def update():
     return jsonify({})
 
 
-@mobile_viewer.get("/<scope>/<kind>/frames/<tab>/<generation>")
-def frames(scope, kind, tab, generation):
+def authorized_browser(scope, kind, tab, generation):
     owner, *_ = session_identity(scope, kind, tab)
-    return Response(current_browser(owner, generation).stream(), content_type="multipart/x-mixed-replace; boundary=frame")
+    return current_browser(owner, generation)
+
+
+frame_route = "/<scope>/<kind>/frames/<tab>/<generation>"
+
+
+@mobile_viewer.get(frame_route)
+def frames(scope, kind, tab, generation):
+    return http_frames(authorized_browser(scope, kind, tab, generation))
+
+
+Sock().route(frame_route, bp=mobile_viewer)(socket_frames)
 
 
 @mobile_viewer.after_request
@@ -127,7 +143,7 @@ def protect(response):
             "Referrer-Policy": "no-referrer",
             "X-Frame-Options": "DENY",
             "X-Robots-Tag": "noindex, nofollow",
-            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; "
             "base-uri 'none'; frame-ancestors 'none'",
         }
     )

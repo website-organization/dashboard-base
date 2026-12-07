@@ -6,7 +6,8 @@ Admins öffnen Original und Vorschau zur mobilen Kontrolle in eigenen Tabs. Kund
 
 - Playwright öffnet die Zielseite im Chromium-Geräteprofil **Pixel 7**, Hochformat, mit 412 × 839 CSS-Pixeln, mobiler Browserkennung, Touch
   und einer Pixeldichte von 2,625.
-- Jeder Tab hat ein eigenes Browserprofil. Original und generierte Website lassen sich gleichzeitig bedienen und vergleichen.
+- Bis zu acht mobile Vorschauen können gleichzeitig laufen. Jeder Tab hat ein eigenes Browserprofil.
+  Original und generierte Website lassen sich gleichzeitig bedienen und vergleichen.
 - Der Viewer zeigt das Smartphone-Bild bis zu 520 Pixel breit. Bei geringer Fensterhöhe ist der Gerätebereich scrollbar.
   Klick, Ziehen, Mausrad, Texteingabe und Zurück steuern die geöffnete Website.
 - Chromium führt Layout, JavaScript und Navigation der Website aus. Das Profil emuliert die Webseite im mobilen Browser.
@@ -28,7 +29,8 @@ Die Sitzung endet beim Klick auf „Beenden“, nach 30 Sekunden ohne Verbindung
 
 Im Verzeichnis `dashboard-base` startet `just local-up` das Dashboard. Chromium und Playwright sind bereits im Dashboard-Image enthalten.
 Flask öffnet beim ersten Aufruf den Browser für den jeweiligen Tab. Chromium liefert die sichtbaren Bilder und erhält Eingaben über seine
-DevTools-Verbindung. Für Webseitenzugriffe erlaubt der sitzungsgebundene Proxy öffentliche Webziele sowie bei einer Vorschau genau deren
+DevTools-Verbindung. Der Viewer empfängt die Bilder per WebSocket. Bis zu acht der 16 Webserver-Threads bedienen laufende Bildverbindungen.
+Für Webseitenzugriffe erlaubt der sitzungsgebundene Proxy öffentliche Webziele sowie bei einer Vorschau genau deren
 lokalen HTTPS-Host.
 
 Die Buttons stehen in der Website-Liste und Detailansicht des Admins.

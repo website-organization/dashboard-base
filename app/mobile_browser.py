@@ -11,6 +11,8 @@ from flask import abort
 
 from app.mobile_network import MobileProxy
 
+MOBILE_PREVIEW_LIMIT = 8
+
 
 class MobileBrowser:
     def __init__(self, url, preview):
@@ -79,10 +81,8 @@ class MobileBrowser:
                 return
             time.sleep(2)
 
-    def stream(self):
+    def images(self):
         previous = None
-        part = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
-        yield part
         while True:
             with self.updated:
                 self.updated.wait_for(lambda previous=previous: self.closed or self.frame is not previous, timeout=5)
@@ -90,21 +90,34 @@ class MobileBrowser:
                     return
                 previous = self.frame
             if previous:
-                yield previous + b"\r\n" + part
+                yield previous
+
+    def stream(self):
+        part = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+        yield part
+        for image in self.images():
+            yield image + b"\r\n" + part
 
 
 sessions = {}
 allocation = threading.Lock()
 
 
-def start_browser(owner, destination, preview):
+def active_mobile_grants():
+    with allocation:
+        return {browser.grant for browser in sessions.values() if not browser.closed and browser.grant}
+
+
+def start_browser(owner, destination, preview, grant=None):
     with allocation:
         for expired in [key for key, browser in sessions.items() if browser.closed]:
             del sessions[expired]
         if owner not in sessions:
-            if len(sessions) >= 2:
-                abort(429, "Beide mobilen Vorschauen sind belegt.")
-            sessions[owner] = MobileBrowser(destination(), preview)
+            if len(sessions) >= MOBILE_PREVIEW_LIMIT:
+                abort(429, "Alle acht mobilen Vorschauen sind belegt.")
+            browser = MobileBrowser(destination(), preview)
+            browser.grant = grant
+            sessions[owner] = browser
         browser = sessions[owner]
         browser.lease = time.monotonic()
         return browser.generation

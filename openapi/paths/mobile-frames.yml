@@ -7,5 +7,6 @@ get:
     - {name: tab, in: path, required: true, schema: {type: string}}
     - {name: generation, in: path, required: true, schema: {type: string}}
   responses:
+    "101": {description: WebSocket mit einem JPEG pro Binärnachricht für die angemeldete Admin-Vorschau}
     "200": {description: Laufende JPEG-Bildfolge des mobilen Browsers}
     default: {$ref: ../responses/error.yml}

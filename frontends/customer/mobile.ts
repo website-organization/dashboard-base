@@ -1,6 +1,7 @@
 import { MobileViewerApi, type MobileViewerRequest } from "../admin/generated/apis/MobileViewerApi";
 import type { MobileInput } from "../admin/generated/models/MobileInput";
 import { node, requestKey } from "./dom";
+import { connectMobileFrames } from "./mobile-frames";
 import { bindMobileInput } from "./mobile-input";
 import "./mobile.css";
 
@@ -23,6 +24,7 @@ const back = node<HTMLButtonElement>("#phone-back");
 const end = node<HTMLButtonElement>("#phone-end");
 let generation: string | undefined;
 let heartbeat = 0;
+let stopFrames: (() => void) | undefined;
 let sending = false;
 const queue: MobileInput[] = [];
 
@@ -36,6 +38,8 @@ function showMessage(text: string, finished = false) {
   back.disabled = true;
   if (finished) {
     window.clearInterval(heartbeat);
+    stopFrames?.();
+    stopFrames = undefined;
     end.disabled = true;
     generation = undefined;
     queue.length = 0;
@@ -54,7 +58,8 @@ async function start() {
     generation = result.generation;
     end.disabled = false;
     screen.hidden = false;
-    screen.src = result.stream;
+    stopFrames?.();
+    stopFrames = connectMobileFrames(screen, result.stream, failed);
     window.clearInterval(heartbeat);
     heartbeat = window.setInterval(() => void update("heartbeat").catch(failed), 7000);
   } catch (error) {
@@ -96,7 +101,11 @@ end.addEventListener("click", () => {
   showMessage("Sitzung beendet.", true);
   void release.catch(failed);
 });
-window.addEventListener("pagehide", () => window.clearInterval(heartbeat));
+window.addEventListener("pagehide", () => {
+  window.clearInterval(heartbeat);
+  stopFrames?.();
+  stopFrames = undefined;
+});
 window.addEventListener("pageshow", ({ persisted }) => {
   if (persisted) void start();
 });

@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 
 from app.database import database
 from app.demo_access import preview_serializer, valid_preview_session
+from app.mobile_browser import MOBILE_PREVIEW_LIMIT, active_mobile_grants
 from app.models import Customer, PreviewTicket
 from app.portal_address import customer_portal_url
 from app.routes.website_access import authorize
@@ -65,9 +66,16 @@ def enter_viewer(token):
     customer = database.session.get(Customer, ticket.customer_id)
     grant = {**ticket.publication, "customer": customer.id}
     grant_reviewer(customer, grant)
+    grants = dict(session.get("mobile_grants", {}))
+    if len(grants) >= MOBILE_PREVIEW_LIMIT:
+        active = active_mobile_grants()
+        unused = next((key for key in grants if key not in active), None)
+        if unused is None:
+            abort(429, "Alle acht mobilen Vorschauen sind belegt.")
+        del grants[unused]
     database.session.delete(ticket)
     database.session.commit()
     reference = secrets.token_hex(12)
-    grants = session.get("mobile_grants", {})
-    session["mobile_grants"] = dict([*grants.items(), (reference, grant)][-4:])
+    grants[reference] = grant
+    session["mobile_grants"] = grants
     return reference
