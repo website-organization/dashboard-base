@@ -19,12 +19,19 @@
   {% endfor %}
   <a href="{{ url_for('portal_review.show', code=customer.access_code) }}">Status aktualisieren</a>
   {% include 'portal-review-jobs.html' %}
-  <form action="/portal/review/{{customer.access_code}}/changes" method="post">
+  <form
+    action="/portal/review/{{customer.access_code}}/changes"
+    method="post"
+    data-review-changes
+    data-live-edited="{{ 'true' if review_prompt else 'false' }}"
+  >
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
     <input type="hidden" name="build_id" value="{{ preparation.build_id }}" />
     <input type="hidden" name="request_key" value="{{ request_key }}" />
     <label for="review-prompt">Demo vor der Kundenfreigabe anpassen</label>
-    <textarea id="review-prompt" name="prompt" rows="5" maxlength="12000" required {% if not preparation.can_change %}disabled{% endif %}></textarea>
+    <textarea id="review-prompt" name="prompt" rows="5" maxlength="12000" required {% if not preparation.can_change %}disabled{% endif %}>
+{{ review_prompt }}</textarea
+    >
     <p class="hint">Änderungswünsche können beauftragt werden, sobald eine geprüfte Demo vorliegt und kein Website-Auftrag mehr läuft.</p>
     <p><button type="submit" {% if not preparation.can_change %}disabled{% endif %}>Demo anpassen</button></p>
   </form>

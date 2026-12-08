@@ -15,8 +15,17 @@ function forms(section: HTMLElement, incoming: HTMLElement): boolean {
           (previous instanceof HTMLInputElement || previous instanceof HTMLTextAreaElement || previous instanceof HTMLButtonElement) &&
           control.tagName === previous.tagName &&
           control.getAttribute("name") === previous.getAttribute("name")
-        )
+        ) {
           previous.disabled = control.disabled;
+          if (
+            form.hasAttribute("data-review-changes") &&
+            previous instanceof HTMLInputElement &&
+            control instanceof HTMLInputElement &&
+            previous.type === "hidden" &&
+            ["build_id", "csrf_token"].includes(previous.name)
+          )
+            previous.value = control.value;
+        }
       }
       updated.replaceWith(form);
       preserved = true;

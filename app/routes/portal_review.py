@@ -36,7 +36,7 @@ def preview_groups(code, preparation, state):
     return groups
 
 
-def review_page(code, error=None, status=200):
+def review_page(code, error=None, status=200, draft=None):
     if reviewer() is None:
         return render_template("portal-review-login.html", code=code, csrf_token=portal_csrf(), error=error), status
     customer = review_customer(code)
@@ -52,7 +52,8 @@ def review_page(code, error=None, status=200):
         target=database.session.get(Target, customer.target_id),
         state=state,
         preparation=preparation,
-        request_key=secrets.token_hex(16),
+        request_key=draft.get("request_key") if draft and draft.get("request_key") else secrets.token_hex(16),
+        review_prompt=draft.get("prompt", "") if draft else "",
         csrf_token=portal_csrf(),
         administration_url=administration_url(),
         error=error,
@@ -98,7 +99,7 @@ def changes(code):
         database.session.rollback()
         status = error.code if isinstance(error, HTTPException) else 400
         message = error.description if isinstance(error, HTTPException) else "Bitte den aktuellen Auftrag erneut laden."
-        return review_page(code, message, status)
+        return review_page(code, message, status, draft=request.form)
     return redirect(url_for("portal_review.show", code=code), code=303)
 
 

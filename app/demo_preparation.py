@@ -56,7 +56,7 @@ def lock_review_customer(customer, expected):
     customer = database.session.scalar(select(Customer).where(Customer.id == customer.id).with_for_update().execution_options(populate_existing=True))
     build = latest_build(customer)
     if type(expected) is not int or not 0 <= expected <= 2147483647 or expected != (build.id if build else 0):
-        abort(409, "Der Website-Auftrag wurde geändert. Bitte den aktuellen Stand neu laden.")
+        abort(409, "Der Website-Auftrag wurde inzwischen geändert. Bitte den aktuellen Stand prüfen und erneut absenden.")
     return customer, build
 
 
