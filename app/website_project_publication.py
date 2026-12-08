@@ -13,6 +13,14 @@ from app.website_project_workflow import run_project_workflow
 from app.website_repository import website_repository
 
 
+def unchanged_project_commit(repository):
+    path = f"all_websites/{repository.slug}"
+    repository.git("add", "-A", "--", path)
+    if repository.git("diff", "--cached", "--name-only") or not repository.git("ls-tree", "HEAD", "--", path):
+        return None
+    return repository.git("rev-parse", "HEAD")
+
+
 def project_release(progress, repository, commit):
     require_project_workflow(progress)
     cached = repository.validated_release
@@ -56,7 +64,7 @@ def publish_website_project(progress, options):
             shutil.copytree(workspace.site, repository.site, ignore=shutil.ignore_patterns(*project_directories))
             repository.check_scope()
             repository.git("add", "--force", "--", f"all_websites/{repository.slug}/package-lock.json")
-            commit = publish_build(
+            commit = unchanged_project_commit(repository) or publish_build(
                 repository,
                 progress.marker,
                 progress.verify,
