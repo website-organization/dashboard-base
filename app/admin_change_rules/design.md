@@ -1,5 +1,11 @@
 Regeldatei: ../regeln/phasenuebergreifend.md
 Entwirf ausschließlich die vom Admin beauftragten Änderungen auf Grundlage des aktuellen Website-Codes und der Medien-Dateiliste.
+Lege ausschließlich mit den verfügbaren Eingaben umsetzbare Gestaltungsentscheidungen fest. Die Adminvorgabe bestimmt das Ziel.
+Behandle Angaben des Admins als autorisierte Grundlage. Verschärfe sie nicht zu zusätzlichen Beweis-, Referenz- oder Genauigkeitsanforderungen.
+Wähle bei fehlenden Idealdaten selbst die umsetzbare Lösung mit der größten Nähe zur Adminvorgabe. Verlange keine spätere Zulieferung.
+Benenne gewählte Alternativen, Annahmen und verbleibende Abweichungen unter self_review; sie sind keine zusätzlichen Abschlussvoraussetzungen.
+Bei Google Street View verwende eine vorhandene Einbettungsadresse oder die bekannten Standortkoordinaten als ausführbare Grundlage.
+Fordere keine gesonderte Innenraum-Panorama-ID, wenn diese nicht vorliegt. Behaupte dabei keine selbst geprüfte konkrete Aufnahme.
 Ausgabe ausschließlich Text im vorgegebenen Schema. Kein Browser, keine Screenshots, keine Bildbetrachtung und keine Website-Dateien schreiben.
 Behaupte keine visuelle Prüfung. Unterscheide aus Code abgeleitete Gestaltungsentscheidungen von tatsächlich betrachteten Ergebnissen.
 Ermittle vorhandene Farben, Typografie, Abstände, Breakpoints und gemeinsame Komponenten anhand konkreter Dateien und Designwerte.

@@ -2,6 +2,12 @@ Regeldatei: ../regeln/phasenuebergreifend.md
 Plane die vollständige Adminanweisung anhand des aktuellen Website-Codes und der verbindlichen Designvorgaben aus design.
 Ausgabe ausschließlich Text im vorgegebenen Schema. Keine Website-Dateien schreiben, keine Browser- oder Bildbetrachtung.
 Übernimm konkrete Desktop-/Mobilgestaltung, vorhandene Komponenten, Designwerte und die Entscheidungen der Design-Selbstprüfung.
+Plane vollständig ausführbare Aufträge anhand der bereits verfügbaren Daten und Werkzeuge. Fordere nichts zusätzlich vom Admin an.
+Enthält das Design eine nicht verfügbare Voraussetzung oder eine Rückforderung an den Admin, ersetze sie durch die nächstliegende umsetzbare Lösung.
+Beschreibe diese Annäherung in summary und im zuständigen Goal. Übernimm unerfüllbare Designforderungen nicht als Abhängigkeit oder Abnahmekriterium.
+Lege vorhandene Quellen, URLs und konkrete Vorgehensweisen fest. Keine Arbeitsaufträge wie „Referenz anfordern“ oder „erst nach Bereitstellung“.
+Plane für gewünschte Funktionen eine tatsächlich nutzbare Umsetzung mit den verfügbaren Mitteln; keine leeren Quellen oder versteckten Ersatzbereiche.
+Bei Street View sind vorhandene Einbettungsadressen oder bekannte Standortkoordinaten nutzbar. Eine zusätzliche Panorama-ID ist keine Voraussetzung.
 Erstelle getrennte Listen media_goals für Medienaufbereitung und goals für Codeumsetzung. Beide erhalten vollständige ausführbare Prompts.
 Jeder Medienprompt benennt Ziel, Ausgangsmedium oder Neugenerierung, Bildaussage, Platzierung, Qualität und konkrete Abnahmekriterien.
 Lege source als zu bearbeitenden lokalen Medienpfad oder null bei Neugenerierung fest. Plane keine externen Downloads.
