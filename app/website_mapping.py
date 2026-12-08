@@ -92,7 +92,7 @@ def prepare_website_mapping(progress):
         "MAPPING",
         stage,
         {
-            "media_orders": mapping_media_orders(context["source"], catalogue, elements),
+            "media_orders": mapping_media_orders(context["source"], catalogue, elements, design),
             "pages": pages,
             "elements": known,
             "element_kinds": {item["id"]: item["kind"] for item in catalogue["items"]},

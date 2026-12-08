@@ -54,6 +54,8 @@ Reserviere gemeinsame Dateien vor Änderungen mit claim_files. Andere Goals arbe
 Wenn eine benötigte Datei noch entsteht, verwende wait_for_files statt wiederholter Modellaufrufe.
 Seitenbezogene Komponenten und Styles gehören unter src/pages/<page-id>/; gemeinsame Komponenten bleiben innerhalb dieser Website.
 Verwende für bearbeitete Medien approved_path aus prepared_media_bindings statt original_path.
+Binde das vorbereitete Favicon mit original_reference favicon aus den orders der prepared_media_bindings im gemeinsamen HTML-Kopf als rel=icon ein.
+Der Button „In Google Maps öffnen“ steht immer über der jeweiligen Karte. Keine Prefooter anlegen.
 Originaltexte über prepare_original_texts anmelden und die zurückgegebenen TypeScript-Module als Strings importieren.
 Importiere Medien und Downloads einzeln mit ?url. Benötigte Panoramaszenen erst beim Öffnen laden.
 Verwende download_filename aus source_downloads beziehungsweise filename aus download_links als download-Attribut.

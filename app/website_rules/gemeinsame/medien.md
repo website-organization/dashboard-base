@@ -4,7 +4,7 @@ Mapping konkretisiert PRESERVE, IMPROVE, REPLACE oder DISCARD gemäß Design und
 Nur neue oder bearbeitete Bilddateien gehen an die Medienaufbereitung. HTML-Ersatz, Layoutänderungen und Entfernen gehören zur Umsetzung.
 Freigegebene Verbesserungen und Ersatzmotive sind zulässig. Keine erfundenen Tatsachen über Personen, Praxis oder Leistungen darstellen.
 Erfundene Motive niemals als Originalaufnahme ausgeben. Porträts dürfen keine neue Identität oder unbelegten Personenmerkmale erhalten.
-Originale bleiben erhalten. Jede Variante erhält Herkunft, konkrete Maßnahme, Prüfergebnis und Zuordnung zum Original und Einsatzort.
-Wähle höchstens neun unterschiedliche Bilder für gezielte Verbesserungen aus. Identische Dateien anhand SHA256 zusammenführen.
+Originale bleiben erhalten. Jede Variante erhält Herkunft, konkrete Maßnahme, Auswahlstatus und Zuordnung zum Original und Einsatzort.
+Das Design wählt bis zu zehn geeignete Bilder zur KI-Schärfung aus. Identische Dateien anhand SHA256 zusammenführen.
 Schärfung behebt keine unpassende Bildaussage. Ersatzmotive und inhaltstreue Bildverbesserungen ausdrücklich unterscheiden.
 Die Umsetzung verwendet nur freigegebene Varianten. Fehlgeschlagene Medienaufträge nicht als erfüllt ausgeben.

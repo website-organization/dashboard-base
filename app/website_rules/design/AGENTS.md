@@ -7,7 +7,23 @@ Gestalte extrem modern und passend zum Anbieter. Formuliere einen konkreten USP 
 Nenne belegte Originalschwächen, konkrete Verbesserungen, Besuchernutzen und die Umsetzung auf bestimmten Zielseiten.
 Allgemeine Aussagen wie „modern und übersichtlich“ sind kein hinreichender Mehrwert.
 Lege für relevante Bildpositionen Aussage, Nutzen, Platzierung und PRESERVE/IMPROVE/REPLACE/DISCARD fest.
-Vermeide unnötige Informationsdopplungen. Begründe wiederkehrende Informationen durch ihren konkreten Bediennutzen.
+Zeige jede Information an der passendsten Stelle. Wiederhole Informationen nur, wenn das die Nutzung der Website für Besucher erleichtert.
+Platziere keine unnötigen Weiterleitungslinks, insbesondere keine zusätzlichen Teaser, Linkblöcke oder Buttons, die lediglich auf bereits
+direkt erreichbare Inhalte verweisen.
+Es gibt keine Prefooter. Falls eine Karte existiert, steht der Button „In Google Maps öffnen“ immer über der Karte.
+Gib unter favicon ein passendes, auch in kleiner Darstellung erkennbares Motiv und einen konkreten Erzeugungsprompt vor.
+In der Designphase muss vorgegeben werden welche Bilder verbessert werden müssen.
+Pro Website dürfen bis zu maximal 10 Bilder mittels KI schärfer gemacht werden.
+Dieses Kontingent muss auch genutzt werden.
+Dafür kommen nur folgende Bilder gar nicht in Frage:
+- Bilder die sowieso entfernt werden sollen
+- Bilder bei denen die Details stimmen müssen zum Beispiel bei technischen Zeichnungen
+- Es hat bereits eine HD Auflösung oder Höher
+Gibt es mehr als 10 geeignete Bilder müssen die 10 gewählt werden die am wichtigsten für das Gesamtbild der Seite sind.
+Sollten weniger als 10 geeignete Bilder zur Verfügung stehen sollten alle verbessert werden aber keine Bilder erfunden werden nur um das
+Kontingent voll zu machen.
+Benenne diese Auswahl unter image_positions mit source_reference als exakter Originalbild-URL, treatment IMPROVE und einem konkreten KI-Auftrag
+unter instruction. Ordne mehrfach verwendete identische Bilder demselben Verbesserungsauftrag zu. Mapping erstellt daraus die Medienaufträge.
 Plane einen möglichst kompakten Footer und verteile ausführliche Informationen auf die passenden Zielseiten.
 Entscheide wiederkehrende Elemente nach ihrem konkreten Besuchernutzen und dem Zweck der jeweiligen Zielseite. Die Wiederholung im Original
 allein begründet weder eine Übernahme noch eine Wiederholung auf allen Zielseiten. Das gilt auch für Minirundgänge, kleine Panoramavorschauen und

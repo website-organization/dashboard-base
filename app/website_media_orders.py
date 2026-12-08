@@ -3,7 +3,7 @@ import hashlib
 from app.website_mapping_media import validate_media_assignment
 
 
-def mapping_media_orders(source, catalogue, elements):
+def mapping_media_orders(source, catalogue, elements, design=None):
     items = {entry["id"]: entry for entry in catalogue["items"]}
     result = []
     for element in elements:
@@ -16,9 +16,22 @@ def mapping_media_orders(source, catalogue, elements):
                 "original_reference": element["id"],
                 "source_urls": [work["source_url"]],
                 "treatment": element["treatment"],
+                "action": work["action"],
                 "instruction": work["instruction"],
                 "placements": element["placements"],
                 "expected_result": work["expected_result"],
+            }
+        )
+    if design and design.get("favicon"):
+        result.append(
+            {
+                "original_reference": "favicon",
+                "source_urls": [],
+                "action": "CREATE",
+                "instruction": design["favicon"],
+                "placements": [],
+                "expected_result": "Passendes quadratisches Favicon als PNG",
+                "treatment": "REPLACE",
             }
         )
     return result
@@ -27,6 +40,17 @@ def mapping_media_orders(source, catalogue, elements):
 def media_tasks(orders, library, site):
     groups = {}
     for order in orders:
+        if order.get("action") == "CREATE" and order["original_reference"] == "favicon":
+            digest = hashlib.sha256(order["instruction"].encode()).hexdigest()
+            groups["favicon"] = {
+                "id": digest[:24],
+                "sha256": None,
+                "original": {"path": "", "url": ""},
+                "orders": [order],
+                "original_paths": [""],
+                "source_urls": [],
+            }
+            continue
         matches = [
             entry for entry in library if not entry.get("prepared_from") and set(order["source_urls"]) & {entry["url"], *entry.get("source_urls", [])}
         ]
@@ -41,8 +65,9 @@ def media_tasks(orders, library, site):
             group["source_urls"] = sorted(set(group.get("source_urls", [])) | {entry["url"], *entry.get("source_urls", [])})
             if order not in group["orders"]:
                 group["orders"].append(order)
-    if len(groups) > 9:
-        raise ValueError("Mapping enthält Verbesserungsaufträge für mehr als neun unterschiedliche Bilder; Auswahl im Mapping eingrenzen.")
+    enhanced = [group for group in groups.values() if any(order.get("action", "ENHANCE") == "ENHANCE" for order in group["orders"])]
+    if len(enhanced) > 10:
+        raise ValueError("Mapping enthält KI-Schärfungsaufträge für mehr als zehn unterschiedliche Bilder; Auswahl im Design eingrenzen.")
     return list(groups.values())
 
 

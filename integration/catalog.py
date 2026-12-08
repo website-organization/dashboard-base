@@ -2,6 +2,7 @@ from integration.job_cases import catalog as job_cases
 from integration.original_cases import catalog as original_cases
 
 catalog = [
+    "integration.initial_media_preparation",
     *original_cases,
     "integration.catalog_function_proof",
     "integration.website_forms",

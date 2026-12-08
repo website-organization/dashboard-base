@@ -23,6 +23,7 @@ def design_schema():
                     }
                 )
             ),
+            "favicon": {**text, "description": "Konkretes Motiv und Erzeugungsprompt für das passende Favicon der Website."},
             "information_distribution": text,
             "compact_footer": text,
             "overall_effect": text,

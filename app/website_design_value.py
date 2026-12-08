@@ -26,6 +26,7 @@ def design_value_schema():
                     }
                 )
             ),
+            "favicon": text,
             "information_distribution": text,
             "compact_footer": text,
         }
