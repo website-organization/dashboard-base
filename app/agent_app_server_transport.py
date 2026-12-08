@@ -17,7 +17,11 @@ from app.job_process import check_process_job
 
 def server_failure(value):
     raw = json.dumps(value, ensure_ascii=False).encode()
-    return cli_failure(BytesIO(raw))
+    failure = cli_failure(BytesIO(raw))
+    message = value.get("message") if isinstance(value, dict) else None
+    if type(failure) is CodexExecutionError and isinstance(message, str) and message.strip():
+        return CodexExecutionError("Codex-Aufruf fehlgeschlagen: " + message[:2000])
+    return failure
 
 
 @contextmanager

@@ -39,7 +39,17 @@ def run_media_goal(configuration, access, objective, prompt, observe):
             deadline(),
         )
         thread_id = result["thread"]["id"]
-        goal = server.request("thread/goal/set", {"threadId": thread_id, "objective": objective, "status": "active", "origin": "user"}, deadline())
+        goal_objective = (
+            objective
+            if len(objective) <= 4000
+            else (
+                "Führe den vollständigen Medienauftrag und sämtliche Abnahmekriterien aus dem ersten Arbeitsauftrag und den "
+                "Entwickleranweisungen aus. Erzeuge die beauftragte Bilddatei und wähle das Ergebnis mit den bereitgestellten Werkzeugen."
+            )
+        )
+        goal = server.request(
+            "thread/goal/set", {"threadId": thread_id, "objective": goal_objective, "status": "active", "origin": "user"}, deadline()
+        )
         observe(thread_id=thread_id, goal=goal["goal"], status="RUNNING")
         instruction = objective
         first = True
