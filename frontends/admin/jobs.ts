@@ -15,9 +15,11 @@ import { savedState, saveState, tablePageSize, tableState } from "./table-state"
 
 export function jobTable(clients: JobClients): () => Promise<void> {
   const dialogs = jobDeepLink(clients, refresh);
-  const saved = tableState("jobs", ["#job-search", "#job-size", "#job-result"]);
+  const saved = tableState("jobs", ["#job-size"]);
+  element<HTMLInputElement>("#job-search").value = "";
+  element<HTMLSelectElement>("#job-result").value = "ALL";
   element<HTMLInputElement>("#job-system").checked = savedState("jobs-system").enabled === true;
-  let page = saved.page;
+  let page = 1;
   let total = 0;
   let revision = 0;
   let lastRows = "";

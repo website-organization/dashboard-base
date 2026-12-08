@@ -1,4 +1,5 @@
 import { liveView } from "../shared/live-view";
+import { ApiError } from "./generated/runtime";
 import type { JobPlanningApi } from "./generated/apis/JobPlanningApi";
 import type { JobControlsApi } from "./generated/apis/JobControlsApi";
 import type { JobsApi } from "./generated/apis/JobsApi";
@@ -41,10 +42,16 @@ export function jobDialog(clients: JobClients, identifier: number, changed: () =
   let busy = false;
   let revision = 0;
   async function refresh(): Promise<void> {
-    if (!dialog.isConnected || busy) return;
+    if (!dialog.isConnected || !dialog.open || busy) return;
     const requested = ++revision;
-    const details = await clients.jobs.getJobDetails({ jobId: identifier, compact: true });
-    if (!dialog.isConnected || busy || requested !== revision) return;
+    const details = await clients.jobs.getJobDetails({ jobId: identifier, compact: true }).catch(async (error: unknown) => {
+      if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      dialog.close();
+      await changed();
+      return undefined;
+    });
+    if (!details) return;
+    if (!dialog.isConnected || !dialog.open || busy || requested !== revision) return;
     const timing = body.querySelector<HTMLElement>("[data-job-time]");
     if (timing) jobRowTiming(clients.jobs, details.job, timing);
     const serialized = JSON.stringify(details);
