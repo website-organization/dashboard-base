@@ -6,15 +6,17 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps
 
+from app.admin_media_references import inspect_media_reference
 from app.website_media_access import MediaGoalAccess, media_tools
 
 
 class AdminMediaAccess(MediaGoalAccess):
     requires_review = False
 
-    def __init__(self, directory, original, observe, variants, task):
+    def __init__(self, directory, original, observe, variants, task, references=()):
         super().__init__(directory, original, observe, variants)
         self.task = task
+        self.references = list(references)
 
     def tools(self):
         fields = {"variant": {"type": "string"}}
@@ -25,7 +27,7 @@ class AdminMediaAccess(MediaGoalAccess):
             "threshold": {"type": "integer", "minimum": 0, "maximum": 10},
         }
         tools = [tool for tool in media_tools() if tool["name"] != "review_medium"]
-        tools[0]["description"] = "Betrachte Original oder Variante; liefert auch die Pixelmaße der Datei ohne Vorschauverkleinerung."
+        tools[0]["description"] = "Betrachte Original, zusätzliche Referenz oder Variante; liefert auch die tatsächlichen Pixelmaße."
         return tools + [
             {
                 "type": "function",
@@ -34,6 +36,7 @@ class AdminMediaAccess(MediaGoalAccess):
                 "inputSchema": {"type": "object", "properties": schema, "required": list(schema), "additionalProperties": False},
             }
             for name, description, schema in (
+                ("list_medium_references", "Liste die zusätzlichen Referenzbilder mit Kennung und ursprünglichem Dateipfad.", {}),
                 ("list_medium_variants", "Liste alle erzeugten Varianten mit auswählbarer Kennung, Pixelmaßen und Status.", {}),
                 ("select_medium", "Wähle die erzeugte Variante zur Einbindung; keine visuelle Bewertung erforderlich.", fields),
                 (
@@ -55,6 +58,13 @@ class AdminMediaAccess(MediaGoalAccess):
         return Path(entry["path"])
 
     def call(self, name, arguments):
+        if name == "list_medium_references":
+            references = [{"id": entry["id"], "source": entry["source"]} for entry in self.references]
+            return [{"type": "inputText", "text": json.dumps(references)}]
+        if name == "inspect_medium":
+            reference = next((entry for entry in self.references if arguments.get("variant") in {entry["id"], entry["source"]}), None)
+            if reference is not None:
+                return inspect_media_reference(reference)
         if name == "list_medium_variants":
             variants = [{key: entry.get(key) for key in ("id", "generation_id", "width", "height", "status")} for entry in self.variants]
             return [{"type": "inputText", "text": json.dumps(variants)}]

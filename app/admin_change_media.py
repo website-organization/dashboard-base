@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import current_app
 
 from app.admin_media_access import AdminMediaAccess
+from app.admin_media_references import prepare_media_references
 from app.build_artifact_files import read_artifact_file, write_artifact_file
 from app.website_media_goal import run_media_goal
 from app.website_media_parallel import parallel_media
@@ -46,16 +47,27 @@ def prepare_admin_media(progress, workspace, plan):
         if goal["source"]:
             source = directory / ("original" + Path(goal["source"]).suffix)
             write_artifact_file(source, (workspace.site / goal["source"]).read_bytes())
+        references = prepare_media_references(goal, workspace.site, directory)
         objective = goal["prompt"] + "\nErfülle sämtliche Abnahmekriterien: " + json.dumps(goal["acceptance"], ensure_ascii=False)
         objective += (
             "\nDer Medienauftrag endet mit der erfolgreichen Auswahl durch select_medium. "
             "Die spätere Website-Einbindung übernimmt ausschließlich die Umsetzung; sie ist hier keine Abschlussbedingung."
         )
         prompt = (
-            rules + "\n" + json.dumps({"admin_instruction": progress.brief["requested_changes"], "task": goal, "design": design}, ensure_ascii=False)
+            rules
+            + "\n"
+            + json.dumps(
+                {
+                    "admin_instruction": progress.brief["requested_changes"],
+                    "task": goal,
+                    "design": design,
+                    "references": [{"id": entry["id"], "source": entry["source"]} for entry in references],
+                },
+                ensure_ascii=False,
+            )
         )
-        update(task=task, prompt=prompt, status="RUNNING", started_at=datetime.now(UTC).isoformat())
-        access = AdminMediaAccess(directory, source, update, records[task["id"]].get("variants", []), goal)
+        update(task=task, references=references, prompt=prompt, status="RUNNING", started_at=datetime.now(UTC).isoformat())
+        access = AdminMediaAccess(directory, source, update, records[task["id"]].get("variants", []), goal, references)
         try:
             approved = run_media_goal(configuration, access, objective, prompt, update)
             update(status="COMPLETED", approved=approved, finished_at=datetime.now(UTC).isoformat())

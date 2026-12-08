@@ -24,6 +24,10 @@ def validate_change_plan(plan, enhanced=False, workspace=None):
                     entry["path"] = change_route_path(entry["path"])
                 except ValueError as error:
                     raise ValueError(f"Prüfung {entry.get('id', '?')}: ungültiger Seitenpfad {entry['path'][:180]!r}: {error}") from error
+    if enhanced and isinstance(plan, dict) and isinstance(plan.get("media_goals"), list):
+        for task in plan["media_goals"]:
+            if isinstance(task, dict):
+                task.setdefault("references", [])
     validate_schema(plan, change_plan_schema(enhanced))
     if enhanced:
         validate_change_media(plan, workspace)

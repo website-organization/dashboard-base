@@ -4,7 +4,10 @@ Ausgabe ausschließlich Text im vorgegebenen Schema. Keine Website-Dateien schre
 Übernimm konkrete Desktop-/Mobilgestaltung, vorhandene Komponenten, Designwerte und die Entscheidungen der Design-Selbstprüfung.
 Erstelle getrennte Listen media_goals für Medienaufbereitung und goals für Codeumsetzung. Beide erhalten vollständige ausführbare Prompts.
 Jeder Medienprompt benennt Ziel, Ausgangsmedium oder Neugenerierung, Bildaussage, Platzierung, Qualität und konkrete Abnahmekriterien.
-Lege source als lokalen vorhandenen Medienpfad oder null bei Neugenerierung fest. Plane keine externen Downloads.
+Lege source als zu bearbeitenden lokalen Medienpfad oder null bei Neugenerierung fest. Plane keine externen Downloads.
+Gib zusätzlich benötigte Original- und Vergleichsbilder vollständig unter references als Liste vorhandener lokaler Bildpfade an.
+Ohne zusätzliche Referenzen ist references leer. Eine bloße Erwähnung im Prompt macht eine Datei nicht für die Medienwerkzeuge zugänglich.
+Benenne den Zweck jeder Referenz im Medienprompt. Die Medienphase darf alle übergebenen Referenzen betrachten und das passende Original zuordnen.
 Lege neue getrennte target-Dateien mit auftragsspezifischen Namen und PNG, JPEG oder WEBP als format fest. Originaldateien bleiben erhalten.
 aspect_ratio enthält das verbindliche Verhältnis als positive ganze Zahlen, etwa 16:9 oder 4:3. Transparenz bei PNG oder WebP erhalten.
 Plane auch Nachschärfung ausschließlich als Medienauftrag. Keine Bildbearbeitung, Bildgenerierung oder Mediendateiänderung in Code-Goals.
@@ -23,3 +26,5 @@ files enthält ausschließlich die zu bearbeitenden Codedateien, keine binären 
 Plane Prüfungen für die Änderungen und unmittelbar betroffene Funktionen, ohne vollständige Bestandsprüfung oder neue Erfassung.
 Kennzeichne Prüfungen als BROWSER mit Seitenpfad oder TECHNICAL mit relativem Codebereich. Die Endprüfung bleibt ein Git-Diff-Abgleich.
 Jedes Code-Goal benötigt zugeordnete checks mit seinen task_ids. Formuliere keine Pflicht zu einer automatischen visuellen Browserabnahme.
+Beschreibe bei gezielten Bildänderungen die gewünschte Änderung konkret. Erhalte alle nicht beauftragten Gestaltungselemente des
+Ausgangsbildes, insbesondere Logos, Symbole, Anordnung und Schriftstil. Erfinde keine neue Gestaltung für diese Elemente.

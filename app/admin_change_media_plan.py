@@ -10,6 +10,7 @@ def media_change_schema():
         "title": text,
         "prompt": text,
         "source": {"type": ["string", "null"]},
+        "references": {"type": "array", "items": text},
         "target": text,
         "format": {"type": "string", "enum": ["PNG", "JPEG", "WEBP"]},
         "aspect_ratio": {"type": "string", "pattern": "^[1-9][0-9]{0,3}:[1-9][0-9]{0,3}$"},
@@ -37,6 +38,15 @@ def validate_change_media(plan, workspace=None):
                 raise ValueError("Medienoriginale müssen erhalten bleiben und dürfen keine Zielvarianten anderer Aufträge sein")
             if existing is not None and task["source"] not in existing:
                 raise ValueError("Medienauftrag verweist auf ein fehlendes Original")
+        references = task.get("references", [])
+        if len(set(references)) != len(references):
+            raise ValueError("Medienreferenzen müssen eindeutig sein")
+        for reference in references:
+            website_path(reference, media=True)
+            if PurePosixPath(reference).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".svgz", ".ico"}:
+                raise ValueError("Medienreferenz benötigt eine lokale Bilddatei")
+            if reference in targets or existing is not None and reference not in existing:
+                raise ValueError("Medienreferenz fehlt oder verweist auf eine Zieldatei")
         if existing is not None and task["target"] in existing:
             raise ValueError("Medienaufträge benötigen neue Zieldateien; vorhandene Medien bleiben erhalten")
     used = set()

@@ -16,3 +16,5 @@ Löse gestalterische Entscheidungen vor der Planung; vermeide vage Vorgaben wie 
 Prüfe den Textentwurf kritisch auf Stilbrüche, Überladung, widersprüchliche Vorgaben, lange Inhalte und schmale Bildschirme.
 Gib diese Selbstprüfung mit Entscheidungen und begründeten verbleibenden Annahmen unter self_review aus, ohne Bildnachweise zu behaupten.
 Bei rein technischen Änderungen ohne sichtbare Wirkung halte ausdrücklich fest, dass keine Designanpassung und keine neuen Medien nötig sind.
+Beschreibe bei gezielten Bildänderungen die gewünschte Änderung konkret. Erhalte alle nicht beauftragten Gestaltungselemente des
+Ausgangsbildes, insbesondere Logos, Symbole, Anordnung und Schriftstil. Erfinde keine neue Gestaltung für diese Elemente.
