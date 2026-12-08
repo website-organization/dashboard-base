@@ -32,7 +32,7 @@ class CustomerDemoRestartCases(InventoryCase):
         customer, old, job = self.cancelled()
         result = self.get("/api/admin/customers", category="DEMO_NOT_STARTED")
         self.assertEqual((result["total"], result["counts"]["DEMO_NOT_STARTED"]), (1, 1))
-        self.assertIn("/portal/review/", result["items"][0]["customer_url"])
+        self.assertIn(f"/api/admin/reviews/{customer.access_code}/open", result["items"][0]["customer_url"])
         response = self.start(customer)
         self.assertEqual(response.status_code, 202, response.json)
         database.session.expire_all()
@@ -79,6 +79,7 @@ class CustomerDemoRestartCases(InventoryCase):
         job.status, job.paused = "PENDING", True
         database.session.commit()
         self.assertEqual(self.get("/api/admin/customers", category="DEMO_NOT_STARTED")["total"], 0)
+        self.assertEqual(self.get("/api/admin/customers", category="DEMO_PREPARING")["total"], 1)
         self.assertEqual(self.start(customer).status_code, 409)
         job.status, job.paused, build.status = "CANCELLED", False, "PUSHED"
         database.session.commit()

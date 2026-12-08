@@ -1,6 +1,7 @@
 import json
 from copy import deepcopy
 
+from app.admin_change_inventory import change_media_inventory
 from app.admin_change_media_plan import validate_change_media
 from app.admin_change_paths import change_check_kind, change_route_path, validate_technical_target
 from app.admin_change_schema import change_plan_schema
@@ -52,8 +53,6 @@ def validate_change_plan(plan, enhanced=False, workspace=None):
     if len({entry["id"] for entry in checks}) != len(checks):
         raise ValueError("Prüfplan enthält doppelte Elementkennungen")
     for entry in checks:
-        if entry["id"].startswith("technical-"):
-            raise ValueError("Prüfkennungen dürfen nicht den reservierten Präfix technical- verwenden")
         if not set(entry["task_ids"]) <= set(goals):
             raise ValueError(f"Prüfung {entry['id']}: zugeordnete Goals fehlen")
         if entry["kind"] == "TECHNICAL":
@@ -78,7 +77,7 @@ def plan_admin_change(progress, workspace, assess):
         "website_code": [{"path": name, "content": content.decode()} for name, content in workspace.files(text_only=True).items()],
     }
     if enhanced:
-        prompt.update(design=design, media_inventory=[{"path": path, "bytes": size} for path, size in workspace.inventory().items()])
+        prompt.update(design=design, media_inventory=change_media_inventory(workspace))
     before = workspace.fingerprint()
     plan = validate_change_plan(assess(progress, workspace, 0, prompt, change_plan_schema(enhanced)), enhanced, workspace)
     if before != workspace.fingerprint():

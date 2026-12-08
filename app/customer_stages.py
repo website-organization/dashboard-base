@@ -1,7 +1,7 @@
-from sqlalchemy import and_, case, or_, select
+from sqlalchemy import String, and_, case, cast, or_, select
 
 from app.demo_work import demo_jobs
-from app.models import Customer, CustomerOrder, Domain, Invoice, MailDelivery, WebsiteBuild
+from app.models import Customer, CustomerOrder, Domain, Invoice, Job, MailDelivery, WebsiteBuild
 from app.preview_requirements import build_checks
 
 customer_categories = (
@@ -49,7 +49,17 @@ def customer_stage(paid):
         .where(MailDelivery.customer_id == Customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
         .exists()
     )
-    unfinished_initial = and_(WebsiteBuild.update_request_id.is_(None), WebsiteBuild.status.not_in(["PUSHED", "UNCHANGED"]))
+    restartable = (
+        select(Job.id)
+        .where(
+            Job.kind.in_(["BUILD", "PREVIEW"]),
+            Job.payload["build_id"].astext == cast(WebsiteBuild.id, String),
+            or_(Job.status == "CANCELLED", and_(Job.status == "FAILED", Job.data_cleaned.is_(True))),
+        )
+        .correlate(WebsiteBuild)
+        .exists()
+    )
+    unfinished_initial = and_(WebsiteBuild.update_request_id.is_(None), or_(WebsiteBuild.status.not_in(["PUSHED", "UNCHANGED"]), restartable))
     return case(
         (and_(paid, Customer.live.is_(True), Domain.dns_ready.is_(True), Domain.tls_ready.is_(True), Domain.publish_state == "LIVE"), "LIVE"),
         (and_(paid, Domain.dns_ready.is_(True)), "LIVE_PREPARING"),

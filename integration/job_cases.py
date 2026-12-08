@@ -1,4 +1,5 @@
 catalog = [
+    "integration.admin_change_metadata",
     "integration.review_drafts",
     "integration.media_goal_objective",
     "integration.admin_media_references",

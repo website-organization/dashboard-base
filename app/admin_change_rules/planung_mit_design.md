@@ -28,3 +28,8 @@ Kennzeichne Prüfungen als BROWSER mit Seitenpfad oder TECHNICAL mit relativem C
 Jedes Code-Goal benötigt zugeordnete checks mit seinen task_ids. Formuliere keine Pflicht zu einer automatischen visuellen Browserabnahme.
 Beschreibe bei gezielten Bildänderungen die gewünschte Änderung konkret. Erhalte alle nicht beauftragten Gestaltungselemente des
 Ausgangsbildes, insbesondere Logos, Symbole, Anordnung und Schriftstil. Erfinde keine neue Gestaltung für diese Elemente.
+media_inventory enthält für lesbare Rasterbilder width und height aus den tatsächlichen Dateimetadaten. Das ist keine Bildbetrachtung.
+HTML-Attribute und CSS-Anzeigegrößen belegen keine Dateiauflösung. Verwende sie nicht als Ausgangspixelmaße oder Ersatz für unbekannte Metadaten.
+Erhalte bei gezielter Retusche die tatsächlichen Ausgabepixelmaße, sofern der Admin keine andere Auflösung verlangt.
+Berechne gewünschte Auflösungsfaktoren anhand der Dateipixelmaße. SVG und fehlende Metadaten liefern keine verbindlichen Rasterpixelmaße.
+Sind die Dateimaße unbekannt, beauftrage die Medienphase mit dem Auslesen und Erhalten der Maße, statt feste Pixelmaße zu erfinden.

@@ -13,7 +13,7 @@ def demo_jobs(customer_id, updating=None):
         build.customer_id == customer_id,
         build.id == latest,
         cast(build.id, String) == Job.payload["build_id"].astext,
-        or_(and_(Job.kind == "BUILD", build.status.not_in(["PUSHED", "UNCHANGED"])), and_(Job.kind == "PREVIEW", build.status == "PUSHED")),
+        or_(Job.kind == "BUILD", and_(Job.kind == "PREVIEW", build.status == "PUSHED")),
     )
     if updating is not None:
         build_work = build_work.where(build.update_request_id.is_not(None) if updating else build.update_request_id.is_(None))

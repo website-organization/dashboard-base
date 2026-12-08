@@ -55,7 +55,7 @@ class ActualReviewerAccessCases(ReviewerAccessCase):
         )
         self.assertEqual(database.session.query(PortalLoginLimit).count(), 0)
         self.assertEqual(self.browser.get(self.route + "/preview").status_code, 401)
-        self.assertEqual(self.browser.post(self.route + "/build", data={}).status_code, 401)
+        self.assertEqual(self.browser.post(self.route + "/changes", data={}).status_code, 401)
         response = self.browser.get(self.route)
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
         self.assertEqual(response.headers["X-Robots-Tag"], "noindex, nofollow")

@@ -18,3 +18,8 @@ Gib diese Selbstprüfung mit Entscheidungen und begründeten verbleibenden Annah
 Bei rein technischen Änderungen ohne sichtbare Wirkung halte ausdrücklich fest, dass keine Designanpassung und keine neuen Medien nötig sind.
 Beschreibe bei gezielten Bildänderungen die gewünschte Änderung konkret. Erhalte alle nicht beauftragten Gestaltungselemente des
 Ausgangsbildes, insbesondere Logos, Symbole, Anordnung und Schriftstil. Erfinde keine neue Gestaltung für diese Elemente.
+media_inventory enthält für lesbare Rasterbilder width und height aus den tatsächlichen Dateimetadaten. Das ist keine Bildbetrachtung.
+HTML-Attribute und CSS-Anzeigegrößen belegen keine Dateiauflösung. Verwende sie nicht als Ausgangspixelmaße oder Ersatz für unbekannte Metadaten.
+Erhalte bei gezielter Retusche die tatsächlichen Ausgabepixelmaße, sofern der Admin keine andere Auflösung verlangt.
+Berechne gewünschte Auflösungsfaktoren anhand der Dateipixelmaße. SVG und fehlende Metadaten liefern keine verbindlichen Rasterpixelmaße.
+Sind die Dateimaße unbekannt, beauftrage die Medienphase mit dem Auslesen und Erhalten der Maße, statt feste Pixelmaße zu erfinden.
