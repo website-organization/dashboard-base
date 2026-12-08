@@ -1,4 +1,5 @@
 catalog = [
+    "integration.generation_deletion_cascade",
     "integration.job_inventory",
     "integration.job_start_time",
     "integration.job_controls",

@@ -21,7 +21,7 @@ def requires_deletion_checkpoint(build):
     return bool(state.get("lead_git") or build.commit_sha or started or state.get("response") or state.get("stage") not in {None, "PENDING"})
 
 
-def deletion_checkpoint(repository, build):
+def deletion_checkpoint(repository, build, deleting=()):
     reference = repository.reference(f"refs/website-builds/{build.id}/start")
     journal = deletion_journal(repository, build.id)
     if journal.exists():
@@ -36,6 +36,8 @@ def deletion_checkpoint(repository, build):
         prefix = f"refs/website-builds/{build.id}/"
         for line in repository.command("for-each-ref", "--format=%(refname) %(objectname)", "refs/website-builds/").splitlines():
             name, commit = line.split(" ", 1)
+            if name.split("/")[2] in {str(identifier) for identifier in deleting}:
+                continue
             discarded = repository.command("rev-list", "--max-count=1", commit, "^HEAD")
             if not name.startswith(prefix) and not discarded and repository.command("rev-list", "--max-count=1", commit, "^" + reference):
                 abort(409, "Ein anderer Auftrag hat spätere Git-Stände; bitte zuerst diesen Auftrag löschen")
@@ -45,7 +47,7 @@ def deletion_checkpoint(repository, build):
 
 
 @contextmanager
-def generation_deletion_git(build):
+def generation_deletion_git(build, deleting=()):
     lead = lead_directory(build_artifact_directory(build.id, create=False))
     if not (lead / ".git").exists():
         if requires_deletion_checkpoint(build):
@@ -53,7 +55,7 @@ def generation_deletion_git(build):
         yield None, None
         return
     with LeadGitRepository(lead).locked() as repository:
-        yield repository, deletion_checkpoint(repository, build)
+        yield repository, deletion_checkpoint(repository, build, deleting)
 
 
 def restore_deleted_generation(repository, build_id, commit):

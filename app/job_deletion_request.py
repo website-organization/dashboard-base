@@ -3,7 +3,9 @@ from sqlalchemy import select
 
 from app.database import database
 from app.job_context import job_query
+from app.job_deletion_cascade import deletion_builds, deletion_jobs
 from app.job_deletion_git import generation_deletion_git
+from app.job_history import cancel_job
 from app.job_report_legacy import build_job_ids
 from app.models import AuditLog, Customer, Domain, Job, JobLog, Target, WebsiteBuild
 
@@ -21,7 +23,7 @@ def can_delete_job(job, build):
     )
 
 
-def lock_deletion_customer(build):
+def lock_deletion_customer(build, deleting=(), deleting_jobs=()):
     customer = database.session.get(Customer, build.customer_id)
     if customer is None:
         abort(409, "Zugehöriger Kunde fehlt")
@@ -34,6 +36,7 @@ def lock_deletion_customer(build):
         select(WebsiteBuild.id)
         .where(
             WebsiteBuild.id != build.id,
+            WebsiteBuild.id.not_in(deleting),
             WebsiteBuild.customer_id == customer.id,
             WebsiteBuild.review_summary["form_backend_source_build"].astext == str(build.id),
         )
@@ -44,13 +47,18 @@ def lock_deletion_customer(build):
     later = database.session.scalar(
         select(WebsiteBuild.id)
         .join(Customer, Customer.id == WebsiteBuild.customer_id)
-        .where(Customer.target_id == customer.target_id, WebsiteBuild.id > build.id)
+        .where(Customer.target_id == customer.target_id, WebsiteBuild.id > build.id, WebsiteBuild.id.not_in(deleting))
         .limit(1)
     )
     if later is not None:
         abort(409, "Für diesen Lead existiert ein späterer Auftrag; bitte zuerst die späteren Aufträge löschen")
     active = database.session.execute(
-        job_query().where(Target.id == customer.target_id, Job.kind.in_(["BUILD", "PREVIEW", "UPDATE"]), Job.status.in_(["PENDING", "RUNNING"]))
+        job_query().where(
+            Target.id == customer.target_id,
+            Job.kind.in_(["BUILD", "PREVIEW", "UPDATE"]),
+            Job.status.in_(["PENDING", "RUNNING"]),
+            Job.id.not_in(deleting_jobs),
+        )
     ).first()
     if active is not None:
         abort(409, "Für diesen Lead ist noch ein Website-Auftrag aktiv; bitte zuerst beenden")
@@ -61,23 +69,25 @@ def request_job_deletion(row, identifiers):
     build = row[4]
     if build is None:
         abort(409, "Zugehörige Website-Erstellung fehlt")
-    identifiers = list(database.session.scalars(build_job_ids(build)))
-    jobs = list(
-        database.session.scalars(
-            select(Job).where(Job.id.in_(identifiers)).order_by(Job.id).with_for_update().execution_options(populate_existing=True)
-        )
-    )
-    if not jobs or any(job.status in {"PENDING", "RUNNING"} for job in jobs):
+    builds = deletion_builds(build)
+    deleting = [entry.id for entry in builds]
+    jobs = deletion_jobs(builds, lock=True)
+    own = set(database.session.scalars(build_job_ids(build)))
+    if not own or any(job.id in own and job.status in {"PENDING", "RUNNING"} for job in jobs):
         abort(409, "Die Website-Erstellung muss vor dem Löschen beendet werden")
     if any(job.wait_reason == "CLEANUP_REQUESTED" for job in jobs):
         abort(409, "Die Daten werden bereits bereinigt; bitte anschließend löschen")
-    lock_deletion_customer(build)
-    with generation_deletion_git(build):
-        pass
+    for entry in builds:
+        lock_deletion_customer(entry, deleting, [job.id for job in jobs])
+        with generation_deletion_git(entry, deleting):
+            pass
     for job in jobs:
         if job.kind not in {"BUILD", "PREVIEW", "UPDATE"}:
             abort(409, "Nur Website-Generierungsaufträge können hier gelöscht werden")
+        if job.status in {"PENDING", "RUNNING"}:
+            cancel_job(job, "DELETE_REQUESTED")
+            job.paused = False
         job.wait_reason = "DELETE_REQUESTED"
         database.session.add(JobLog(job_id=job.id, event="DELETE_REQUESTED"))
-    database.session.add(AuditLog(actor_id=g.user.id, action="DELETE_GENERATION_REQUESTED", entity=str(min(identifiers))))
+    database.session.add(AuditLog(actor_id=g.user.id, action="DELETE_GENERATION_REQUESTED", entity=str(min(own))))
     database.session.commit()

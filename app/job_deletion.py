@@ -8,6 +8,7 @@ from app.build_progress import BuildAlreadyRunning, build_lock
 from app.database import database
 from app.job_context import job_query
 from app.job_deferred import JobDeferred
+from app.job_deletion_cascade import delete_unstarted_changes, deletion_builds, deletion_jobs
 from app.job_deletion_children import generation_child_jobs
 from app.job_deletion_exports import delete_generation_exports
 from app.job_deletion_files import delete_generation_files
@@ -29,6 +30,16 @@ def delete_generation_job(identifier):
     build = row[4]
     if build is None:
         raise ValueError("Website-Erstellung fehlt")
+    builds = deletion_builds(build)
+    jobs = deletion_jobs(builds)
+    if any(job.status in {"RUNNING", "PENDING"} or job.wait_reason != "DELETE_REQUESTED" for job in jobs):
+        raise ValueError("Auftragsfolge ist nicht vollständig zum Löschen freigegeben")
+    delete_unstarted_changes(builds, jobs)
+    for entry in builds:
+        delete_generation_build(entry)
+
+
+def delete_generation_build(build):
     jobs = list(database.session.scalars(select(Job).where(Job.id.in_(build_job_ids(build))).order_by(Job.id).with_for_update(skip_locked=True)))
     identifiers = [job.id for job in jobs]
     expected = list(database.session.scalars(build_job_ids(build)))
@@ -61,7 +72,7 @@ def delete_requested_jobs():
         except (OSError, ValueError, KeyError, RuntimeError, HTTPException, SQLAlchemyError) as error:
             database.session.rollback()
             row = database.session.execute(job_query().where(Job.id == identifier)).first()
-            related = list(database.session.scalars(build_job_ids(row[4]))) if row and row[4] else [identifier]
+            related = [job.id for job in deletion_jobs(deletion_builds(row[4]))] if row and row[4] else [identifier]
             for job in database.session.scalars(select(Job).where(Job.id.in_(related))):
                 job.wait_reason = "DELETE_FAILED"
                 database.session.add(JobLog(job_id=job.id, event="DELETE_FAILED:" + type(error).__name__))

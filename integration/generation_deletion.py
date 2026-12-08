@@ -1,7 +1,5 @@
 from unittest.mock import patch
 
-from werkzeug.exceptions import Conflict
-
 from app.build_artifact_files import write_artifact_file
 from app.database import database
 from app.job_deletion import delete_generation_job, delete_requested_jobs
@@ -72,19 +70,20 @@ class ActualGenerationDeletionCases(GenerationDeletionCase):
         finally:
             hidden.rename(metadata)
 
-    def test_later_build_blocks_request_and_worker_before_any_file_or_record_is_removed(self):
+    def test_deleting_initial_generation_also_removes_following_change_and_shared_form_dependency(self):
         build, job, directory, _ = self.change()
-        self.request_deletion(self.base_job, expected=409)
-        self.assertIsNone(self.base_job.wait_reason)
-        self.base_job.wait_reason = "DELETE_REQUESTED"
+        build.review_summary = {"form_backend_source_build": self.base.id}
         database.session.commit()
-        with self.assertRaises(Conflict):
-            delete_generation_job(self.base_job.id)
-        database.session.rollback()
-        self.assertEqual((self.site / "page.tsx").read_bytes(), b"changed website")
-        self.assertTrue(directory.exists())
-        self.assertIsNotNone(database.session.get(WebsiteBuild, build.id))
-        self.assertIsNotNone(database.session.get(Job, job.id))
+        identifiers = self.base.id, build.id, self.base_job.id, job.id
+        self.request_deletion(self.base_job)
+        self.assertEqual(job.wait_reason, "DELETE_REQUESTED")
+        delete_generation_job(self.base_job.id)
+        self.assertFalse(directory.exists())
+        self.assertFalse(self.initial.exists())
+        for model, identifier in zip((WebsiteBuild, WebsiteBuild, Job, Job), identifiers, strict=True):
+            self.assertIsNone(database.session.get(model, identifier))
+        with self.repository.locked() as repository:
+            self.assertEqual(repository.command("rev-parse", "HEAD"), self.generation_start)
 
     def test_missing_checkpoint_and_new_work_in_an_older_build_fail_without_reset(self):
         build, job, _, commit = self.change()

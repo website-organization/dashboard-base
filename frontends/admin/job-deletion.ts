@@ -15,7 +15,8 @@ export function deleteGenerationJob(api: JobControlsApi, job: JobRecord, refresh
     if (
       !window.confirm(
         `Website-Auftrag #${job.id} vollständig löschen und den Dateistand vor diesem Auftrag wiederherstellen? ` +
-          "Zugehörige Vorschau, Datenbankeinträge, Berichte und Auftragsverlauf werden entfernt. Der Kunde bleibt erhalten. " +
+          "Alle Folgeaufträge werden ebenfalls gelöscht; aktive Folgeaufträge werden abgebrochen. " +
+          "Zugehörige Vorschauen, Datenbankeinträge, Berichte und Auftragsverlauf werden entfernt. Der Kunde bleibt erhalten. " +
           "Diese Löschung lässt sich nicht rückgängig machen.",
       )
     )
