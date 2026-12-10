@@ -9,6 +9,7 @@ from app.build_artifact_files import read_artifact_file
 from app.build_artifact_layout import build_artifact_directory
 from app.build_progress import BuildAlreadyRunning, build_lock
 from app.database import database
+from app.job_deletion_browser import delete_build_browser_files
 from app.job_preview_cleanup import cleanup_build_preview
 from app.job_report_history import archive_build_report
 from app.models import Job, JobLog, WebsiteBuild
@@ -33,14 +34,12 @@ def cleanup_build(build):
         if manifest.exists() and json.loads(read_artifact_file(manifest, maximum=manifest.stat().st_size)).get("build_id") != build.id:
             raise ValueError("Arbeitsverzeichnis gehört zu einem anderen Auftrag.")
         cleanup_build_preview(build)
+        delete_build_browser_files(build.id)
         final = directory.parent / "finale_vorschau.json"
         if final.exists() and json.loads(read_artifact_file(final)).get("build_id") == build.id:
             remove_owned_directory(directory.parent / "finale_vorschau")
             final.unlink()
         remove_owned_directory(directory)
-        remaining = list(directory.parent.glob("aenderung_*"))
-        if not (directory.parent / "initiale_vorschau_erstellung").exists() and not remaining:
-            remove_owned_directory(directory.parent / ".git")
 
 
 def cleanup_cancelled_jobs():

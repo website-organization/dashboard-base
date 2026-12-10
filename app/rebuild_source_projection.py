@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from urllib.parse import quote, urljoin, urlsplit
 
 from app.source_function_inventory import control_requires_case, inventory_digest
+from app.source_rendered_form_projection import include_rendered_forms
 from app.source_state_projection import mark_conditional_original_information, projected_original_media
 from app.source_text_normalization import normalized_text
 
@@ -63,13 +64,17 @@ def native_original_projection(source, catalogue):
         pages[str(index)] = selected
     return mark_conditional_original_information(
         catalogue,
-        {
-            "source_sha256": inventory_digest(source),
-            "catalogue_sha256": inventory_digest(catalogue),
-            "values": values,
-            "pages": pages,
-            "issues": issues,
-        },
+        include_rendered_forms(
+            source,
+            catalogue,
+            {
+                "source_sha256": inventory_digest(source),
+                "catalogue_sha256": inventory_digest(catalogue),
+                "values": values,
+                "pages": pages,
+                "issues": issues,
+            },
+        ),
     )
 
 
@@ -91,15 +96,21 @@ def apply_original_projection(source, projection):
         conditional = set(projection.get("conditional_media", {}).get(str(index), []))
         page["media"] = [{**entry, "initially_hidden": True} if entry["url"] in conditional else entry for entry in page["media"]]
         selections = projection["pages"][str(index)]
-        if set(selections) != {"text", "links", "media", "interactive_elements"}:
+        if not {"text", "links", "media", "interactive_elements"} <= set(selections) <= {"text", "links", "media", "interactive_elements", "forms"}:
             raise ValueError("Gerenderte Originalergänzungen benötigen alle Inhaltssparten")
-        references = {}
+        references, form_references = {}, {}
         for field, identifiers in selections.items():
             if not isinstance(identifiers, list) or len(set(identifiers)) != len(identifiers):
                 raise ValueError("Gerenderte Originalergänzungen enthalten doppelte oder ungültige Positionen")
             for identifier in identifiers:
                 value = projection["values"][identifier]
-                expected_kind = {"text": "TEXT", "links": "LINK", "media": "RENDERED_MEDIA", "interactive_elements": "RENDERED_CONTROL"}[field]
+                expected_kind = {
+                    "text": "TEXT",
+                    "links": "LINK",
+                    "media": "RENDERED_MEDIA",
+                    "interactive_elements": "RENDERED_CONTROL",
+                    "forms": "FORM",
+                }[field]
                 if value["kind"] != expected_kind:
                     raise ValueError("Gerenderte Originalergänzung besitzt eine andere Inhaltsart")
                 entry = value["source"]
@@ -108,7 +119,11 @@ def apply_original_projection(source, projection):
                 elif field == "interactive_elements":
                     entry = {**entry, "parent": None}
                     references[str(len(page[field]))] = identifier
+                elif field == "forms":
+                    form_references[str(len(page[field]))] = identifier
                 page[field].append(copy.deepcopy(entry))
+        if form_references:
+            page["rendered_form_positions"] = form_references
         if references:
             page["rendered_control_positions"] = references
     return projected

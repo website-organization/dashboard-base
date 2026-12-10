@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.build_creation import request_build
 from app.database import database
-from app.lead_assignment import open_lead_count
+from app.lead_assignment import maximum_open_leads, open_lead_count, open_lead_statuses
 from app.lead_jobs import pause_lead_jobs
 from app.mock_run_access import guard_mock_lead
 from app.models import AuditLog, LeadDecision
@@ -53,10 +53,10 @@ def save_lead_decision(target, body, *, undoable=False):
     if "consent" in body and type(body["consent"]) is not bool:
         abort(400, "Ungültige Zustimmung")
     status = body.get("status")
-    if not isinstance(status, str) or status not in {"NOT_CALLED", "EMAIL_APPROVED", "REJECTED", "UNREACHABLE", "NOT_SUITABLE"}:
+    if not isinstance(status, str) or status not in {"NOT_CALLED", "EMAIL_APPROVED", "REJECTED", "UNREACHABLE", "NOT_SUITABLE", "DEFERRED"}:
         abort(400, "Ungültiger Status")
-    if status == "NOT_CALLED" and target.telephone_status != "NOT_CALLED" and open_lead_count() >= 10:
-        abort(409, "Bereits zehn offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
+    if status in open_lead_statuses and target.telephone_status not in open_lead_statuses and open_lead_count() >= maximum_open_leads:
+        abort(409, "Bereits 200 offene Kontakte zugewiesen; zuerst einen offenen Kontakt bearbeiten")
     before = lead_snapshot(target)
     if status == "EMAIL_APPROVED":
         if body.get("consent") is not True:
@@ -68,7 +68,7 @@ def save_lead_decision(target, body, *, undoable=False):
         target.email_approved, target.consent_at = False, None
     target.telephone_status = status
     after = lead_snapshot(target)
-    if before == after:
+    if before == after and status != "DEFERRED":
         return False
     synchronize_decision(target, before)
     database.session.add(

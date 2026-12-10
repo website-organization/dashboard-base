@@ -49,7 +49,7 @@ def freelancer_statistics():
                 "id": user.id,
                 "username": user.username,
                 "assigned": len(rows),
-                "processed": sum(target.telephone_status != "NOT_CALLED" for target, *_ in rows),
+                "processed": sum(target.telephone_status not in {"NOT_CALLED", "DEFERRED"} for target, *_ in rows),
                 "contacted": sum(target.telephone_status in {"EMAIL_APPROVED", "REJECTED", "NOT_SUITABLE"} for target, *_ in rows),
                 "approved": sum(target.email_approved for target, *_ in rows),
                 "paid": paid,

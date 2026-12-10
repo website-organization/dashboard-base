@@ -3,6 +3,7 @@ import json
 from app.acceptance_report import acceptance_report
 from app.job_acceptance_plan import job_acceptance_plan
 from app.job_admin_change import public_admin_phase
+from app.job_capture_progress import capture_progress
 from app.job_inspection_pages import inspection_pages
 from app.job_iteration_report import iteration_check_records, iteration_report
 from app.job_media_preparation import public_media_preparation
@@ -43,7 +44,9 @@ def public_phases(records, current_findings=(), cleanup=None):
     return result
 
 
-def job_acceptance_report(build, review=None, round_number=None, current_only=False, compact=False, phase_index=None):
+def job_acceptance_report(
+    build, review=None, round_number=None, current_only=False, compact=False, phase_index=None, capture_summary=False, capture_index=None
+):
     review = (build.review or {}) if review is None and build else review or {}
     if build is None or not any(key in review for key in ("acceptance", "pipeline")):
         return None
@@ -84,11 +87,14 @@ def job_acceptance_report(build, review=None, round_number=None, current_only=Fa
         "rounds": [
             {
                 **entry,
+                "capture_progress": capture_progress(build, original_review, entry["number"])
+                if not admin_change and not compact and phase_index in {None, 0}
+                else None,
                 "website_planning": job_website_planning(build, original_review, entry["number"], phase_index)
                 if not admin_change and not compact and phase_index in {None, 1, 5, 6}
                 else {},
                 "work_pages": {
-                    str(index): phase_pages(build, original_review, entry["number"], index)
+                    str(index): phase_pages(build, original_review, entry["number"], index, capture_summary, capture_index)
                     for index in (0, 2)
                     if not admin_change and not compact and phase_index in {None, index}
                 },

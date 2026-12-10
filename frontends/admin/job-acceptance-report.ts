@@ -95,10 +95,16 @@ export function jobAcceptanceReport(
             timing,
             (scope, kind) => planPanel(round.number, scope, kind),
             retry,
-            async (phase) => {
+            async (phase, capturePage, complete = false) => {
               const selected = ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const).find((value) => value === phase);
               if (selected === undefined) throw new Error("Unbekannte Phase");
-              return planning.getJobAcceptanceReport({ jobId: identifier, round: round.number, phase: selected });
+              return planning.getJobAcceptanceReport({
+                jobId: identifier,
+                round: round.number,
+                phase: selected,
+                captureSummary: !complete && selected === 0 && capturePage === undefined,
+                capturePage,
+              });
             },
           );
         });
@@ -124,6 +130,7 @@ export function jobAcceptanceReport(
       }
     }
   });
-  update(null);
+  note.setAttribute("role", "status");
+  note.textContent = "Phasenübersicht wird geladen …";
   return { element, update };
 }

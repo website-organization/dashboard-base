@@ -5,6 +5,7 @@ import { browserLaunchOptions } from "./launch.js";
 import { originalFile, originalResources } from "./original-task.js";
 import { fullPageReference } from "./full-page-reference.js";
 import { originalInteractions } from "./original-interactions.js";
+import { originalFunctionIntents } from "./original-function-intents.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
 import { originalPanorama } from "./original-panorama.js";
@@ -83,7 +84,7 @@ export async function executeOriginalAudit(
           }
           scrollTo(0, 0);
         });
-        const capturedDocument = await originalDom(page);
+        const capturedDocument = await originalDom(page, false, payload.capture_scope === "FUNCTION_INTENT");
         let fullHeight = 1000;
         let fullWidth = width;
         const screenshot = async () => {
@@ -93,14 +94,16 @@ export async function executeOriginalAudit(
           return artifacts.write(width, reference.content, 4_194_304);
         };
         let initial = payload.models || payload.booklet_pages ? null : await screenshot();
-        const interactions =
-          payload.models || payload.booklet_pages || payload.map_frame_url
+        const intentOnly = payload.capture_scope === "FUNCTION_INTENT";
+        const interactions = intentOnly
+          ? originalFunctionIntents(capturedDocument)
+          : payload.models || payload.booklet_pages || payload.map_frame_url
             ? undefined
             : await originalInteractions(page, requests, payload.interaction_resume?.[String(width)]);
-        const panorama = await originalPanorama(page, width);
-        const slider = await originalSlider(page, requests);
-        const lightbox = await originalLightbox(page, requests);
-        const catalog = await originalCatalog(page, payload, requests);
+        const panorama = intentOnly ? undefined : await originalPanorama(page, width);
+        const slider = intentOnly ? undefined : await originalSlider(page, requests);
+        const lightbox = intentOnly ? undefined : await originalLightbox(page, requests);
+        const catalog = intentOnly ? undefined : await originalCatalog(page, payload, requests);
         const model = payload.models && (await originalModel(page, width, payload.models, requests, artifacts));
         const booklet =
           payload.booklet_pages &&

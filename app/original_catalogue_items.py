@@ -1,5 +1,6 @@
 from app.source_audit_reconciliation import observed_anchor_targets
 from app.source_function_inventory import inventory_digest
+from app.source_rendered_forms import catalogue_rendered_forms
 
 source_collections = {"text": "TEXT", "links": "LINK", "media": "MEDIA", "forms": "FORM", "interactive_elements": "ELEMENT", "scripts": "SCRIPT"}
 rendered_collections = {"texts": "TEXT", "links": "LINK", "media": "RENDERED_MEDIA", "controls": "RENDERED_CONTROL", "frames": "FRAME"}
@@ -64,7 +65,7 @@ class OriginalCatalogue:
         for position, value in enumerate(source.get("unavailable_pages", [])):
             self.add("UNAVAILABLE_DOCUMENT", value, {"page": None, "collection": "source", "field": "unavailable_pages", "position": position})
 
-    def rendered_view(self, page, width, document):
+    def rendered_view(self, page, width, document, url=None):
         self.add(
             "RENDERED_DOCUMENT",
             {"title": document["title"], "language": document["language"]},
@@ -76,6 +77,11 @@ class OriginalCatalogue:
                 if field == "controls" and position in targets and targets[position] != value["attributes"]["href"]:
                     value = {**value, "original_href": value["attributes"]["href"], "attributes": {**value["attributes"], "href": targets[position]}}
                 self.add(kind, value, {"page": page, "collection": "rendered", "width": width, "field": field, "position": position})
+
+        if "forms" in document:
+            if not url:
+                raise ValueError("Gerenderte Formularverträge benötigen ihre tatsächliche Originalseitenadresse")
+            catalogue_rendered_forms(self, page, width, document, url)
 
     def finding(self, page, position, value):
         original = {key: entry for key, entry in value.items() if key not in {"width", "id"}}

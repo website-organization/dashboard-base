@@ -14,7 +14,8 @@ export function mobileLead(
 ): HTMLElement {
   const card = document.createElement("section");
   card.className = "mobile-lead-card";
-  const open = records.filter((row) => row.telephone_status === "NOT_CALLED");
+  const open = records.filter((row) => ["NOT_CALLED", "DEFERRED"].includes(row.telephone_status));
+  open.sort((a, b) => Number(a.telephone_status === "DEFERRED") - Number(b.telephone_status === "DEFERRED"));
   const lead = open.find((row) => row.id === workflow.focus_target_id) ?? open[0];
   const dismiss = document.createElement("button");
   dismiss.type = "button";
@@ -33,6 +34,11 @@ export function mobileLead(
   if (lead) {
     card.dataset.targetId = String(lead.id);
     card.append(leadContact(lead), leadEditor(lead, "mobile", undefined, changed));
+    if (lead.telephone_status === "DEFERRED") {
+      const deferred = document.createElement("p");
+      deferred.textContent = "Zur späteren Bearbeitung vorgemerkt.";
+      card.append(deferred);
+    }
   }
   const actions = document.createElement("div");
   actions.className = "actions";

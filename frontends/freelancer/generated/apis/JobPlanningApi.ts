@@ -22,6 +22,8 @@ export class JobPlanningApi {
     round?: number;
     compact?: boolean;
     phase?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+    captureSummary?: boolean;
+    capturePage?: number;
   }): Promise<JobAcceptanceReport> {
     const path = "/api/jobs/{job_id}/acceptance-report".replace("{" + "job_id" + "}", encodeURIComponent(String(parameters.jobId)));
     const query = new URLSearchParams();
@@ -29,6 +31,8 @@ export class JobPlanningApi {
     if (parameters.round !== undefined) query.set("round", String(parameters.round));
     if (parameters.compact !== undefined) query.set("compact", String(parameters.compact));
     if (parameters.phase !== undefined) query.set("phase", String(parameters.phase));
+    if (parameters.captureSummary !== undefined) query.set("capture_summary", String(parameters.captureSummary));
+    if (parameters.capturePage !== undefined) query.set("capture_page", String(parameters.capturePage));
     const body = undefined;
     return request(this.options, path, "GET", query, body, headers);
   }

@@ -35,10 +35,10 @@ class ActualLeadUndoCases(LeadWorkflowCase):
         self.assertEqual(self.second.telephone_status, "UNREACHABLE")
         self.assertTrue(all(decision.undone_at is None for decision in database.session.query(LeadDecision)))
 
-    def test_mobile_undo_at_ten_open_contacts_releases_only_newest_unused_replacement_assignment(self):
+    def test_mobile_undo_at_200_open_contacts_releases_only_newest_unused_replacement_assignment(self):
         response = self.decide(self.first, "REJECTED", undoable=True)
         revision = response.json["workflow"]["revision"]
-        replacements = [self.target() for _ in range(9)]
+        replacements = [self.target() for _ in range(199)]
         latest = replacements[-1]
         response = self.post("/api/leads/undo", {"revision": revision})
         self.assertEqual(response.status_code, 200)
@@ -46,14 +46,14 @@ class ActualLeadUndoCases(LeadWorkflowCase):
         self.assertIsNone(database.session.query(LeadAssignment).filter_by(target_id=latest.id).one_or_none())
         self.assertEqual(latest.telephone_status, "NOT_CALLED")
         owned = database.session.query(LeadAssignment).filter_by(freelancer_id=self.freelancer.id).count()
-        self.assertEqual(owned, 10)
+        self.assertEqual(owned, 200)
         self.assertIsNotNone(database.session.query(LeadAssignment).filter_by(target_id=self.foreign.id).one_or_none())
 
     def test_mobile_undo_cannot_release_an_older_assignment_when_no_replacement_is_available(self):
         response = self.decide(self.first, "REJECTED", undoable=True)
         revision = response.json["workflow"]["revision"]
         decision = database.session.query(LeadDecision).one()
-        for _ in range(9):
+        for _ in range(199):
             target = self.target()
             assignment = database.session.query(LeadAssignment).filter_by(target_id=target.id).one()
             assignment.assigned_at = decision.created_at - timedelta(seconds=1)
@@ -61,4 +61,4 @@ class ActualLeadUndoCases(LeadWorkflowCase):
         self.assertEqual(self.post("/api/leads/undo", {"revision": revision}).status_code, 409)
         self.assertEqual(self.first.telephone_status, "REJECTED")
         self.assertIsNone(decision.undone_at)
-        self.assertEqual(database.session.query(LeadAssignment).filter_by(freelancer_id=self.freelancer.id).count(), 11)
+        self.assertEqual(database.session.query(LeadAssignment).filter_by(freelancer_id=self.freelancer.id).count(), 201)

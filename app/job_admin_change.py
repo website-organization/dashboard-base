@@ -13,7 +13,7 @@ def public_admin_phase(build, review, phase):
     state = review.get("admin_change", {})
     fields = {5: ("design", "calls"), 0: ("design", "plan", "calls"), 9: (), 2: ("goals",), 7: (), 4: ("inspection", "calls", "diff")}[phase]
     try:
-        with artifact_manifest(build.id, create=False) as (directory, manifest):
+        with artifact_manifest(build.id, create=False, snapshot=True) as (directory, manifest):
             values = PhaseStateValues(directory, manifest)
             source = manifest.get("state", {}).get("fields", {})
             state = {key: metadata_path(values, source, ("admin_change", key)) for key in fields}

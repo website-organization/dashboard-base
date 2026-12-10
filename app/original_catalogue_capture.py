@@ -4,6 +4,7 @@ from app.original_catalogue_items import OriginalCatalogue
 from app.original_catalogue_lightboxes import catalogue_lightbox_states
 from app.original_catalogue_resources import catalogue_archived_responses
 from app.original_catalogue_sliders import catalogue_slider_states
+from app.source_capture_policy import capture_observation_kind, collects_function_intent, comparison_finding_kinds
 from app.source_catalog_contract import catalog_controls
 from app.source_catalog_observations import catalog_observation_policy
 from app.source_function_inventory import inventory_digest
@@ -48,7 +49,11 @@ def capture_original_catalogue(review, build_id):
         catalogue.source_page(page, index)
         rows = artifact_records("views", build_id, source_sha256=digest, page_index=index)
         summary = audit["pages"][str(index)]
-        if catalog_controls(page) and summary.get("catalog_policy") != catalog_observation_policy:
+        if (
+            summary.get("capture_scope") != "FUNCTION_INTENT"
+            and catalog_controls(page)
+            and summary.get("catalog_policy") != catalog_observation_policy
+        ):
             raise ValueError("Originalpositionsbestand benötigt tatsächlich aufgeklappte vollständige Produktzustände")
         if [row.width for row in rows] != [1440, 390] or inventory_digest([row.proof for row in rows]) != summary.get("evidence_sha256"):
             raise ValueError("Originalpositionsbestand benötigt unveränderte eigene Desktop- und Mobilnachweise")
@@ -57,12 +62,16 @@ def capture_original_catalogue(review, build_id):
                 raise ValueError("Originalposition verweist auf einen anderen ursprünglichen Dokumentstand")
             if row.screenshot_sha256 != row.proof["view"]["screenshot"]["sha256"]:
                 raise ValueError("Originalposition besitzt keinen passenden Bildnachweis")
-            catalogue.rendered_view(index, row.width, row.proof["view"]["document"])
+            catalogue.rendered_view(index, row.width, row.proof["view"]["document"], page["url"])
             catalogue_slider_states(catalogue, index, row.width, row.proof["view"])
             catalogue_lightbox_states(catalogue, index, row.width, row.proof["view"])
             catalogue_catalog_states(catalogue, index, row.width, row.proof["view"])
             catalogue_interaction_states(catalogue, index, row.width, row.proof["view"])
         for position, value in enumerate(summary["findings"]):
+            if collects_function_intent(review) and (
+                value.get("kind") in comparison_finding_kinds or capture_observation_kind(value.get("kind", ""))
+            ):
+                continue
             catalogue.finding(index, position, value)
     for entry in resources.get("index", []):
         response = resources["responses"].get(entry["url"])

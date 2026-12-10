@@ -10,6 +10,7 @@ from app.media_svg import svg_content
 formats = {
     "PNG": (".png", "image/png"),
     "JPEG": (".jpg", "image/jpeg"),
+    "MPO": (".jpg", "image/jpeg"),
     "WEBP": (".webp", "image/webp"),
     "GIF": (".gif", "image/gif"),
     "ICO": (".ico", "image/x-icon"),

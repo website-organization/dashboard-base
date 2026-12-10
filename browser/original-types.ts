@@ -21,6 +21,7 @@ export interface OriginalAuditPayload {
   document_sha256: string;
   catalogs?: OriginalCatalogTarget[];
   interaction_resume?: Record<string, OriginalInteractionResume>;
+  capture_scope?: "FUNCTION_INTENT";
   map_frame_url?: string;
   booklet_pages?: string[];
   booklet_actions?: BookletTarget[];
@@ -36,6 +37,7 @@ export interface OriginalResource {
 }
 
 export interface OriginalDom {
+  forms?: { control: number; controls: number[]; markup: string; private_values_removed: true; base_url?: string }[];
   title: string;
   language: string;
   texts: string[];

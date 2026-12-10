@@ -101,25 +101,24 @@ async function processRequest(name: string): Promise<void> {
   await rename(temporary, output);
 }
 
+const activeRequests = new Set<string>();
+
 while (true) {
   try {
     const files = (await readdir(requests)).filter((name) => /^[a-f0-9]{32}\.json$/.test(name)).sort();
-    let cursor = 0;
-    await Promise.all(
-      Array.from({ length: Math.min(64, files.length) }, async () => {
-        while (cursor < files.length) {
-          const name = files[cursor++];
-          try {
-            await processRequest(name);
-          } catch {
-            process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n");
-          }
-        }
-      }),
-    );
+    const completed = new Set(await readdir(responses));
+    for (const name of files) {
+      if (activeRequests.size >= 64) break;
+      if (activeRequests.has(name) || completed.has(name)) continue;
+      activeRequests.add(name);
+      void processRequest(name)
+        .catch(() => process.stderr.write("Mock-Browserauftrag konnte nicht abgeschlossen werden.\n"))
+        .finally(() => activeRequests.delete(name));
+    }
     const artifacts = "(?:[0-9]{3,9}\\.jpg|download-[0-9]{3,9}\\.bin)(?:\\.partial)?";
     const generated = new RegExp(`^[a-f0-9]{32}(?:\\.(?:json|partial|progress|progress\\.partial)|-(?:1440|390)-${artifacts})$`);
     for (const name of (await readdir(responses)).filter((name) => generated.test(name))) {
+      if ([...activeRequests].some((request) => name.startsWith(request.slice(0, 32)))) continue;
       try {
         const owner = files.find((request) => name.startsWith(request.slice(0, 32)) || name.startsWith(presentationIdentifier(request.slice(0, 32))));
         await lstat(join(requests, owner ?? name.slice(0, 32) + ".json"));

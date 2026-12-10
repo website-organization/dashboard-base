@@ -1,5 +1,6 @@
 import threading
 import unittest
+from concurrent.futures import Future
 from contextlib import ExitStack
 from unittest.mock import patch
 
@@ -39,20 +40,32 @@ class WorkerBootstrapCases(unittest.TestCase):
             clock[0] = times[len(rounds)]
             return True
 
+        def submit(function):
+            future = Future()
+            try:
+                future.set_result(function())
+            except BaseException as error:
+                future.set_exception(error)
+            return future
+
         def schedule(name):
             calls.append((name, clock[0], has_app_context(), current_app.name if has_app_context() else None, threading.get_ident()))
             if name == failure and sum(value[0] == name for value in calls) == 1:
                 raise RuntimeError("Own controlled scheduler failure")
 
         with ExitStack() as stack:
+            executor = stack.enter_context(patch("app.job_worker_pool.ThreadPoolExecutor"))
+            executor.return_value.__enter__.return_value.submit.side_effect = submit
             sampler = stack.enter_context(patch("app.hosting_sampler.start_hosting_sampler"))
+            cleanup = stack.enter_context(patch("app.job_cleanup.start_job_cleanup"))
             stack.enter_context(patch("app.worker.threading.Thread", side_effect=spawn))
             stack.enter_context(patch("app.worker.time.monotonic", side_effect=lambda: clock[0]))
             stack.enter_context(patch("app.worker.process_once", side_effect=process))
             for name, (path, _, _) in schedulers.items():
                 stack.enter_context(patch(path, side_effect=lambda name=name: schedule(name)))
-            start_worker(application)
+            start_worker(application, concurrency=1)
             sampler.assert_called_once_with(application)
+            cleanup.assert_called_once_with(application)
             self.assertEqual(len(threads), 1)
             threads[0].join(timeout=5)
             self.assertFalse(threads[0].is_alive(), "Own bootstrap thread did not terminate")

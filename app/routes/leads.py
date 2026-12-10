@@ -1,11 +1,11 @@
 from flask import Blueprint, abort, g, jsonify
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 
 from app.access import require_role
 from app.database import database
-from app.lead_assignment import assigned_target, lock_freelancer, open_lead_count
+from app.lead_assignment import assigned_target, lock_freelancer, maximum_open_leads, open_lead_count
 from app.lead_changes import lead_workflow, require_revision, save_lead_decision
-from app.models import Customer, Invoice, LeadAssignment, MockSite, Target
+from app.models import Customer, Invoice, LeadAssignment, LeadDecision, MockSite, Target
 from app.requests import json_body
 from app.serialization import target_joins, target_record
 
@@ -16,7 +16,10 @@ leads = Blueprint("leads", __name__, url_prefix="/api")
 @require_role("FREELANCER")
 def list_leads():
     query = target_joins(select(Target, LeadAssignment, Customer, Invoice)).where(LeadAssignment.freelancer_id == g.user.id)
-    rows = database.session.execute(query.order_by(Target.id)).all()
+    deferred_order = select(func.max(LeadDecision.id)).where(LeadDecision.target_id == Target.id).correlate(Target).scalar_subquery()
+    rows = database.session.execute(
+        query.order_by(case((Target.telephone_status == "DEFERRED", 1), else_=0), deferred_order.asc().nullsfirst(), Target.id)
+    ).all()
     return jsonify([target_record(*row, include_customer_code=False) for row in rows])
 
 
@@ -31,7 +34,9 @@ def reserve_leads():
         ~select(LeadAssignment.id).where(LeadAssignment.target_id == Target.id).exists(),
         ~select(MockSite.slug).where(MockSite.target_id == Target.id).exists(),
     )
-    selected = database.session.scalars(available.limit(max(0, 10 - open_lead_count())).with_for_update(skip_locked=True, of=Target)).all()
+    selected = database.session.scalars(
+        available.limit(max(0, maximum_open_leads - open_lead_count())).with_for_update(skip_locked=True, of=Target)
+    ).all()
     database.session.add_all([LeadAssignment(target_id=target.id, freelancer_id=g.user.id) for target in selected])
     database.session.commit()
     return jsonify(reserved=len(selected))

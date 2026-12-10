@@ -6,6 +6,7 @@ from flask import abort
 from app.admin_change_identity import lead_directory
 from app.build_artifact_files import json_artifact, read_artifact_file, write_artifact_file
 from app.build_artifact_layout import build_artifact_directory
+from app.job_deletion_legacy import cleaned_initial_generation
 from app.lead_git_repository import LeadGitRepository
 
 
@@ -50,7 +51,7 @@ def deletion_checkpoint(repository, build, deleting=()):
 def generation_deletion_git(build, deleting=()):
     lead = lead_directory(build_artifact_directory(build.id, create=False))
     if not (lead / ".git").exists():
-        if requires_deletion_checkpoint(build):
+        if requires_deletion_checkpoint(build) and not cleaned_initial_generation(build, lead):
             abort(409, "Das lokale Git-Repository für die Auftragsrücksetzung fehlt")
         yield None, None
         return

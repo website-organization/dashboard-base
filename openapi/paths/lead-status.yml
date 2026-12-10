@@ -3,7 +3,7 @@ post:
   - Leads
   operationId: changeLeadStatus
   description: >-
-    Nur eigene Kontakte ändern. Einen bearbeiteten Kontakt nur bei freiem Platz unter den zehn offenen Kontakten wieder öffnen;
+    Nur eigene Kontakte ändern. Einen bearbeiteten Kontakt nur bei freiem Platz unter den 200 offenen oder zurückgestellten Kontakten wieder öffnen;
     andernfalls HTTP 409 ohne Statusänderung.
   responses:
     '200':

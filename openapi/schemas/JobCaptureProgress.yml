@@ -1,0 +1,6 @@
+type: object
+nullable: true
+required: [discovered_urls, waiting_urls]
+properties:
+  discovered_urls: {type: integer, minimum: 0}
+  waiting_urls: {type: integer, minimum: 0}

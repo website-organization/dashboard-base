@@ -53,7 +53,10 @@ def include_booklet_evidence(context, review, page):
             and result.get("media_verification", {}).get("assessment", {}).get("status") != "VERIFIED"
         ]
         browser = review.get("linked_booklet_browser", {}).get("pages", {}).get(url)
-        if browser and browser.get("binding") in {booklet_binding(document, archive), booklet_binding(document, archive, policy=2)}:
+        if browser and browser.get("capture_scope") == "FUNCTION_INTENT" and browser.get("binding") == booklet_binding(document, archive):
+            evidence["function_intent"] = browser
+            evidence["execution_verified"] = False
+        elif browser and browser.get("binding") in {booklet_binding(document, archive), booklet_binding(document, archive, policy=2)}:
             views = browser.get("navigation", [])
             evidence["browser_source_binding"] = browser["binding"]
             evidence["browser_navigation"] = [planning_observation(view) for view in views]
@@ -94,6 +97,12 @@ def include_booklet_evidence(context, review, page):
         )
     if missing:
         context["missing_source_information"]["linked_booklets"] = missing
+    if review.get("source_intent_policy") == 1 and publications:
+        context["linked_booklet_acceptance"] = (
+            "Erhalte die belegten Broschürenseiten, ihre Reihenfolge, die konfigurierten Bildbereiche, Downloads und Linkziele. "
+            "Konfiguration und gesicherte Dateien belegen die gewollte Leserfunktion. Ein Bediennachweis der Originalwebsite ist nicht erforderlich. "
+            "Unklare oder fehlende Inhalte konkret benennen. Behaupte keine geprüfte Originalausführung; plane eine funktionierende neue Bedienung."
+        )
 
 
 def generation_booklet_entries(review, page):

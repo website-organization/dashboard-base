@@ -122,7 +122,7 @@
 "JobAdminChangeMediaGoal":{"$ref":"./schemas/JobAdminChangeMediaGoal.yml"},
 "JobAdminChangeCall":{"$ref":"./schemas/JobAdminChangeCall.yml"},
 "JobAdminChangeNote":{"$ref":"./schemas/JobAdminChangeNote.yml"},
-"JobMediaVariant":{"$ref":"./schemas/JobMediaVariant.yml"},
+"JobMediaVariant":{"$ref":"./schemas/JobMediaVariant.yml"},"JobCaptureProgress":{"$ref":"./schemas/JobCaptureProgress.yml"},
 "JobTimingPhaseWindow":{"$ref":"./schemas/JobTimingPhaseWindow.yml"},
 "JobTimingInterval":{"$ref":"./schemas/JobTimingInterval.yml"},"JobPipelinePhase":{"$ref":"./schemas/JobPipelinePhase.yml"},"JobPipelineAction":{
 "$ref":"./schemas/JobPipelineAction.yml"},"JobPhaseTimeWindow":{"$ref":"./schemas/JobPhaseTimeWindow.yml"},"JobPhaseRetryRequest":{"$ref":

@@ -1,5 +1,4 @@
 import hashlib
-from collections import defaultdict
 from io import BytesIO
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
@@ -8,12 +7,10 @@ from PIL import Image
 
 from app.build_artifact_records import artifact_records
 from app.media_formats import verified_image
-from app.original_catalogue_storage import load_original_catalogue
 from app.rebuild_model_frames import original_model_frame_input, stored_model_frame_visuals
 from app.rebuild_original_panoramas import original_panorama_urls, panorama_original_sheets
 from app.rebuild_plan_visuals import rebuild_visual_metadata
 from app.resource_bitmap_frames import resource_bitmap_suffixes
-from app.resource_bitmap_visuals import resource_bitmap_exclusions, resource_bitmap_views
 from app.source_function_inventory import inventory_digest
 
 design_image_instructions = (
@@ -64,21 +61,6 @@ def design_visual_inputs(progress):
     panoramas = original_panorama_urls(source)
     for index, urls in panoramas.items():
         for entry, content in panorama_original_sheets(build_id, digest, index, urls):
-            remember(content, entry)
-    excluded = resource_bitmap_exclusions([{"url": url} for urls in panoramas.values() for url in urls])
-    catalogue = load_original_catalogue(state, build_id)
-    pages = defaultdict(lambda: defaultdict(list))
-    for item in catalogue["items"]:
-        if item["kind"] in {"MEDIA", "RESOURCE"}:
-            for index in {origin["page"] for origin in item["origins"] if type(origin["page"]) is int}:
-                pages[index][item["kind"]].append(item)
-    grouped = defaultdict(list)
-    for row in rows:
-        grouped[row.url.split("#", 1)[0]].append(row)
-    cache = {}
-    for index, kinds in sorted(pages.items()):
-        groups = [{"kind": kind, "items": items} for kind, items in kinds.items()]
-        for entry, content in resource_bitmap_views(grouped, groups, excluded, index, cache):
             remember(content, entry)
     for entry in stored_model_frame_visuals(build_id, state).get("model_frame_visuals", {}).values():
         remember(original_model_frame_input(build_id, entry), entry)

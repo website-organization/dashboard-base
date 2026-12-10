@@ -5,7 +5,7 @@ import { phaseCopyControls } from "./job-phase-copy";
 import { actionLink } from "./action-link";
 
 import { phaseStatuses as labels } from "./job-phase-content";
-import { phaseContentLoader, type LoadedPhase } from "./job-phase-loader";
+import { phaseContentLoader, type PhaseFetcher } from "./job-phase-loader";
 import { registerPhasePanel } from "./job-panel-retention";
 
 const names = ["Erfassung", "Nachbauplanung", "Umsetzung", "Prüfplanerstellung", "Prüfung"];
@@ -17,7 +17,7 @@ export function jobPipelinePhases(
   round?: number,
   retry?: (index: number, generation: number) => Promise<void>,
   singleRun = false,
-  loadPhase?: (index: number) => Promise<LoadedPhase>,
+  loadPhase?: PhaseFetcher,
 ): HTMLElement {
   const list = document.createElement("ol");
   list.className = "job-phases";
@@ -61,7 +61,7 @@ export function jobPipelinePhases(
     timing.className = "job-phase-timing";
     timingDisplay.bind(timing, { ...(index === 7 ? cleanupWindow(phase) : phase), phase_index: index, phase_round: round });
     const loader = compact ? undefined : phaseContentLoader(details, phase, index, extra, independent, timingDisplay, loadPhase);
-    title.append(label, timing, phaseCopyControls(details, name, position + 1, round, loader?.load));
+    title.append(label, timing, phaseCopyControls(details, name, position + 1, round, loader?.load, loader?.report));
     let current = phase;
     let retryButton: HTMLButtonElement | undefined;
     if (retry && !compact) {

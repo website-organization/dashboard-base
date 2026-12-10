@@ -1,5 +1,6 @@
 import type { jobTimingDisplay } from "./job-timing-display";
 import type { JobPlanningScope } from "./generated/models/JobPlanningScope";
+import type { JobPhasePage } from "./generated/models/JobPhasePage";
 import { jobRebuildPlanning } from "./job-rebuild-planning";
 import type { JobAcceptanceReport } from "./generated/models/JobAcceptanceReport";
 import { jobTestPlanning } from "./job-test-planning";
@@ -16,6 +17,7 @@ export function jobPhaseExtra(
   originals: (() => Promise<void>) | null,
   timing: ReturnType<typeof jobTimingDisplay>,
   plan: (scope: JobPlanningScope, kind: "rebuild" | "test") => HTMLElement,
+  loadCapturePage?: (key: string) => Promise<JobPhasePage>,
 ): HTMLElement {
   const content = document.createElement("div");
   if (report.rounds[0].phases[String(index)]?.admin_change != null) return content;
@@ -24,7 +26,15 @@ export function jobPhaseExtra(
   const kind = index === 5 ? "DESIGN" : index === 6 ? "MAPPING" : index === 1 && hasDesign ? "PAGE_PLANS" : null;
   if (kind) content.append(jobWebsitePlanning(stages?.[kind], kind));
   if (index === 0 || index === 2)
-    content.append(jobPhaseWorkPages(report.rounds[0].work_pages?.[String(index)] ?? [], report.rounds[0].phases[String(index)], index));
+    content.append(
+      jobPhaseWorkPages(
+        report.rounds[0].work_pages?.[String(index)] ?? [],
+        report.rounds[0].phases[String(index)],
+        index,
+        index === 0 ? loadCapturePage : undefined,
+        index === 0 ? report.rounds[0].capture_progress : undefined,
+      ),
+    );
   if (index === 0 && originals) content.append(actionLink("Originalbestand und Befunde", originals));
   if (index === 0 && !originals) {
     const note = document.createElement("p");

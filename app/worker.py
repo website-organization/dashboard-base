@@ -3,9 +3,12 @@ import threading
 import time
 
 from flask import g
+from sqlalchemy.exc import TimeoutError as DatabasePoolTimeout
 
+from app.build_progress import BuildAlreadyRunning
 from app.database import database
 from app.job_deferred import JobDeferred
+from app.job_worker_pool import maximum_parallel_jobs, run_job_pool
 from app.queue import claim, defer_job, finish, heartbeat
 
 logger = logging.getLogger(__name__)
@@ -48,7 +51,11 @@ def process_once(application):
             finish(envelope)
         except JobDeferred as error:
             defer_job(envelope, error)
+        except BuildAlreadyRunning:
+            defer_job(envelope, JobDeferred("UPDATE_BUSY", 2))
         except Exception as error:
+            if isinstance(error, DatabasePoolTimeout):
+                logger.error("Datenbankpool für Auftrag %s erschöpft: %s", envelope["id"], str(error)[:1000])
             finish(envelope, error)
         finally:
             stopped.set()
@@ -57,7 +64,7 @@ def process_once(application):
         return True
 
 
-def start_worker(application):
+def start_worker(application, concurrency=maximum_parallel_jobs):
     from app.hosting_sampler import start_hosting_sampler
     from app.job_cleanup import start_job_cleanup
 
@@ -79,7 +86,9 @@ def start_worker(application):
         next_hosting_sync = 0
         next_mock_sync = 0
         next_health_sync = 0
-        while True:
+
+        def schedule():
+            nonlocal next_sync, next_bank_sync, next_demo_sync, next_hosting_sync, next_mock_sync, next_health_sync
             if application.config.get("WEBSITE_STORAGE_DIRECTORY") and time.monotonic() >= next_health_sync:
                 next_health_sync = time.monotonic() + 30
                 try:
@@ -129,11 +138,7 @@ def start_worker(application):
                 except Exception as error:
                     next_sync = time.monotonic() + 60
                     logger.error("Mail-Synchronisation nicht verfügbar: %s", type(error).__name__)
-            try:
-                if process_once(application):
-                    continue
-            except Exception as error:
-                logger.error("Worker nicht verfügbar: %s", type(error).__name__)
-            threading.Event().wait(2)
+
+        run_job_pool(application, process_once, schedule, concurrency)
 
     threading.Thread(target=run, name="persistent-job-worker", daemon=True).start()

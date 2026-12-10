@@ -12,7 +12,7 @@ def prepare_interaction_bindings(progress, workspace, repository=None):
         observations = {
             index: original_slider_evidence(progress.state, progress.build_id, index)
             for index, page in enumerate(progress.state["source"]["pages"])
-            if slider_source_controls(page)
+            if slider_source_controls(page) and progress.state.get("source_intent_policy") != 1
         }
         files, bindings = interaction_binding_files({**progress.state, "source": planned_original_source(progress.state)}, observations)
         if not files:

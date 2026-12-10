@@ -7,7 +7,8 @@ const listing = `
 <label>Suchen<input id="search" type="search" placeholder="Kontakt, Freelancer oder Status" /></label>
 <label>Freelancer<select id="freelancer-filter"><option value="">Alle</option></select></label>
 <label>Anrufstatus<select id="telephone-status"><option value="">Alle</option>
-<option>NOT_CALLED</option><option>EMAIL_APPROVED</option><option>REJECTED</option><option>UNREACHABLE</option><option>NOT_SUITABLE</option>
+<option>NOT_CALLED</option><option>DEFERRED</option>
+<option>EMAIL_APPROVED</option><option>REJECTED</option><option>UNREACHABLE</option><option>NOT_SUITABLE</option>
 </select></label>
 <label>Rechnung<select id="invoice"><option value="">Alle</option><option>OPEN</option><option>PARTIAL</option>
 <option>PAID</option><option>REVERSED</option></select></label>

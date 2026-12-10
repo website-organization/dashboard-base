@@ -2,6 +2,7 @@ import re
 import shutil
 
 from app.build_artifact_files import artifact_manifest
+from app.job_deletion_browser import delete_build_browser_files
 from app.mock_browser_files import browser_directories
 from app.source_function_cleanup import remove_function_request
 from app.website_phase_git import restore_phase_commit
@@ -15,6 +16,8 @@ def clean_phase_retry_files(progress):
         return
     number = request["round"]
     policy = progress.state["pipeline"].get("policy", 1)
+    if request["phase"] == 0:
+        delete_build_browser_files(progress.build_id)
     position = project_phase_number(request["phase"], policy) if policy in {7, 8} else project_phases[request["phase"]]
     if request.get("requests"):
         directories = browser_directories()

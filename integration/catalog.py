@@ -100,6 +100,7 @@ catalog = [
     "integration.hosting_retirement_proofs",
     "integration.hosting_collector",
     "integration.hosting_sampler",
+    "integration.lead_deferred",
     "integration.lead_decisions",
     "integration.lead_undo",
     "integration.hosting_warning",

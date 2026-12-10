@@ -19,7 +19,7 @@ def interaction_binding_files(review, observations):
             if language not in navigation_messages:
                 raise ValueError("Originalnavigation benötigt ihre vollständig verfügbare eigene Sprachbedienung")
             selections.append(("NAVIGATION", navigation, navigation_messages[language], navigation["evidence"]["control"]))
-        if slider_source_controls(page):
+        if slider_source_controls(page) and review.get("source_intent_policy") != 1:
             language = navigation["definition"]["language"] if navigation else page.get("language")
             if language not in slideshow_messages or index not in observations:
                 raise ValueError("Original-Bilderfolge benötigt ihre eigene vollständig erfasste Sprach- und Zustandsbedienung")

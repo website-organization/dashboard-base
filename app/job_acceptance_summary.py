@@ -79,7 +79,7 @@ def job_acceptance_summary(build, review, job=None):
     runtime = f"{job.status}:{job.paused}:{job.run_sequence}:{job.finished_at}:{job.report_deleted_at}" if job else ""
     runtime += ":cleanup:" + str(cleanup_live)
     planning_version = f"{tracking.get('updated_at', '')}:{test_tracking.get('updated_at', '')}:{review.get('admin_change_updated_at', '')}"
-    generation_version = inventory_digest(generation_progress(review))
+    generation_version = inventory_digest(generation_progress(review)) + str(review.get("source_capture_progress", {}).get("revision", ""))
     return {
         "round": current,
         "single_run": single_run,

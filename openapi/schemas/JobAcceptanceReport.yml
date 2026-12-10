@@ -16,6 +16,7 @@ properties:
       type: object
       required: [number, phases, started_at]
       properties:
+        capture_progress: {$ref: JobCaptureProgress.yml}
         website_planning:
           type: object
           additionalProperties: {$ref: JobWebsitePlanningStage.yml}

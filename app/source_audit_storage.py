@@ -10,6 +10,7 @@ from app.source_interaction_resume import merged_interaction_observation
 from app.source_lightbox_observations import lightbox_observation_policy, original_lightbox_controls
 from app.source_panorama_observations import panorama_observation_policy
 from app.source_slider_observations import requires_slider_observation, slider_observation_policy
+from app.source_view_observations import collect_original_view
 
 
 def original_audit_rows(build_id, digest, index):
@@ -29,10 +30,12 @@ def stored_original_audit(build_id, digest, index, summary):
 
 
 def store_original_audit(build_id, digest, index, current, page, views, resources_sha256=None):
+    intent_only = len(views) == 2 and all(view.get("interactions", {}).get("policy") == 2 for view, _ in views)
     existing = {row.width: row for row in original_audit_rows(build_id, digest, index)}
     findings, proofs = [], []
     for view, image in views:
-        findings.extend({**entry, "width": view["width"]} for entry in reconcile_original_view(page, view))
+        observations = collect_original_view(page, view) if intent_only else reconcile_original_view(page, view)
+        findings.extend({**entry, "width": view["width"]} for entry in observations)
         prior = existing.get(view["width"])
         if view.get("interactions") is not None:
             previous = prior.proof["view"].get("interactions") if prior else None
@@ -65,10 +68,15 @@ def store_original_audit(build_id, digest, index, current, page, views, resource
         "evidence_sha256": inventory_digest(proofs),
         "findings": findings,
         "widths": [1440, 390],
-        "interaction_policy": interaction_observation_policy,
-        "interaction_complete": all(view.get("interactions", {}).get("complete") is True for view, _ in views),
-        **({"panorama_policy": panorama_observation_policy} if page.get("panoramas") else {}),
-        **({"slider_policy": slider_observation_policy} if requires_slider_observation(page) or any("slider" in view for view, _ in views) else {}),
-        **({"lightbox_policy": lightbox_observation_policy} if original_lightbox_controls(page) else {}),
-        **({"catalog_policy": catalog_observation_policy} if catalog_controls(page) else {}),
+        "interaction_policy": 2 if intent_only else interaction_observation_policy,
+        "interaction_complete": not intent_only and all(view.get("interactions", {}).get("complete") is True for view, _ in views),
+        **({"capture_scope": "FUNCTION_INTENT", "intent_complete": True, "execution_verified": False} if intent_only else {}),
+        **({"panorama_policy": panorama_observation_policy} if not intent_only and page.get("panoramas") else {}),
+        **(
+            {"slider_policy": slider_observation_policy}
+            if not intent_only and (requires_slider_observation(page) or any("slider" in view for view, _ in views))
+            else {}
+        ),
+        **({"lightbox_policy": lightbox_observation_policy} if not intent_only and original_lightbox_controls(page) else {}),
+        **({"catalog_policy": catalog_observation_policy} if not intent_only and catalog_controls(page) else {}),
     }

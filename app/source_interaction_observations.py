@@ -1,12 +1,15 @@
 import re
 
 from app.source_audit_reconciliation import reconcile_original_view
+from app.source_intent_observations import validate_function_intents
 
 interaction_observation_policy = 1
 
 
 def validate_interaction_observation(view, page):
     value = view.get("interactions")
+    if isinstance(value, dict) and value.get("policy") == 2:
+        return validate_function_intents(value, view["document"])
     fields = {"policy", "complete", "states", "pending", "limitations", "continuation", "observed", "queued", "omitted", "previous_sha256"}
     if not isinstance(value, dict) or set(value) != fields or type(value["policy"]) is not int or value["policy"] != 1:
         raise ValueError("Allgemeine Originalbedienung benötigt ihren gebundenen Zustandserfassungsnachweis")
@@ -71,9 +74,13 @@ def catalogue_interaction_states(catalogue, page, width, view):
         return
     catalogue.add(
         "INTERACTION_COVERAGE",
-        {key: value for key, value in observation.items() if key != "states"},
+        {key: value for key, value in observation.items() if key not in {"states", "functions"}},
         {"page": page, "collection": "rendered", "width": width, "field": "interactions"},
     )
+    for index, function in enumerate(observation.get("functions", [])):
+        catalogue.add(
+            "FUNCTION_INTENT", function, {"page": page, "collection": "rendered", "width": width, "field": "function_intents", "position": index}
+        )
     for index, state in enumerate(observation["states"]):
         origin = {"page": page, "collection": "rendered", "width": width, "field": "interactions", "position": index}
         catalogue.add("INTERACTION_STATE", state, origin)

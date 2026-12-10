@@ -3,7 +3,7 @@ post:
   operationId: undoLeadDecision
   description: >-
     Ausschließlich die letzte mobile Entscheidung revisionsgebunden rückgängig machen. Wiederholung idempotent.
-    Ein inzwischen neu reservierter offener Kontakt kann atomar freigegeben werden, um das Zehnerlimit einzuhalten.
+    Ein inzwischen neu reservierter offener Kontakt kann atomar freigegeben werden, um das Limit von 200 offenen Kontakten einzuhalten.
   security:
   - cookieAuth: []
     csrfToken: []

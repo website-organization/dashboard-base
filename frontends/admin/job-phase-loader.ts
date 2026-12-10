@@ -2,8 +2,10 @@ import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import type { jobTimingDisplay } from "./job-timing-display";
 import { jobPhaseContent } from "./job-phase-content";
 import { replacePanelContent } from "./job-panel-retention";
+import { detachedPhaseReport } from "./job-phase-report";
 
 export type LoadedPhase = { phase: JobPipelinePhase; extra: HTMLElement };
+export type PhaseFetcher = (index: number, complete?: boolean) => Promise<LoadedPhase>;
 
 export function phaseContentLoader(
   details: HTMLDetailsElement,
@@ -12,7 +14,7 @@ export function phaseContentLoader(
   extra: (index: number) => HTMLElement,
   independent: boolean,
   timing: ReturnType<typeof jobTimingDisplay>,
-  fetch?: (index: number) => Promise<LoadedPhase>,
+  fetch?: PhaseFetcher,
 ) {
   let version = 0;
   let loaded = -1;
@@ -63,5 +65,9 @@ export function phaseContentLoader(
   details.addEventListener("toggle", () => {
     if (details.open) void load().catch(() => undefined);
   });
-  return { load, update };
+  async function report(): Promise<string> {
+    const current = fetch ? await fetch(index, true) : { phase, extra: extra(index) };
+    return detachedPhaseReport(details, jobPhaseContent(current.phase, index, current.extra, independent, timing));
+  }
+  return { load, update, report };
 }

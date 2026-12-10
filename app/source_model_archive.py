@@ -90,7 +90,14 @@ def include_model_viewer_evidence(context, review, page):
         same_archive = browser.get("documents") == review.get("linked_model_documents", {}).get("archive_identity")
         receipt = browser.get("pages", {}).get(address) if same_archive else None
         hashes = {model["url"]: model.get("sha256") for model in models}
-        if receipt and document.get("document_sha256") and receipt.get("binding") == model_viewer_evidence_binding(document, hashes, printed):
+        if (
+            receipt
+            and receipt.get("capture_scope") == "FUNCTION_INTENT"
+            and receipt.get("binding") == model_viewer_evidence_binding(document, hashes, printed)
+        ):
+            detail["function_intent"] = receipt
+            detail["execution_verified"] = False
+        elif receipt and document.get("document_sha256") and receipt.get("binding") == model_viewer_evidence_binding(document, hashes, printed):
             views = receipt["model_responses"]
             detail["browser_observations"] = views
             if receipt.get("visible_labels"):
@@ -107,7 +114,7 @@ def include_model_viewer_evidence(context, review, page):
         unsupported = status == "MODEL_VIEWER_ELEMENT" and {item["src"] for item in document["models"]} != {m["url"] for m in models}
         if unsupported or size_mismatch or not models or any(m["status"] != "GLB_INSPECTED" for m in models):
             missing.append(address)
-        elif not detail.get("browser_interaction_verified"):
+        elif not detail.get("browser_interaction_verified") and not detail.get("function_intent"):
             detail["pending_browser_evidence"] = "Die Bedienung der Originalansicht ist auf Desktop und Mobil noch nicht vollständig belegt."
             missing.append(address)
     context["linked_model_viewers"] = evidence
@@ -128,3 +135,10 @@ def include_model_viewer_evidence(context, review, page):
         )
     if missing:
         context["missing_source_information"]["linked_model_viewers"] = missing
+    if review.get("source_intent_policy") == 1:
+        context["linked_model_acceptance"] = (
+            "Binde jedes Produkt, seine Sprachfassung und seine Angaben an die gesicherten zugehörigen Modelldateien. "
+            "Die Viewer-Konfiguration belegt die beabsichtigte Anzeige, Drehung und Vergrößerung. "
+            "Ein Ausführungsnachweis des Originals ist nicht erforderlich. Erhalte belegte Modellkennzeichnungen und dokumentiere Widersprüche. "
+            "Behaupte keine erfolgreiche Originalbedienung und erfinde keine fehlenden Produktinformationen."
+        )

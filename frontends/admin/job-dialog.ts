@@ -41,7 +41,15 @@ export function jobDialog(clients: JobClients, identifier: number, changed: () =
   let previous = "";
   let busy = false;
   let revision = 0;
-  async function refresh(): Promise<void> {
+  let pending: Promise<void> | undefined;
+  function refresh(): Promise<void> {
+    if (!dialog.isConnected || !dialog.open || busy) return Promise.resolve();
+    pending ??= load().finally(() => {
+      pending = undefined;
+    });
+    return pending;
+  }
+  async function load(): Promise<void> {
     if (!dialog.isConnected || !dialog.open || busy) return;
     const requested = ++revision;
     const details = await clients.jobs.getJobDetails({ jobId: identifier, compact: true }).catch(async (error: unknown) => {

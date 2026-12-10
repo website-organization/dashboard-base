@@ -36,6 +36,7 @@ def check_job_lease(lock=False):
 @contextmanager
 def build_lock(build_id):
     with database.engine.connect() as connection:
+        connection.detach()
         acquired = connection.scalar(text("SELECT pg_try_advisory_lock(805120, :build_id)"), {"build_id": build_id})
         connection.commit()
         if not acquired:
@@ -76,11 +77,18 @@ class BuildProgress:
         return f"Website-Build: {self.build_id}/{self.state['token']}"
 
     def verify(self, lock=False):
-        database.session.expire_all()
-        check_job_lease(lock)
-        identifier, current = build_context(self.payload)
-        if identifier != self.build_id or current != self.brief:
-            raise AgentRequestError("Website-Freigabe wurde während des Builds geändert")
+        pending = bool(database.session.new or database.session.dirty or database.session.deleted)
+        try:
+            database.session.expire_all()
+            check_job_lease(lock)
+            identifier, current = build_context(self.payload)
+            if identifier != self.build_id or current != self.brief:
+                raise AgentRequestError("Website-Freigabe wurde während des Builds geändert")
+            if not lock and not pending:
+                database.session.rollback()
+        except Exception:
+            database.session.rollback()
+            raise
 
     def save(self, stage, **values):
         self.verify(lock=True)

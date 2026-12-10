@@ -5,6 +5,7 @@ from collections import Counter
 from app.build_artifact_records import artifact_records, save_artifact_record
 from app.database import database
 from app.original_catalogue_capture import capture_original_catalogue, original_catalogue_context
+from app.source_capture_policy import collected_original_catalogue, collects_function_intent
 from app.source_function_inventory import inventory_digest
 from app.source_preservation import SourceFunctionUnavailable
 
@@ -37,7 +38,7 @@ def load_original_catalogue(review, build_id):
         raise ValueError(
             "Originalpositionsbestand benötigt den aktuellen Integritätsnachweis; Originalsicherung und Positionsabgleich erneut durchführen"
         )
-    return row.catalogue
+    return collected_original_catalogue(row.catalogue) if collects_function_intent(review) else row.catalogue
 
 
 def prepare_original_catalogue(progress):

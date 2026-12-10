@@ -110,20 +110,25 @@ def original_audit_receipt(proof, current, build_id, digest, archive, page, resp
             validate_interaction_observation(view, page)
         if view["width"] != width:
             raise ValueError("Originalbrowser hat Desktop oder Mobil nicht erfasst")
-        if (
+        intent_only = page.get("intent_capture") is True
+        if intent_only and view.get("interactions", {}).get("policy") != 2:
+            raise ValueError("Funktionsabsichten benötigen den ausdrücklich beauftragten Erfassungsumfang")
+        if not intent_only and view.get("interactions", {}).get("policy") == 2:
+            raise ValueError("Eine Funktionsabsicht ersetzt keinen beauftragten Ausführungsnachweis")
+        if not intent_only and (
             catalog_controls(page)
             or "catalog" in view
             or any(entry.get("method") == "POST" and entry.get("status") == "ARCHIVED" for entry in view["requests"])
         ):
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             validate_original_catalog_observation(view.get("catalog"), view["requests"], page, start, int(checked_at.timestamp() * 1000))
-        if requires_slider_observation(page) or "slider" in view:
+        if not intent_only and (requires_slider_observation(page) or "slider" in view):
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             validate_original_slider_observation(view.get("slider"), view["requests"], start, int(checked_at.timestamp() * 1000))
-        if original_lightbox_controls(page) or "lightbox" in view:
+        if not intent_only and (original_lightbox_controls(page) or "lightbox" in view):
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             validate_original_lightbox_observation(view.get("lightbox"), view["requests"], page, start, int(checked_at.timestamp() * 1000))
-        if page.get("panoramas") or "panorama" in view:
+        if not intent_only and (page.get("panoramas") or "panorama" in view):
             observation = validate_original_panorama_observation(view.get("panorama"), width)
             start = int((expires - timedelta(minutes=15)).timestamp() * 1000)
             if not start <= observation["events"][0]["at"] <= observation["events"][-1]["at"] <= int(checked_at.timestamp() * 1000):

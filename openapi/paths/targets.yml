@@ -14,7 +14,7 @@ get:
   parameters:
   - name: workflow
     in: query
-    description: Disjunkte Lead-Bereiche; bearbeitet bedeutet Anrufstatus ungleich NOT_CALLED.
+    description: Disjunkte Lead-Bereiche; bearbeitet bedeutet Anrufstatus weder NOT_CALLED noch DEFERRED.
     schema: {type: string, enum: [UNASSIGNED, ASSIGNED, PROCESSED]}
   - name: target_id
     in: query

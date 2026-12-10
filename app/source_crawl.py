@@ -37,7 +37,7 @@ def source_document(url, timeout=20):
 
 
 def collect_source(url, parallel=False, previous=None, archive_directory=None):
-    deadline = time.monotonic() + 110
+    deadline = float("inf")
     with SourceReader(source_document, deadline, parallel, previous, enrich=True) as reader:
         return collect_pages(url, reader, deadline, previous, archive_directory)
 

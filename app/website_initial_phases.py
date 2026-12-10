@@ -1,8 +1,7 @@
 from app.original_catalogue_storage import load_original_catalogue
-from app.source_capture_build import prepare_source_capture
 from app.source_function_inventory import source_function_inventory
 from app.source_initial_media import prepare_original_inputs
-from app.source_process import collect_public_source
+from app.source_page_capture import prepare_page_capture
 from app.website_design import prepare_website_design
 from app.website_mapping import prepare_website_mapping
 from app.website_mapping_functions import original_mapping_functions
@@ -12,8 +11,8 @@ from app.website_project_implementation import implement_project
 
 def initial_iteration_phase(progress, workspace, repository, phase):
     if phase == 0:
-        if "source" not in progress.state:
-            prepare_source_capture(progress, workspace, repository, workspace.root, collect_public_source)
+        if not progress.state.get("source_page_capture_complete"):
+            prepare_page_capture(progress, workspace, repository)
         prepare_original_inputs(progress, workspace)
         return captured_iteration_data(progress)
     if phase == 5:

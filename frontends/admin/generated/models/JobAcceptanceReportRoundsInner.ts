@@ -5,8 +5,10 @@ import type { JobWebsitePlanningStage } from "./JobWebsitePlanningStage";
 import type { JobTestPlanning } from "./JobTestPlanning";
 import type { JobPipelinePhase } from "./JobPipelinePhase";
 import type { JobAcceptanceCheck } from "./JobAcceptanceCheck";
+import type { JobCaptureProgress } from "./JobCaptureProgress";
 import type { JobRebuildPlanning } from "./JobRebuildPlanning";
 export interface JobAcceptanceReportRoundsInner {
+  capture_progress?: JobCaptureProgress | null;
   website_planning?: { [key: string]: JobWebsitePlanningStage };
   work_pages?: { [key: string]: Array<JobPhasePage> };
   inspection_pages?: Array<JobInspectionPage>;

@@ -31,8 +31,14 @@ def classify_original_failures(progress, data, findings):
     candidates = [
         entry
         for entry in findings
-        if entry["path"].startswith("original_audit/pages/")
-        and (entry.get("kind") == "RENDER_ERROR" or entry.get("kind", "").startswith("CAPTURED_") and entry["kind"].endswith("_NOT_RENDERED"))
+        if entry.get("status") == "OPEN"
+        and entry["path"].startswith("original_audit/pages/")
+        and (
+            entry.get("kind") == "RENDER_ERROR"
+            or entry.get("kind", "").startswith("RESOURCE_")
+            or entry.get("kind", "").startswith("CAPTURED_")
+            and entry["kind"].endswith("_NOT_RENDERED")
+        )
     ]
     if not candidates:
         return findings

@@ -20,10 +20,10 @@ def list_targets():
         if workflow not in {"UNASSIGNED", "ASSIGNED", "PROCESSED"}:
             abort(400, "Ungültiger Lead-Bereich")
         if workflow == "PROCESSED":
-            query = query.where(Target.telephone_status != "NOT_CALLED")
+            query = query.where(Target.telephone_status.not_in({"NOT_CALLED", "DEFERRED"}))
         else:
             assignment = LeadAssignment.id.is_(None) if workflow == "UNASSIGNED" else LeadAssignment.id.is_not(None)
-            query = query.where(assignment, Target.telephone_status == "NOT_CALLED")
+            query = query.where(assignment, Target.telephone_status.in_({"NOT_CALLED", "DEFERRED"}))
     identifier = request.args.get("target_id")
     if identifier is not None:
         try:

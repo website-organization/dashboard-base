@@ -114,10 +114,10 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
       control.disabled = busy;
     }
     element("#lead-workspace").setAttribute("aria-busy", String(busy));
-    const open = records.filter((lead) => lead.telephone_status === "NOT_CALLED").length;
-    element<HTMLButtonElement>("#reserve-leads").disabled = busy || open >= 10;
+    const open = records.filter((lead) => ["NOT_CALLED", "DEFERRED"].includes(lead.telephone_status)).length;
+    element<HTMLButtonElement>("#reserve-leads").disabled = busy || open >= 200;
     element("#reserve-state").textContent =
-      open >= 10 ? "Zehn offene Leads vorhanden. Zuerst einen Kontakt bearbeiten." : `${open} von 10 offenen Leads`;
+      open >= 200 ? "200 offene Leads vorhanden. Zuerst einen Kontakt bearbeiten." : `${open} von 200 offenen Leads`;
     updateDraftCount();
   }
 

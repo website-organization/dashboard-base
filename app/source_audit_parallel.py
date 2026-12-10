@@ -4,6 +4,7 @@ from app.source_audit_page import capture_original_page
 from app.source_audit_storage import stored_original_audit
 from app.source_errors import SourceUnavailable
 from app.source_function_cleanup import remove_function_request
+from app.source_intent_observations import capture_complete
 
 
 def cancel_pending_original_pages(state, requests):
@@ -27,7 +28,7 @@ def capture_original_pages(progress, state, source, requests, responses):
         if key in state["pages"]:
             try:
                 stored_original_audit(progress.build_id, state["source_sha256"], index, state["pages"][key])
-                if state["pages"][key].get("interaction_complete") is True:
+                if capture_complete(state["pages"][key]):
                     continue
             except (ValueError, TypeError, KeyError, OSError):
                 state["pages"].pop(key, None)

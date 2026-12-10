@@ -2,6 +2,7 @@ post:
   tags:
   - Leads
   operationId: reserveLeads
+  description: Zuteilung auf bis zu 200 offene Kontakte auffüllen; zurückgestellte Kontakte zählen weiterhin als offen.
   responses:
     '200':
       description: Erfolgreich

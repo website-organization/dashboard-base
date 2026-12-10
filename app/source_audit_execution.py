@@ -10,6 +10,7 @@ from app.source_audit_archive import owned_audit_directory, publish_original_arc
 from app.source_audit_parallel import cancel_pending_original_pages, capture_original_pages
 from app.source_errors import SourceUnavailable
 from app.source_function_inventory import inventory_digest
+from app.source_intent_observations import capture_complete
 from app.source_interaction_program import interaction_program_sha256
 from app.source_observation_pages import refresh_original_observation_pages
 from app.source_preservation import SourceFunctionUnavailable
@@ -33,16 +34,11 @@ def run_original_audit(progress):
     resources = progress.state.get("original_resources", {})
     if resources.get("source_sha256") != digest or resources.get("coverage_complete") is not True:
         raise ValueError("Originalbrowser benötigt den aktuellen vollständig abgearbeiteten Dateibestand")
-    identity = {
-        "policy": 4,
-        "interaction_program_sha256": interaction_program_sha256(),
-        "source_sha256": digest,
-        "resources_sha256": inventory_digest(resources),
-        "capture_mode": "ARCHIVED_RESPONSE_BODIES",
-        "limitations": ["ORIGINAL_RESPONSE_HEADERS_AND_SESSIONS_NOT_REPLAYED", "INTERACTION_STATES_REQUIRE_SEPARATE_PROOF"],
-    }
+    identity = original_audit_identity(source, resources, progress.state.get("source_intent_policy") == 1)
     prior = progress.state.get("original_audit", {})
     compatible = all(prior.get(key) == value for key, value in identity.items())
+    if prior and not compatible:
+        cancel_pending_original_pages(prior, browser_directories()[0])
     state = (
         dict(prior)
         if compatible
@@ -55,6 +51,29 @@ def run_original_audit(progress):
             "resume_stage": progress.state.get("stage", "SOURCE_FILES_READY"),
         }
     )
+    return complete_original_audit(progress, source, state)
+
+
+def original_audit_identity(source, resources, intent_only=False):
+    identity = {
+        "policy": 4,
+        "interaction_program_sha256": interaction_program_sha256(),
+        "source_sha256": inventory_digest(source),
+        "resources_sha256": inventory_digest(resources),
+        "capture_mode": "ARCHIVED_RESPONSE_BODIES",
+        "limitations": ["ORIGINAL_RESPONSE_HEADERS_AND_SESSIONS_NOT_REPLAYED", "INTERACTION_STATES_REQUIRE_SEPARATE_PROOF"],
+    }
+    if intent_only:
+        identity.update(
+            policy=5,
+            capture_scope="FUNCTION_INTENT",
+            limitations=["ORIGINAL_RESPONSE_HEADERS_AND_SESSIONS_NOT_REPLAYED", "FUNCTION_INTENT_ONLY", "NO_ORIGINAL_EXECUTION_PROOF"],
+        )
+    return identity
+
+
+def complete_original_audit(progress, source, state):
+    digest = state["source_sha256"]
     state["pages"], state["attempts"] = dict(state["pages"]), dict(state["attempts"])
     round_number = progress.state.get("pipeline", {}).get("round", 0)
     if state.get("attempt_round") is None or state.get("failures") and state.get("attempt_round") != round_number:
@@ -74,7 +93,7 @@ def run_original_audit(progress):
     if state.get("failures"):
         reasons = [entry["url"] + ": " + entry["reason"] for entry in state["failures"].values()]
         raise SourceFunctionUnavailable("Originalbrowser-Befunde: " + "; ".join(reasons)[:4000])
-    if any(summary.get("interaction_complete") is not True for summary in state["pages"].values()):
+    if any(not capture_complete(summary) for summary in state["pages"].values()):
         progress.save("SOURCE_AUDIT", original_audit=state)
         raise JobDeferred("SOURCE_INTERACTIONS_PENDING", 1)
     if not state.get("complete"):

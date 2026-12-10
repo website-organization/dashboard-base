@@ -12,10 +12,10 @@ def original_scope_groups(items):
 
 
 def original_capability_references(capability, items, original):
-    match = re.fullmatch(r"p[0-9]+:(form|control|script|panorama)([0-9]+)", capability["id"])
+    match = re.fullmatch(r"p([0-9]+):(form|control|script|panorama)([0-9]+)", capability["id"])
     if not match:
         raise ValueError("Nachbauplan benötigt eine eindeutig inventarisierte Originalfunktion")
-    kind, index = match[1], int(match[2])
+    page, kind, index = int(match[1]), match[2], int(match[3])
     fields = {capability_fields[kind]: {index}}
     if kind == "control":
         fields["catalog_states"] = {position for position, entry in enumerate(original.get("catalog_states", [])) if entry["control"] == index}
@@ -26,10 +26,14 @@ def original_capability_references(capability, items, original):
     references = [
         item["id"]
         for item in items
-        if any(origin["collection"] == "source" and origin.get("position") in fields.get(origin.get("field"), set()) for origin in item["origins"])
+        if any(
+            origin.get("page") == page and origin["collection"] == "source" and origin.get("position") in fields.get(origin.get("field"), set())
+            for origin in item["origins"]
+        )
     ]
     if not references:
-        reference = original.get("rendered_control_positions", {}).get(str(index)) if kind == "control" else None
+        field = {"control": "rendered_control_positions", "form": "rendered_form_positions"}.get(kind, "")
+        reference = original.get(field, {}).get(str(index))
         if reference and any(item["id"] == reference for item in items):
             references = [reference]
         else:

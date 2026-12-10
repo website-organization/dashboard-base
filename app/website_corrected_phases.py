@@ -2,10 +2,9 @@ from copy import deepcopy
 
 from app.assessment_context import phase_assessments
 from app.original_catalogue_storage import load_original_catalogue
-from app.source_capture_build import prepare_source_capture
 from app.source_function_inventory import inventory_digest
 from app.source_initial_media import prepare_original_inputs
-from app.source_process import collect_public_source
+from app.source_page_capture import prepare_page_capture
 from app.website_design_images import design_visual_inputs
 from app.website_initial_phases import captured_iteration_data
 from app.website_phase_patches import corrected_phase_data
@@ -29,8 +28,8 @@ def corrected_iteration_phase(progress, workspace, repository, phase):
             raise ValueError("Erfassungskorrektur benötigt ihre Originaladresse in den Korrekturanweisungen")
         progress.brief = {"source_url": address, "slug": workspace.slug, "independent_website": True}
         with phase_assessments(context):
-            if "source" not in progress.state:
-                prepare_source_capture(progress, workspace, repository, workspace.root, collect_public_source)
+            if not progress.state.get("source_page_capture_complete"):
+                prepare_page_capture(progress, workspace, repository)
             prepare_original_inputs(progress, workspace)
         return captured_iteration_data(progress), []
     visual_context, images = design_visual_inputs(progress) if phase == 5 else ({}, ())

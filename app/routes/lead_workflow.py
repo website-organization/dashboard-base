@@ -41,7 +41,7 @@ def save_decisions():
             or type(change.get("target_id")) is not int
             or change["target_id"] in identifiers
             or not isinstance(change.get("status"), str)
-            or change.get("status") not in {"EMAIL_APPROVED", "REJECTED", "NOT_SUITABLE"}
+            or change.get("status") not in {"EMAIL_APPROVED", "REJECTED", "NOT_SUITABLE", "DEFERRED"}
         ):
             abort(400, "Jede Änderung benötigt einen eindeutigen Kontakt und eine gültige Entscheidung")
         identifiers.add(change["target_id"])

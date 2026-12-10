@@ -4,6 +4,9 @@ from sqlalchemy import func, select
 from app.database import database
 from app.models import LeadAssignment, Target, User
 
+maximum_open_leads = 200
+open_lead_statuses = {"NOT_CALLED", "DEFERRED"}
+
 
 def lock_freelancer():
     user = database.session.scalar(select(User).where(User.id == g.user.id).with_for_update().execution_options(populate_existing=True))
@@ -16,7 +19,7 @@ def open_lead_count():
         select(func.count())
         .select_from(LeadAssignment)
         .join(Target)
-        .where(LeadAssignment.freelancer_id == g.user.id, Target.telephone_status == "NOT_CALLED")
+        .where(LeadAssignment.freelancer_id == g.user.id, Target.telephone_status.in_(open_lead_statuses))
     )
 
 

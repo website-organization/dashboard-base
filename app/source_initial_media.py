@@ -5,6 +5,7 @@ from app.source_audit_execution import prepare_original_audit
 from app.source_booklet_archive import prepare_linked_booklets
 from app.source_booklet_browser import prepare_booklet_browser
 from app.source_catalog_preparation import prepare_catalog_bindings
+from app.source_document_intents import prepare_document_intents
 from app.source_downloads import prepare_source_downloads
 from app.source_information_conflict import ImageInformationConflict, information_correction
 from app.source_interaction_preparation import prepare_interaction_bindings
@@ -36,13 +37,17 @@ def prepare_original_inputs(progress, workspace):
         "original_resources": lambda: prepare_source_resources(progress, workspace.root),
         "original_map_backups": lambda: prepare_missing_umap_backups(progress),
         "original_booklets": lambda: prepare_linked_booklets(progress, workspace.root),
-        "original_booklet_browser": lambda: prepare_booklet_browser(progress, workspace.root),
+        "original_booklet_browser": lambda: prepare_document_intents(progress, "booklet")
+        if progress.state.get("source_intent_policy") == 1
+        else prepare_booklet_browser(progress, workspace.root),
         "original_model_documents": lambda: prepare_model_viewer_documents(progress, workspace.root),
         "original_model_assets": lambda: prepare_model_assets(progress),
         "original_model_labels": lambda: prepare_model_labels(progress),
-        "original_model_browser": lambda: prepare_model_browser(progress, workspace.root),
+        "original_model_browser": lambda: prepare_document_intents(progress, "model")
+        if progress.state.get("source_intent_policy") == 1
+        else prepare_model_browser(progress, workspace.root),
         "original_browser": lambda: prepare_original_audit(progress),
-        "original_maps": lambda: prepare_map_menu_browser(progress, workspace.root),
+        "original_maps": lambda: None if progress.state.get("source_intent_policy") == 1 else prepare_map_menu_browser(progress, workspace.root),
         "original_catalogue": lambda: prepare_original_catalogue(progress),
         "original_information": information,
         "original_downloads": lambda: prepare_original_downloads(progress),

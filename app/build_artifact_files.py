@@ -55,17 +55,20 @@ def json_artifact(value):
 
 
 @contextmanager
-def artifact_manifest(build_id, write=False, create=True):
+def artifact_manifest(build_id, write=False, create=True, snapshot=False):
+    if snapshot and write:
+        raise ValueError("Ein Manifest-Snapshot darf nicht verändert werden")
     directory = artifact_directory(build_id) if create else build_artifact_directory(build_id, create=False)
     descriptor = os.open(directory / ".lock", os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if create else 0), 0o600)
     with os.fdopen(descriptor, "a+b") as lock:
         metadata = os.fstat(lock.fileno())
         if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077:
             raise ValueError("Auftragssperre benötigt eine private eigene Datei")
-        fcntl.flock(lock, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
+        if not snapshot:
+            fcntl.flock(lock, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
         path = directory / "manifest.json"
         manifest = (
-            json.loads(read_artifact_file(path, maximum=path.stat().st_size))
+            json.loads(read_artifact_file(path, maximum=134217728 if snapshot else path.stat().st_size))
             if path.exists()
             else {"version": 1, "build_id": build_id, "records": {}}
         )

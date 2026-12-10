@@ -14,9 +14,10 @@ reference_key = "__phase_data_reference__"
 
 
 class PhaseStateValues:
-    def __init__(self, directory, manifest, state=None):
+    def __init__(self, directory, manifest, state=None, excluded_fields=()):
         self.files = PhaseStateFiles(directory, manifest, state)
         self.cache = {}
+        self.excluded_fields = frozenset(excluded_fields)
 
     def reference(self, value, kind="json", style=None):
         content = value.encode("utf-8") if kind == "text" else json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode()
@@ -59,7 +60,9 @@ class PhaseStateValues:
                 if entry["kind"] == "text":
                     restored = content.decode("utf-8")
                 else:
-                    restored = self.unpack(json.loads(content))
+                    literal = entry["kind"] in {"literal-dict", "json-string"} and self.excluded_fields
+                    decoder = PhaseStateValues(self.files.directory, self.files.manifest) if literal else self
+                    restored = decoder.unpack(json.loads(content))
                     if entry["kind"] == "literal-dict":
                         restored = dict(restored)
                     if entry["kind"] == "json-string":
@@ -67,7 +70,7 @@ class PhaseStateValues:
                 self.cache[key] = restored
             return deepcopy(self.cache[key])
         if isinstance(value, dict):
-            return {key: self.unpack(entry) for key, entry in value.items()}
+            return {key: self.unpack(entry) for key, entry in value.items() if key not in self.excluded_fields}
         if isinstance(value, list):
             return [self.unpack(entry) for entry in value]
         return value

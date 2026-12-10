@@ -37,43 +37,55 @@ def artifact_records(kind, build_id=None, **matches):
     try:
         with artifact_manifest(build_id, create=False) as (directory, manifest):
             records = manifest["records"].get(kind, {})
-            rows = [ArtifactRecord(**entry, _directory=directory, _kind=kind) for entry in records.values()]
+            entries = list(records.values())
+            for name, value in matches.items():
+                entries = [
+                    entry
+                    for entry in entries
+                    if (entry.get(name) in value if isinstance(value, (set, list, tuple, dict)) else entry.get(name) == value)
+                ]
+            rows = [ArtifactRecord(**entry, _directory=directory, _kind=kind) for entry in entries]
     except (FileNotFoundError, ArtifactOwnerMismatch):
         return []
-    for name, value in matches.items():
-        rows = (
-            [row for row in rows if getattr(row, name) in value]
-            if isinstance(value, (set, list, tuple, dict))
-            else [row for row in rows if getattr(row, name) == value]
-        )
     if kind == "views":
         return sorted(rows, key=lambda row: (row.page_index, -row.width))
     return sorted(rows, key=lambda row: row.resource_key if kind == "resources" else row.id)
 
 
 def save_artifact_record(kind, build_id, **values):
+    return save_artifact_records(kind, build_id, [values])[0]
+
+
+def save_artifact_records(kind, build_id, batches):
     if kind not in record_keys:
         raise ValueError("Unbekannte Auftragsdateien")
-    key = json_artifact([values[name] for name in record_keys[kind]]).decode()
+    result = []
     with artifact_manifest(build_id, write=True) as (directory, manifest):
         records = manifest["records"].setdefault(kind, {})
-        if "id" in values:
-            for previous_key, record in list(records.items()):
-                if previous_key != key and record["id"] == values["id"]:
-                    records.pop(previous_key)
-        previous = records.get(key, {})
-        identifier = previous.get("id", max((row["id"] for row in records.values()), default=0) + 1)
-        entry = {**previous, "build_id": build_id, "id": identifier, "_files": dict(previous.get("_files", {}))}
-        for name, value in values.items():
-            if name in binary_fields[kind] | document_fields[kind]:
-                content = json_artifact(value) if name in document_fields[kind] else value
-                entry["_files"][name] = store_artifact_blob(
-                    directory, content, 5 if kind == "presentations" else 2 if kind == "plans" else 1, manifest.get("round", 1)
-                )
-            else:
-                entry[name] = value
-        records[key] = entry
-    return ArtifactRecord(**entry, _directory=directory, _kind=kind)
+        next_identifier = max((row["id"] for row in records.values()), default=0)
+        for values in batches:
+            key = json_artifact([values[name] for name in record_keys[kind]]).decode()
+            if "id" in values:
+                for previous_key, record in list(records.items()):
+                    if previous_key != key and record["id"] == values["id"]:
+                        records.pop(previous_key)
+            previous = records.get(key, {})
+            if not previous:
+                next_identifier += 1
+            identifier = previous.get("id", next_identifier)
+            entry = {**previous, "build_id": build_id, "id": identifier, "_files": dict(previous.get("_files", {}))}
+            for name, value in values.items():
+                if name in binary_fields[kind] | document_fields[kind]:
+                    content = json_artifact(value) if name in document_fields[kind] else value
+                    entry["_files"][name] = store_artifact_blob(
+                        directory, content, 5 if kind == "presentations" else 2 if kind == "plans" else 1, manifest.get("round", 1)
+                    )
+                else:
+                    entry[name] = value
+            records[key] = entry
+            next_identifier = max(next_identifier, entry["id"])
+            result.append(ArtifactRecord(**entry, _directory=directory, _kind=kind))
+    return result
 
 
 def delete_artifact_records(kind, build_id=None, **matches):
@@ -102,4 +114,4 @@ def persist_artifact_record(row):
 
 
 def artifact_storage_size(kind, build_id, field):
-    return sum(row._files[field]["bytes"] for row in artifact_records(kind, build_id))
+    return sum({row._files[field]["sha256"]: row._files[field]["bytes"] for row in artifact_records(kind, build_id)}.values())

@@ -1,4 +1,5 @@
 probe_test_names = {
+    "crawl_continues_past_former_total_deadline_with_bounded_individual_requests": "Alle Seiten ohne Gesamtzeitlimit erfassen",
     "dns_lookup_reads_fully_qualified_records_and_joins_only_matching_txt_chunks": "DNS-Ziele und zusammengesetzten Besitznachweis exakt lesen",
     "dns_lookup_distinguishes_absent_records_from_resolver_failure": "Fehlende DNS-Einträge von Resolverfehlern unterscheiden",
     "dns_lookup_rejects_partial_answers_after_timeout_transport_or_invalid_response": "Unvollständige DNS-Antworten nach Fehlern verwerfen",

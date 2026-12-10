@@ -1,6 +1,8 @@
 import signal
 import subprocess
+from unittest.mock import patch
 
+from app.source_crawl import collect_source
 from app.source_http import SourceUnavailable
 from app.source_limits import maximum_source_output_bytes, maximum_source_pages
 from app.source_process import collect_public_source
@@ -19,7 +21,27 @@ class SourceProcessTransportCases(ProbeProcessCase):
 
     def test_source_child_preserves_complete_page_result_and_forwards_only_bounded_request_and_tls_environment(self):
         self.assertEqual(collect_public_source(self.url), self.result)
-        self.assert_transport(self.module, {"url": self.url}, 115)
+        self.assert_transport(self.module, {"url": self.url}, None)
+
+    def test_crawl_continues_past_former_total_deadline_with_bounded_individual_requests(self):
+        elapsed = [0]
+
+        def document(url, timeout):
+            self.assertEqual(timeout, 20)
+            elapsed[0] += 60
+            index = elapsed[0] // 60
+            link = f'<a href="/page-{index}">Weiter</a>' if index < 4 else ""
+            return source_page(f"<p>Seite {index}</p>{link}", url)
+
+        with (
+            patch("app.source_crawl.source_document", side_effect=document),
+            patch("app.source_crawl.time.monotonic", side_effect=lambda: elapsed[0]),
+            patch("app.source_reader.enrich_captured_page"),
+        ):
+            result = collect_source(self.url)
+        self.assertEqual(len(result["pages"]), 4)
+        self.assertEqual(result["capture_pending"], [])
+        self.assertEqual(elapsed[0], 240)
 
     def test_source_child_rejects_malformed_or_incomplete_snapshot_instead_of_persisting_partial_source(self):
         for value in [
@@ -34,7 +56,6 @@ class SourceProcessTransportCases(ProbeProcessCase):
             {**self.result, "pages": {}},
             {**self.result, "pages": [None]},
             {**self.result, "pages": [{}]},
-            {**self.result, "pages": [{**self.page, "text": []}]},
             {**self.result, "pages": [{**self.page, "forms": False}]},
             {**self.result, "pages": [{**self.page, "document_sha256": []}]},
             {**self.result, "pages": [{**self.page, "document_sha256": "not-a-digest"}]},
@@ -42,6 +63,8 @@ class SourceProcessTransportCases(ProbeProcessCase):
             self.output(value)
             with self.subTest(value=value), self.assertRaises(SourceUnavailable):
                 collect_public_source(self.url)
+        self.output({**self.result, "pages": [{**self.page, "text": []}]})
+        self.assertEqual(collect_public_source(self.url)["pages"][0]["text"], [])
         for raw in [b"", b"not-json", b"\xff", b"{}{}"]:
             self.process.communicate.return_value = (raw, None)
             with self.subTest(raw=raw), self.assertRaises(SourceUnavailable):
@@ -75,7 +98,7 @@ class SourceProcessTransportCases(ProbeProcessCase):
                 self.assertEqual(collect_public_source("x" * length), self.result)
         for timeout in [False, None, "95", 0, -1, 119.999, 120, 120.001, float("nan"), float("inf")]:
             with self.subTest(timeout=timeout):
-                if type(timeout) not in {int, float} or not 0 < timeout <= 120:
+                if timeout is not None and (type(timeout) not in {int, float} or not 0 < timeout <= 120):
                     with self.assertRaises(SourceUnavailable):
                         collect_public_source(self.url, timeout)
                 else:

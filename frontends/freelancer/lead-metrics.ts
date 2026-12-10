@@ -5,8 +5,8 @@ export function leadMetrics(records: TargetRecord[]): void {
   const paid = records.filter((lead) => lead.paid).length;
   const values = [
     ["Zugewiesen", records.length],
-    ["Offen", records.filter((lead) => lead.telephone_status === "NOT_CALLED").length],
-    ["Bearbeitet", records.filter((lead) => lead.telephone_status !== "NOT_CALLED").length],
+    ["Offen", records.filter((lead) => ["NOT_CALLED", "DEFERRED"].includes(lead.telephone_status)).length],
+    ["Bearbeitet", records.filter((lead) => !["NOT_CALLED", "DEFERRED"].includes(lead.telephone_status)).length],
     ["Zahlende Neukunden", paid],
     ["Provision", `${paid * 50} €`],
   ];

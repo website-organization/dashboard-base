@@ -1,6 +1,7 @@
 import json
 import os
 import stat
+from contextlib import nullcontext
 from pathlib import Path
 
 from flask import current_app
@@ -30,26 +31,26 @@ def build_artifact_directory(build_id, create=True):
     if create:
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         private_artifact_directory(root)
-    row = (
-        database.session.connection()
-        .execute(
+    session = database.session()
+    with nullcontext() if session.in_transaction() else session.begin():
+        row = session.execute(
             text("SELECT c.target_id, b.update_request_id FROM website_builds b JOIN customers c ON c.id=b.customer_id WHERE b.id=:id"),
             {"id": build_id},
-        )
-        .one_or_none()
-    )
+        ).one_or_none()
+        identifier = None
+        if row is not None and row.update_request_id is not None:
+            from app.admin_change_identity import admin_change_job_id
+
+            identifier = admin_change_job_id(build_id)
     if row is None:
         raise ValueError("Zugehöriger Lead oder Website-Build fehlt")
     lead = root / str(row.target_id)
     if create:
         private_artifact_directory(lead)
     action = "initiale_vorschau_erstellung" if row.update_request_id is None else "aenderung_" + str(row.update_request_id)
-    if row.update_request_id is not None:
-        from app.admin_change_identity import admin_change_job_id
-
-        if identifier := admin_change_job_id(build_id):
-            parent = private_artifact_directory(lead / "admin_aenderungen") if create else lead / "admin_aenderungen"
-            return private_artifact_directory(parent / f"auftrag_{identifier}") if create else parent / f"auftrag_{identifier}"
+    if identifier:
+        parent = private_artifact_directory(lead / "admin_aenderungen") if create else lead / "admin_aenderungen"
+        return private_artifact_directory(parent / f"auftrag_{identifier}") if create else parent / f"auftrag_{identifier}"
     return private_artifact_directory(lead / action) if create else lead / action
 
 

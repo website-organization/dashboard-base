@@ -79,7 +79,7 @@ class JobControlCases(InventoryCase):
     def test_cancel_goes_to_history_and_cleanup_waits_for_writer_then_removes_only_owned_files(self):
         build, running, preview = self.jobs()
         directory = build_artifact_directory(build.id)
-        write_artifact_file(directory / "manifest.json", json.dumps({"build_id": build.id}).encode())
+        write_artifact_file(directory / "manifest.json", json.dumps({"version": 1, "build_id": build.id, "records": {}}).encode())
         write_artifact_file(directory / "own.txt", b"remove")
         final = directory.parent / "finale_vorschau"
         final.mkdir(mode=0o700)

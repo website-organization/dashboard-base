@@ -1,41 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Page } from "playwright";
 import { originalDom } from "./original-dom.js";
-import { interactionTargets, performOriginalInteraction, type OriginalInteractionAction } from "./original-interaction-targets.js";
+import { interactionTargets, performOriginalInteraction } from "./original-interaction-targets.js";
 import type { OriginalDom, OriginalAuditView } from "./original-types.js";
 
-export interface OriginalInteractionState {
-  actions: OriginalInteractionAction[];
-  before_sha256: string;
-  after_sha256: string | null;
-  status: "CAPTURED" | "UNAVAILABLE";
-  document: OriginalDom | null;
-  url: string;
-  error: string | null;
-  request_start: number;
-  request_end: number;
-}
-
-export interface OriginalInteractionResume {
-  previous_sha256: string;
-  continuation: OriginalInteractionAction[][];
-  observed: string[];
-  queued: string[];
-  omitted: number;
-}
-
-export interface OriginalInteractions {
-  previous_sha256: string | null;
-  continuation: OriginalInteractionAction[][];
-  observed: string[];
-  queued: string[];
-  omitted: number;
-  policy: 1;
-  complete: boolean;
-  states: OriginalInteractionState[];
-  pending: number;
-  limitations: string[];
-}
+export type { OriginalInteractions, OriginalInteractionResume, OriginalInteractionState } from "./original-interaction-types.js";
+import type { OriginalInteractions, OriginalInteractionResume, OriginalInteractionState } from "./original-interaction-types.js";
 
 const digest = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 

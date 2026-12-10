@@ -30,6 +30,7 @@ def interaction_program_sha256():
     selected.update({name: digest for name, digest in records.items() if "playwright" in name or name in {"package.json", "package-lock.json"}})
     names = (
         "source_interaction_observations.py",
+        "source_intent_observations.py",
         "source_interaction_resume.py",
         "source_audit_receipt.py",
         "source_audit_storage.py",

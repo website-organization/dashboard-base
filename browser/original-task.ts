@@ -46,7 +46,9 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
   const payload = record(JSON.parse(content.toString("utf8")) as unknown);
   if (
     Object.keys(payload)
-      .filter((key) => !["catalogs", "models", "booklet_pages", "booklet_actions", "map_frame_url", "interaction_resume"].includes(key))
+      .filter(
+        (key) => !["catalogs", "models", "booklet_pages", "booklet_actions", "map_frame_url", "interaction_resume", "capture_scope"].includes(key),
+      )
       .sort()
       .join() !== "aliases,archive_id,document_sha256,manifest_sha256,source_sha256,url"
   )
@@ -65,6 +67,7 @@ export async function originalPayload(directory: string, task: OriginalAuditTask
         throw new Error("ORIGINAL_INTERACTION_RESUME");
     }
   }
+  if ("capture_scope" in payload && payload.capture_scope !== "FUNCTION_INTENT") throw new Error("ORIGINAL_CAPTURE_SCOPE");
   if ("catalogs" in payload) originalCatalogTargets(payload.catalogs, payload.url);
   if ("map_frame_url" in payload && (!string(payload.map_frame_url, 4096) || payload.map_frame_url.split("#")[0] !== payload.url))
     throw new Error("ORIGINAL_PAYLOAD_MAP_MENUS");

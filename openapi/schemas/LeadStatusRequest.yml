@@ -14,6 +14,7 @@ properties:
   status:
     type: string
     enum:
+    - DEFERRED
     - NOT_CALLED
     - EMAIL_APPROVED
     - REJECTED

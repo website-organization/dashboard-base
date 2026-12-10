@@ -5,6 +5,7 @@ from app.assessment_context import phase_assessments
 from app.original_catalogue_storage import load_original_catalogue
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import finish_pipeline_phase, record_round_finding
+from app.source_capture_policy import collects_function_intent
 from app.website_capture_findings import capture_findings
 from app.website_capture_reconciliation import reconcile_capture_findings
 from app.website_corrected_phases import corrected_iteration_phase
@@ -39,7 +40,7 @@ def execute_project_phase(progress, workspace, repository, phase):
                 data = initial_iteration_phase(scoped, workspace, repository, phase)
         else:
             data, findings = corrected_iteration_phase(scoped, workspace, repository, phase)
-        if phase == 0 and scoped.state.get("source", {}).get("pages"):
+        if phase == 0 and scoped.state.get("source", {}).get("pages") and not collects_function_intent(scoped.state):
             catalogue = load_original_catalogue(scoped.state, progress.build_id)
             data["functions"] = original_mapping_functions(scoped.state["source"], catalogue)
             capture = reconcile_capture_findings(scoped, data, catalogue, capture_findings(scoped.state))

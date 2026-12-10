@@ -20,7 +20,9 @@ def generation_progress(state):
 def compact_job_review(state):
     if not state.get("independent_website") or not state.get("pipeline"):
         return None
-    result = selected(state, ("stage", "independent_website", "retry_updated_at", "inspection_updated_at", "admin_change_updated_at"))
+    result = selected(
+        state, ("stage", "independent_website", "retry_updated_at", "inspection_updated_at", "admin_change_updated_at", "source_capture_progress")
+    )
     result["project_generation"] = generation_progress(state)
     pipeline = state["pipeline"]
     result["pipeline"] = selected(pipeline, ("policy", "technical_cleanup_policy", "round", "phase", "status", "blocked_reason"))

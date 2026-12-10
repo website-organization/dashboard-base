@@ -1,10 +1,12 @@
 import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
-import type { LoadedPhase } from "./job-phase-loader";
+import type { PhaseFetcher } from "./job-phase-loader";
+import { deferPanelReplacement } from "./job-panel-snapshot";
+import { retainWorkPages } from "./job-work-page-retention";
 
 type PhasePanel = {
   phase: JobPipelinePhase;
   extra: (index: number) => HTMLElement;
-  fetch?: (index: number) => Promise<LoadedPhase>;
+  fetch?: PhaseFetcher;
   update: (next: PhasePanel) => void;
 };
 const phases = new WeakMap<HTMLElement, PhasePanel>();
@@ -13,7 +15,8 @@ export function registerPhasePanel(element: HTMLElement, panel: PhasePanel): voi
   phases.set(element, panel);
 }
 
-export function replacePanelContent(content: HTMLElement, result: HTMLElement): void {
+export function replacePanelContent(content: HTMLElement, result: HTMLElement, preserveSnapshot = true): void {
+  if (preserveSnapshot && deferPanelReplacement(content, () => replacePanelContent(content, result))) return;
   const opened = new Set(Array.from(content.querySelectorAll<HTMLDetailsElement>("details[data-panel-key][open]"), (item) => item.dataset.panelKey));
   const focused = document.activeElement instanceof HTMLElement && content.contains(document.activeElement) ? document.activeElement : null;
   const dialog = content.closest("dialog");
@@ -27,6 +30,7 @@ export function replacePanelContent(content: HTMLElement, result: HTMLElement): 
     current.update(next);
     candidate.replaceWith(retained);
   }
+  retainWorkPages(content, result);
   content.replaceChildren(result);
   for (let pass = 0; pass < opened.size; pass++) {
     let changed = false;

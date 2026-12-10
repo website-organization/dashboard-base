@@ -7,40 +7,13 @@ from app.build_artifact_records import artifact_records
 from app.source_function_inventory import inventory_digest
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_process import collect_public_resources
+from app.source_resource_reuse import reuse_static_original_resources
 from app.source_resource_storage import store_original_resource_batch
+from app.source_response_variants import captured_response_variants
 
 
 def captured_original_resources(build_id, source_sha256, urls):
-    rows = [
-        (
-            row.url,
-            row.final_url,
-            row.sha256,
-            row.size,
-            row.content_type,
-        )
-        for row in [
-            row
-            for row in artifact_records("resources", build_id)
-            if (row.build_id == build_id) and (row.source_sha256 == source_sha256) and (row.url in urls)
-        ]
-    ]
-    result = {}
-    for url, final, digest, size, kind in rows:
-        entry = {
-            "url": url,
-            "status": "CAPTURED",
-            "final_url": final,
-            "sha256": digest,
-            "bytes": size,
-            "content_type": kind,
-            "content_disposition": None,
-            "provenance": "DOCUMENT_ARCHIVE",
-        }
-        if url in result and result[url] != entry:
-            raise ValueError("Originaldatei besitzt mehrere widersprüchliche Inhalte im aktuellen Quellbestand")
-        result[url] = entry
-    return result
+    return captured_response_variants(artifact_records("resources", build_id, source_sha256=source_sha256, url=urls))
 
 
 def prepare_source_resources(progress, directory, update=False):
@@ -59,9 +32,10 @@ def prepare_source_resources(progress, directory, update=False):
     resume_stage = prior.get("resume_stage") if compatible and not prior.get("coverage_complete") else progress.state.get("stage", "PENDING")
     resume_stage = resume_stage or progress.state.get("stage", "PENDING")
     responses = {url: entry for url, entry in prior.get("responses", {}).items() if url in urls} if compatible else {}
+    reuse_static_original_resources(progress.build_id, digest, index)
     known = captured_original_resources(progress.build_id, digest, urls)
     for url, entry in known.items():
-        if url not in responses or responses[url].get("sha256") != entry["sha256"]:
+        if url not in responses or any(responses[url].get(key) != entry.get(key) for key in ("sha256", "variants", "representative_only")):
             responses[url] = entry
     if any(entry.get("status") == "CAPTURED" and url not in known for url, entry in responses.items()):
         raise ValueError("Bereits gesicherte Originaldatei fehlt im aktuellen persistenten Quellbestand")
@@ -101,7 +75,7 @@ def prepare_source_resources(progress, directory, update=False):
     }
     if not complete["coverage_complete"]:
         raise ValueError("Mindestens eine Originaldatei wurde weder gesichert noch als konkreter Befund erfasst")
-    if prior != complete:
+    if progress.state.get("original_resources") != complete:
         progress.save("SOURCE_FILES_READY", original_resources=complete)
         if resume_stage not in {"PENDING", "SOURCE_READY", "SOURCE_INDEX_READY", "SOURCE_RESOURCES", "SOURCE_FILES_READY"}:
             progress.save(resume_stage)

@@ -1,4 +1,8 @@
 catalog = [
+    "integration.source_page_capture",
+    "integration.source_page_materials",
+    "integration.source_page_shared_browser",
+    "integration.source_resource_batch_reuse",
     "integration.build_artifacts",
     "integration.build_workspace_layout",
     "integration.build_workspace_acceptance",

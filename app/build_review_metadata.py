@@ -40,7 +40,7 @@ def build_review_metadata(build):
     if pending := pending_git_restore(build.id):
         return pending
     try:
-        with artifact_manifest(build.id, create=False) as (directory, manifest):
+        with artifact_manifest(build.id, create=False, snapshot=True) as (directory, manifest):
             state = manifest.get("state", {})
             if state.get("policy") == 2:
                 values = PhaseStateValues(directory, manifest)
