@@ -1,6 +1,7 @@
 from app.original_catalogue_storage import load_original_catalogue
 from app.pipeline_round_actions import record_round_action
 from app.rebuild_original_materials import original_planning_materials
+from app.website_design_context import design_original_context
 from app.website_design_images import design_visual_inputs
 from app.website_design_value import prepare_design_value
 from app.website_planning_materials import store_planning_materials
@@ -16,9 +17,7 @@ def prepare_website_design(progress, workspace, components):
     materials = original_planning_materials(progress, workspace, components, catalogue)
     context = {
         "brief": progress.brief,
-        "capture": {key: value for key, value in progress.state.items() if key == "source" or key.startswith("original_")},
-        "catalogue": catalogue,
-        "materials": materials,
+        **design_original_context(progress.state, catalogue, materials),
         "previous_findings": planning_corrections(progress.state, "DESIGN"),
     }
     stage = begin_stage(progress, "DESIGN", context)

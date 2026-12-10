@@ -3,6 +3,9 @@ Regeldatei: gemeinsame/medien.md
 Regeldatei: gemeinsame/google-maps.md
 Regeldatei: gemeinsame/panorama.md
 Arbeite innerhalb der Designphase in zwei Schritten: zuerst Originalbewertung und Mehrwert, danach verbindlicher Designplan.
+Die Designeingabe enthält die vollständigen erfassten Seiteninhalte und Browserergänzungen, Besucherfunktionen und Bildreferenzen.
+Technische Archive, Bibliotheksquelltexte und der vollständige Positionskatalog bleiben für Mapping und Umsetzung gespeichert.
+Ihre Abwesenheit in der Designeingabe ist keine fehlende Information und keine offene Aufgabe. Plane anhand der vorhandenen Belege.
 Gestalte extrem modern und passend zum Anbieter. Formuliere einen konkreten USP gegenüber der Originalwebsite.
 Nenne belegte Originalschwächen, konkrete Verbesserungen, Besuchernutzen und die Umsetzung auf bestimmten Zielseiten.
 Allgemeine Aussagen wie „modern und übersichtlich“ sind kein hinreichender Mehrwert.
@@ -34,6 +37,9 @@ Zusammenführungen und benenne den verbleibenden Zugang zu den ursprünglichen I
 Besucherfunktionen müssen erhalten bleiben; behaupte keine Redundanz ohne Originalbelege. design_images enthält die gebundenen Bildreferenzen der
 aktuellen Erfassung. Betrachte die für das Design relevanten Originalbilder und Desktop-/Mobilansichten tatsächlich mit inspect_source_image
 anhand ihres image-Index. Beachte image_instructions für die Ausschnittprüfung. Metadaten oder Hashes ersetzen keine Betrachtung der Bildpixel.
+Betrachte die relevanten Seitentypen, Desktop-/Mobillayouts, Hauptmotive und Kandidaten für die Bildverbesserung.
+Eine vollständige Betrachtung jedes Pixels langer Rechtstextseiten und jedes generischen Symbols ist nicht erforderlich.
+Nicht betrachtete irrelevante Abschnitte oder generische Symbole allein sind keine offene Designaufgabe und kein Grund zum Abbruch.
 Bewerte Designbefunde mit status OPEN oder DOCUMENTED. OPEN bezeichnet eine konkrete unerledigte erforderliche Aufgabe oder einen Widerspruch;
 DOCUMENTED einen nachvollziehbar erfassten Hinweis ohne unerledigte Aufgabe. Defekte Originalverweise mit dokumentiertem HTTP 404/410 und
 allgemeine Archivgrenzen sind allein DOCUMENTED. Rechtstexte über nicht belegte Funktionen sind allein ein dokumentierter Hinweis: Erhalte die
