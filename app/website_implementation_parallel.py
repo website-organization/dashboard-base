@@ -1,4 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from queue import Empty, Queue
 from threading import Event, RLock
@@ -7,6 +6,7 @@ from uuid import uuid4
 from flask import current_app, g
 
 from app.database import database
+from app.goal_executor import GoalExecutor
 from app.job_process import check_process_job
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import record_round_action, record_round_finding
@@ -77,7 +77,7 @@ def implement_pages_in_parallel(progress, workspace, source, pages):
                 claims.release(access.owner)
                 database.session.remove()
 
-    executor = ThreadPoolExecutor(max_workers=64, thread_name_prefix="website-goal")
+    executor = GoalExecutor()
     futures = {executor.submit(run, page): page for page in pending}
     failed = False
     try:

@@ -1,8 +1,9 @@
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, wait
 from contextvars import copy_context
 from time import monotonic
 from urllib.parse import urldefrag, urlsplit
 
+from app.goal_executor import GoalExecutor
 from app.job_deferred import JobDeferred
 from app.source_embeds import embedded_document_addresses
 from app.source_http import SourceUnavailable
@@ -43,7 +44,7 @@ def prepare_page_capture(progress, workspace, repository):
     if not coordinator.goals:
         coordinator.add(progress.brief["source_url"])
     resume_after, futures = {}, {}
-    with ThreadPoolExecutor(max_workers=64) as executor:
+    with GoalExecutor() as executor:
         while True:
             with coordinator.lock:
                 previous = len(coordinator.goals)

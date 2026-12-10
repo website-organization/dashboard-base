@@ -16,6 +16,7 @@ from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable
 from app.assessment_context import contextual_assessment
 from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
 from app.assessment_images import verify_assessment_images
+from app.goal_capacity import limited_goal
 from app.job_process import wait_job_process
 from app.media_formats import verified_image
 from app.source_image_data import source_image_limits
@@ -23,6 +24,7 @@ from app.source_image_data import source_image_limits
 maximum_assessment_bytes = 64 * 1024 * 1024
 
 
+@limited_goal
 def assess_source_functions(
     prompt,
     schema,
@@ -100,6 +102,7 @@ def assess_source_functions(
             raise CodexExecutionError("Originalfunktions-Prüfprogramm ist kein gültiges JSON") from None
 
 
+@limited_goal
 def execute_assessment(command, configuration, root, encoded, bundle):
     with TemporaryFile() as diagnostics:
         process = subprocess.Popen(

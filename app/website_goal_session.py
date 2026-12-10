@@ -7,9 +7,11 @@ from app.agent_app_server import command_settings, mapping_server
 from app.agent_app_server_transport import server_failure
 from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
+from app.goal_capacity import limited_goal
 from app.website_goal_tools import goal_tools
 
 
+@limited_goal
 def run_implementation_goal(configuration, workspace, access, objective, prompt, observe):
     command = codex_command(configuration["CODEX_BINARY"], workspace, workspace.root / "goal-schema.json", workspace.root / "goal-output.txt")
     settings = command_settings(command)

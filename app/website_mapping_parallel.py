@@ -1,11 +1,12 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from copy import deepcopy
 
 from flask import current_app, g
 
 from app.database import database
+from app.goal_executor import MappingExecutor
 from app.pipeline_failure_types import external_failure
-from app.website_mapping_policy import mapping_batch_size, mapping_parallel_calls
+from app.website_mapping_policy import mapping_batch_size
 from app.website_mapping_response import mapping_response_diagnostic
 from app.website_planning_state import record_planning_findings, save_stage
 
@@ -40,7 +41,7 @@ def assign_mapping_batches(progress, stage, context, catalogue, assign):
             return assign(BatchProgress(), context, batch)
 
     failure = None
-    with ThreadPoolExecutor(max_workers=mapping_parallel_calls, thread_name_prefix="website-mapping") as executor:
+    with MappingExecutor() as executor:
         futures = {executor.submit(run, batch): index for index, batch in pending}
         for future in as_completed(futures):
             progress.verify()

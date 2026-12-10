@@ -9,9 +9,11 @@ from app.agent_app_server import command_settings, mapping_server
 from app.agent_app_server_transport import server_failure
 from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
+from app.goal_capacity import limited_goal
 from app.website_media_access import media_tools
 
 
+@limited_goal
 def run_media_goal(configuration, access, objective, prompt, observe):
     root = access.directory
     command = codex_command(configuration["CODEX_BINARY"], SimpleNamespace(root=root), root / "schema.json", root / "output.txt")

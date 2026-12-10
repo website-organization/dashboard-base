@@ -12,9 +12,11 @@ from flask import current_app
 
 from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
+from app.goal_capacity import limited_goal
 from app.media_formats import verified_image
 
 
+@limited_goal
 def image_quality_call(images, prompt, schema):
     if not 1 <= len(images) <= 8 or sum(map(len, images)) > 40 * 1024 * 1024:
         raise CodexExecutionError("Bildprüfung benötigt höchstens acht Referenzen und 40 MiB")

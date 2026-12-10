@@ -1,4 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from queue import Empty, Queue
 from threading import Event
@@ -6,6 +5,7 @@ from threading import Event
 from flask import current_app, g
 
 from app.database import database
+from app.goal_executor import GoalExecutor
 from app.job_process import check_process_job
 from app.pipeline_failure_types import external_failure
 from app.pipeline_round_actions import record_round_action
@@ -31,7 +31,7 @@ def parallel_media(progress, tasks, records, run):
             finally:
                 database.session.remove()
 
-    executor = ThreadPoolExecutor(max_workers=64, thread_name_prefix="website-media")
+    executor = GoalExecutor()
     futures = {executor.submit(worker, task): task for task in tasks if records.get(task["id"], {}).get("status") != "COMPLETED"}
     failures = []
     try:

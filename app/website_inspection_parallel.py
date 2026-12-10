@@ -1,4 +1,4 @@
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from copy import deepcopy
 from queue import Empty, Queue
 from threading import Event
@@ -7,6 +7,7 @@ from time import monotonic
 from flask import current_app, g
 
 from app.database import database
+from app.goal_executor import GoalExecutor
 from app.job_deferred import JobDeferred
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import record_round_action
@@ -88,7 +89,7 @@ def parallel_inspection(progress, context, workspace, browser_check, areas, inhe
             finally:
                 database.session.remove()
 
-    executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="website-inspection")
+    executor = GoalExecutor()
     snapshots = {area: InspectionProgress(progress, requests, stopped) for area in pending}
     futures = {area: executor.submit(run, area, snapshots[area]) for area in pending}
     deferred, retry_at = None, None

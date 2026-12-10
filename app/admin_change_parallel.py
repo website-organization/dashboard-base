@@ -1,5 +1,4 @@
 import json
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from queue import Empty, Queue
 from threading import Event, RLock
@@ -12,6 +11,7 @@ from app.admin_change_implementation import admin_implementation_inputs
 from app.admin_change_trace import change_time, save_change
 from app.build_artifact_files import json_artifact, write_artifact_file
 from app.database import database
+from app.goal_executor import GoalExecutor
 from app.job_action_required import JobActionRequired
 from app.job_process import check_process_job
 from app.pipeline_failure_types import external_failure
@@ -90,7 +90,7 @@ def implement_admin_change(progress, workspace, plan):
     save_change(progress, goals=state)
     futures = {}
     interrupted = False
-    executor = ThreadPoolExecutor(max_workers=64, thread_name_prefix="admin-change")
+    executor = GoalExecutor()
     try:
         while True:
             check_process_job()

@@ -15,6 +15,7 @@ from app.agent_prompt_snapshot import prompt_snapshot
 from app.agent_protocol import parse_response, response_schema
 from app.assessment_documents import timeout_delivery_summary
 from app.generation_input import generation_input, verify_generation_delivery
+from app.goal_capacity import limited_goal
 from app.job_process import wait_job_process
 
 
@@ -51,6 +52,7 @@ def codex_command(binary, workspace, schema, output, images=(), *, model="gpt-6.
     return command + ["--cd", str(workspace.root), "--color", "never", "--output-schema", str(schema), "--output-last-message", str(output), "-"]
 
 
+@limited_goal
 def generate_changes(workspace, brief, binary="codex", authentication_directory=None, timeout=240):
     executable = shutil.which(binary)
     if not executable:

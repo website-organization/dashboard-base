@@ -1,9 +1,9 @@
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 
 from flask import current_app
 
+from app.goal_executor import GoalExecutor
 from app.pipeline_round_actions import record_round_finding, round_failures
 from app.rebuild_global_documents import planning_evidence_prompt
 from app.rebuild_plan_assessment import assess_rebuild_proposal
@@ -113,7 +113,7 @@ def run_rebuild_scopes(contexts, order, prepare, execute):
             execute(page_index)
         return
     application = current_app._get_current_object()
-    with ThreadPoolExecutor(max_workers=width, thread_name_prefix="rebuild-proposal") as workers:
+    with GoalExecutor() as workers:
         for wave in ready_rebuild_waves(contexts, order, width):
             inputs, proposals = {}, {}
             for page in wave:

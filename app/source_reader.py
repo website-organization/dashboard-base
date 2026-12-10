@@ -1,8 +1,8 @@
 import time
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from urllib.parse import urlsplit
 
+from app.goal_executor import GoalExecutor
 from app.source_capture_enrichment import enrich_captured_page
 from app.source_http import SourceUnavailable
 
@@ -10,7 +10,7 @@ from app.source_http import SourceUnavailable
 class SourceReader:
     def __init__(self, document, deadline, parallel, previous=None, enrich=False):
         self.document, self.deadline, self.enrich = document, deadline, enrich
-        self.executor = ThreadPoolExecutor(max_workers=64) if parallel else None
+        self.executor = GoalExecutor() if parallel else None
         self.pending = {}
         pages = (previous or {}).get("pages", [])
         self.origin = urlsplit(pages[0]["url"]) if pages else None
