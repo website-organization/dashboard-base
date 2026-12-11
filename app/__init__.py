@@ -32,6 +32,8 @@ def create_app(overrides=None):
         SOCK_SERVER_OPTIONS={"max_message_size": 1024},
         MAX_CONTENT_LENGTH=36 * 1024 * 1024,
         GMAIL_CREDENTIALS_FILE=os.environ.get("GMAIL_CREDENTIALS_FILE"),
+        WEBSITE_FORM_SMTP_PASSWORD=os.environ.get("WEBSITE_FORM_SMTP_PASSWORD"),
+        WEBSITE_FORM_SMTP_PASSWORD_FILE=os.environ.get("WEBSITE_FORM_SMTP_PASSWORD_FILE"),
         BANK_CONFIG_FILE=os.environ.get("BANK_CONFIG_FILE"),
         **mock_browser_settings(),
         AQBANKING_BINARY=os.environ.get("AQBANKING_BINARY", "/opt/banking/bin/aqbanking-cli"),

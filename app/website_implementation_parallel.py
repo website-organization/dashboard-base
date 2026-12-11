@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from flask import current_app, g
 
+from app.customer_form_materials import build_customer_form
 from app.database import database
 from app.goal_executor import GoalExecutor
 from app.job_process import check_process_job
@@ -44,8 +45,9 @@ def implement_pages_in_parallel(progress, workspace, source, pages):
     progress.save("GENERATING", project_generation=deepcopy(state))
     record_round_action(progress, 2, "generation", "RUNNING")
     requests = {}
+    customer_form = build_customer_form(progress.build_id)
     for page in pending:
-        inputs = implementation_inputs(progress, source, page)
+        inputs = implementation_inputs(progress, source, page, customer_form)
         objective, prompt = implementation_goal_prompt(progress, workspace, page, inputs)
         requests[page["id"]] = (inputs, objective, prompt)
 

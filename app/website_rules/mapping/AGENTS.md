@@ -1,4 +1,5 @@
 Regeldatei: gemeinsame/inhalte-und-herkunft.md
+Regeldatei: gemeinsame/kontaktformulare.md
 Regeldatei: gemeinsame/medien.md
 Regeldatei: gemeinsame/google-maps.md
 Regeldatei: gemeinsame/panorama.md

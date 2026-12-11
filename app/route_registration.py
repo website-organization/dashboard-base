@@ -5,6 +5,7 @@ from app.routes.admin_tests import admin_tests
 from app.routes.authentication import authentication
 from app.routes.billing_settings import billing_settings
 from app.routes.customer_domains import customer_domains
+from app.routes.customer_forms import customer_forms
 from app.routes.customer_pages import customer_pages
 from app.routes.customer_portal import customer_portal
 from app.routes.customers import customers
@@ -49,6 +50,7 @@ def register_routes(application):
         customer_pages,
         customer_portal,
         customer_domains,
+        customer_forms,
         customers,
         demo_cleanup,
         e2e_tests,

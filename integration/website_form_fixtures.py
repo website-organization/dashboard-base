@@ -14,6 +14,7 @@ from integration.support import IntegrationCase
 class WebsiteFormCase(IntegrationCase):
     def setUp(self):
         super().setUp()
+        self.application.config["WEBSITE_LOCAL_PREVIEW"] = False
         self.customer = approved_customer(980)
         self.build = database.session.query(WebsiteBuild).one()
         page = source_page(

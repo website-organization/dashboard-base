@@ -19,9 +19,11 @@ services:
       WEBSITE_RUNNER_DIRECTORY: /var/lib/website-runner/workspaces
       WEBSITE_STORAGE_DIRECTORY: /var/lib/website-previews
       WEBSITE_ARTIFACT_EXPORT_DIRECTORY: /var/lib/website-artifacts
+      WEBSITE_FORM_SMTP_PASSWORD_FILE: /run/website-forms/smtp-password
     volumes:
       - runner-workspaces:/var/lib/website-runner/workspaces
       - ./.local/master-key:/run/secrets/master-key:ro
+      - ./.local/website-forms:/run/website-forms:ro
       - ./.local/website-previews:/var/lib/website-previews:ro
       - ./.local/website-artifacts:/var/lib/website-artifacts
       - browser-requests:/run/mock-browser/requests

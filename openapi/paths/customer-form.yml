@@ -1,0 +1,21 @@
+post:
+  tags: [CustomerForms]
+  operationId: submitCustomerForm
+  description: Sendet die Felder eines generierten Kundenformulars als Text an den Empfänger. Die Website erhält die signierte URL vom Dashboard.
+  security: []
+  parameters:
+    - {name: key, in: query, required: true, schema: {type: string, pattern: "^[a-f0-9]{64}$"}}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: "../schemas/CustomerFormSubmission.yml"}
+  responses:
+    "204": {description: Der SMTP-Server hat die Nachricht angenommen.}
+    "400": {description: Ungültige Adressen oder Felder.}
+    "403": {description: Die Formular-URL ist für diesen Empfänger ungültig.}
+    "413": {description: Der Request überschreitet 64 KiB.}
+    "415": {description: JSON erforderlich.}
+    "429": {description: Zu viele Anfragen von derselben IP für diesen Empfänger.}
+    "502": {description: Annahme durch den SMTP-Server konnte nicht bestätigt werden.}
+    "503": {description: Der Versand ist noch nicht eingerichtet.}

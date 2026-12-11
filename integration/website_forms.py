@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from app.database import database
-from app.models import Job, WebsiteBuild, WebsiteFormBackend, WebsiteFormMessage
+from app.models import Job, UpdateRequest, WebsiteBuild, WebsiteFormBackend, WebsiteFormMessage
 from app.source_function_access import source_function_authorization
 from app.source_preservation import SourceFunctionUnavailable, check_source_functions
 from app.website_form_transfer import source_fingerprint, transferred_source
@@ -23,7 +23,10 @@ class WebsiteFormCases(WebsiteFormCase):
             "function_planning": {"source_sha256": "d" * 64},
             "function_execution": {"current": current, "identity": self.publication},
         }
-        other = WebsiteBuild(customer_id=self.customer.id, status="PUSHED", review={})
+        update = UpdateRequest(customer_id=self.customer.id, message_id="own-form-update", content="Formular aktualisieren")
+        database.session.add(update)
+        database.session.flush()
+        other = WebsiteBuild(customer_id=self.customer.id, update_request_id=update.id, status="PUSHED", review={})
         database.session.add(other)
         database.session.flush()
         other_backend = WebsiteFormBackend(

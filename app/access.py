@@ -25,7 +25,7 @@ def require_role(*roles):
 
 
 def protect_request():
-    if request.method in {"GET", "HEAD", "OPTIONS"}:
+    if request.method in {"GET", "HEAD", "OPTIONS"} or request.endpoint == "customer_forms.submit":
         return
     origin = request.headers.get("Origin")
     if origin and origin.rstrip("/") != request.host_url.rstrip("/"):

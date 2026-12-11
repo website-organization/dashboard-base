@@ -1,0 +1,12 @@
+type: object
+additionalProperties: false
+required: [recipient, fields]
+properties:
+  recipient: {type: string, format: email, maxLength: 254, description: Durch die Formular-URL freigegebene Empfängeradresse.}
+  reply_to: {type: string, nullable: true, maxLength: 254, description: Optionale Besucheradresse. Leer oder null entspricht keiner Antwortadresse.}
+  fields:
+    type: array
+    minItems: 1
+    maxItems: 64
+    description: Geordnete Beschriftungen und Textwerte. Mindestens ein Wert muss ausgefüllt sein.
+    items: {$ref: "./CustomerFormField.yml"}

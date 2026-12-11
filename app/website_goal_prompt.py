@@ -8,7 +8,7 @@ from app.website_planning_state import require_stage
 from app.website_project_agents import project_agent_instructions
 
 
-def implementation_inputs(progress, source, page):
+def implementation_inputs(progress, source, page, customer_form):
     mapping = require_stage(progress, "MAPPING")
     own = deepcopy(mapping)
     elements = mapping.get("elements", {})
@@ -25,7 +25,7 @@ def implementation_inputs(progress, source, page):
             "prepared_media_bindings": progress.state.get("prepared_media_bindings", []),
             "media_library": [entry for entry in progress.state.get("media_library", []) if entry["path"] not in replaced],
             "source_downloads": implementation_download_materials(source, progress.state.get("source_downloads", [])),
-            "form_materials": planning_form_materials(progress.state),
+            "form_materials": {**planning_form_materials(progress.state), "customer_form": customer_form},
             "context": {key: progress.context[key] for key in ("round", "phase", "instructions")},
         }
     )
