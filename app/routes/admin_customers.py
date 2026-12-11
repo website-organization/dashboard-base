@@ -5,10 +5,12 @@ from sqlalchemy import select
 
 from app.access import require_role
 from app.build_progress import BuildAlreadyRunning
+from app.customer_deletion import delete_unstarted_customer
 from app.customer_documents import delivery_pdfs
 from app.customer_inventory import customer_query, customer_record, list_customer_inventory
 from app.database import database
 from app.demo_preparation import start_review_build
+from app.job_deferred import JobDeferred
 from app.models import Customer, MailDelivery
 from app.payment_lock import PaymentBusy, payment_lock
 from app.preview_approval import approve_preview
@@ -18,6 +20,16 @@ from app.website_health import HealthAlreadyRunning
 from app.website_publication import PublicationUnavailable
 
 admin_customers = Blueprint("admin_customers", __name__, url_prefix="/api/admin/customers")
+
+
+@admin_customers.delete("/<customer_id>")
+@require_role("ADMIN")
+def delete_customer(customer_id):
+    try:
+        delete_unstarted_customer(customer_id, g.user.id)
+    except (BuildAlreadyRunning, JobDeferred) as error:
+        abort(409, str(error))
+    return "", 204
 
 
 @admin_customers.get("")

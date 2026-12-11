@@ -1,3 +1,12 @@
+delete:
+  tags: [AdminCustomers]
+  operationId: deleteAdminCustomer
+  parameters:
+    - {name: customer_id, in: path, required: true, schema: {type: string}}
+  responses:
+    "204":
+      description: Kunde ohne gestartete Demo samt vorhandenen abgebrochenen Website-Aufträgen gelöscht, nur für Admin
+    default: {$ref: ../responses/error.yml}
 get:
   tags: [AdminCustomers]
   operationId: getAdminCustomer

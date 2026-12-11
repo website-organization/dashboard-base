@@ -67,7 +67,23 @@ export function customerRow(
           button.disabled = false;
         });
     });
-    row.insertCell().append(button);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Kunden löschen";
+    remove.addEventListener("click", () => {
+      if (!window.confirm("Diesen Kunden und seine vorhandenen Website-Aufträge löschen?")) return;
+      remove.disabled = true;
+      button.disabled = true;
+      void api
+        .deleteAdminCustomer({ customerId: customer.customer_id })
+        .then(refresh)
+        .catch(showError)
+        .finally(() => {
+          remove.disabled = false;
+          button.disabled = false;
+        });
+    });
+    row.insertCell().append(button, " ", remove);
   }
   if (customer.category === "LIVE_PREPARING") cell(row, livePreparationStatus(customer.domain_status));
   if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => website(customer.slug)));

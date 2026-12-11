@@ -28,6 +28,13 @@ export class AdminCustomersApi {
     const body = parameters.body;
     return request(this.options, path, "POST", query, body, headers);
   }
+  async deleteAdminCustomer(parameters: { customerId: string }): Promise<void> {
+    const path = "/api/admin/customers/{customer_id}".replace("{" + "customer_id" + "}", encodeURIComponent(String(parameters.customerId)));
+    const query = new URLSearchParams();
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return request(this.options, path, "DELETE", query, body, headers);
+  }
   async downloadSentCustomerDocument(parameters: { customerId: string; deliveryId: number; partId: number }): Promise<Blob> {
     const path = "/api/admin/customers/{customer_id}/documents/{delivery_id}/{part_id}"
       .replace("{" + "customer_id" + "}", encodeURIComponent(String(parameters.customerId)))
