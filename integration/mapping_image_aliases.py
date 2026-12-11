@@ -1,6 +1,7 @@
 from unittest import TestCase
 
 from app.website_mapping_media import archived_image_aliases, image_source_urls, validate_media_assignment
+from app.website_media_orders import mapping_media_orders
 
 
 class MappingImageAliasCases(TestCase):
@@ -19,6 +20,11 @@ class MappingImageAliasCases(TestCase):
         self.assertEqual(set(image_source_urls(item, source, aliases)), {rendered, original})
         element = {"id": "room", "execution_target": "MEDIA_PREPARATION", "media_work": {"source_url": original}}
         validate_media_assignment(element, item, source, aliases)
+        element.update(treatment="IMPROVE", placements=[])
+        element["media_work"].update(action="ENHANCE", instruction="Schärfen", expected_result="Scharfes Raumfoto")
+        archived = [{"id": f"archive-{index}", **entry} for index, entry in enumerate(catalogue["items"])]
+        orders = mapping_media_orders(source, {"items": [item, *archived]}, [element])
+        self.assertEqual(orders[0]["source_urls"], [original])
         for digest in ("b" * 64, None):
             catalogue["items"][1]["source"]["sha256"] = digest
             aliases = archived_image_aliases(catalogue)
