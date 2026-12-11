@@ -13,7 +13,7 @@ export const phaseStatuses = {
   RUNNING: "Läuft",
   PASSED: "Bestanden",
   FAILED: "Fehlgeschlagen",
-  BLOCKED: "Nicht ausführbar",
+  BLOCKED: "Nicht ausgeführt",
   NOT_CHECKABLE: "Nicht überprüfbar",
   COMPLETED: "Abgeschlossen",
   REUSED: "Übernommen",

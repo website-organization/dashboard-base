@@ -35,7 +35,9 @@ export function jobMediaPreparation(phase: JobPipelinePhase, timing: ReturnType<
       media.length
         ? `${media.filter((entry) => ["COMPLETED", "SKIPPED"].includes(entry.status)).length}/${media.length} Medien bearbeitet` +
             ` · ${media.filter((entry) => entry.status === "SKIPPED").length} übersprungen`
-        : "Keine Medienaufträge erforderlich.",
+        : phase.status === "BLOCKED"
+          ? "Keine Medienaufträge gestartet."
+          : "Keine Medienaufträge erforderlich.",
     ),
   );
   for (const medium of media) {

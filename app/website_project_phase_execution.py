@@ -28,10 +28,22 @@ def execute_project_phase(progress, workspace, repository, phase):
     if completed:
         record = progress.state["pipeline"]["rounds"][-1]["phases"][str(phase)]
         if not record.get("finished_at"):
-            finish_pipeline_phase(progress, phase)
+            finish_pipeline_phase(progress, phase, completed.get("data", {}).get("blocked_reason"))
         return completed
     pipeline_phase(progress, phase)
     scoped = WebsitePhaseProgress(progress, phase)
+    mapping = scoped.state.get("website_planning", {}).get("MAPPING", {})
+    if phase == 9 and (mapping.get("status") != "COMPLETED" or mapping.get("round") != number):
+        reason = "Nicht ausgeführt: Das Mapping dieses Durchlaufs ist nicht abgeschlossen. Zuerst das Mapping erneut versuchen."
+        result = {
+            "data": {"execution_status": "BLOCKED", "blocked_reason": reason},
+            "findings": [],
+            "instructions": scoped.context["instructions"],
+        }
+        record_iteration_result(progress, phase, result)
+        progress.save("PHASE_COMPLETED", active_phase_data=None)
+        finish_pipeline_phase(progress, phase, reason)
+        return result
     data, findings = {}, []
     capture = None
     try:
