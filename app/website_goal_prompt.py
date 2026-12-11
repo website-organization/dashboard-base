@@ -37,7 +37,10 @@ def implementation_goal_prompt(progress, workspace, page, inputs):
         f"Setze die Zielseite {page['title']} unter {page['path']} vollständig mit React/TSX um. "
         "Medien mit Status ORIGINAL unverändert verwenden, UNAVAILABLE dokumentiert auslassen. Keine Medienfreigabe nachfordern. "
         "Behebe dabei alle vom Schreibzugriff und validate_implementation gemeldeten Fehler, "
-        "bis die aktuelle Seite erfolgreich gespeichert und validiert ist."
+        "bis die aktuelle Seite erfolgreich gespeichert und validiert ist. "
+        "Eine fehlende Formular-Backendanbindung als Befund dokumentieren. Vorhandene form_materials integrieren. "
+        "Nach erfolgreicher Seitenvalidierung das Goal als complete abschließen; "
+        "fehlende Versandkonfiguration oder nicht nachgewiesene Zustellung allein begründen kein blocked."
     )
     instructions = (
         project_agent_instructions(workspace)

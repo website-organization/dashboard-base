@@ -9,6 +9,7 @@ from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
 from app.goal_capacity import limited_goal
 from app.goal_tool_dispatcher import GoalToolDispatcher
+from app.website_goal_recovery import missing_page_tool_response, recheck_page
 from app.website_goal_tools import goal_tools
 
 
@@ -43,6 +44,7 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
         goal = server.request("thread/goal/set", {"threadId": thread_id, "objective": objective, "status": "active", "origin": "user"}, deadline())
         observe({"thread_id": thread_id, "goal": goal["goal"], "status": "RUNNING"})
         scope_reminded = False
+        page_rechecked = False
         finished, answer = False, None
         observe({"turn_prompt": objective, "turn_started_at": datetime.now(UTC).isoformat()})
         while True:
@@ -70,13 +72,27 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
             if goal and goal["status"] == "usageLimited":
                 raise CodexUsageLimit("Umsetzungs-Goal hat das verfügbare Nutzungskontingent erreicht")
             code_only = getattr(access, "code_only", False)
-            if goal and goal["status"] == "blocked" and code_only and access.validation and not scope_reminded:
+            page_goal = hasattr(access, "page")
+            instruction = None
+            blocked = goal and goal["status"] == "blocked"
+            if blocked and not page_rechecked and missing_page_tool_response(access, answer):
+                instruction = recheck_page(access, observe)
+                page_rechecked = True
+            elif blocked and (code_only or page_goal) and access.validation and not scope_reminded and not page_rechecked:
                 instruction = (
                     "Der Code ist bereits erfolgreich validiert. Eine Browserabnahme gehört nicht zu diesem Code-Goal. "
                     "Prüfe nur, ob deine beauftragte Codeänderung vollständig gespeichert ist, und schließe das Code-Goal dann als complete ab. "
                     "Ein fehlendes Browserwerkzeug ist kein Blocker dieses Goals."
+                    if code_only
+                    else "Die Seite ist bereits erfolgreich validiert. Integriere vorhandene form_materials. "
+                    "Fehlende Formular-Backendanbindung oder Versandkonfiguration und nicht nachgewiesene Zustellung "
+                    "dokumentierst du als Befund in deiner Abschlussantwort. Diese Punkte allein begründen kein blocked. "
+                    "Sind die beauftragten Seitenänderungen gespeichert und validiert, schließe das Goal als complete ab. "
+                    "Behaupte keine erfolgreiche Zustellung. Konkrete übrige Codefehler weiterhin beheben."
                 )
                 scope_reminded = True
+            if instruction:
+                finished = False
                 server.request(
                     "thread/goal/set",
                     {"threadId": thread_id, "objective": objective + "\n" + instruction, "status": "active", "origin": "user"},

@@ -64,3 +64,10 @@ Nutze ausschließlich angebotene Werkzeuge, keine Shell und keinen Netzwerkzugri
 Werkzeugfehler sind Korrekturaufträge. Beende das Goal erst nach erfolgreichem validate_implementation.
 Antworte zum Abschluss kurz; vollständige Dateien werden über das Schreibwerkzeug gespeichert.
 Abschnitt-Ende
+
+Für Kontaktformulare die bereitgestellten form_materials integrieren und die vorhandene Versandkonfiguration verwenden.
+Fehlende Backendanbindung oder Versandkonfiguration und nicht nachgewiesene Zustellung als Befund im Abschluss dokumentieren.
+Keine erfolgreiche Zustellung behaupten. Diese Grenzen allein blockieren das Seiten-Goal nicht.
+Nach erfolgreichem Speichern und validate_implementation das Goal mit complete abschließen, auch bei diesen Formularbefunden.
+
+Fehlt eine Werkzeugantwort und blockiert dies das Seiten-Goal, beginne die Abschlussmeldung mit TOOL_RESPONSE_MISSING und nenne das Werkzeug.
