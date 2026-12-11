@@ -30,6 +30,7 @@ source_url muss aus image_source_urls der aktuellen Originalposition stammen; di
 Ein leeres image_source_urls erlaubt keinen Bilddatei-Auftrag. Formuliere Maßnahme und erwartetes Ergebnis konkret und ausführbar.
 Nur MEDIA-, RENDERED_MEDIA- oder tatsächliche Bild-ELEMENT-Positionen erhalten media_work; technische Herkunftseinträge erhalten null.
 PRESERVE und DISCARD erhalten immer media_work null. Verbesserungen desselben Bildes werden in der Medienphase zusammengeführt.
+Halte dich bei Medienaufträgen an die Designvorgaben.
 Übernimm die Bildauswahl aus image_positions des Designs verbindlich als ENHANCE-Aufträge mit MEDIA_PREPARATION.
 Verwende die dort festgelegten source_reference-URLs, Einsatzorte und instruction. Eine geringe Ausgangsauflösung verhindert keine KI-Schärfung.
 Übernimm das Favicon-Motiv aus design.favicon; der Runner erstellt daraus den separaten Medienauftrag für die Umsetzung.
