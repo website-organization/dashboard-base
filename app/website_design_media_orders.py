@@ -45,6 +45,9 @@ def design_media_orders(design, elements, catalogue):
                     for page in allowed
                     if page not in assigned
                 )
+                for place in element["placements"]:
+                    if not (place.get("improvement") or "").strip():
+                        place["improvement"] = position["instruction"]
                 if element.get("necessity") == "UNNECESSARY":
                     element["necessity"] = "USEFUL"
                 element.update(execution_target="MEDIA_PREPARATION", treatment="IMPROVE")

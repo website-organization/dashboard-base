@@ -102,6 +102,10 @@ class MediaPipelineRecoveryCases(TestCase):
         }
         self.assertEqual(set(source_image_urls(source)), {image["url"], "https://own.invalid/index.php?resize=photo"})
         element = {"id": "own", "media_work": None, "execution_target": "IMPLEMENTATION", "placements": [], "treatment": "IMPROVE"}
+        element["placements"] = [
+            {"page_id": "start", "location": str(index), "improvement": instruction}
+            for index, instruction in enumerate((None, "", "  ", "Vorhandene konkrete Anweisung"))
+        ]
         catalogue = {"items": [{"id": "own", "kind": "MEDIA", "source": {"url": image["url"]}}]}
         design = {
             "image_positions": [{"source_reference": image["url"], "treatment": "IMPROVE", "instruction": "KI-Schärfung", "page_ids": ["start"]}]
@@ -111,6 +115,7 @@ class MediaPipelineRecoveryCases(TestCase):
         validate_mapping({"elements": [element]}, catalogue["items"])
         self.assertTrue(orders)
         self.assertEqual(element["execution_target"], "MEDIA_PREPARATION")
+        self.assertEqual([place["improvement"] for place in element["placements"]], ["KI-Schärfung"] * 3 + ["Vorhandene konkrete Anweisung"])
         self.assertEqual(len(media_tasks(orders, [image], self.site)), 1)
 
     def test_feed_download_preserves_bytes_and_gets_a_usable_filename(self):
