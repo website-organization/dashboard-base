@@ -4,6 +4,7 @@ from email.message import Message
 
 from app.build_artifact_records import artifact_records
 from app.source_scripts import script_text
+from app.website_mapping_control_context import rendered_control_context, rendered_control_index
 
 
 def matching_links(item, pages, links):
@@ -36,9 +37,12 @@ def mapping_evidence(progress, catalogue):
     archived = {item["source"]["resource_key"]: item["source"] for item in catalogue["items"] if item["kind"] == "ARCHIVED_RESPONSE"}
     rows = artifact_records("resources", progress.build_id, source_sha256=catalogue["source_sha256"])
     scripts = {row.url: row for row in rows}
+    views = rendered_control_index(catalogue["items"])
     decoded, result = {}, []
     for item in catalogue["items"]:
         evidence = {}
+        if item["kind"] == "RENDERED_CONTROL" and (contexts := rendered_control_context(item, pages, views)):
+            evidence["control_context"] = contexts
         if item["kind"] in {"ARCHIVED_RESPONSE", "RESOURCE"}:
             evidence["scope"] = "TECHNICAL_PROVENANCE"
             evidence["related_positions"] = related_positions.get(item["source"].get("url"), [])

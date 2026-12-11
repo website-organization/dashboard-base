@@ -39,6 +39,10 @@ Verlangt das Design eine nicht belegte Langform, erhalte das Kürzel und dokumen
 Die nicht belegbare redaktionelle Erweiterung ist dabei keine offene Mappingaufgabe und erfordert keine Angaben des Admins.
 
 Abschnitt: BEFUNDE
+Ordne Bedienelemente anhand von control_context ihrer belegten Funktion und deren Designziel zu. Prüfe Originalseite, Nachbarn und Skriptbelege.
+Ein Kartenmarker und das Schließen seines Infofensters gehören zur Karte. Ein gleichlautendes Label allein belegt keine andere Funktion.
+Ein iframe mit aria-hidden=true ist kein Beleg für eine sichtbare Kartenfläche. Unterscheide technische Hilfsframes von der eigentlichen Karte.
+Begründe DISCARD für einen leeren technischen Hilfsframe. Seine Nachbarpositionen belegen keine eigene Besucheraufgabe.
  Prüfe ausschließlich original_elements dieses Pakets. Andere Katalogpositionen werden getrennt bearbeitet; ihr Fehlen im Paket ist keine
 Erfassungs- oder Mappinglücke. Der vollständige Designplan ist verbindlich, einschließlich seiner dokumentierten Originalfehler, erledigten
 Abgleiche und bereits festgelegten Lösungen. Setze diese Vorgaben in deinen Zuordnungen um, statt sie erneut als offene Befunde zu melden.

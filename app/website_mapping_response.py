@@ -7,7 +7,7 @@ from app.website_mapping_findings import mapping_finding_schema
 from app.website_planning_schema import mapping_schema
 
 
-def mapping_element_schema(element, finding, image_urls=()):
+def mapping_element_schema(element, finding, image_urls=(), technical_frame=False):
     properties = deepcopy(element["properties"])
     properties.pop("id")
     resolution = properties["original_finding_resolution"]
@@ -18,6 +18,8 @@ def mapping_element_schema(element, finding, image_urls=()):
     choices = [("PRESERVE", None), ("DISCARD", None), ("IMPROVE", "IMPLEMENTATION"), ("REPLACE", "IMPLEMENTATION")]
     if image_urls:
         choices.extend([(treatment, "MEDIA_PREPARATION") for treatment in ("IMPROVE", "REPLACE")])
+    if technical_frame:
+        choices = [("DISCARD", None)]
     for treatment, target in choices:
         fields = deepcopy(properties)
         fields["treatment"]["enum"] = [treatment]
@@ -52,8 +54,16 @@ def mapping_batch_schema(items, page_ids, known_findings=()):
         finding = item["kind"] == "FINDING"
         image_urls = item.get("image_source_urls", [])
         name = "mapping_image_" + str(len(entries)) if image_urls else "mapping_finding" if finding else "mapping_element"
+        source = item.get("source")
+        technical_frame = (
+            item["kind"] == "RENDERED_CONTROL"
+            and source == {"tag": "iframe", "text": "", "attributes": {"aria-hidden": "true"}}
+            and bool(item.get("mapping_evidence", {}).get("control_context"))
+        )
+        if technical_frame:
+            name = "mapping_technical_frame"
         if name not in definitions:
-            definitions[name] = mapping_element_schema(element, finding, image_urls)
+            definitions[name] = mapping_element_schema(element, finding, image_urls, technical_frame)
         entries[item["id"]] = {"$ref": "#/$defs/" + name}
     schema["$defs"] = definitions
     schema["properties"]["elements"] = strict_object(entries)
