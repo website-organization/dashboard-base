@@ -1,11 +1,13 @@
 import hashlib
 
 from app.website_design_media_orders import design_media_orders
+from app.website_design_media_preservation import preserve_design_media
 from app.website_mapping_media import validate_media_assignment
 from app.website_media_sources import media_order_sources
 
 
 def mapping_media_orders(source, catalogue, elements, design=None):
+    preserve_design_media(design, elements, catalogue)
     items = {entry["id"]: entry for entry in catalogue["items"]}
     result = design_media_orders(design, elements, catalogue)
     for element in elements:

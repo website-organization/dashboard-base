@@ -45,3 +45,20 @@ class DesignPhaseStatusCases(TestCase):
             progress.state["round_findings"] = [{"phase": phase, "feedback": {"issues": [issue]}}]
             finish_pipeline_phase(progress, phase)
             self.assertEqual(progress.state["pipeline"]["rounds"][0]["phases"][str(phase)]["status"], "FAILED")
+
+    def test_completed_mapping_retains_content_findings_without_failing_the_phase(self):
+        progress = self.progress(6)
+        finding = {
+            "owner": "MAPPING",
+            "page_id": None,
+            "status": "OPEN",
+            "subject": "Unbelegte Langform",
+            "reason": "Original enthält nur das Kürzel",
+            "next_action": "Originalbezeichnung erhalten",
+        }
+        record_planning_findings(progress, "MAPPING", [finding])
+        issues = progress.state["round_findings"][0]["feedback"]["issues"]
+        progress.state["phase_results"] = {"1": {"6": {"findings": deepcopy(issues)}}}
+        finish_pipeline_phase(progress, 6)
+        self.assertEqual(progress.state["pipeline"]["rounds"][0]["phases"]["6"]["status"], "PASSED")
+        self.assertEqual(progress.state["phase_results"]["1"]["6"]["findings"], issues)

@@ -22,3 +22,5 @@ Ein nicht eingerichteter Ziel-Backenddienst ist eine konkrete Umsetzungsaufgabe,
 nötige Integration mit den vorhandenen Kontakt- und Zieldaten. Erfinde keine erfolgreiche Zustellung oder unbekannten Dienstzugänge.
 Nur ein konkret fehlender Inhalt oder ein nicht bestimmbares erforderliches Verhalten bleibt OPEN. Nenne genau die fehlende Information und
 warum daraus anhand der übrigen Erfassung keine passende Umsetzung ableitbar ist. Allgemeine Archivgrenzen begründen diese Einstufung nicht.
+Schreibe Abkürzungen nur mit einer belegten Langform aus. Fehlt diese, erhalte die Originalbezeichnung und dokumentiere die Grenze als Hinweis.
+Eine redaktionelle Designvorgabe zum Ausschreiben erlaubt keine erfundene Langform und begründet keine Nachforderung an den Admin.

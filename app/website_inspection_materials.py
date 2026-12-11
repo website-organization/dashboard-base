@@ -86,6 +86,7 @@ def mapping_sample_materials(context, build_id, references=None):
             {
                 **inspection_instructions_context(context, (5, 6)),
                 "design": results.get("5", {}).get("data", {}).get("design", {}),
+                "media_orders": mapping.get("media_orders", []),
                 "candidates": [
                     {
                         "id": item["id"],
@@ -105,6 +106,7 @@ def mapping_sample_materials(context, build_id, references=None):
         {
             **inspection_instructions_context(context, (5, 6)),
             "design": results.get("5", {}).get("data", {}).get("design", {}),
+            "media_orders": mapping.get("media_orders", []),
             "original_positions": selected,
             "mapping_decisions": {identifier: entry for identifier, entry in mapping.get("elements", {}).items() if identifier in identifiers},
             "sample": {

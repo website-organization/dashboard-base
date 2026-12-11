@@ -33,6 +33,10 @@ PRESERVE und DISCARD erhalten immer media_work null. Verbesserungen desselben Bi
 Übernimm die Bildauswahl aus image_positions des Designs verbindlich als ENHANCE-Aufträge mit MEDIA_PREPARATION.
 Verwende die dort festgelegten source_reference-URLs, Einsatzorte und instruction. Eine geringe Ausgangsauflösung verhindert keine KI-Schärfung.
 Übernimm das Favicon-Motiv aus design.favicon; der Runner erstellt daraus den separaten Medienauftrag für die Umsetzung.
+Beachte ausdrückliche PRESERVE-Vorgaben für Logos, Auszeichnungen und andere Informationsbilder einschließlich ihrer belegten Zielseiten.
+Verwirf ein so benanntes Motiv nicht als technische Pixelressource allein aufgrund kleiner Maße oder eines generischen Dateipfads.
+Verlangt das Design eine nicht belegte Langform, erhalte das Kürzel und dokumentiere diese ausführbare Entscheidung als IMPLEMENTATION_NOTE.
+Die nicht belegbare redaktionelle Erweiterung ist dabei keine offene Mappingaufgabe und erfordert keine Angaben des Admins.
 
 Abschnitt: BEFUNDE
  Prüfe ausschließlich original_elements dieses Pakets. Andere Katalogpositionen werden getrennt bearbeitet; ihr Fehlen im Paket ist keine

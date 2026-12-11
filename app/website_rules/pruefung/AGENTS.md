@@ -22,7 +22,9 @@ capture_inventory nennt auch nicht ausgewählte Erfassungen. Fehlender Inhalt im
 Erfassung nur mit konkretem Originalbeleg und Abgleich mit den zugehörigen erfassten Seiten. Kontrolliere nicht Position für Position den
 gesamten erfassten Bestand. Design, Mapping und Website-Code gehören nicht in diesen Bereich. Im Bereich Mapping bewerte ausschließlich die
 ausgewählten original_positions und mapping_decisions gegen den Designplan: Sind Zuordnung, Zusammenführung, Verbesserung oder begründetes
-Weglassen fachlich sinnvoll? Prüfe keine Umsetzung und keine Erfassung erneut. Bewerte jede Position aus required_instruction_checks einzeln
+Weglassen fachlich sinnvoll? media_orders enthält die tatsächlich vom Runner erzeugten Medienaufträge einschließlich des separaten Favicons.
+Prüfe diese Aufträge, bevor du einen fehlenden Bild- oder Favicon-Auftrag meldest; media_work einer Einzelposition ist nicht der Gesamtbestand.
+Prüfe keine Umsetzung und keine Erfassung erneut. Bewerte jede Position aus required_instruction_checks einzeln
 unter instruction_checks und dokumentiere ihren aktuellen Nachweis. Verwende die aktuellen Phasenergebnisse und ihre Anweisungen. Übernimm alle
 notierten Probleme. Ein übernommenes Problem darf nur mit einem konkreten aktuellen Nachweis als behoben gelten. documented_original_failures
 enthält dokumentierte Originalfehler, erkannte Funktionen und allgemeine Erfassungsgrenzen. ORIGINAL_RESOURCE_UNAVAILABLE dokumentiert einen
