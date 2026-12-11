@@ -78,7 +78,7 @@ export function jobIterationAreas(phase: JobPipelinePhase, correction: boolean, 
     if (area === "overall_plan" && !action) continue;
     const value = result(action?.reason);
     const status = action?.status ?? "PENDING";
-    const state = correction ? correctionStatus(value, status) : (statuses[status] ?? status);
+    const state = correction ? correctionStatus(value, status) : value.not_executed === true ? "Nicht ausgeführt" : (statuses[status] ?? status);
     const key = `${prefix}-${area}`;
     const details = planningDetails(`${label} · ${state}`, key);
     if (action?.started_at) {
@@ -87,7 +87,9 @@ export function jobIterationAreas(phase: JobPipelinePhase, correction: boolean, 
       details.append(duration);
     }
     if (correction) instructions(details, value.instructions, key);
-    else {
+    else if (value.not_executed === true) {
+      details.append(planningText(typeof value.evidence === "string" ? value.evidence : "Die Umsetzung wurde nicht ausgeführt."));
+    } else {
       jobInspectionDetails(details, value, key, timing);
     }
     content.append(details);
