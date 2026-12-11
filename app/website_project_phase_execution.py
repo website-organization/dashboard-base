@@ -33,7 +33,7 @@ def execute_project_phase(progress, workspace, repository, phase):
     pipeline_phase(progress, phase)
     scoped = WebsitePhaseProgress(progress, phase)
     mapping = scoped.state.get("website_planning", {}).get("MAPPING", {})
-    if phase == 9 and (mapping.get("status") != "COMPLETED" or mapping.get("round") != number):
+    if phase in {9, 2} and (mapping.get("status") != "COMPLETED" or mapping.get("round") != number):
         reason = "Nicht ausgeführt: Das Mapping dieses Durchlaufs ist nicht abgeschlossen. Zuerst das Mapping erneut versuchen."
         result = {
             "data": {"execution_status": "BLOCKED", "blocked_reason": reason},

@@ -82,7 +82,9 @@ def assess_source_functions(
         if request_observer:
             request_observer(encoded.decode())
         if app_server:
-            assess_with_app_server(command, configuration, root, encoded, schema, output, maximum_result_bytes, model, reasoning_effort)
+            assess_with_app_server(
+                command, configuration, root, encoded, schema, output, maximum_result_bytes, model, reasoning_effort, bundle=bundle
+            )
         else:
             execute_assessment(command, configuration, root, encoded, bundle)
         if output.is_symlink() or not output.is_file() or output.stat().st_uid != os.geteuid() or output.stat().st_size > maximum_result_bytes:

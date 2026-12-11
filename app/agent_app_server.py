@@ -43,7 +43,7 @@ def mapping_server(command, configuration):
         return server
 
 
-def assess_with_app_server(command, configuration, root, encoded, schema, output, maximum_result_bytes, model, effort):
+def assess_with_app_server(command, configuration, root, encoded, schema, output, maximum_result_bytes, model, effort, *, bundle=None):
     server = mapping_server(command, configuration)
     deadline = time.monotonic() + configuration["CODEX_TIMEOUT"]
     settings = command_settings(command)
@@ -56,17 +56,14 @@ def assess_with_app_server(command, configuration, root, encoded, schema, output
             deadline,
         )
         thread_id = result["thread"]["id"]
-        result = server.request(
-            "turn/start",
-            {
-                "threadId": thread_id,
-                "input": [{"type": "text", "text": encoded.decode(), "text_elements": []}],
-                "model": model,
-                "effort": effort,
-                "outputSchema": schema,
-            },
-            deadline,
-        )
+        turn = {
+            "threadId": thread_id,
+            "input": [{"type": "text", "text": encoded.decode(), "text_elements": []}],
+            "model": model,
+            "effort": effort,
+            "outputSchema": schema,
+        }
+        result = server.request("turn/start", turn, deadline)
         turn_id = result["turn"]["id"]
         while True:
             message = server.wait(server.events[thread_id], deadline)
@@ -84,6 +81,19 @@ def assess_with_app_server(command, configuration, root, encoded, schema, output
                 turn_id = None
                 if params["turn"]["status"] != "completed":
                     raise server_failure(params["turn"].get("error") or params["turn"])
+                delivery = bundle.delivery_progress() if bundle is not None else None
+                if delivery and delivery["completed_documents"] < delivery["documents"]:
+                    instruction = (
+                        f"Pflichtdokumente erst {delivery['completed_documents']}/{delivery['documents']} vollständig ausgeliefert. "
+                        "Rufe read_source_documents mit requests=[] auf, bis die Antwort [] ist. "
+                        "Prüfe deine Zuordnungen anhand aller zusätzlich gelesenen Informationen und liefere danach das vollständige "
+                        "Ergebnis erneut im unveränderten beauftragten JSON-Schema. Die vorherige Antwort wurde noch nicht übernommen."
+                    )
+                    answer = None
+                    turn["input"] = [{"type": "text", "text": instruction, "text_elements": []}]
+                    result = server.request("turn/start", turn, deadline)
+                    turn_id = result["turn"]["id"]
+                    continue
                 if answer is None:
                     raise CodexExecutionError("Strukturierte Mapping-App-Server-Antwort fehlt")
                 output.write_text(answer, encoding="utf-8")
