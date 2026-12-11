@@ -5,6 +5,8 @@ Nutze inspect_medium für das Ausgangsbild und dessen Pixelmaße; kein Shell- od
 Nutze list_medium_references für zusätzliche Original- und Vergleichsbilder. Betrachte sie mit inspect_medium anhand ihrer Kennung
 reference-1, reference-2 usw. oder ihres ursprünglichen Dateipfads. Diese Referenzen ergänzen das zu bearbeitende source-Bild.
 Nutze das Bildgenerierungswerkzeug für Bildbearbeitung oder neue Motive. Verwende bereits betrachtete Bilder als Gesprächsreferenzen.
+Nutze num_last_images_to_include für die kleinste Anzahl letzter Gesprächsbilder mit allen benötigten Referenzen, niemals referenced_image_paths.
+Für das Original allein ist die Anzahl 1. Ohne Referenzbilder lasse beide Parameter weg.
 Führe gewünschte KI-Schärfung und Hochskalierung mit dem Bildgenerierungswerkzeug aus. KI-Detailrekonstruktion ist ausdrücklich erlaubt.
 Erhalte Identität, Ausdruck, Motiv und Transparenz möglichst unverändert. Ein besseres Original oder belegbare Originaldetails sind keine Bedingung.
 Für ergänzendes Nachschärfen steht sharpen_medium bereit; ein einfacher Schärfefilter ersetzt keine ausdrücklich gewünschte KI-Bearbeitung.

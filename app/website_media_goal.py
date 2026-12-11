@@ -16,6 +16,19 @@ from app.website_media_access import media_tools
 @limited_goal
 def run_media_goal(configuration, access, objective, prompt, observe):
     root = access.directory
+    references = (
+        "Das Original ist als Bild im Gespräch beigefügt. Verwende es als Gesprächsreferenz im Bildgenerierungswerkzeug mit "
+        "num_last_images_to_include=1. Falls weitere Referenzbilder benötigt werden, betrachte sie mit inspect_medium und wähle "
+        "stattdessen die kleinste Anzahl letzter Gesprächsbilder, die alle benötigten Referenzen umfasst. "
+        "Verwende niemals referenced_image_paths und lade keine Bilddatei über einen lokalen Pfad im Bildgenerierungswerkzeug."
+        if access.original is not None
+        else (
+            "Betrachte die benötigten Referenzbilder mit inspect_medium und nutze num_last_images_to_include für die kleinste "
+            "Anzahl letzter Gesprächsbilder, die alle benötigten Referenzen umfasst. Verwende niemals referenced_image_paths."
+            if getattr(access, "references", ())
+            else "Erzeuge ein neues Bild ohne Originalreferenz. Lasse referenced_image_paths und num_last_images_to_include weg."
+        )
+    )
     command = codex_command(configuration["CODEX_BINARY"], SimpleNamespace(root=root), root / "schema.json", root / "output.txt")
     settings = command_settings(command)
     settings.update({"features.goals": False, "features.image_generation": True, "project_doc_max_bytes": 0})
@@ -36,14 +49,14 @@ def run_media_goal(configuration, access, objective, prompt, observe):
                 "ephemeral": False,
                 "config": settings,
                 "dynamicTools": access.tools() if hasattr(access, "tools") else media_tools(),
-                "developerInstructions": prompt,
+                "developerInstructions": prompt + "\n" + references,
             },
             deadline(),
         )
         thread_id = result["thread"]["id"]
         instruction = (
             objective + "\nFühre genau einen Bildgenerierungsaufruf aus. Keine erneute Generierung oder Korrekturschleife. "
-            "Nach der ersten Bildausgabe übernimmt der Runner Formatierung und Auswahl."
+            "Nach der ersten Bildausgabe übernimmt der Runner Formatierung und Auswahl.\n" + references
         )
         inputs = [{"type": "text", "text": instruction, "text_elements": []}]
         if access.original is not None:
