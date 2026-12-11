@@ -24,3 +24,12 @@ Nur ein konkret fehlender Inhalt oder ein nicht bestimmbares erforderliches Verh
 warum daraus anhand der übrigen Erfassung keine passende Umsetzung ableitbar ist. Allgemeine Archivgrenzen begründen diese Einstufung nicht.
 Schreibe Abkürzungen nur mit einer belegten Langform aus. Fehlt diese, erhalte die Originalbezeichnung und dokumentiere die Grenze als Hinweis.
 Eine redaktionelle Designvorgabe zum Ausschreiben erlaubt keine erfundene Langform und begründet keine Nachforderung an den Admin.
+
+Trenne fehlende Originalinformationen von ausführbaren Aufgaben für die neue Website. Eine durch Design oder Adminvorgabe festgelegte Änderung
+kann Anpassungen an Texten, Links, Anbieterhinweisen, Einwilligungen, Konfiguration oder Bedienung erfordern. Plane diese zusammenhängend für
+die neue Umsetzung mit owner IMPLEMENTATION. Dass das Original diese neue Lösung noch nicht beschreibt, ist keine fehlende Originalinformation.
+Dokumentiere die konkrete Anpassung mit vorhandenem Ausgangsinhalt, festgelegtem Ziel und nächstem Arbeitsschritt. Fordere vom Admin keine
+bereits ableitbaren Entscheidungen oder erst bei der Umsetzung entstehenden Angaben. Erfinde keine unbekannten Tatsachen oder Zugangsdaten.
+Ein geerbter offener Befund muss anhand des aktuellen Plans erneut eingeordnet werden. Ist die Entscheidung inzwischen ausführbar, halte sie
+als dokumentierte Umsetzungsaufgabe fest. Die Dokumentation behauptet keine bereits abgeschlossene Umsetzung oder erfolgreiche Prüfung.
+OPEN bleibt für konkret erforderliche Originalinhalte oder tatsächlich ungeklärte Vorgaben, die keine ausführbare Lösung erlauben.

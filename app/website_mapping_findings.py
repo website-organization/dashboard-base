@@ -25,6 +25,12 @@ def mapping_finding_schema(item_ids, page_ids, known):
         variant["missing_evidence"] = text if kind == "MISSING_EVIDENCE" else {"type": "null"}
         if kind == "IMPLEMENTATION_NOTE":
             variant["status"]["enum"] = ["DOCUMENTED"]
+            variant["missing_evidence"]["description"] = "Ausführbare Aufgabe für die neue Website, ohne fehlenden Originalnachweis."
+        else:
+            variant["missing_evidence"]["description"] = (
+                "Konkret fehlender Originalinhalt oder nicht ableitbare Entscheidung. "
+                "Erst bei der Umsetzung entstehende Angaben sind IMPLEMENTATION_NOTE mit owner IMPLEMENTATION."
+            )
         variants.append(strict_object(variant))
     return {"anyOf": variants}
 
@@ -45,7 +51,8 @@ def normalize_mapping_findings(result, items, design):
         provenance = finding["kind"] == "MISSING_EVIDENCE" and all(
             originals[key]["kind"] in {"ARCHIVED_RESPONSE", "ARCHIVE_INTEGRITY", "RESOURCE"} for key in identifiers
         )
-        if resolved or provenance or finding["kind"] == "IMPLEMENTATION_NOTE":
+        implementation = finding["owner"] == "IMPLEMENTATION"
+        if resolved or provenance or implementation or finding["kind"] == "IMPLEMENTATION_NOTE":
             finding.update(status="DOCUMENTED", kind="IMPLEMENTATION_NOTE", missing_evidence=None)
         if finding["status"] == "OPEN" and finding["kind"] == "MISSING_EVIDENCE" and not finding["missing_evidence"]:
             raise ValueError("Offener Mappingbefund muss den konkret erforderlichen fehlenden Nachweis benennen")

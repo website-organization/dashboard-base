@@ -57,4 +57,9 @@ Status. Formuliere denselben Befund nicht als neue Lücke um. Anforderungen an s
 Mappingfehler. ARCHIVED_RESPONSE, ARCHIVE_INTEGRITY und RESOURCE dokumentieren Herkunft und Sicherung. Entscheide dort nur über diesen
 technischen Nachweis; fordere keine erneute visuelle oder funktionale Bewertung des eigentlichen Mediums. Seine Besucherfunktion wird an der
 eigenen MEDIA-, Steuerungs- oder Funktionsposition zugeordnet.
+Für ausführbare Änderungen an der neuen Website verwende kind IMPLEMENTATION_NOTE, status DOCUMENTED, owner IMPLEMENTATION und
+missing_evidence null. next_action beschreibt die konkrete Umsetzung einschließlich notwendiger Folgeanpassungen an Texten und Bedienung.
+Prüfe auch übernommene OPEN-Designbefunde darauf. Erhalte source_finding_id als Herkunft, aber übernimm eine überholte Einstufung nicht blind.
+MISSING_EVIDENCE benötigt einen konkret fehlenden Originalinhalt oder eine nicht ableitbare Entscheidung. Eine erst durch die neue Umsetzung
+bestimmbare Angabe ist eine Umsetzungsaufgabe. Das Fehlen dieser Angabe in der Originalwebsite begründet keine offene Mappinglücke.
 Abschnitt-Ende

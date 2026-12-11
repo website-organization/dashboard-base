@@ -24,6 +24,9 @@ gesamten erfassten Bestand. Design, Mapping und Website-Code gehören nicht in d
 ausgewählten original_positions und mapping_decisions gegen den Designplan: Sind Zuordnung, Zusammenführung, Verbesserung oder begründetes
 Weglassen fachlich sinnvoll? media_orders enthält die tatsächlich vom Runner erzeugten Medienaufträge einschließlich des separaten Favicons.
 Prüfe diese Aufträge, bevor du einen fehlenden Bild- oder Favicon-Auftrag meldest; media_work einer Einzelposition ist nicht der Gesamtbestand.
+Ausführbare Folgeanpassungen an der neuen Website sind dokumentierte Umsetzungsaufgaben. Verlange ihren Nachweis nicht in den Originaldaten.
+Prüfe im Mapping die konkrete Übergabe der Aufgabe. Ihre tatsächliche Erledigung gehört zur Umsetzungsprüfung. Ein geerbter offener Hinweis
+ist allein kein Fehlernachweis; ordne ihn anhand der aktuellen Entscheidung und Zuständigkeit ein.
 Prüfe keine Umsetzung und keine Erfassung erneut. Bewerte jede Position aus required_instruction_checks einzeln
 unter instruction_checks und dokumentiere ihren aktuellen Nachweis. Verwende die aktuellen Phasenergebnisse und ihre Anweisungen. Übernimm alle
 notierten Probleme. Ein übernommenes Problem darf nur mit einem konkreten aktuellen Nachweis als behoben gelten. documented_original_failures
