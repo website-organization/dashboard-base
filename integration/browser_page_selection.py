@@ -29,6 +29,7 @@ class BrowserPageSelectionCases(TestCase):
         workspace = SimpleNamespace(inventory=Mock(return_value={"src/pages/home/main.tsx": 1}))
 
         def assess(prompt, schema, validate):
+            self.assertNotIn("uniqueItems", schema["properties"]["page_ids"])
             encoded = json.dumps(prompt)
             self.assertNotIn("DETAILS", encoded)
             self.assertNotIn("website_files", prompt)

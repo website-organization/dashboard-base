@@ -5,6 +5,7 @@ from app.website_mapping_batch import map_original_batch as map_original_batch
 from app.website_mapping_derivations import mapping_functions
 from app.website_mapping_evidence import mapping_evidence
 from app.website_mapping_functions import original_mapping_functions
+from app.website_mapping_media import archived_image_aliases
 from app.website_mapping_parallel import assign_mapping_batches
 from app.website_mapping_policy import mapping_batch_size
 from app.website_mapping_routes import mapping_page_sources, mapping_routes
@@ -29,6 +30,7 @@ def prepare_website_mapping(progress):
         "phase_rules": build_phase_instructions(6, progress.build_id),
         "design": design,
         "source": progress.state["source"],
+        "image_aliases": archived_image_aliases(catalogue),
         "capture": {key: value for key, value in progress.state.items() if key.startswith("original_")},
         "functions": functions,
         "documented_original_failures": [

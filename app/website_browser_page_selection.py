@@ -23,7 +23,7 @@ def select_browser_pages(context, targets, workspace, inherited):
     ]
     schema = strict_object(
         {
-            "page_ids": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "enum": identifiers}},
+            "page_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": identifiers}},
             "selection_reason": {"type": "string", "minLength": 1},
         }
     )

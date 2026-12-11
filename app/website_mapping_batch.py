@@ -12,7 +12,8 @@ def map_original_batch(progress, context, items):
     if not 1 <= len(items) <= mapping_batch_size:
         raise ValueError(f"Ein Mappingaufruf benötigt zwischen 1 und {mapping_batch_size} Katalogeinträgen")
     page_ids = [entry["id"] for entry in context["design"]["pages"]]
-    items = [{**item, "image_source_urls": image_source_urls(item, context["source"])} for item in items]
+    aliases = context.get("image_aliases", {})
+    items = [{**item, "image_source_urls": image_source_urls(item, context["source"], aliases)} for item in items]
     captured = {}
 
     def remember(raw):
@@ -49,7 +50,7 @@ def map_original_batch(progress, context, items):
         validate_mapping(result, items)
         originals = {item["id"]: item for item in items}
         for element in result["elements"]:
-            validate_media_assignment(element, originals[element["id"]], context["source"])
+            validate_media_assignment(element, originals[element["id"]], context["source"], aliases)
         return normalize_mapping_findings(result, items, context["design"])
     except round_failures as error:
         diagnostic = mapping_response_diagnostic(captured.get("raw_response"), [item["id"] for item in items], error)
