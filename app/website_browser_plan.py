@@ -1,5 +1,6 @@
 from app.function_plan_schema import strict_object
 from app.inspection_prerequisites import InspectionNotCheckable
+from app.website_browser_page_selection import select_browser_pages, selected_browser_design
 from app.website_browser_plan_repair import assess_browser_plan
 from app.website_browser_program import browser_program_prompt, browser_program_schema, validate_browser_program
 from app.website_browser_source_selection import browser_planning_target, selected_browser_files
@@ -40,13 +41,13 @@ def browser_phase_errors(inherited):
 
 
 def prepare_browser_programs(context, targets, workspace, inherited):
+    targets, selection_reason = select_browser_pages(context, targets, workspace, inherited)
     materials = {}
     snapshot = selected_browser_files(workspace.snapshot(), targets)
     for target in targets:
         prompt, downloads, forms = browser_program_prompt(context, target, workspace, snapshot)
         materials[target["page"]["id"]] = {"target": browser_planning_target(target), "available_downloads": downloads, "available_forms": forms}
     program_schema = browser_program_schema()
-    program_schema["properties"]["cases"]["minItems"] = 0
     schema = strict_object(
         {"pages": strict_object({identifier: program_schema for identifier in materials}), "selection_reason": {"type": "string", "minLength": 1}}
     )
@@ -54,12 +55,13 @@ def prepare_browser_programs(context, targets, workspace, inherited):
         "inspection_stage": "PLAN",
         "instructions": prompt["instructions"]
         + (
-            " Wähle selbst eine kleine konkrete Stichprobe von Seiten, Inhalten und Funktionen. "
-            "Begründe diese unter selection_reason. Für nicht ausgewählte Seiten liefere cases=[]. "
-            "Erstelle die vollständige Prüfliste in dieser einen Antwort. Prüfe noch keine Fehler."
+            " Die Seitenauswahl ist bereits abgeschlossen. Plane für diese ausgewählten Seiten eine kleine konkrete Stichprobe "
+            "von Inhalten und Funktionen. Liefere für jede ausgewählte Seite konkrete Prüffälle. "
+            "Erstelle die vollständige Prüfliste in dieser Antwort. Prüfe noch keine Fehler."
         ),
         "context": prompt["context"],
-        "design": targets[0]["design"],
+        "design": selected_browser_design(targets[0]["design"], targets),
+        "page_selection_reason": selection_reason,
         "website_files": prompt["website_files"],
         "pages": materials,
         "inherited": inherited,

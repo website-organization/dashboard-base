@@ -6,6 +6,7 @@ from app.website_project_imports import project_import_references
 
 def selected_browser_files(snapshot, targets):
     indexed = {entry["path"]: entry for entry in snapshot}
+    page_ids = {target["page"]["id"] for target in targets}
     pending = ["src/pages/" + target["page"]["id"] + "/main.tsx" for target in targets]
     if "src/main.tsx" in indexed:
         pending.append("src/main.tsx")
@@ -13,6 +14,9 @@ def selected_browser_files(snapshot, targets):
     while pending:
         name = pending.pop()
         if name in selected:
+            continue
+        parts = PurePosixPath(name).parts
+        if len(parts) > 2 and parts[:2] == ("src", "pages") and parts[2] not in page_ids:
             continue
         if name not in indexed:
             raise ValueError("Vorschau-Stichprobe benötigt ihr tatsächliches Seitenmodul: " + name)

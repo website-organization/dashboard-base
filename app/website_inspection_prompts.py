@@ -25,8 +25,8 @@ def inspection_prompt_templates(area):
             "prompt": inspection_plan_instructions(area)
             if area != "implementation"
             else (
-                "Lege selbst eine kleine sinnvolle Stichprobe von Seiten, Inhalten und Funktionen fest. "
-                "Erstelle ihre vollständige Playwright-Prüfliste auf einmal."
+                "Wähle zuerst anhand einer kompakten Übersicht eine kleine sinnvolle Seitenauswahl. "
+                "Erstelle anschließend anhand ihrer Detaildaten und ihres Codes die konkrete Playwright-Prüfliste."
             ),
         },
         {"stage": "CHECK", "prompt": category_instructions},

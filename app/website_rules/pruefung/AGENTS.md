@@ -78,6 +78,8 @@ einer Stichprobe. Gib ausschließlich die Zusammenfassung unter evidence zurück
 Abschnitt-Ende
 
 Abschnitt: BROWSER
+Wähle zuerst anhand einer kompakten Seitenübersicht eine kleine sinnvolle Seitenauswahl. Erst danach erhältst du Detaildaten und Code dieser
+Seiten für konkrete Prüffälle. Die zweite Planung verwendet diese Auswahl verbindlich und prüft daraus einen kleinen Anteil an Funktionen.
 Lege selbst eine kleine sinnvolle Stichprobe fest und erstelle dazu ausführbare Playwright-Schritte. Wähle Seiten, Inhalte und Funktionen anhand
 des verbindlichen Designs und Mappings; der Code trifft keine Vorauswahl. Erstelle ausschließlich die Prüfliste. Prüfe jetzt noch keine Fehler
 und formuliere noch kein Ergebnis. Technische Bibliotheken und Herkunftseinträge sind keine eigenständigen Besucherfunktionen; erfinde dafür
