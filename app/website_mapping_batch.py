@@ -37,6 +37,9 @@ def map_original_batch(progress, context, items):
                     "original_finding_resolution muss nur für FINDING gesetzt sein und bei allen anderen Katalogtypen null bleiben. "
                     "Verwende ausschließlich den vollständigen Designplan und die beigefügten Originalpositionen samt ihrer Herkunftsbelege. "
                     "design_image_positions ordnet über identische Dateiinhalte belegte Designvorgaben diesem Bild zu. "
+                    "byte_identical_positions bündelt bytegleiche Bildpositionen mit sämtlichen Quellen und Einsatzorten. "
+                    "Entscheide für dieses Bild einmal gemeinsam unter der äußeren Kennung und berücksichtige alle gebündelten Positionen. "
+                    "Die inneren Kennungen dienen ausschließlich als Herkunftsnachweis und benötigen keine eigenen Entscheidungen. "
                     "Übernimm deren Motiv, Behandlung und Einsatzort verbindlich; dieselben Motive nur wie im Design vorgesehen wiederholen. "
                     "Frühere Ergebnisse werden nicht zusätzlich herangezogen; corrections bleibt in diesem Zuordnungsaufruf leer."
                 ),

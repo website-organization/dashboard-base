@@ -11,14 +11,19 @@ def mapping_media_orders(source, catalogue, elements, design=None):
     items = {entry["id"]: entry for entry in catalogue["items"]}
     result = design_media_orders(design, elements, catalogue, source)
     aliases = archived_image_aliases(catalogue)
+    shared = {}
+    for element in elements:
+        shared.setdefault(element.get("shared_image_reference", element["id"]), []).append(element["id"])
     for element in elements:
         work = element.get("media_work")
         validate_media_assignment(element, items[element["id"]], source, aliases)
-        if not work:
+        reference = element.get("shared_image_reference", element["id"])
+        if not work or reference != element["id"]:
             continue
         result.append(
             {
                 "original_reference": element["id"],
+                "original_references": shared[reference],
                 "source_urls": [work["source_url"]],
                 "treatment": element["treatment"],
                 "action": work["action"],

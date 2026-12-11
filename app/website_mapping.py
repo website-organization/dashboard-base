@@ -5,6 +5,7 @@ from app.website_mapping_batch import map_original_batch as map_original_batch
 from app.website_mapping_derivations import mapping_functions
 from app.website_mapping_evidence import mapping_evidence
 from app.website_mapping_functions import original_mapping_functions
+from app.website_mapping_image_groups import expand_image_decisions, group_identical_images
 from app.website_mapping_media import archived_image_aliases
 from app.website_mapping_parallel import assign_mapping_batches
 from app.website_mapping_policy import mapping_batch_size
@@ -43,7 +44,7 @@ def prepare_website_mapping(progress):
     stage = begin_stage(progress, "MAPPING", {**context, "catalogue": catalogue})
     if stage["status"] == "COMPLETED":
         return stage
-    if stage.get("assignment_policy") != 2 or stage.get("finding_policy") != 1 or stage.get("batch_size", 64) != mapping_batch_size:
+    if stage.get("assignment_policy") != 3 or stage.get("finding_policy") != 1 or stage.get("batch_size", 64) != mapping_batch_size:
         number = progress.state["pipeline"]["round"]
         progress.save(
             "WEBSITE_PLANNING_FINDINGS",
@@ -62,7 +63,7 @@ def prepare_website_mapping(progress):
             progress,
             "MAPPING",
             stage,
-            assignment_policy=2,
+            assignment_policy=3,
             finding_policy=1,
             batch_size=mapping_batch_size,
             completed_batches=[],
@@ -80,7 +81,9 @@ def prepare_website_mapping(progress):
             for item in mapping_evidence(progress, catalogue)
         ],
     }
-    stage, known = assign_mapping_batches(progress, stage, context, enriched, map_original_batch)
+    bundled, members = group_identical_images(enriched, context["source"], context["image_aliases"])
+    stage, known = assign_mapping_batches(progress, stage, context, bundled, map_original_batch)
+    known = expand_image_decisions(known, members)
     elements = list(known.values())
     media_orders = mapping_media_orders(context["source"], catalogue, elements, design)
     validate_mapping({"elements": elements}, catalogue["items"])
