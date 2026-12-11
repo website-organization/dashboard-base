@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { inspectFunctionPage } from "./function-context.js";
+import { recordInspectionChecks } from "./function-context.js";
 import type { IterationArtifacts } from "./iteration-artifacts.js";
 import { waitInspectionMedia } from "./inspection-media.js";
 import { waitInspectionNavigation } from "./inspection-navigation.js";
@@ -40,10 +40,7 @@ export async function captureIterationCase(
     if (capture.text.length > 128_000) throw new Error("INSPECTION_TEXT_LIMIT");
     const image = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
     capture.image = await artifacts.write(width, image);
-    if (!changedSelectors) {
-      const checks = await inspectFunctionPage(page);
-      if (Object.values(checks).some((status) => status !== "PASSED")) errors.push("INSPECTION_STATE_CHECKS_FAILED");
-    }
+    if (!changedSelectors) await recordInspectionChecks(page, errors, "INSPECTION_STATE_CHECKS_FAILED");
   } catch {
     capture.text = "";
     errors.push("INSPECTION_STATE_CAPTURE_FAILED");

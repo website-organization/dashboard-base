@@ -15,6 +15,13 @@ def browser_plan_elements(pages, inherited):
         for case in page["program"]["cases"]
     ]
     elements.extend(
+        {"id": identifier, "label": "Seitenlayout", "check": finding["evidence"]}
+        for page_id, page in pages.items()
+        for finding in page.get("findings", [])
+        for identifier in finding["element_ids"]
+        if identifier.startswith(f"{page_id}:layout:")
+    )
+    elements.extend(
         {
             "id": entry["id"],
             "label": entry.get("problem") or entry.get("reason") or entry["id"],

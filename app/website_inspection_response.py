@@ -17,6 +17,33 @@ def evaluation_findings(base, inherited, candidate):
     ]
 
 
+def include_browser_findings(findings, required, candidate):
+    confirmed = {identifier for entry in required for identifier in entry["element_ids"]}
+    if not confirmed:
+        return candidate
+    covered = {identifier for entry in findings if entry.get("status") == "OPEN" for identifier in entry["element_ids"]}
+    additions = []
+    for entry in required:
+        missing = [identifier for identifier in entry["element_ids"] if identifier not in covered]
+        if missing:
+            additions.append({**entry, "element_ids": missing})
+            covered.update(missing)
+    findings.extend(additions)
+    reviewed = candidate["reviewed_element_ids"]
+    candidate = {
+        **candidate,
+        "findings": [*candidate["findings"], *additions],
+        "reviewed_element_ids": [*reviewed, *sorted(confirmed - set(reviewed))],
+    }
+    for category in ("interesting", "notes"):
+        candidate[category] = [
+            {**entry, "element_ids": remaining}
+            for entry in candidate[category]
+            if (remaining := [identifier for identifier in entry["element_ids"] if identifier not in confirmed])
+        ]
+    return candidate
+
+
 def retain_partial_evaluation(base, elements, inherited, required, candidate, error):
     untested = set(base.get("not_checked_element_ids", []))
     findings = [{"id": uuid4().hex, "status": "OPEN", **entry} for entry in candidate["findings"] if not untested.intersection(entry["element_ids"])]
@@ -48,10 +75,7 @@ def assess_classified_inspection(prompt, schema, base, elements, inherited, requ
             if any(untested.intersection(entry["element_ids"]) for entry in candidate["findings"]):
                 raise ValueError("Nicht auswertbare Prüffälle sind keine belegten Websitefehler; ordne sie mit ihrer Einschränkung unter notes ein")
             findings = evaluation_findings(base, inherited, candidate)
-            covered = {identifier for entry in findings if entry.get("status") == "OPEN" for identifier in entry["element_ids"]}
-            expected = {identifier for entry in required for identifier in entry["element_ids"]}
-            if not expected <= covered:
-                raise ValueError("Nachgewiesene Playwright-Fehler fehlen: " + ", ".join(sorted(expected - covered)))
+            candidate = include_browser_findings(findings, required, candidate)
             result = {
                 **deepcopy(base),
                 "findings": findings,

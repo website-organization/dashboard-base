@@ -19,7 +19,7 @@ export async function inspectionPresentation(
   for (let attempt = 0; ; attempt++) {
     try {
       const presentation = await capturePresentation(page, path, task, width, artifacts, undefined, true, attempt === 0);
-      if (presentation.sampled)
+      if (presentation.sampled && presentation.height > 24000 && presentation.layout_width === undefined)
         inspectionDiagnostic(diagnostics, {
           code: "INSPECTION_PRESENTATION_SAMPLED",
           url: page.url(),

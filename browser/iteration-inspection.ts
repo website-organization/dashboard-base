@@ -10,7 +10,7 @@ import { inspectionDiagnostic, type InspectionDiagnostic } from "./inspection-di
 import { IterationArtifacts } from "./iteration-artifacts.js";
 import { captureIterationCase, type IterationCaseCapture } from "./iteration-case-capture.js";
 import { executeFunctionCase } from "./function-cases.js";
-import { inspectFunctionPage } from "./function-context.js";
+import { recordInspectionChecks } from "./function-context.js";
 import { IterationDownloads } from "./iteration-downloads.js";
 import type { FunctionDownloadProof } from "./download-types.js";
 import { IterationForms } from "./iteration-forms.js";
@@ -53,11 +53,12 @@ async function inspectViews(browser: Browser, task: IterationTask, payload: Iter
     const context = await iterationContext(browser, task, width, view.errors, downloads.paths(), forms.session, diagnostics);
     try {
       const page = await context.newPage();
-      view.presentation = await inspectionPresentation(page, payload.path, task, width, artifacts, diagnostics, changes);
-      if (!changes) {
-        const checks = await inspectFunctionPage(page);
-        if (Object.values(checks).some((status) => status !== "PASSED")) view.errors.push("INSPECTION_PAGE_CHECKS_FAILED");
-      }
+      view.presentation = await inspectionPresentation(page, payload.path, task, width, artifacts, diagnostics, changes).catch((error: unknown) => {
+        inspectionDiagnostic(diagnostics, { code: "INSPECTION_OVERVIEW_FAILED", url: page.url(), message: String(error) });
+        view.errors.push("INSPECTION_OVERVIEW_FAILED");
+        return null;
+      });
+      if (view.presentation && !changes) await recordInspectionChecks(page, view.errors, "INSPECTION_PAGE_CHECKS_FAILED");
       for (const scenario of payload.cases) {
         if (!scenario.widths.includes(width)) continue;
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("INSPECTION_TASK_EXPIRED");

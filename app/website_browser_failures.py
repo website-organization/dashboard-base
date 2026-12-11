@@ -4,6 +4,26 @@ from uuid import uuid4
 from app.website_browser_execution_errors import browser_case_execution_problem
 
 
+def layout_finding(view, page_id, path):
+    presentation = view["presentation"] or {}
+    width = view["width"]
+    if "layout_width" in presentation:
+        evidence = f"Gerät {width} × 1000 px, gemessenes Layout {presentation['layout_width']} × {presentation['viewport_height']} px"
+    elif "INSPECTION_LAYOUT_FAILED" in view["errors"]:
+        evidence = f"Playwright hat bei {width} px horizontalen Überlauf oder abgeschnittenen Text festgestellt"
+    else:
+        return None
+    return {
+        "id": uuid4().hex,
+        "status": "OPEN",
+        "path": path,
+        "problem": "Seitenlayout passt nicht vollständig in die vorgesehene Ansicht",
+        "evidence": evidence,
+        "expected": "Inhalte passen in den Viewport und sind vollständig lesbar",
+        "element_ids": [f"{page_id}:layout:{width}"],
+    }
+
+
 def browser_page_failures(page, page_id):
     findings, execution = [], []
     affected = set()
@@ -13,18 +33,8 @@ def browser_page_failures(page, page_id):
         details = {key: view.get(key, []) for key in ("width", "errors", "diagnostics")}
         details["cases"] = [entry["result"] for entry in view["cases"]]
         evidence.append(details)
-        if not view["presentation"] or not view["cases"] and expected:
-            execution.append(
-                {
-                    "status": "NOT_CHECKED",
-                    "path": page["path"],
-                    "width": view["width"],
-                    "problem": "Browseraufnahme nicht auswertbar; diese Fälle sind nicht geprüft",
-                    "evidence": json.dumps(details, ensure_ascii=False),
-                    "element_ids": [page_id + ":" + case["id"] for case in expected],
-                }
-            )
-            continue
+        if not page.get("change_only") and (layout := layout_finding(view, page_id, page["path"])):
+            findings.append(layout)
         recorded = {entry["result"]["id"] for entry in view["cases"]}
         missing = [case for case in expected if case["id"] not in recorded]
         infrastructure = [
@@ -33,6 +43,17 @@ def browser_page_failures(page, page_id):
             if code.startswith(("FUNCTION_PRESENTATION_", "INSPECTION_TASK_"))
             or code in {"INSPECTION_STATE_CAPTURE_FAILED", "INSPECTION_VIEW_FAILED", "INSPECTION_REQUEST_BLOCKED", "INSPECTION_REDIRECT_BLOCKED"}
         ]
+        if not view["presentation"]:
+            execution.append(
+                {
+                    "status": "NOT_CHECKED",
+                    "path": page["path"],
+                    "width": view["width"],
+                    "problem": "Übersichtsaufnahme nicht auswertbar",
+                    "evidence": json.dumps(details, ensure_ascii=False),
+                    "element_ids": [],
+                }
+            )
         if missing or infrastructure:
             execution.append(
                 {
@@ -61,7 +82,8 @@ def browser_page_failures(page, page_id):
                     }
                 )
         failed = {entry["result"]["id"] for entry in view["cases"] if entry["result"]["status"] != "PASSED"} - untested
-        errors = [code for code in view["errors"] if code not in infrastructure]
+        handled = {*infrastructure, "INSPECTION_LAYOUT_FAILED", "INSPECTION_OVERVIEW_FAILED"}
+        errors = [code for code in view["errors"] if code not in handled]
         if infrastructure and not any(entry.get("status", 0) >= 400 for entry in view.get("diagnostics", [])):
             errors = [code for code in errors if code not in {"INSPECTION_RESOURCE_FAILED", "INSPECTION_SCRIPT_ERROR"}]
         if untested:
@@ -81,7 +103,7 @@ def browser_page_failures(page, page_id):
             if not resource_errors:
                 errors = [code for code in errors if code != "INSPECTION_RESOURCE_FAILED"]
         if errors and not failed:
-            failed = {case["id"] for case in expected} - untested
+            failed = recorded - untested
         affected.update(page_id + ":" + identifier for identifier in failed)
     recorded_widths = {view["width"] for view in page["proof"]["views"]}
     for width in sorted({1440, 390} - recorded_widths):

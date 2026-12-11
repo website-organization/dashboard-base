@@ -10,5 +10,6 @@ export interface PresentationPage {
   sampled?: boolean;
   height: number;
   viewport_height: number;
+  layout_width?: number;
   tiles: { top: number; image: PresentationImage }[];
 }

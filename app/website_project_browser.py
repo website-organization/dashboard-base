@@ -2,7 +2,6 @@ import hashlib
 import secrets
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 from app.database import database
 from app.job_deferred import JobDeferred
@@ -76,20 +75,18 @@ def inspect_project_browser(progress, context, workspace, inherited, change_prog
         if datetime.fromisoformat(current["expires_at"]) <= datetime.now(UTC):
             page.update(
                 complete=True,
-                status="FAILED",
-                findings=[
+                status="BLOCKED",
+                findings=[],
+                execution_errors=[
                     {
-                        "id": uuid4().hex,
-                        "status": "OPEN",
+                        "status": "NOT_CHECKED",
+                        "path": path,
                         "problem": "Browserprüfung lieferte innerhalb ihrer Laufzeit keinen Nachweis",
                         "evidence": "Abgelaufener Browserauftrag: " + current["id"],
-                        "expected": "Vollständiger Playwright-Nachweis der Vorschauseite",
                         "element_ids": [identifier + ":" + case["id"] for case in page["program"]["cases"]],
                     }
                 ],
             )
-            if change_programs is not None:
-                page.update(status="BLOCKED", execution_errors=deepcopy(page["findings"]), findings=[])
             state["current"] = None
             progress.save("ITERATION_BROWSER_EXPIRED", iteration_browser=deepcopy(state))
             remove_function_request(requests, current["id"])

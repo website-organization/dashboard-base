@@ -38,35 +38,40 @@ export async function capturePresentation(
   await preparePresentationLayout(page);
   await waitPresentationReady(page);
   const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: innerHeight, width: innerWidth }));
-  if (geometry.width !== width || geometry.viewport !== 1000 || geometry.height < 1000 || (!sampling && geometry.height > 24000))
+  const device = page.viewportSize();
+  const differentViewport = geometry.width !== width || geometry.viewport !== 1000;
+  const validDevice = device?.width === width && device.height === 1000;
+  const invalidOriginal = !sampling && (differentViewport || geometry.height < 1000 || geometry.height > 24000);
+  if (!validDevice || geometry.width < 1 || geometry.viewport < 1 || geometry.height < 1 || invalidOriginal)
     throw new PresentationGeometryError({
       actual_width: geometry.width,
       expected_width: width,
       actual_viewport_height: geometry.viewport,
       expected_viewport_height: 1000,
       actual_page_height: geometry.height,
-      minimum_page_height: 1000,
+      minimum_page_height: sampling ? 1 : 1000,
       maximum_page_height: sampling ? null : 24000,
     });
   const result: PresentationPage = { path, height: geometry.height, viewport_height: geometry.viewport, tiles: [] };
-  if (sampling && geometry.height > 24000) result.sampled = true;
+  if (differentViewport) result.layout_width = geometry.width;
+  if (sampling && (differentViewport || geometry.height > 24000 || geometry.height < geometry.viewport)) result.sampled = true;
   remember?.(result);
   for (let desired = 0; ; desired += 800) {
     if (Date.parse(task.expires_at) <= Date.now() || result.tiles.length >= 32) throw new Error("FUNCTION_PRESENTATION_CAPTURE_LIMIT");
-    const top = Math.min(desired, geometry.height - geometry.viewport);
+    const top = result.sampled ? 0 : Math.min(desired, geometry.height - geometry.viewport);
     const observed = await page.evaluate(async (position) => {
       scrollTo({ top: position, behavior: "instant" });
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       return { top: scrollY, height: document.documentElement.scrollHeight, width: innerWidth };
     }, top);
-    if (observed.top !== top || observed.height !== geometry.height || observed.width !== width || page.url() !== destination)
+    if (observed.top !== top || observed.height !== geometry.height || observed.width !== geometry.width || page.url() !== destination)
       throw new PresentationCaptureFailure({
         path,
         expected_top: top,
         actual_top: observed.top,
         expected_height: geometry.height,
         actual_height: observed.height,
-        expected_width: width,
+        expected_width: geometry.width,
         actual_width: observed.width,
       });
     await waitVisibleEmbeddedFrames(page);

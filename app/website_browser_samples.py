@@ -12,14 +12,24 @@ def browser_image_groups(proof):
 
         presentation = view["presentation"]
         if presentation:
-            if presentation["viewport_height"] != 1000 or presentation["path"] != proof["path"]:
+            layout = presentation.get("layout_width")
+            height = presentation["height"]
+            if type(height) is not int or height < 1:
+                raise ValueError("Seitenbilder benötigen die positive gemessene Dokumenthöhe")
+            viewport_height = presentation["viewport_height"]
+            if layout is not None and not (
+                presentation.get("sampled") is True and type(layout) is int and layout > 0 and type(viewport_height) is int and viewport_height > 0
+            ):
+                raise ValueError("Abweichendes Seitenlayout benötigt eine gemessene Ansichtsgröße und eine Stichprobenaufnahme")
+            if (layout is None and viewport_height != 1000) or presentation["path"] != proof["path"]:
                 raise ValueError("Seitenbilder gehören nicht zur tatsächlichen Vorschauansicht")
-            height, reached = presentation["height"], 0
+            reached = 0
+            coverage = min(viewport_height, height) if presentation.get("sampled") else viewport_height
             for tile in presentation["tiles"]:
                 top = tile["top"]
-                if type(top) is not int or not 0 <= top <= reached or top + 1000 > height:
+                if type(top) is not int or not 0 <= top <= reached or top + coverage > height:
                     raise ValueError("Seitenbilder enthalten fehlende oder widersprüchliche Ausschnitte")
-                reached = max(reached, top + 1000)
+                reached = max(reached, top + coverage)
             sampled = presentation.get("sampled", False)
             if type(sampled) is not bool or sampled and (len(presentation["tiles"]) != 1 or presentation["tiles"][0]["top"] != 0):
                 raise ValueError("Stichprobenaufnahme benötigt ihren ausdrücklich begrenzten Übersichtsbereich")
