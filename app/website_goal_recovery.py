@@ -23,3 +23,20 @@ def recheck_page(access, observe):
         instruction = "Der Runner hat die gespeicherte Seite erfolgreich validiert. Prüfe die Vollständigkeit und schließe das erfüllte Goal ab."
     observe({"runner_validation": result, "validation": result, "files": sorted(access.written)})
     return instruction
+
+
+def recover_page_tools(access, outcomes, observe):
+    recoverable = {"claim_files", "write_website_files", "prepare_original_texts", "validate_implementation"}
+    relevant = [entry for entry in outcomes if entry["tool"] in recoverable]
+    if not relevant:
+        return None
+    instruction = recheck_page(access, observe)
+    recent = relevant[-8:]
+    observe({"runner_tool_recovery": {"outcomes": recent, "entry_exists": (access.workspace.site / access.entry).is_file()}})
+    return (
+        instruction + " Alle ausstehenden Werkzeugaufrufe dieses Goals sind abgeschlossen. "
+        "Nutze die tatsächlichen Werkzeugergebnisse: "
+        + str(recent)
+        + ". Fehlende Dateien erneut reservieren und speichern. Bei busy nur die konkret belegten Fremdreservierungen beachten. "
+        "Ein abgebrochener Aufruf ist kein endgültiger Blocker; prüfe zuerst vorhandene Dateien und wiederhole nötige Operationen."
+    )

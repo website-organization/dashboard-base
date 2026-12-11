@@ -9,6 +9,7 @@ from app.database import database
 
 tool_executor = ThreadPoolExecutor(max_workers=16, thread_name_prefix="goal-tool")
 validation_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="goal-validation")
+reservation_executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal-claim")
 mutation_executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal-write")
 
 
@@ -20,6 +21,7 @@ class GoalToolDispatcher:
         self.server, self.thread_id, self.reply = server, thread_id, reply
         self.pending, self.lock = set(), Lock()
         self.seen = set()
+        self.completed = []
         self.stopped = Event()
         self.queue = server.events[thread_id]
 
@@ -45,7 +47,9 @@ class GoalToolDispatcher:
                         g.job_envelope = self.envelope
                     g.technical_cleanup_observer = self.verify
                     try:
-                        self.reply(message)
+                        result = self.reply(message)
+                        with self.lock:
+                            self.completed.append({"tool": name, "result": result})
                     finally:
                         database.session.remove()
             except BaseException as error:
@@ -58,11 +62,17 @@ class GoalToolDispatcher:
         executor = (
             validation_executor
             if name == "validate_implementation"
+            else reservation_executor
+            if name in {"claim_files", "release_files"}
             else mutation_executor
-            if name in {"write_website_files", "prepare_original_texts", "claim_files", "release_files"}
+            if name in {"write_website_files", "prepare_original_texts"}
             else tool_executor
         )
         executor.submit(run)
+
+    def outcomes(self):
+        with self.lock:
+            return list(self.completed)
 
     def busy(self):
         with self.lock:

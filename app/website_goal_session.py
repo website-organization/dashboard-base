@@ -9,7 +9,7 @@ from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
 from app.goal_capacity import limited_goal
 from app.goal_tool_dispatcher import GoalToolDispatcher
-from app.website_goal_recovery import missing_page_tool_response, recheck_page
+from app.website_goal_recovery import missing_page_tool_response, recheck_page, recover_page_tools
 from app.website_goal_tools import goal_tools
 
 
@@ -45,6 +45,7 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
         observe({"thread_id": thread_id, "goal": goal["goal"], "status": "RUNNING"})
         scope_reminded = False
         page_rechecked = False
+        tool_recoveries = 0
         finished, answer = False, None
         observe({"turn_prompt": objective, "turn_started_at": datetime.now(UTC).isoformat()})
         while True:
@@ -75,10 +76,15 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
             page_goal = hasattr(access, "page")
             instruction = None
             blocked = goal and goal["status"] == "blocked"
-            if blocked and not page_rechecked and missing_page_tool_response(access, answer):
+            if blocked and page_goal and tool_recoveries < 2:
+                instruction = recover_page_tools(access, tools.outcomes(), observe)
+                if instruction:
+                    tool_recoveries += 1
+                    page_rechecked = True
+            if not instruction and blocked and not page_rechecked and missing_page_tool_response(access, answer):
                 instruction = recheck_page(access, observe)
                 page_rechecked = True
-            elif blocked and (code_only or page_goal) and access.validation and not scope_reminded and not page_rechecked:
+            elif not instruction and blocked and (code_only or page_goal) and access.validation and not scope_reminded and not page_rechecked:
                 instruction = (
                     "Der Code ist bereits erfolgreich validiert. Eine Browserabnahme gehört nicht zu diesem Code-Goal. "
                     "Prüfe nur, ob deine beauftragte Codeänderung vollständig gespeichert ist, und schließe das Code-Goal dann als complete ab. "
@@ -136,3 +142,7 @@ def tool_reply(server, message, access, observe=None):
     server.send(
         {"id": message["id"], "result": {"success": success, "contentItems": [{"type": "inputText", "text": json.dumps(value, ensure_ascii=False)}]}}
     )
+    outcome = {"success": success}
+    if isinstance(value, dict):
+        outcome.update({key: value[key] for key in ("error", "busy", "claimed", "written", "status") if key in value})
+    return outcome
