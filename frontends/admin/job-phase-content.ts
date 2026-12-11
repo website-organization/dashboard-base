@@ -14,6 +14,7 @@ export const phaseStatuses = {
   PASSED: "Bestanden",
   FAILED: "Fehlgeschlagen",
   BLOCKED: "Nicht ausführbar",
+  NOT_CHECKABLE: "Nicht überprüfbar",
   COMPLETED: "Abgeschlossen",
   REUSED: "Übernommen",
 };

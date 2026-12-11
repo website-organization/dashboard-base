@@ -5,7 +5,7 @@ def inspection_execution_status(areas):
     if set(areas) != set(inspection_areas):
         return "FAILED"
     complete = all(
-        area.get("status") in {"PASSED", "FAILED"} and not area.get("execution_errors") and not area.get("evaluation_incomplete")
+        area.get("status") in {"PASSED", "FAILED", "NOT_CHECKABLE"} and not area.get("execution_errors") and not area.get("evaluation_incomplete")
         for area in areas.values()
     )
     return "COMPLETED" if complete else "FAILED"

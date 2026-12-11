@@ -66,7 +66,16 @@ def job_report(job_id):
 @jobs.get("/jobs/<int:job_id>/timing")
 @require_role("ADMIN")
 def job_runtime(job_id):
-    row, _, identifiers = detail_context(job_id)
+    if job_id > 2147483647:
+        abort(404, "Auftrag fehlt")
+    row = database.session.execute(job_query().where(Job.id == job_id)).one_or_none()
+    if row is None:
+        abort(404, "Auftrag fehlt")
+    identifiers = [job_id]
+    if row[4] and row[0].kind in {"BUILD", "PREVIEW", "UPDATE"}:
+        members = list(database.session.scalars(related_jobs(row[0], row[1], row[4]).with_only_columns(Job.id)))
+        if members and job_id == min(members):
+            identifiers = members
     return jsonify(job_timing(identifiers, row[4]))
 
 

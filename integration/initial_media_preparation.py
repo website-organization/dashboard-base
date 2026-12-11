@@ -45,8 +45,8 @@ class InitialMediaPreparationCases(AdminChangePhaseCase):
         self.assertEqual(len(media_tasks(orders, library, self.site)), 11)
         self.assertEqual(len(media_tasks(orders + [orders[0]], library, self.site)), 11)
         extra = {**library[0], "path": "original.png", "url": "https://example.org/eleventh.png"}
-        with self.assertRaisesRegex(ValueError, "zehn"):
-            media_tasks(orders + [{**orders[0], "source_urls": [extra["url"]]}], library + [extra], self.site)
+        extra_tasks = media_tasks(orders + [{**orders[0], "source_urls": [extra["url"]]}], library + [extra], self.site)
+        self.assertEqual(sum(not task.get("skip_reason") for task in extra_tasks), 11)
         stages = {
             name: {"round": 1, "status": "COMPLETED", "data": data, "data_sha256": inventory_digest(data)}
             for name, data in (("DESIGN", design), ("MAPPING", {"media_orders": orders}))

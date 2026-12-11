@@ -24,6 +24,7 @@ const statuses: Record<string, string> = {
   PASSED: "Bestanden",
   FAILED: "Probleme festgestellt",
   BLOCKED: "Prüfung nicht ausführbar",
+  NOT_CHECKABLE: "Nicht überprüfbar",
   COMPLETED: "Abgeschlossen",
   REUSED: "Übernommen",
 };

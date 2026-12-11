@@ -51,7 +51,11 @@ def job_website_planning(build, review, number, phase_index=None):
     mapping = {**mapping, **{key: stages["MAPPING"].get(key) for key in fields}}
     plans = {**plans, **{key: stages["PAGE_PLANS"].get(key) for key in ("current_page", "status")}}
     digest = stages["MAPPING"].get("catalogue_sha256")
-    catalogue = next(iter(artifact_records("catalogues", build.id, catalogue_sha256=digest)), None) if digest else None
+    catalogue = (
+        next(iter(artifact_records("catalogues", build.id, catalogue_sha256=digest, snapshot=True)), None)
+        if digest and phase_index in {None, 6}
+        else None
+    )
     originals = {item["id"]: item for item in catalogue.catalogue["items"]} if catalogue else {}
     result = {}
     for kind, stage in stages.items():

@@ -36,5 +36,5 @@ def archived_source_download(progress, url):
         "source_sha256": row.sha256,
         "sha256": row.sha256,
         "final_url": row.final_url,
-        "filename": response_download_filename(disposition),
+        "filename": response_download_filename(disposition, row.final_url, extension),
     }, content

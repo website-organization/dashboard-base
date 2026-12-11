@@ -32,7 +32,7 @@ def parallel_media(progress, tasks, records, run):
                 database.session.remove()
 
     executor = GoalExecutor()
-    futures = {executor.submit(worker, task): task for task in tasks if records.get(task["id"], {}).get("status") != "COMPLETED"}
+    futures = {executor.submit(worker, task): task for task in tasks if records.get(task["id"], {}).get("status") not in {"COMPLETED", "SKIPPED"}}
     failures = []
     try:
         while futures or not updates.empty():
@@ -43,8 +43,8 @@ def parallel_media(progress, tasks, records, run):
                 while True:
                     identifier, values = message
                     records[identifier] = {**records.get(identifier, {}), **values}
-                    if values.get("status") in {"RUNNING", "COMPLETED", "FAILED"}:
-                        record_round_action(progress, 9, "medium:" + identifier, values["status"])
+                    if values.get("status") in {"RUNNING", "COMPLETED", "FAILED", "SKIPPED"}:
+                        record_round_action(progress, 9, "medium:" + identifier, "COMPLETED" if values["status"] == "SKIPPED" else values["status"])
                     changed = True
                     message = updates.get_nowait()
             except Empty:

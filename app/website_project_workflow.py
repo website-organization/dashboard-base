@@ -82,6 +82,9 @@ def run_project_workflow(progress):
         finish_pipeline_phase(progress, 4)
     after_phase_commit(progress, 4)
     try:
+        from app.website_generation_recovery import reconcile_generation_errors
+
+        reconcile_generation_errors(progress, progress.state.get("project_generation", {}))
         finish_project_run(progress)
     except JobCompletedWithFindings:
         return workspace, repository

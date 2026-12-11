@@ -11,6 +11,7 @@ from app.job_process import check_process_job
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import record_round_action, record_round_finding
 from app.website_file_claims import WebsiteFileClaims
+from app.website_generation_recovery import reconcile_generation_errors
 from app.website_goal_access import WebsiteGoalAccess
 from app.website_goal_entries import prepare_goal_entries
 from app.website_goal_prompt import implementation_goal_prompt, implementation_inputs
@@ -30,6 +31,7 @@ def implement_pages_in_parallel(progress, workspace, source, pages):
     if not pending:
         state["current_pages"] = []
         progress.save("GENERATING", project_generation=deepcopy(state))
+        reconcile_generation_errors(progress, state)
         record_round_action(progress, 2, "generation", "COMPLETED")
         return
     application = current_app._get_current_object()
@@ -115,14 +117,15 @@ def implement_pages_in_parallel(progress, workspace, source, pages):
                 else:
                     completed.add(page["id"])
                     state["goals"][page["id"]].update(result, status="COMPLETED")
+                    state["goals"][page["id"]].pop("error", None)
                 state["current_pages"] = [entry["id"] for entry in futures.values()]
                 state["completed"] = sorted(completed)
                 changed = True
             if changed:
                 with mutation_lock:
-                    progress.save(
-                        "GENERATING", project_generation=deepcopy(state), response=saved_response(workspace, progress.state.get("base_names", []))
-                    )
+                    response = saved_response(workspace, progress.state.get("base_names", []))
+                progress.save("GENERATING", project_generation=deepcopy(state), response=response)
+        reconcile_generation_errors(progress, state)
         record_round_action(progress, 2, "generation", "FAILED" if failed else "COMPLETED")
     finally:
         stopped.set()

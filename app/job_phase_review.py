@@ -1,6 +1,7 @@
 from app.build_artifact_files import ArtifactOwnerMismatch, artifact_manifest
 from app.build_review_metadata import metadata_path
 from app.job_capture_summary import capture_report_source, raw_metadata_value
+from app.job_planning_review import planning_report_review
 from app.phase_state_values import PhaseStateValues
 
 runtime_fields = {"source_page_goals", "source_document_goals", "active_phase_data"}
@@ -27,6 +28,8 @@ def phase_report_review(build, phase=None, capture_summary=False, capture_index=
             phase == current == 0 and not fields.get("original_capture_reconciliation") and not fields.get("original_failure_classification")
         )
         values = PhaseStateValues(directory, manifest, excluded_fields=runtime_fields)
+        if phase in {5, 6} and summary.get("job_view", {}).get("pipeline", {}).get("policy") not in {7, 8}:
+            return planning_report_review(values, fields)
         selected = {key: value for key, value in fields.items() if not (fast_capture and key == "source")}
         review = values.unpack(selected)
         if fast_capture:

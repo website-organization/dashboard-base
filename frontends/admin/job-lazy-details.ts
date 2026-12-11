@@ -14,7 +14,7 @@ export function jobLazyDetails(title: string, load: () => Promise<HTMLElement>) 
     if (!content.childNodes.length) content.textContent = "Details werden geladen …";
     try {
       const result = await load();
-      if (requested === version && element.isConnected) {
+      if (element.isConnected) {
         replacePanelContent(content, result);
         loaded = requested;
       }

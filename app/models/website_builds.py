@@ -25,8 +25,11 @@ class WebsiteBuild(database.Model):
 
     @review.inplace.setter
     def set_review(self, value):
+        self.save_review(value)
+
+    def save_review(self, value, updated_fields=None):
         if self.id:
-            store_build_state(self.id, value)
+            store_build_state(self.id, value, updated_fields)
         else:
             self._pending_review = value
         self.review_summary = build_state_summary(value)

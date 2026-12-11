@@ -70,7 +70,7 @@ class CodexAppServer:
     def wait(self, queue, deadline, check=True):
         while True:
             if check:
-                check_process_job()
+                check_process_job(cached=True)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise CodexTimeout("Mapping-App-Server überschreitet das Zeitlimit")

@@ -1,3 +1,4 @@
+import re
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
@@ -23,6 +24,12 @@ def verified_download(content_type, content, url):
     if not content or len(content) > 20 * 1024 * 1024:
         raise ValueError("Download ist leer oder überschreitet die Dateigrenze")
     mime = content_type.partition(";")[0].strip().lower()
+    header = content[:4096].decode("utf-8-sig", errors="replace")
+    feed = re.match(r"\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<(?:[\w.-]+:)?(rss|feed|RDF)(?:\s|>)", header, re.DOTALL)
+    if feed and feed[1] == "RDF" and "http://purl.org/rss/1.0/" not in header:
+        feed = None
+    if feed:
+        return ".xml", "application/atom+xml" if feed[1] == "feed" else "application/rss+xml", content
     extension = PurePosixPath(urlsplit(url).path).suffix.lower()
     matches = [suffix for suffix, kind in file_types.items() if kind == mime]
     if mime == "application/octet-stream" and extension in file_types:

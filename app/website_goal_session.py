@@ -8,6 +8,7 @@ from app.agent_app_server_transport import server_failure
 from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
 from app.goal_capacity import limited_goal
+from app.goal_tool_dispatcher import GoalToolDispatcher
 from app.website_goal_tools import goal_tools
 
 
@@ -17,7 +18,7 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
     settings = command_settings(command)
     settings.update({"features.goals": True, "project_doc_max_bytes": 0})
     server = mapping_server(command, configuration)
-    thread_id, turn_id = None, None
+    thread_id, turn_id, tools = None, None, None
     timeout = configuration["CODEX_TIMEOUT"]
 
     def deadline():
@@ -38,42 +39,33 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
             deadline(),
         )
         thread_id = result["thread"]["id"]
+        tools = GoalToolDispatcher(server, thread_id, lambda message: tool_reply(server, message, access, observe))
         goal = server.request("thread/goal/set", {"threadId": thread_id, "objective": objective, "status": "active", "origin": "user"}, deadline())
         observe({"thread_id": thread_id, "goal": goal["goal"], "status": "RUNNING"})
-        instruction = objective
         scope_reminded = False
+        finished, answer = False, None
+        observe({"turn_prompt": objective, "turn_started_at": datetime.now(UTC).isoformat()})
         while True:
-            observe({"turn_prompt": instruction, "turn_started_at": datetime.now(UTC).isoformat()})
-            result = server.request(
-                "turn/start",
-                {
-                    "threadId": thread_id,
-                    "input": [{"type": "text", "text": instruction, "text_elements": []}],
-                    "model": "gpt-6.1-sol",
-                    "effort": "medium",
-                },
-                deadline(),
-            )
-            turn_id = result["turn"]["id"]
-            answer = None
-            while True:
-                message = server.wait(server.events[thread_id], deadline())
-                params = message["params"]
-                if message["method"] == "item/tool/call":
-                    tool_reply(server, message, access, observe)
-                elif message["method"] == "thread/goal/updated":
-                    observe({"goal": params.get("goal"), "status": "RUNNING"})
-                elif message["method"] == "item/completed":
-                    answer = params["item"].get("text", answer)
-                elif message["method"] == "error" and not params.get("willRetry", False):
-                    raise server_failure(params)
-                elif message["method"] == "turn/completed":
-                    turn_id = None
-                    if params["turn"]["status"] != "completed":
-                        raise server_failure(params["turn"].get("error") or params["turn"])
-                    break
+            message = server.wait(server.events[thread_id], deadline())
+            params = message["params"]
+            if message["method"] == "turn/started":
+                turn_id, finished, answer = params["turn"]["id"], False, None
+            elif message["method"] == "item/tool/call":
+                tools.submit(message)
+            elif message["method"] == "thread/goal/updated":
+                observe({"goal": params.get("goal"), "status": "RUNNING"})
+            elif message["method"] == "item/completed":
+                answer = params["item"].get("text", answer)
+            elif message["method"] == "error" and not params.get("willRetry", False):
+                raise server_failure(params)
+            elif message["method"] == "turn/completed":
+                turn_id, finished = None, True
+                if params["turn"]["status"] != "completed":
+                    raise server_failure(params["turn"].get("error") or params["turn"])
+                observe({"turn_output": answer or "", "turn_finished_at": datetime.now(UTC).isoformat()})
+            if not finished or tools.busy():
+                continue
             goal = server.request("thread/goal/get", {"threadId": thread_id}, deadline())["goal"]
-            observe({"turn_output": answer or "", "turn_finished_at": datetime.now(UTC).isoformat()})
             observe({"goal": goal, "output": answer})
             if goal and goal["status"] == "usageLimited":
                 raise CodexUsageLimit("Umsetzungs-Goal hat das verfügbare Nutzungskontingent erreicht")
@@ -85,25 +77,29 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
                     "Ein fehlendes Browserwerkzeug ist kein Blocker dieses Goals."
                 )
                 scope_reminded = True
-                server.request("thread/goal/set", {"threadId": thread_id, "status": "active", "origin": "user"}, deadline())
+                server.request(
+                    "thread/goal/set",
+                    {"threadId": thread_id, "objective": objective + "\n" + instruction, "status": "active", "origin": "user"},
+                    deadline(),
+                )
                 continue
             if goal and goal["status"] == "complete":
                 try:
                     validation = access.call("validate_implementation", {})
                 except (ValueError, OSError, CodexExecutionError) as error:
                     instruction = "Das Goal ist noch nicht erfüllt. Korrigiere den Validierungsfehler: " + str(error)
-                    server.request("thread/goal/set", {"threadId": thread_id, "status": "active", "origin": "user"}, deadline())
+                    server.request(
+                        "thread/goal/set",
+                        {"threadId": thread_id, "objective": objective + "\n" + instruction, "status": "active", "origin": "user"},
+                        deadline(),
+                    )
                     continue
                 return {"goal": goal, "output": answer, "validation": validation, "files": sorted(access.written)}
             if not goal or goal["status"] in {"paused", "blocked", "usageLimited", "budgetLimited"}:
                 raise CodexExecutionError("Umsetzungs-Goal nicht abgeschlossen: " + str(goal))
-            instruction = (
-                "Setze ausschließlich die Codeumsetzung fort. Behebe Werkzeugfehler und rufe validate_implementation auf. "
-                "Nach erfolgreicher Codevalidierung abschließen; keine Browserabnahme in diesem Goal voraussetzen."
-                if code_only
-                else "Setze das aktive Goal fort. Behebe Werkzeugfehler und validiere deine aktuelle Seite vor dem Abschluss."
-            )
     finally:
+        if tools:
+            tools.close()
         access.claims.release(access.owner)
         if thread_id:
             with suppress(Exception):

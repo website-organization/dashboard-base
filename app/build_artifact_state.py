@@ -59,7 +59,7 @@ def build_state_summary(state):
     return summary
 
 
-def store_build_state(build_id, state):
+def store_build_state(build_id, state, updated_fields=None):
     with artifact_manifest(build_id, write=True) as (directory, manifest):
         if state is None:
             manifest.pop("state", None)
@@ -67,7 +67,10 @@ def store_build_state(build_id, state):
             migrate_phase_files(directory, manifest, state)
             values = PhaseStateValues(directory, manifest, state)
             store_phase_artifacts(directory, manifest, state, encode=values.pack)
-            manifest["state"] = {"policy": 2, "fields": {key: values.pack(value) for key, value in state.items()}}
+            previous = manifest.get("state", {})
+            known = previous.get("fields", {}) if previous.get("policy") == 2 and updated_fields is not None else {}
+            fields = {key: known[key] if key in known and key not in updated_fields else values.pack(value) for key, value in state.items()}
+            manifest["state"] = {"policy": 2, "fields": fields}
 
 
 def load_build_state(build_id, summary):

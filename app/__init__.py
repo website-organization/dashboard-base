@@ -60,6 +60,23 @@ def create_app(overrides=None):
         CODEX_TIMEOUT=int(os.environ.get("CODEX_TIMEOUT", "900")),
     )
     application.config.update(overrides or {})
+    application.config["SQLALCHEMY_BINDS"] = {
+        **application.config.get("SQLALCHEMY_BINDS", {}),
+        "background_jobs": {
+            **application.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}),
+            "url": application.config["SQLALCHEMY_DATABASE_URI"],
+            "pool_size": 12,
+            "max_overflow": 12,
+            "pool_timeout": 5,
+        },
+        "job_checks": {
+            **application.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}),
+            "url": application.config["SQLALCHEMY_DATABASE_URI"],
+            "pool_size": 4,
+            "max_overflow": 0,
+            "pool_timeout": 5,
+        },
+    }
     master_key = load_master_key(application.config)
     application.config.update(
         SECRET_KEY=derive_key(master_key, "session-signing-v1"),

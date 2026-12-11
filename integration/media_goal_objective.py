@@ -1,9 +1,13 @@
+import base64
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
+from PIL import Image
+
+from app.admin_media_access import AdminMediaAccess
 from app.agent_app_server_transport import server_failure
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
 from app.website_media_goal import run_media_goal
@@ -19,7 +23,9 @@ class MediaGoalObjectiveCases(TestCase):
         with TemporaryDirectory() as temporary:
             objective = "Vollständiger Bildauftrag: " + "a" * length + " Abnahmekriterien und Referenzen."
             calls = []
-            case = self
+            output = BytesIO()
+            Image.new("RGB", (40, 30), "blue").save(output, format="PNG")
+            generated = {"type": "imageGeneration", "status": "completed", "result": base64.b64encode(output.getvalue()).decode()}
 
             class Server:
                 events = {"test": []}
@@ -28,27 +34,26 @@ class MediaGoalObjectiveCases(TestCase):
                     calls.append((method, params))
                     if method == "thread/start":
                         return {"thread": {"id": "test"}}
-                    if method == "thread/goal/set":
-                        case.assertLessEqual(len(params["objective"]), 4000)
-                        return {"goal": {"status": "active"}}
                     if method == "turn/start":
                         return {"turn": {"id": "turn"}}
                     return {}
 
                 def wait(self, events, deadline):
-                    return {"method": "turn/completed", "params": {"turn": {"status": "completed"}}}
+                    return {"method": "item/completed", "params": {"item": generated}}
 
                 def release(self, *args):
                     return None
 
-            access = SimpleNamespace(directory=Path(temporary), original=None, approved={"id": "1"}, requires_review=False, tools=lambda: [])
+            access = AdminMediaAccess(Path(temporary), None, lambda **values: None, [], {"format": "PNG", "aspect_ratio": "4:3"})
             with patch("app.website_media_goal.mapping_server", return_value=Server()):
                 result = run_media_goal(
                     {"CODEX_BINARY": "own-objective-test", "CODEX_TIMEOUT": 10}, access, objective, "Vollständige Regeln", lambda **values: None
                 )
-            self.assertEqual(result, {"id": "1"})
+            self.assertEqual(result["status"], "SELECTED")
+            self.assertEqual(sum(method == "turn/start" for method, _ in calls), 1)
+            self.assertFalse(any(method == "thread/goal/set" for method, _ in calls))
             turn = next(params for method, params in calls if method == "turn/start")
-            self.assertEqual(turn["input"][0]["text"], objective)
+            self.assertIn(objective, turn["input"][0]["text"])
             self.assertEqual(turn["model"], "gpt-6.1-terra")
             self.assertFalse(any(method == "thread/goal/get" for method, _ in calls))
 

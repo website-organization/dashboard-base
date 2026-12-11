@@ -15,7 +15,7 @@ def implementation_inputs(progress, source, page):
     entries = elements.values() if isinstance(elements, dict) else elements
     selected = [entry for entry in entries if any(place["page_id"] == page["id"] for place in entry.get("placements", []))]
     own["elements"] = selected
-    replaced = {entry["original_path"] for entry in progress.state.get("prepared_media_bindings", [])}
+    replaced = {entry["original_path"] for entry in progress.state.get("prepared_media_bindings", []) if entry.get("status") != "ORIGINAL"}
     return phase_model_data(
         {
             "design": require_stage(progress, "DESIGN"),
@@ -35,6 +35,7 @@ def implementation_goal_prompt(progress, workspace, page, inputs):
     entry = "src/pages/" + page["id"] + "/main.tsx"
     objective = (
         f"Setze die Zielseite {page['title']} unter {page['path']} vollständig mit React/TSX um. "
+        "Medien mit Status ORIGINAL unverändert verwenden, UNAVAILABLE dokumentiert auslassen. Keine Medienfreigabe nachfordern. "
         "Behebe dabei alle vom Schreibzugriff und validate_implementation gemeldeten Fehler, "
         "bis die aktuelle Seite erfolgreich gespeichert und validiert ist."
     )

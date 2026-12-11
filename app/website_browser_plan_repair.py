@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from app.inspection_prerequisites import InspectionNotCheckable
 from app.website_inspection_trace import assess_inspection
 
 
@@ -9,6 +10,8 @@ def assess_browser_plan(prompt, schema, validate):
         response = assess_inspection(prompt, schema, document_input=True)
         try:
             return validate(deepcopy(response))
+        except InspectionNotCheckable:
+            raise
         except ValueError as error:
             if attempt == 2:
                 raise

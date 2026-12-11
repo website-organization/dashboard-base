@@ -20,7 +20,7 @@ def goal_capacity(mapping=False):
     check_process_job()
     slots = mapping_slots if mapping else goal_slots
     while not slots.acquire(timeout=0.25):
-        check_process_job()
+        check_process_job(cached=True)
     try:
         goal_thread.active = True
         check_process_job()

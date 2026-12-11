@@ -8,6 +8,7 @@ const labels: Record<string, string> = {
   RUNNING: "In Bearbeitung",
   COMPLETED: "Abgeschlossen",
   FAILED: "Fehlgeschlagen",
+  SKIPPED: "Übersprungen",
   APPROVED: "Vorgabe erfüllt",
   REWORK: "Überarbeitung erforderlich",
   UNREVIEWED: "Bewertung ausstehend",
@@ -32,7 +33,8 @@ export function jobMediaPreparation(phase: JobPipelinePhase, timing: ReturnType<
   root.append(
     planningText(
       media.length
-        ? `${media.filter((entry) => entry.status === "COMPLETED").length}/${media.length} Medien abgeschlossen`
+        ? `${media.filter((entry) => ["COMPLETED", "SKIPPED"].includes(entry.status)).length}/${media.length} Medien bearbeitet` +
+            ` · ${media.filter((entry) => entry.status === "SKIPPED").length} übersprungen`
         : "Keine Medienaufträge erforderlich.",
     ),
   );
@@ -47,7 +49,7 @@ export function jobMediaPreparation(phase: JobPipelinePhase, timing: ReturnType<
       detail.querySelector("summary")!.prepend(thumbnail);
       detail.append(planningText(`Original: ${medium.original_path}`));
       if (!medium.variants.length) detail.append(image(medium.original_url, "Originalmedium"));
-    } else detail.append(planningText("Neues Medium ohne Originalreferenz"));
+    } else detail.append(planningText(medium.status === "SKIPPED" ? "Keine Originaldatei verfügbar" : "Neues Medium ohne Originalreferenz"));
     const time = document.createElement("p");
     timing.bind(time, { started_at: medium.started_at ?? null, finished_at: medium.finished_at ?? null });
     detail.append(planningText(`Vorgabe: ${medium.instruction}`), time);
@@ -70,7 +72,7 @@ export function jobMediaPreparation(phase: JobPipelinePhase, timing: ReturnType<
       if (variant.review) item.append(planningText(`Bewertung: ${variant.review}`));
       detail.append(item);
     }
-    if (medium.error) detail.append(planningText(`Ausführungsfehler: ${medium.error}`));
+    if (medium.error) detail.append(planningText(`${medium.status === "SKIPPED" ? "Hinweis" : "Ausführungsfehler"}: ${medium.error}`));
     if (medium.output) detail.append(planningText(`Modellantwort: ${medium.output}`));
     root.append(detail);
   }

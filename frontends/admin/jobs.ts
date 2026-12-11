@@ -1,6 +1,7 @@
-import type { JobsApi } from "./generated/apis/JobsApi";
 import { cell, element, onAction, showError } from "../shared/elements";
 import { actionLink } from "./action-link";
+import { coalescedRefresh } from "./coalesced-refresh";
+import { jobListQuery } from "./job-list-query";
 import { jobCleanupStatus, jobControls } from "./job-controls";
 import { deleteGenerationJob } from "./job-deletion";
 import { deleteReports, reportStorage } from "./job-report-storage";
@@ -14,35 +15,26 @@ import { sectionNavigation } from "./section-navigation";
 import { savedState, saveState, tablePageSize, tableState } from "./table-state";
 
 export function jobTable(clients: JobClients): () => Promise<void> {
-  const dialogs = jobDeepLink(clients, refresh);
   const saved = tableState("jobs", ["#job-size"]);
   element<HTMLInputElement>("#job-search").value = "";
   element<HTMLSelectElement>("#job-result").value = "ALL";
   element<HTMLInputElement>("#job-system").checked = savedState("jobs-system").enabled === true;
   let page = 1;
   let total = 0;
-  let revision = 0;
   let lastRows = "";
   let initializing = true;
   let view: keyof typeof jobViews = "RUNNING";
-  async function refresh(): Promise<void> {
-    const requested = ++revision;
-    const result = element<HTMLSelectElement>("#job-result").value;
-    const parameters: NonNullable<Parameters<JobsApi["listJobs"]>[0]> = {
-      view,
-      page,
-      pageSize: tablePageSize("#job-size"),
-      search: element<HTMLInputElement>("#job-search").value,
-      includeSystem: element<HTMLInputElement>("#job-system").checked,
-      result: result === "DONE" || result === "COMPLETED" || result === "FAILED" || result === "CANCELLED" ? result : "ALL",
-    };
+  const refresh = coalescedRefresh(load, () => jobListQuery(view, page));
+  const dialogs = jobDeepLink(clients, refresh);
+  async function load(): Promise<void> {
+    const parameters = jobListQuery(view, page);
     const response = await clients.jobs.listJobs(parameters);
-    if (requested !== revision) return;
+    if (JSON.stringify(parameters) !== JSON.stringify(jobListQuery(view, page))) return;
     total = response.total;
     const size = tablePageSize("#job-size");
     if (page > 1 && (page - 1) * size >= total) {
       page = Math.max(1, Math.ceil(total / size));
-      await refresh();
+      await load();
       return;
     }
     for (const id of Object.keys(jobViews) as (keyof typeof jobViews)[]) {
@@ -97,6 +89,7 @@ export function jobTable(clients: JobClients): () => Promise<void> {
         if (timing) jobRowTiming(clients.jobs, job, timing);
       }
     }
+    element("#job-empty").textContent = "Keine passenden Aufträge.";
     element("#job-empty").hidden = total !== 0;
     element("#job-page").textContent = `Seite ${page} von ${Math.max(1, Math.ceil(total / size))} · ${total} Treffer`;
     element<HTMLButtonElement>("#job-previous").disabled = page === 1;
@@ -104,13 +97,18 @@ export function jobTable(clients: JobClients): () => Promise<void> {
     element("#job-updated").textContent = `Aktualisiert: ${jobDate(response.observed_at)} · Zähler ohne Ergebnisfilter`;
     saved.save(page);
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
-    await dialogs.refresh();
+    void dialogs.refresh().catch(showError);
   }
   sectionNavigation("jobs", jobPanels, (id) => {
     const selected = (Object.keys(jobViews) as (keyof typeof jobViews)[]).find((value) => value === id);
     if (!selected) return;
     view = selected;
     lastRows = "";
+    element("#jobs").replaceChildren();
+    element("#job-empty").textContent = "Aufträge werden geladen …";
+    element("#job-empty").hidden = false;
+    element("#job-page").textContent = "";
+    element("#job-updated").textContent = "";
     const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt"];
     if (view === "WAITING") labels.push("Pausiert?");
     if (view === "HISTORY") labels.push("Daten bereinigt?", "Berichtsspeicher");

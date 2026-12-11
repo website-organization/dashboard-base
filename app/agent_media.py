@@ -35,7 +35,7 @@ def media_changes(entries):
 
 def media_endpoint(address):
     parsed = urlsplit(address)
-    return parsed.scheme, parsed.netloc, parsed.path
+    return parsed.scheme, parsed.netloc, parsed.path, parsed.query
 
 
 def source_media_urls(source):

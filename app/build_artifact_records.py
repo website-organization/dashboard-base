@@ -28,14 +28,14 @@ class ArtifactRecord(SimpleNamespace):
         return value
 
 
-def artifact_records(kind, build_id=None, **matches):
+def artifact_records(kind, build_id=None, *, snapshot=False, **matches):
     if kind not in record_keys:
         raise ValueError("Unbekannte Auftragsdateien")
     if build_id is None:
         identifiers = database.session.execute(text("SELECT id FROM website_builds ORDER BY id")).scalars().all()
-        return [row for identifier in sorted(identifiers) for row in artifact_records(kind, identifier, **matches)]
+        return [row for identifier in sorted(identifiers) for row in artifact_records(kind, identifier, snapshot=snapshot, **matches)]
     try:
-        with artifact_manifest(build_id, create=False) as (directory, manifest):
+        with artifact_manifest(build_id, create=False, snapshot=snapshot) as (directory, manifest):
             records = manifest["records"].get(kind, {})
             entries = list(records.values())
             for name, value in matches.items():

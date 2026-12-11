@@ -28,7 +28,7 @@ def prepare_source_media(progress, workspace):
 
 def prepare_original_media(progress, workspace):
     missing_image_urls(progress.state)
-    if progress.state.get("source_media_library_policy") == 11 and progress.state.get("source_media_identity") == source_media_identity(
+    if progress.state.get("source_media_library_policy") == 12 and progress.state.get("source_media_identity") == source_media_identity(
         progress.state
     ):
         restore_cached_media(progress, workspace)
@@ -81,8 +81,8 @@ def prepare_original_media(progress, workspace):
     progress.verify(lock=True)
     progress.save(
         "SOURCE_MEDIA_PARTIAL" if issues else "SOURCE_MEDIA_READY",
-        source_media_version=11,
-        source_media_library_policy=None if issues else 11,
+        source_media_version=12,
+        source_media_library_policy=None if issues else 12,
         source_media_identity=source_media_identity(progress.state),
         source_information_policy=source_information_policy,
         media_plan=plan,
@@ -90,4 +90,6 @@ def prepare_original_media(progress, workspace):
         source_image_failure=None,
         **({"source_review": None, "source_review_step": None} if progress.state.get("source_review_step") == "media_quality" else {}),
     )
-    require_no_findings("source_media", issues)
+    unavailable = [issue for issue in issues if issue.get("check") == "original_image"]
+    progress.save(progress.state["stage"], media_unavailable=unavailable)
+    require_no_findings("source_media", [issue for issue in issues if issue not in unavailable])

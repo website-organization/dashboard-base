@@ -10,6 +10,7 @@ const statuses = {
   PASSED: "bestanden",
   FAILED: "Befunde vorhanden",
   BLOCKED: "unterbrochen",
+  NOT_CHECKABLE: "nicht überprüfbar",
   REUSED: "übernommen",
 };
 const tools: Record<string, string> = {

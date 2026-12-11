@@ -31,6 +31,8 @@ def serve():
             "10",
         ],
     ]
+    if os.environ.get("WORKER_ENABLED") == "true":
+        commands.append([sys.executable, "-m", "app.worker_process"])
     if os.environ.get("WEBSITE_LOCAL_PREVIEW") == "true":
         if os.environ.get("DASHBOARD_RELEASE", "local") != "local":
             raise ValueError("Lokale Vorschauen dürfen nur im lokalen Dashboard starten")

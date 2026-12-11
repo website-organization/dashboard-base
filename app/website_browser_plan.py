@@ -1,4 +1,5 @@
 from app.function_plan_schema import strict_object
+from app.inspection_prerequisites import InspectionNotCheckable
 from app.website_browser_plan_repair import assess_browser_plan
 from app.website_browser_program import browser_program_prompt, browser_program_schema, validate_browser_program
 from app.website_browser_source_selection import browser_planning_target, selected_browser_files
@@ -72,6 +73,8 @@ def validate_browser_programs(result, schema, targets, materials):
         selected = selected_browser_target(target, result["pages"][identifier])
         try:
             program = validate_browser_program(result["pages"][identifier], target, own["available_downloads"], own["available_forms"])
+        except InspectionNotCheckable:
+            raise
         except ValueError as error:
             cases = ", ".join(case["id"] for case in result["pages"][identifier]["cases"])
             raise ValueError(f"Seite {target['page']['path']}, Prüffälle {cases}: {error}") from error

@@ -82,6 +82,8 @@ def cached_source_images(progress, findings=None):
 
     with settled_media(pending, archived_image_collector(progress, urls, archived)) as downloads:
         for request, result, error in downloads:
+            if error is not None and not isinstance(error, MediaUnavailable):
+                raise error
             value = collect_check("original_image", request[0], lambda result=result, error=error: media_result(result, error), issues)
             if value is not None:
                 url, received = value

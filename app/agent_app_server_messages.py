@@ -42,7 +42,7 @@ def dispatch_notification(server, message):
         server.send({"id": message["id"], "error": {"code": -32601, "message": "Client action is not permitted"}})
         return
     params, method = message.get("params", {}), message["method"]
-    if method not in {"item/completed", "turn/completed", "error", "thread/goal/updated"}:
+    if method not in {"item/completed", "turn/started", "turn/completed", "error", "thread/goal/updated"}:
         return
     if method == "item/completed":
         item = params.get("item", {})

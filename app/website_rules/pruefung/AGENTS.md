@@ -10,6 +10,8 @@ Das Modell wählt Seiten und Elemente frei für eine kleine Stichprobe aus. Kein
 Gemeinsame Regeln gelten als fachlicher Maßstab für ausgewählte Elemente und erweitern die Stichprobe nicht automatisch.
 Ein vollständig ausgeführter Prüflauf ist abgeschlossen, auch wenn er Websitefehler findet. Prüfablauffehler getrennt darstellen.
 Fehlende Daten im Prüfkontext und fehlerhafte Testselektoren begründen keinen Websitefehler.
+Fehlende Originalangaben oder andere Prüfgrundlagen als nicht überprüfbar samt Grund dokumentieren; allein deswegen nicht fehlschlagen.
+Nicht überprüfbar bedeutet keine bestandene Funktionsprüfung. Tatsächlich nachgewiesene Fehler weiterhin vollständig melden.
 
 Abschnitt: PRUEFUNG
 Prüfe ausschließlich den angegebenen Teilbereich der aktuellen Phase anhand der aktuellen Phasenergebnisse. Prüfe ausschließlich die ausgewiesene

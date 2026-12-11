@@ -72,6 +72,7 @@ def prepare_website_mapping(progress):
     enriched = {**catalogue, "items": mapping_evidence(progress, catalogue)}
     stage, known = assign_mapping_batches(progress, stage, context, enriched, map_original_batch)
     elements = list(known.values())
+    media_orders = mapping_media_orders(context["source"], catalogue, elements, design)
     validate_mapping({"elements": elements}, catalogue["items"])
     routes = mapping_routes(context["source"]["pages"], design["pages"], known, catalogue)
     page_functions, dispositions = mapping_functions(functions, known, [page["id"] for page in design["pages"]])
@@ -92,7 +93,7 @@ def prepare_website_mapping(progress):
         "MAPPING",
         stage,
         {
-            "media_orders": mapping_media_orders(context["source"], catalogue, elements, design),
+            "media_orders": media_orders,
             "pages": pages,
             "elements": known,
             "element_kinds": {item["id"]: item["kind"] for item in catalogue["items"]},

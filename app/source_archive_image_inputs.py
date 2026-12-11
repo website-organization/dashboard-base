@@ -28,5 +28,5 @@ def archived_image_input(archived, responses, request):
         evidence = {**recovery, "original_url": url, "original_status": status, "sha256": metadata["sha256"], "bytes": len(content)}
         return url, ({**metadata, "source_recovery": evidence}, content)
     if optional or status in {404, 410}:
-        return url, None
+        raise MediaUnavailable("Originalbild nicht verfügbar: " + str(response.get("reason", url)))
     raise MediaUnavailable("Erfasstes Originalbild ist nicht verfügbar: " + str(response.get("reason", url)))

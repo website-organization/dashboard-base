@@ -2,13 +2,13 @@ import hashlib
 import json
 import time
 
-from app.agent_files import AgentFileError, website_path, website_text
+from app.agent_files import website_path, website_text
 from app.job_process import check_process_job
-from app.runner_commands import RunnerCommandError, command_environment, run_command
 from app.source_text_constants import constant_files
 from app.source_text_formatting import format_project_files, format_project_texts
 from app.source_text_modules import original_text_module
 from app.technical_cleanup_access import TechnicalWebsiteAccess
+from app.website_goal_validation import validate_goal
 
 
 class WebsiteGoalAccess(TechnicalWebsiteAccess):
@@ -20,6 +20,7 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
         self.revisions, self.written, self.validation = {}, set(), None
         self.entry = "src/pages/" + page["id"] + "/main.tsx"
         self.inputs = {}
+        self.encoded_inputs = {}
 
     def writable(self, name):
         private_page = name.startswith("src/pages/") and not name.startswith("src/pages/" + self.page["id"] + "/")
@@ -35,7 +36,10 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
             raise ValueError("Website-Goal wurde unterbrochen")
         self.claims.renew(self.owner)
         if name == "read_implementation_input":
-            value = json.dumps(self.inputs[arguments["name"]], ensure_ascii=False)
+            key = arguments["name"]
+            if key not in self.encoded_inputs:
+                self.encoded_inputs[key] = json.dumps(self.inputs[key], ensure_ascii=False)
+            value = self.encoded_inputs[key]
             offset, limit = arguments["offset"], arguments["limit"]
             if type(offset) is not int or type(limit) is not int or offset < 0 or not 1 <= limit <= 32768:
                 raise ValueError("Eingabedaten benötigen einen gültigen Lesebereich")
@@ -49,6 +53,12 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
                     break
                 self.stopped.wait(0.2)
             return {"ready": [path for path in paths if (self.workspace.site / path).is_file()]}
+        if name == "read_website_file":
+            return self.read(arguments["path"], arguments.get("offset", 0), arguments.get("limit", 32768))
+        if name == "list_website_files":
+            return self.files()
+        if name == "validate_implementation":
+            return self.validate()
         with self.mutation_lock:
             if name == "claim_files":
                 paths = arguments["paths"]
@@ -59,17 +69,10 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
                 return result
             if name == "release_files":
                 return self.claims.release(self.owner, arguments["paths"])
-            if name == "list_website_files":
-                with self.claims.locked() as reservations:
-                    return [{**entry, "reservation": reservations.get(entry["path"])} for entry in self.files()]
-            if name == "read_website_file":
-                return self.read(arguments["path"], arguments.get("offset", 0), arguments.get("limit", 32768))
             if name == "write_website_files":
                 return self.write(arguments["files"], arguments["delete"])
             if name == "prepare_original_texts":
                 return self.prepare_texts(arguments["page"], arguments["positions"])
-            if name == "validate_implementation":
-                return self.validate()
         raise ValueError("Unbekanntes Website-Goal-Werkzeug")
 
     def write(self, files, delete):
@@ -110,13 +113,4 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
         }
 
     def validate(self):
-        entry = self.workspace.site / self.entry
-        if not entry.is_file():
-            raise ValueError("React-Einstieg fehlt: " + self.entry)
-        environment = command_environment(self.workspace.site)
-        try:
-            output = run_command(["just", "goal-check", self.entry], self.workspace.site, environment, 300)
-        except RunnerCommandError as error:
-            raise AgentFileError(error.diagnostics or str(error), self.page["path"]) from None
-        self.validation = {"entry": self.entry, "sha256": self.digest(self.entry), "output": output}
-        return {"status": "PASSED", **self.validation}
+        return validate_goal(self)

@@ -12,6 +12,8 @@ from app.website_pipeline_retry import resume_pipeline_build
 def build_retry_blocker(build):
     if build is None or build.status not in {"SOURCE_REVIEW", "VALIDATION_FAILED"}:
         return None
+    if "pipeline" in (getattr(build, "review_summary", None) or {}).get("job_view", {}):
+        return None
     review = build.review or {}
     if "pipeline" in review:
         return None

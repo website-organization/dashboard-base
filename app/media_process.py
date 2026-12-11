@@ -124,7 +124,7 @@ if __name__ == "__main__":
             "final_url": final,
         }
         if response_metadata is not None:
-            metadata["filename"] = response_download_filename(response_metadata["content_disposition"])
+            metadata["filename"] = response_download_filename(response_metadata["content_disposition"], final, extension)
         sys.stdout.buffer.write(json.dumps(metadata, ensure_ascii=True).encode() + b"\n" + content)
     except SourceHttpError as error:
         sys.stdout.buffer.write(json.dumps({"error": "http", "status": error.status}).encode())

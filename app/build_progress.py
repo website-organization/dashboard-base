@@ -71,6 +71,7 @@ class BuildProgress:
                 self.state["source_function_policy"] = 1
                 self.state["rebuild_plan_policy"] = 1
             self.save("PENDING")
+        self._saved_values = dict(self.state)
 
     @property
     def marker(self):
@@ -111,13 +112,17 @@ class BuildProgress:
         record = database.session.get(WebsiteBuild, self.build_id)
         if record.status != "PUSHED" or stage in {"PENDING", "REPAIR_PENDING", "REPAIRING"}:
             record.status = stage
-        record.review = self.state
+        fields = set(values) | {"stage", "build_steps", "pipeline", "acceptance"} if self.state.get("independent_website") else None
+        if fields is not None:
+            fields.update(key for key, value in self.state.items() if getattr(self, "_saved_values", {}).get(key) is not value)
+        record.save_review(self.state, updated_fields=fields)
         if values.get("commit_sha"):
             record.commit_sha = values["commit_sha"]
         envelope = g.get("job_envelope")
         if envelope:
             database.session.add(JobLog(job_id=envelope["id"], event=f"BUILD:{stage}"))
         database.session.commit()
+        self._saved_values = dict(self.state)
 
     def complete(self, commit, source_tree=None):
         self.verify(lock=True)

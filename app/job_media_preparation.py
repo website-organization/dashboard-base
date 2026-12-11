@@ -28,7 +28,7 @@ def public_media_preparation(build, review):
         label = task.get("goal", {}).get("title") or (
             " · ".join(str(placements[0].get(key, "")) for key in ("page_id", "location"))
             if placements
-            else task.get("original", {}).get("path") or identifier
+            else task.get("original", {}).get("path") or task.get("original", {}).get("url") or identifier
         )
         variants = [
             {

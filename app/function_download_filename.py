@@ -23,7 +23,7 @@ def binary_download_filename(record, element, page_url):
             raise ValueError("Download-Attribut benötigt seinen gesonderten ursprünglichen Dateityp-Nachweis")
         filename = attribute + (expected if not extension else "")
     else:
-        filename = response_download_filename("", final)
+        filename = response_download_filename("", final, record.get("extension"))
     if not valid_download_filename(filename):
         raise ValueError("Originaler Download-Dateiname überschreitet die erlaubte Grenze")
     return filename

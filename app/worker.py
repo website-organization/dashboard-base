@@ -29,6 +29,7 @@ def dispatch(envelope):
 
 def process_once(application):
     with application.app_context():
+        g.background_job = True
         envelope = claim()
         if not envelope:
             return False
@@ -38,6 +39,7 @@ def process_once(application):
             while not stopped.wait(20):
                 try:
                     with application.app_context():
+                        g.background_job = True
                         if not heartbeat(envelope):
                             return
                 except Exception as error:
@@ -141,4 +143,6 @@ def start_worker(application, concurrency=maximum_parallel_jobs):
 
         run_job_pool(application, process_once, schedule, concurrency)
 
-    threading.Thread(target=run, name="persistent-job-worker", daemon=True).start()
+    thread = threading.Thread(target=run, name="persistent-job-worker", daemon=True)
+    thread.start()
+    return thread

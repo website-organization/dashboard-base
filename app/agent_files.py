@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 from app.website_limits import maximum_website_files, maximum_website_text_bytes
 
 text_extensions = {".html", ".css", ".ts", ".tsx", ".svg", ".json", ".txt"}
-download_extensions = {".zip", ".doc", ".xls", ".ppt", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".rtf", ".csv", ".bin"}
+download_extensions = {".zip", ".doc", ".xls", ".ppt", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".rtf", ".csv", ".bin", ".xml"}
 media_extensions = download_extensions | {
     ".png",
     ".jpg",

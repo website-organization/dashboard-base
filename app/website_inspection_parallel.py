@@ -8,6 +8,7 @@ from flask import current_app, g
 
 from app.database import database
 from app.goal_executor import GoalExecutor
+from app.inspection_prerequisites import InspectionNotCheckable, uncheckable_inspection
 from app.job_deferred import JobDeferred
 from app.pipeline_failure_types import external_failure, round_failures
 from app.pipeline_round_actions import record_round_action
@@ -72,6 +73,9 @@ def parallel_inspection(progress, context, workspace, browser_check, areas, inhe
                     if area == "implementation":
                         return browser_check(snapshot, context, workspace, inherited[area])
                     return inspect_current_area(context, area, pending[area], inherited[area], progress.build_id)
+            except InspectionNotCheckable as error:
+                partial = progress.state.get("inspection_model_calls", {}).get("progress", {}).get(area, {})
+                return uncheckable_inspection(error, inherited[area], partial)
             except round_failures as error:
                 if external_failure(error):
                     raise

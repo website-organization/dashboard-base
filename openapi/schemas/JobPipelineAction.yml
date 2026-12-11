@@ -12,7 +12,7 @@ properties:
       technical:previous-findings enthält übernommene frühere technische Befunde ohne neue Ausführungszeit.
       inspection:AREA und correction:AREA bilden die Teilbereiche der Prüfung und Korrekturplanung ab.
       AREA ist capture, mapping, page_plans, overall_plan oder implementation.
-  status: {type: string, enum: [RUNNING, COMPLETED, PASSED, FAILED, REUSED, BLOCKED]}
+  status: {type: string, enum: [RUNNING, COMPLETED, PASSED, FAILED, REUSED, BLOCKED, NOT_CHECKABLE]}
   reused: {type: boolean}
   started_at: {type: string, format: date-time, nullable: true}
   finished_at:

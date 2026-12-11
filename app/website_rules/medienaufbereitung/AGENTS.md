@@ -4,6 +4,7 @@ Bearbeite ausschließlich den aktuellen Medienauftrag aus Mapping und Design mit
 Kein Website-Code, keine fremden Medienaufträge und keine Originaldateien verändern.
 Nutze inspect_medium für das Ausgangsbild und dessen Pixelmaße. Ohne Originalreferenz gibt es kein Ausgangsbild.
 Nutze das Bildgenerierungswerkzeug für KI-Schärfung, Hochskalierung und neue Motive. Verwende betrachtete Bilder als Gesprächsreferenzen.
+Genau ein Bildgenerierungsaufruf pro Bild. Keine erneute Generierung, keine Korrekturschleife; der Runner übernimmt Formatierung und Auswahl.
 KI-Detailrekonstruktion ist erlaubt. Ein besseres Original oder belegbare Originaldetails sind keine Bedingung.
 Für ergänzendes Nachschärfen steht sharpen_medium bereit. Ein einfacher Schärfefilter ersetzt keine gewünschte KI-Bearbeitung.
 prepare_medium erzeugt eine Variante im geplanten Dateiformat und Seitenverhältnis.

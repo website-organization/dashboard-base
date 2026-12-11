@@ -1,38 +1,42 @@
-import os
-import re
-import stat
+import json
+import subprocess
+import sys
+from pathlib import Path
+from threading import Lock
+from time import monotonic
 
 from app.build_artifact_files import ArtifactOwnerMismatch, artifact_manifest
 
+size_cache, size_cache_lock = {}, Lock()
+
 
 def report_file_sizes(build_ids):
-    result = {}
-    excluded = {"website", "website-code", "node_modules", ".git", ".runner-home"}
+    result, roots, pending = {}, {}, set()
+    now = monotonic()
     for identifier in set(build_ids):
-        total = 0
         try:
             with artifact_manifest(identifier, create=False, snapshot=True) as (root, _):
-                total = (root / "manifest.json").stat().st_size
-                directories = [path for path in root.iterdir() if re.fullmatch(r"(?:phase|schleife)_\d+(?:_[a-z]+)?", path.name)]
-                while directories:
-                    directory = directories.pop()
-                    if directory.is_symlink():
-                        continue
-                    with os.scandir(directory) as entries:
-                        for entry in entries:
-                            if entry.is_dir(follow_symlinks=False):
-                                if entry.name not in excluded:
-                                    directories.append(directory / entry.name)
-                                continue
-                            if entry.name.startswith(".") or entry.name.endswith(".lock"):
-                                continue
-                            try:
-                                metadata = entry.stat(follow_symlinks=False)
-                            except FileNotFoundError:
-                                continue
-                            if stat.S_ISREG(metadata.st_mode) and metadata.st_uid == os.geteuid():
-                                total += metadata.st_size
+                roots[identifier] = str(root)
+            with size_cache_lock:
+                cached = size_cache.get(str(root))
+            if cached and now - cached[0] < 30:
+                result[identifier] = cached[1]
+            else:
+                pending.add(str(root))
         except (FileNotFoundError, ArtifactOwnerMismatch):
-            pass
-        result[identifier] = total
+            result[identifier] = 0
+    if pending:
+        response = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("job_report_scan.py"))],
+            input=json.dumps(sorted(pending)).encode(),
+            capture_output=True,
+            check=True,
+            timeout=10,
+        )
+        measured = json.loads(response.stdout)
+        with size_cache_lock:
+            size_cache.update({root: (monotonic(), value) for root, value in measured.items()})
+            for root in sorted(size_cache, key=lambda key: size_cache[key][0])[:-128]:
+                size_cache.pop(root)
+        result.update({identifier: measured[root] for identifier, root in roots.items() if root in measured})
     return result
