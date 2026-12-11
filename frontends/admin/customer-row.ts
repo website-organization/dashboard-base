@@ -83,7 +83,10 @@ export function customerRow(
           button.disabled = false;
         });
     });
-    row.insertCell().append(button, " ", remove);
+    const actions = document.createElement("div");
+    actions.className = "customer-actions";
+    actions.append(button, remove);
+    row.insertCell().append(actions);
   }
   if (customer.category === "LIVE_PREPARING") cell(row, livePreparationStatus(customer.domain_status));
   if (customer.category === "LIVE") row.insertCell().append(actionLink("anzeigen", () => website(customer.slug)));
