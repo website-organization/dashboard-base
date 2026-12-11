@@ -7,9 +7,9 @@ from app.website_media_sources import media_order_sources
 
 
 def mapping_media_orders(source, catalogue, elements, design=None):
-    preserve_design_media(design, elements, catalogue)
+    preserve_design_media(design, elements, catalogue, source)
     items = {entry["id"]: entry for entry in catalogue["items"]}
-    result = design_media_orders(design, elements, catalogue)
+    result = design_media_orders(design, elements, catalogue, source)
     for element in elements:
         work = element.get("media_work")
         validate_media_assignment(element, items[element["id"]], source)

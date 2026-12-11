@@ -1,8 +1,10 @@
 import re
 
+from app.website_design_image_identity import design_image_assignments
 
-def design_media_orders(design, elements, catalogue):
-    originals = {item["id"]: item for item in catalogue["items"]}
+
+def design_media_orders(design, elements, catalogue, source=None):
+    assignments = design_image_assignments(design, catalogue, source or {})
     result = []
     for priority, position in enumerate((design or {}).get("image_positions", [])):
         if position.get("treatment") != "IMPROVE":
@@ -11,11 +13,7 @@ def design_media_orders(design, elements, catalogue):
         for url in urls:
             matching = []
             for element in elements:
-                item = originals[element["id"]]
-                if item["kind"] not in {"MEDIA", "RENDERED_MEDIA", "ELEMENT"}:
-                    continue
-                original = item.get("source")
-                if isinstance(original, dict) and url in {original.get("url"), original.get("src"), original.get("current_src")}:
+                if position in assignments.get(element["id"], []):
                     matching.append(element)
             placements = [place for element in matching for place in element.get("placements", [])]
             result.append(
@@ -48,6 +46,8 @@ def design_media_orders(design, elements, catalogue):
                 for place in element["placements"]:
                     if not (place.get("improvement") or "").strip():
                         place["improvement"] = position["instruction"]
+                for place in element["placements"]:
+                    place["location"] = position.get("placement", place["location"])
                 if element.get("necessity") == "UNNECESSARY":
                     element["necessity"] = "USEFUL"
                 element.update(execution_target="MEDIA_PREPARATION", treatment="IMPROVE")

@@ -1,5 +1,6 @@
 from app.original_catalogue_storage import load_original_catalogue
 from app.source_function_inventory import inventory_digest
+from app.website_design_image_identity import design_image_assignments
 from app.website_mapping_batch import map_original_batch as map_original_batch
 from app.website_mapping_derivations import mapping_functions
 from app.website_mapping_evidence import mapping_evidence
@@ -69,7 +70,14 @@ def prepare_website_mapping(progress):
             data={"elements": {}, "functions": functions, "corrections": [], "routes": {}},
         )
     stage = save_stage(progress, "MAPPING", stage, catalogue_sha256=inventory_digest(catalogue), element_total=len(catalogue["items"]))
-    enriched = {**catalogue, "items": mapping_evidence(progress, catalogue)}
+    assignments = design_image_assignments(design, catalogue, context["source"])
+    enriched = {
+        **catalogue,
+        "items": [
+            {**item, **({"design_image_positions": assignments[item["id"]]} if item["id"] in assignments else {})}
+            for item in mapping_evidence(progress, catalogue)
+        ],
+    }
     stage, known = assign_mapping_batches(progress, stage, context, enriched, map_original_batch)
     elements = list(known.values())
     media_orders = mapping_media_orders(context["source"], catalogue, elements, design)
