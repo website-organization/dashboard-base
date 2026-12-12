@@ -5,17 +5,26 @@ from app.website_planning_validation import validate_schema
 from app.website_project_agents import phase_rule_section
 
 
-def view_assessment(section, data, field, output, *, model="gpt-6.1-sol", images=()):
+def view_assessment(section, data, field, output, *, model="gpt-6.1-sol", images=(), observe=None):
     prompt = {"instructions": phase_rule_section(4, section), **data}
     schema = strict_object({field: output})
+    effort = "medium"
+    observers = (
+        {
+            "request_observer": lambda raw: observe(request=raw, schema=schema, model=model, reasoning_effort=effort),
+            "response_observer": lambda raw: observe(output=raw),
+        }
+        if observe
+        else {}
+    )
     with phase_assessments(None):
         answer = assess_source_functions(
-            prompt, schema, images, model=model, reasoning_effort="medium", app_server=True, attach_image_collection=True
+            prompt, schema, images, model=model, reasoning_effort=effort, app_server=True, attach_image_collection=True, **observers
         )
     return validate_schema(answer, schema)[field]
 
 
-def select_view_pages(context):
+def select_view_pages(context, observe=None):
     pages = context["results"].get("5", {}).get("data", {}).get("design", {}).get("pages", [])
     if not pages:
         raise ValueError("Keine Zielseiten zur Vorschauprüfung vorhanden")
@@ -26,6 +35,7 @@ def select_view_pages(context):
         {"pages": titles},
         "numbers",
         {"type": "array", "minItems": count, "maxItems": count, "items": {"type": "integer", "minimum": 1, "maximum": len(pages)}},
+        observe=observe,
     )
     if len(set(numbers)) != count:
         raise ValueError("Die Seitenauswahl enthält doppelte Nummern")

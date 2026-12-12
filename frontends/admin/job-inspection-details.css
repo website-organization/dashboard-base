@@ -26,3 +26,16 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.job-view-inspection details {
+  margin-block: 0.4rem;
+  margin-inline-start: clamp(0.5rem, 1.5vw, 1.25rem);
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid #cbd5ce;
+  min-width: 0;
+}
+
+.job-view-inspection pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

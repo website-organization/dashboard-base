@@ -13,6 +13,7 @@ from app.job_phase_rules import public_phase_rules
 from app.job_rebuild_planning import job_rebuild_planning
 from app.job_report_errors import JobRoundNotFound
 from app.job_test_planning import job_test_planning
+from app.job_view_selection_history import historical_selection
 from app.job_website_planning import job_website_planning
 from app.technical_cleanup_records import public_cleanup_phase
 from app.website_inspection_status import public_inspection_phase
@@ -101,7 +102,11 @@ def job_acceptance_report(
                 "inspection_pages": inspection if entry["number"] == pipeline.get("round") else entry.get("inspection_pages", []),
                 "phases": {
                     key: {
-                        **(public_inspection_phase(value, original_review, entry["number"]) if key == "4" else value),
+                        **(
+                            public_inspection_phase(historical_selection(value, original_review, entry["number"]), original_review, entry["number"])
+                            if key == "4"
+                            else value
+                        ),
                         "agent_instructions": public_phase_rules(build, int(key)) if not compact else None,
                         "admin_change": (public_admin_phase(build, original_review, int(key)) if not compact else {}) if admin_change else None,
                         "media_preparation": public_media_preparation(build, original_review) if key == "9" and not compact else [],

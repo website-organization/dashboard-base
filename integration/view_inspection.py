@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -31,7 +32,13 @@ class ViewInspectionCases(TestCase):
             if "numbers" in fields:
                 self.assertEqual(set(prompt), {"pages", "instructions"})
                 self.assertTrue(all(set(page) == {"number", "title"} for page in prompt["pages"]))
-                return {"numbers": [1, 3, 5, 6, 7]}
+                options["request_observer"](json.dumps(prompt))
+                snapshot = progress.state["iteration_browser"]["selection"]
+                self.assertEqual(json.loads(snapshot["request"]), prompt)
+                self.assertNotIn("finished_at", snapshot)
+                answer = {"numbers": [1, 3, 5, 6, 7]}
+                options["response_observer"](json.dumps(answer))
+                return answer
             if "verdict" in fields:
                 self.assertEqual(len(prompt["views"]), 10)
                 self.assertTrue(all(set(view) == {"page", "width", "text"} for view in prompt["views"]))
@@ -100,6 +107,17 @@ class ViewInspectionCases(TestCase):
         result, calls = self.run_inspection()
         self.assertEqual([model for _, model in calls], ["gpt-6.1-sol", *(["gpt-6-luna"] * 10), "gpt-6.1-sol"])
         self.assertEqual(result["view_inspection"]["verdict"], "Fehler gefunden")
+        report = result["view_inspection"]
+        selection = report["selection"]
+        self.assertEqual(json.loads(selection["request"]), calls[0][0])
+        self.assertEqual(json.loads(selection["output"]), {"numbers": [1, 3, 5, 6, 7]})
+        self.assertEqual(selection["model"], calls[0][1])
+        for start, end in zip(
+            (report["started_at"], selection["started_at"], selection["finished_at"], report["checking_started_at"]),
+            (selection["started_at"], selection["finished_at"], report["checking_started_at"], report["finished_at"]),
+            strict=True,
+        ):
+            self.assertLessEqual(start, end)
         for page in result["view_inspection"]["pages"]:
             self.assertEqual({view["width"] for view in page["views"]}, {390, 1440})
             for view in page["views"]:
