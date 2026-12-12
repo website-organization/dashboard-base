@@ -35,6 +35,7 @@ def retain_view(proof, view, build_id, number, phase):
     if any(proof.get(key) != value for key, value in identity.items()) or proof.get("stop") not in {
         "bottom",
         "time_limit",
+        "load_timeout",
         "error",
         "scroll_stalled",
     }:

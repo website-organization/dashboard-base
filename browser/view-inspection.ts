@@ -5,7 +5,8 @@ import { iterationContext } from "./iteration-context.js";
 import type { IterationTask } from "./iteration-protocol.js";
 import { IterationArtifacts } from "./iteration-artifacts.js";
 import { writeLeadProgress } from "./lead-progress.js";
-import { walkPage, type WalkEvent } from "./view-walk.js";
+import type { WalkEvent } from "./view-capture.js";
+import { walkPage } from "./view-walk.js";
 import type { InspectionDiagnostic } from "./inspection-diagnostics.js";
 
 export interface WalkPayload {

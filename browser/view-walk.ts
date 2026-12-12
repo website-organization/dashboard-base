@@ -1,14 +1,18 @@
-import type { Page } from "playwright";
+import { errors, type Page } from "playwright";
 import { setTimeout as pause } from "node:timers/promises";
 import type { IterationArtifacts } from "./iteration-artifacts.js";
-import { viewReadiness } from "./view-readiness.js";
+import { viewCapture, type WalkEvent } from "./view-capture.js";
+import { loadLimitMs } from "./view-readiness.js";
 
-type ImageFile = Awaited<ReturnType<IterationArtifacts["write"]>>;
-export interface WalkEvent {
-  message: string;
-  top: number;
-  height: number;
-  image?: ImageFile;
+async function openPage(page: Page, url: string) {
+  try {
+    const response = await page.goto(url, { waitUntil: "commit", timeout: loadLimitMs });
+    if (!response || [401, 403].includes(response.status())) throw new Error("Vorschauzugriff fehlgeschlagen");
+    return response;
+  } catch (error) {
+    if (error instanceof errors.TimeoutError) return null;
+    throw error;
+  }
 }
 
 async function position(page: Page) {
@@ -44,37 +48,23 @@ async function sampleControl(page: Page, tried: Set<number>) {
 }
 
 export async function walkPage(page: Page, events: WalkEvent[], artifacts: IterationArtifacts, width: number, url: string) {
-  const ready = viewReadiness(page, new URL(url).origin);
-  const response = await page.goto(url, { waitUntil: "domcontentloaded" });
-  if (!response || [401, 403].includes(response.status())) throw new Error("Vorschauzugriff fehlgeschlagen");
+  const { ready, capture } = await viewCapture(page, events, artifacts, width, url);
+  const [response] = await Promise.all([openPage(page, url), capture()]);
+  if (!response) return "load_timeout";
   let location = await position(page);
-  events.push({ message: `Seite geöffnet · HTTP ${response.status()}`, ...location });
+  events.unshift({ message: `Seite geöffnet · HTTP ${response.status()}`, ...location });
   const tried = new Set<number>();
-  async function capture(label?: string) {
-    await ready();
-    location = await position(page);
-    const jpeg = await page.screenshot({ type: "jpeg", quality: 72, timeout: 5000 });
-    const image = await artifacts.write(width, jpeg);
-    const path = new URL(page.url());
-    const message = label ? `„${label}“ angeklickt · ${path.pathname}${path.hash}` : "Seitenansicht";
-    events.push({ message, top: location.top, height: location.height, image });
-  }
-  let nextImage = 0;
+  const nextPosition = () => location.top + Math.max(location.viewport * 0.7, location.height / 20);
+  let nextImage = nextPosition();
   while (true) {
-    location = await position(page);
-    const bottom = location.top + location.viewport >= location.height - 2;
-    if (location.top >= nextImage || bottom) {
-      await capture();
-      nextImage = location.top + Math.max(location.viewport * 0.7, location.height / 20);
-    }
     const original = location.top;
     const candidate = tried.size < 5 ? await sampleControl(page, tried) : undefined;
     if (candidate) {
       try {
-        await candidate.element.click({ timeout: 2000 });
+        await candidate.element.click({ timeout: 2000, noWaitAfter: true });
         await capture(candidate.label);
         if (page.url().split("#")[0] !== url.split("#")[0]) {
-          await page.goto(url, { waitUntil: "domcontentloaded" });
+          if (!(await openPage(page, url))) return "load_timeout";
           await ready();
         } else if (candidate.reversible && (await candidate.element.isVisible())) await candidate.element.click({ timeout: 1500 });
       } catch (error) {
@@ -93,11 +83,19 @@ export async function walkPage(page: Page, events: WalkEvent[], artifacts: Itera
       if (settled.top + settled.viewport >= settled.height - 2) return "bottom";
     }
     await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), original + Math.floor(location.viewport * 0.85));
-    await pause(120);
     location = await position(page);
+    if (location.top <= original) {
+      await pause(120);
+      location = await position(page);
+    }
     if (location.top <= original) {
       events.push({ message: "Scrollposition blieb beim Weiterblättern unverändert", top: location.top, height: location.height });
       return "scroll_stalled";
+    }
+    if (location.top >= nextImage || location.top + location.viewport >= location.height - 2) {
+      await capture();
+      location = await position(page);
+      nextImage = nextPosition();
     }
   }
 }
