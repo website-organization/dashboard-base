@@ -12,6 +12,7 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
   let timer: number | undefined;
   let nextFetch = 0;
   const displays = new Map<HTMLElement, { window: TimedWindow; prefix: string }>();
+  const durations = new Map<HTMLElement, TimedWindow>();
   function now(): number {
     return observed ? observed + performance.now() - monotonic : Date.now();
   }
@@ -28,6 +29,13 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
       values?.active == null
         ? "Für diesen Zeitraum sind keine vollständigen Betriebszeitnachweise vorhanden."
         : "Aktive Bearbeitungszeit beruht auf erfassten Betriebs- beziehungsweise Aktivitätsnachweisen. Gesamtdauer enthält Pausen.";
+  }
+  function duration(element: HTMLElement, window: TimedWindow): void {
+    const start = Date.parse(window.started_at ?? "");
+    const end = window.finished_at ? Date.parse(window.finished_at) : now();
+    const seconds = Math.max(0, Math.floor((end - start) / 1000));
+    element.textContent = Number.isFinite(seconds) ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : " · —";
+    if (window.started_at && !window.finished_at) durations.set(element, window);
   }
   async function refresh(): Promise<void> {
     if (fetching || performance.now() < nextFetch) return;
@@ -61,6 +69,10 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
       if (!root.contains(element)) displays.delete(element);
       else render(element, record.window, record.prefix);
     }
+    for (const [element, period] of durations) {
+      if (root.contains(element)) duration(element, period);
+      else durations.delete(element);
+    }
     void refresh();
     timer = window.setTimeout(tick, 1000);
   }
@@ -69,5 +81,5 @@ export function jobTimingDisplay(api: JobsApi, identifier: number, root: HTMLEle
     displays.set(element, { window, prefix });
     render(element, window, prefix);
   }
-  return { bind, tick };
+  return { bind, tick, duration };
 }

@@ -24,6 +24,10 @@ def inspect_project_browser(progress, context, workspace, inherited, change_prog
     inherited = [entry for entry in inherited if entry not in browser_phase_errors(inherited)]
     number = context["round"]
     state = deepcopy(progress.state.get("iteration_browser") or {})
+    if change_programs is None and (state.get("round") != number or state.get("planning_policy") != 3):
+        from app.website_view_inspection import inspect_website_views
+
+        return inspect_website_views(progress, context, workspace, inherited)
     if state.get("round") != number or state.get("planning_policy") != 3:
         state = {"round": number, "pages": {}, "current": None, "sampling_policy": 1, "planning_policy": 3}
         progress.save("ITERATION_BROWSER", iteration_browser=state)

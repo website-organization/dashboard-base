@@ -42,6 +42,8 @@ def valid_inspection_authorization(customer, publication, token):
         review = build.review_summary or {}
         pipeline = review.get("iteration_inspection", {})
         current = pipeline.get("current") or {}
+        if expiry := pipeline.get("active", {}).get(value.get("task_id")):
+            current = {"id": value["task_id"], "expires_at": expiry}
         now = datetime.now(UTC)
         expires = datetime.fromisoformat(value["expires_at"])
         expected = {

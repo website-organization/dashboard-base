@@ -43,7 +43,7 @@ def mapping_server(command, configuration):
         return server
 
 
-def assess_with_app_server(command, configuration, root, encoded, schema, output, maximum_result_bytes, model, effort, *, bundle=None):
+def assess_with_app_server(command, configuration, root, encoded, schema, output, maximum_result_bytes, model, effort, *, bundle=None, images=()):
     server = mapping_server(command, configuration)
     deadline = time.monotonic() + configuration["CODEX_TIMEOUT"]
     settings = command_settings(command)
@@ -58,7 +58,10 @@ def assess_with_app_server(command, configuration, root, encoded, schema, output
         thread_id = result["thread"]["id"]
         turn = {
             "threadId": thread_id,
-            "input": [{"type": "text", "text": encoded.decode(), "text_elements": []}],
+            "input": [
+                {"type": "text", "text": encoded.decode(), "text_elements": []},
+                *({"type": "localImage", "path": str(path)} for path in images),
+            ],
             "model": model,
             "effort": effort,
             "outputSchema": schema,

@@ -61,9 +61,10 @@ def remove_working_preview(build, slug):
     if (build.review_summary or {}).get("independent_website"):
         from app.website_project_preview import stop_project_preview
 
-        current = (build.review or {}).get("iteration_browser", {}).get("current")
-        if current:
-            remove_function_request(browser_directories()[0], current["id"])
+        browser = (build.review or {}).get("iteration_browser", {})
+        for identifier in [*browser.get("active", {}), (browser.get("current") or {}).get("id")]:
+            if identifier:
+                remove_function_request(browser_directories()[0], identifier)
         stop_project_preview(build.id)
         return
     publication = working_publication(slug)

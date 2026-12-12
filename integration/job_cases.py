@@ -3,6 +3,7 @@ catalog = [
     "integration.source_capture_collection",
     "integration.source_unavailable_pages",
     "integration.source_browser_recovery",
+    "integration.view_inspection",
     "integration.build_lock_pool",
     "integration.source_rendered_forms",
     "integration.source_capture_classification",

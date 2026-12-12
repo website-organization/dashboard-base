@@ -48,6 +48,7 @@ def build_state_summary(state):
         current = state.get("iteration_browser", {}).get("current") or {}
         summary["iteration_inspection"] = {
             "round": pipeline.get("round"),
+            "active": state.get("iteration_browser", {}).get("active", {}),
             "phase": pipeline.get("phase"),
             "status": pipeline.get("status"),
             "current": {name: current.get(name) for name in ("id", "expires_at")} if current else None,

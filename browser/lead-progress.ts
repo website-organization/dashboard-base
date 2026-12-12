@@ -13,7 +13,7 @@ export interface LeadProgress {
 
 export type LeadProgressReporter = (active: string | null) => Promise<void>;
 
-export async function writeLeadProgress(directory: string, id: string, progress: LeadProgress): Promise<void> {
+export async function writeLeadProgress(directory: string, id: string, progress: LeadProgress | { id: string; started_at: string }): Promise<void> {
   if (!/^[a-f0-9]{32}$/.test(id) || progress.id !== id) throw new Error("LEAD_PROGRESS_ID");
   const content = JSON.stringify(progress);
   if (Buffer.byteLength(content) > 8192) throw new Error("LEAD_PROGRESS_SIZE");

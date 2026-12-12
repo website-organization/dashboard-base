@@ -66,6 +66,7 @@ def record_iteration_area(progress, area, result, phase_result):
         "not_checked_pages",
         "evaluation_incomplete",
         "not_executed",
+        "view_inspection",
     )
     overview = {key: result[key] for key in fields if key in result}
     record_round_action(

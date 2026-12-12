@@ -19,16 +19,13 @@ result_instructions = phase_rule_section(4, "ERGEBNIS")
 
 
 def inspection_prompt_templates(area):
+    if area == "implementation":
+        return [
+            {"stage": stage, "prompt": phase_rule_section(4, section)}
+            for stage, section in (("PLAN", "ANSICHT_AUSWAHL"), ("CHECK", "ANSICHT_AUSWERTUNG"), ("RESULT", "ANSICHT_ERGEBNIS"))
+        ]
     return [
-        {
-            "stage": "PLAN",
-            "prompt": inspection_plan_instructions(area)
-            if area != "implementation"
-            else (
-                "Wähle zuerst anhand einer kompakten Übersicht eine kleine sinnvolle Seitenauswahl. "
-                "Erstelle anschließend anhand ihrer Detaildaten und ihres Codes die konkrete Playwright-Prüfliste."
-            ),
-        },
+        {"stage": "PLAN", "prompt": inspection_plan_instructions(area)},
         {"stage": "CHECK", "prompt": category_instructions},
         {"stage": "RESULT", "prompt": result_instructions},
     ]

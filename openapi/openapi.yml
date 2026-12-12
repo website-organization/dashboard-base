@@ -1,5 +1,6 @@
 {"openapi":"3.0.3","info":{"title":"Website-Projekt Dashboard API","version":"0.1.0"},"security":[{"cookieAuth":[]}],"paths":{
 "/api/jobs/website-builds/{build_id}/media/{medium_id}/{variant}":{"$ref":"./paths/job-media-image.yml"},
+"/api/jobs/website-builds/{build_id}/inspection/{round}/{name}":{"$ref":"./paths/job-inspection-image.yml"},
 "/api/website/contact":{"$ref":"./paths/customer-form.yml"},
 "/api/website/forms/{identifier}/{key}/challenge.png":{"$ref":"./paths/website-form-challenge.yml"},"/api/website/forms/{identifier}/{key}":{"$ref":
 "./paths/website-form-submit.yml"},"/api/website/forms/{identifier}/{key}/verify":{"$ref":"./paths/website-form-verification.yml"},

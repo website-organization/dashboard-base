@@ -8,8 +8,15 @@ from app.job_media_preparation import media_preparation_image
 from app.original_evidence import original_evidence_detail, original_evidence_image, original_evidence_page
 from app.pagination import requested_page
 from app.presentation_evidence import presentation_evidence_image, presentation_evidence_page
+from app.website_view_evidence import view_image
 
 job_originals = Blueprint("job_originals", __name__, url_prefix="/api/jobs")
+
+
+@job_originals.get("/website-builds/<int:build_id>/inspection/<int:round>/<name>")
+@require_role("ADMIN")
+def inspection_image(build_id, round, name):
+    return send_file(BytesIO(view_image(build_id, round, name)), mimetype="image/jpeg", etag=False)
 
 
 @job_originals.get("/<int:job_id>/originals")

@@ -39,14 +39,15 @@ def assess_source_functions(
     response_observer=None,
     request_observer=None,
     app_server=False,
+    attach_image_collection=False,
 ):
     prompt = contextual_assessment(prompt)
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > maximum_assessment_bytes:
         raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")
-    if len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024:
+    if not attach_image_collection and (len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024):
         raise CodexExecutionError("Originalfunktionsprüfung überschreitet acht Bildreferenzen oder 8 MiB")
-    count, maximum_bytes, _ = source_image_limits(bool(image_documents))
+    count, maximum_bytes, _ = source_image_limits(bool(image_documents) or attach_image_collection)
     if len(images) + len(image_documents) > count or sum(map(len, [*images, *image_documents])) > maximum_bytes:
         raise CodexExecutionError("Originalbildsammlung überschreitet ihren vollständig gebundenen Umfang")
     configuration = current_app.config
@@ -83,7 +84,17 @@ def assess_source_functions(
             request_observer(encoded.decode())
         if app_server:
             assess_with_app_server(
-                command, configuration, root, encoded, schema, output, maximum_result_bytes, model, reasoning_effort, bundle=bundle
+                command,
+                configuration,
+                root,
+                encoded,
+                schema,
+                output,
+                maximum_result_bytes,
+                model,
+                reasoning_effort,
+                bundle=bundle,
+                images=references[: len(images)] if attach_image_collection else (),
             )
         else:
             execute_assessment(command, configuration, root, encoded, bundle)

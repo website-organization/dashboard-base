@@ -87,7 +87,8 @@ def reset_phase_results(review, number, phase, now):
         stage="REPAIR_PENDING",
         retry_updated_at=now,
     )
-    requests = [old.get("iteration_browser", {}).get("current")]
+    browser = old.get("iteration_browser", {})
+    requests = [browser.get("current"), *({"id": key} for key in browser.get("active", {}))]
     if position == 1:
         requests.append(old.get("original_audit", {}).get("current"))
         requests.extend(old.get("original_audit", {}).get("currents", {}).values())

@@ -16,6 +16,7 @@ import { executeOriginalAudit } from "./original-audit.js";
 import { executeUpdateReference, updateReferenceTask } from "./update-reference.js";
 import { iterationTask, readIterationPayload } from "./iteration-protocol.js";
 import { executeIteration } from "./iteration-inspection.js";
+import { inspectView } from "./view-inspection.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -76,17 +77,21 @@ async function processRequest(name: string): Promise<void> {
   const inspection = iteration ? iterationTask(value, id) : null;
   const task = functions ? sourceFunctionTask(value, id, process.env.WEBSITE_LOCAL_PREVIEW === "true") : null;
   const audit = original ? originalAuditTask(value, id) : null;
-  const proof = inspection
-    ? await executeIteration(inspection, await readIterationPayload(requests, inspection, stat.uid), responses)
-    : reference
-      ? await executeUpdateReference(updateReferenceTask(value, id), responses)
-      : audit
-        ? await executeOriginalAudit(audit, await originalPayload(requests, audit, stat.uid), requests, responses, stat.uid)
-        : task
-          ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid), responses)
-          : lead
-            ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
-            : await execute(browserTask(value, id));
+  const payload = inspection && (await readIterationPayload(requests, inspection, stat.uid));
+  const proof =
+    inspection && payload
+      ? payload.scope === "WALK"
+        ? await inspectView(inspection, payload, responses)
+        : await executeIteration(inspection, payload, responses)
+      : reference
+        ? await executeUpdateReference(updateReferenceTask(value, id), responses)
+        : audit
+          ? await executeOriginalAudit(audit, await originalPayload(requests, audit, stat.uid), requests, responses, stat.uid)
+          : task
+            ? await executeSourceFunctions(task, await readFunctionPayload(requests, task, stat.uid), responses)
+            : lead
+              ? await executeLead(leadTask(value, id), (progress) => writeLeadProgress(responses, id, progress))
+              : await execute(browserTask(value, id));
   const content = JSON.stringify(proof);
   if (Buffer.byteLength(content) > 4_194_304) throw new Error("PROOF_SIZE_LIMIT");
   const temporary = join(responses, id + ".partial");

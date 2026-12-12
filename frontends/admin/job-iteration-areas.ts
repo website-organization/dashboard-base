@@ -2,6 +2,7 @@ import type { JobPipelinePhase } from "./generated/models/JobPipelinePhase";
 import type { jobTimingDisplay } from "./job-timing-display";
 import { planningDetails, planningText } from "./job-website-mapping";
 import { jobInspectionDetails } from "./job-inspection-details";
+import { jobViewInspection } from "./job-view-inspection";
 
 const areas = {
   capture: "Stichprobe der Erfassung",
@@ -80,6 +81,10 @@ export function jobIterationAreas(phase: JobPipelinePhase, correction: boolean, 
     const status = action?.status ?? "PENDING";
     const state = correction ? correctionStatus(value, status) : value.not_executed === true ? "Nicht ausgeführt" : (statuses[status] ?? status);
     const key = `${prefix}-${area}`;
+    if (!correction && area === "implementation" && value.view_inspection) {
+      content.append(jobViewInspection(record(value.view_inspection), status, key, timing));
+      continue;
+    }
     const details = planningDetails(`${label} · ${state}`, key);
     if (action?.started_at) {
       const duration = document.createElement("p");

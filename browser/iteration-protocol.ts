@@ -1,4 +1,5 @@
 import { constants } from "node:fs";
+import type { WalkPayload } from "./view-inspection.js";
 import { open } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -72,7 +73,7 @@ export function iterationTask(value: unknown, id: string): IterationTask {
   return task as unknown as IterationTask;
 }
 
-export async function readIterationPayload(directory: string, task: IterationTask, owner: number): Promise<IterationPayload> {
+export async function readIterationPayload(directory: string, task: IterationTask, owner: number): Promise<IterationPayload | WalkPayload> {
   const file = await open(join(directory, task.id + ".functions"), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const attributes = await file.stat();
@@ -83,6 +84,15 @@ export async function readIterationPayload(directory: string, task: IterationTas
       throw new Error("INSPECTION_PAYLOAD_CHANGED");
     const raw: unknown = JSON.parse(content.toString("utf8"));
     const payload = record(raw);
+    if (payload.scope === "WALK") {
+      if (
+        Object.keys(payload).sort().join() !== "path,scope,width" ||
+        !functionPath(payload.path) ||
+        (payload.width !== 390 && payload.width !== 1440)
+      )
+        throw new Error("INSPECTION_VIEW_SCOPE");
+      return { scope: "WALK", path: payload.path, width: payload.width };
+    }
     if (
       !Object.hasOwn(payload, "cases") ||
       !Object.hasOwn(payload, "path") ||
