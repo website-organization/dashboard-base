@@ -124,9 +124,3 @@ export async function inspectFunctionPage(page: Page): Promise<{ layout: "PASSED
   }
   return checks;
 }
-
-export async function recordInspectionChecks(page: Page, errors: string[], resourceError: string): Promise<void> {
-  const checks = await inspectFunctionPage(page);
-  if (checks.layout === "FAILED" && !errors.includes("INSPECTION_LAYOUT_FAILED")) errors.push("INSPECTION_LAYOUT_FAILED");
-  if (checks.resources === "FAILED") errors.push(resourceError);
-}

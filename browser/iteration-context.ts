@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext } from "playwright";
+import type { Browser, Request, Route } from "playwright";
 import type { IterationTask } from "./iteration-protocol.js";
 import { canceledGoogleMapRequest, routeGoogleMapRequest } from "./google-map-requests.js";
 import { localFunctionOrigin } from "./function-task.js";
@@ -14,7 +14,7 @@ export async function iterationContext(
   downloadPaths: string[] = [],
   forms?: FunctionFormSession,
   diagnostics: InspectionDiagnostic[] = [],
-): Promise<BrowserContext> {
+) {
   const local = localFunctionOrigin(task.origin);
   const context = await browser.newContext({
     viewport: { width, height: 1000 },
@@ -44,17 +44,24 @@ export async function iterationContext(
     (url) => url.origin.replace(/^ws(s?):/, "http$1:") !== task.origin || url.pathname !== "/__vite_hmr",
     (route) => route.close(),
   );
-  await context.route("**/*", async (route) => {
-    if (await routeGoogleMapRequest(route, task.origin)) return;
+  const reported = new WeakSet<Request>();
+  const reportResponse = (request: Request, status: number, message: string) => {
+    if (status < 400 || reported.has(request)) return;
+    reported.add(request);
+    errors.push("INSPECTION_RESOURCE_FAILED");
+    inspectionDiagnostic(diagnostics, { code: "INSPECTION_RESOURCE_FAILED", url: request.url(), status, message });
+  };
+  async function handleRoute(route: Route) {
     const request = route.request();
-    const url = new URL(request.url());
-    if (url.origin !== task.origin || url.username || url.password) {
-      errors.push("INSPECTION_REQUEST_BLOCKED");
-      inspectionDiagnostic(diagnostics, { code: "INSPECTION_REQUEST_BLOCKED", url: request.url(), message: "Anfrage außerhalb des Prüfbereichs" });
-      await route.abort("blockedbyclient");
-      return;
-    }
     try {
+      if (await routeGoogleMapRequest(route, task.origin)) return;
+      const url = new URL(request.url());
+      if (url.origin !== task.origin || url.username || url.password) {
+        errors.push("INSPECTION_REQUEST_BLOCKED");
+        inspectionDiagnostic(diagnostics, { code: "INSPECTION_REQUEST_BLOCKED", url: request.url(), message: "Anfrage außerhalb des Prüfbereichs" });
+        await route.abort("blockedbyclient");
+        return;
+      }
       if (forms && (await forms.intercept(route, task))) return;
       if (!["GET", "HEAD"].includes(request.method())) {
         errors.push("INSPECTION_REQUEST_BLOCKED");
@@ -63,6 +70,7 @@ export async function iterationContext(
       }
       const headers = { ...request.headers(), authorization: task.authorization };
       const response = await route.fetch({ headers, maxRedirects: 0, timeout: 30_000 });
+      reportResponse(request, response.status(), response.statusText());
       forms?.observe(url, response);
       if (response.status() >= 300 && response.status() < 400) {
         errors.push("INSPECTION_REDIRECT_BLOCKED");
@@ -77,6 +85,18 @@ export async function iterationContext(
       });
       await route.abort("failed").catch(() => undefined);
     }
+  }
+  const active = new Set<Promise<void>>();
+  let closing = false;
+  await context.route("**/*", async (route) => {
+    if (closing) return;
+    const operation = handleRoute(route);
+    active.add(operation);
+    try {
+      await operation;
+    } finally {
+      active.delete(operation);
+    }
   });
   context.on("page", (page) => {
     trackInspectionNavigation(page);
@@ -84,17 +104,7 @@ export async function iterationContext(
       errors.push("INSPECTION_SCRIPT_ERROR");
       inspectionDiagnostic(diagnostics, { code: "INSPECTION_SCRIPT_ERROR", url: page.url(), message: error.message });
     });
-    page.on("response", (response) => {
-      if (response.status() >= 400) {
-        errors.push("INSPECTION_RESOURCE_FAILED");
-        inspectionDiagnostic(diagnostics, {
-          code: "INSPECTION_RESOURCE_FAILED",
-          url: response.url(),
-          status: response.status(),
-          message: response.statusText(),
-        });
-      }
-    });
+    page.on("response", (response) => reportResponse(response.request(), response.status(), response.statusText()));
     page.on("requestfailed", (request) => {
       const download = downloadPaths.some((path) => new URL(path, task.origin + "/").href === request.url());
       if (download && request.isNavigationRequest() && request.failure()?.errorText === "net::ERR_ABORTED") return;
@@ -114,5 +124,13 @@ export async function iterationContext(
       });
     });
   });
-  return context;
+  async function close() {
+    closing = true;
+    try {
+      await Promise.all(active);
+    } finally {
+      await context.close();
+    }
+  }
+  return { context, close };
 }

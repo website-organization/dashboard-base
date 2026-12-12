@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from app.agent_errors import CodexTimeout
 from app.inspection_prerequisites import InspectionNotCheckable
 from app.website_inspection_trace import assess_inspection
 
@@ -7,7 +8,12 @@ from app.website_inspection_trace import assess_inspection
 def assess_browser_plan(prompt, schema, validate):
     original = deepcopy(prompt)
     for attempt in range(3):
-        response = assess_inspection(prompt, schema, document_input=True)
+        try:
+            response = assess_inspection(prompt, schema, document_input=True)
+        except CodexTimeout:
+            if attempt == 2:
+                raise
+            continue
         try:
             return validate(deepcopy(response))
         except InspectionNotCheckable:

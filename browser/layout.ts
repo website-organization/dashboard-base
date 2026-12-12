@@ -1,5 +1,13 @@
 import type { Page } from "playwright";
 
+export async function recordInspectionLayout(page: Page, errors: string[]): Promise<void> {
+  try {
+    await checkReadableLayout(page);
+  } catch {
+    if (!errors.includes("INSPECTION_LAYOUT_FAILED")) errors.push("INSPECTION_LAYOUT_FAILED");
+  }
+}
+
 export async function checkReadableLayout(page: Page): Promise<void> {
   const viewport = page.viewportSize();
   const fits = viewport && (await page.evaluate((width) => document.documentElement.scrollWidth <= width, viewport.width));

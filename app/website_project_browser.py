@@ -33,7 +33,7 @@ def inspect_project_browser(progress, context, workspace, inherited, change_prog
         state["pages"] = (
             {target["page"]["id"]: {"path": target["page"]["path"], "program": target["program"], "change_only": True} for target in targets}
             if change_programs is not None
-            else prepare_browser_programs(context, targets, workspace, inherited)
+            else prepare_browser_programs(context, targets, workspace, inherited, progress, state)
         )
         progress.save("ITERATION_BROWSER", iteration_browser=deepcopy(state))
     for target in targets:

@@ -17,6 +17,8 @@ export async function waitInspectionMedia(page: Page): Promise<void> {
         );
         return [...roots]
           .filter((root) => {
+            const bounds = root.getBoundingClientRect();
+            if (bounds.bottom <= 0 || bounds.right <= 0 || bounds.top >= innerHeight || bounds.left >= innerWidth) return false;
             for (let current: Element | null = root; current; current = current.parentElement) {
               if (getComputedStyle(current).display === "none" || getComputedStyle(current).visibility === "hidden") return false;
             }

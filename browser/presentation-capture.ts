@@ -9,7 +9,7 @@ import { PanoramaArtifacts } from "./panorama-artifacts.js";
 import type { PresentationPage } from "./presentation-types.js";
 import { recordInformationFailure, PresentationCaptureFailure, PresentationGeometryError } from "./presentation-failure.js";
 import { preparePresentationLayout } from "./presentation-layout.js";
-import { waitPresentationReady } from "./presentation-ready.js";
+import { waitPresentationFrames, waitPresentationReady } from "./presentation-ready.js";
 import { waitVisibleEmbeddedFrames } from "./inspection-embedded-frames.js";
 
 export function presentationIdentifier(identifier: string): string {
@@ -36,7 +36,7 @@ export async function capturePresentation(
   }
   if (page.url() !== destination) throw new Error("FUNCTION_PRESENTATION_PAGE_UNAVAILABLE");
   await preparePresentationLayout(page);
-  await waitPresentationReady(page);
+  await waitPresentationReady(page, sampling ? "viewport" : "page");
   const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: innerHeight, width: innerWidth }));
   const device = page.viewportSize();
   const differentViewport = geometry.width !== width || geometry.viewport !== 1000;
@@ -74,6 +74,7 @@ export async function capturePresentation(
         expected_width: geometry.width,
         actual_width: observed.width,
       });
+    if (sampling && top > 0) await waitPresentationFrames(page, "viewport");
     await waitVisibleEmbeddedFrames(page);
     const content = await page.screenshot({ type: "jpeg", quality: 80, animations: "disabled" });
     result.tiles.push({ top, image: await artifacts.write(width, content) });

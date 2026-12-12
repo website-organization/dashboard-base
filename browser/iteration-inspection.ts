@@ -10,17 +10,14 @@ import { inspectionDiagnostic, type InspectionDiagnostic } from "./inspection-di
 import { IterationArtifacts } from "./iteration-artifacts.js";
 import { captureIterationCase, type IterationCaseCapture } from "./iteration-case-capture.js";
 import { executeFunctionCase } from "./function-cases.js";
-import { recordInspectionChecks } from "./function-context.js";
+import { recordInspectionLayout } from "./layout.js";
 import { IterationDownloads } from "./iteration-downloads.js";
 import type { FunctionDownloadProof } from "./download-types.js";
 import { IterationForms } from "./iteration-forms.js";
 import type { FunctionFormProof } from "./form-types.js";
 import { IterationGestures, type GestureEvidence } from "./iteration-gestures.js";
 
-interface IterationCase extends IterationCaseCapture {
-  result: FunctionResult;
-  gestures?: GestureEvidence[];
-}
+type IterationCase = IterationCaseCapture & { result: FunctionResult; gestures?: GestureEvidence[] };
 interface IterationView {
   width: number;
   presentation: PresentationPage | null;
@@ -50,7 +47,7 @@ async function inspectViews(browser: Browser, task: IterationTask, payload: Iter
     const forms = new IterationForms(payload.forms ?? []);
     const view: IterationView = { width, presentation: null, cases: [], errors: [], downloads: downloads.proofs, forms: forms.proofs, diagnostics };
     proof.views.push(view);
-    const context = await iterationContext(browser, task, width, view.errors, downloads.paths(), forms.session, diagnostics);
+    const { context, close } = await iterationContext(browser, task, width, view.errors, downloads.paths(), forms.session, diagnostics);
     try {
       const page = await context.newPage();
       view.presentation = await inspectionPresentation(page, payload.path, task, width, artifacts, diagnostics, changes).catch((error: unknown) => {
@@ -58,7 +55,7 @@ async function inspectViews(browser: Browser, task: IterationTask, payload: Iter
         view.errors.push("INSPECTION_OVERVIEW_FAILED");
         return null;
       });
-      if (view.presentation && !changes) await recordInspectionChecks(page, view.errors, "INSPECTION_PAGE_CHECKS_FAILED");
+      if (view.presentation && !changes) await recordInspectionLayout(page, view.errors);
       for (const scenario of payload.cases) {
         if (!scenario.widths.includes(width)) continue;
         if (Date.parse(task.expires_at) <= Date.now()) throw new Error("INSPECTION_TASK_EXPIRED");
@@ -80,7 +77,7 @@ async function inspectViews(browser: Browser, task: IterationTask, payload: Iter
           undefined,
           async () => {
             const selectors = changes ? [...new Set(scenario.steps.map((step) => step.selector).filter(Boolean))] : undefined;
-            capture = await captureIterationCase(page, width, artifacts, view.errors, selectors);
+            capture = await captureIterationCase(page, width, artifacts, view.errors, selectors, diagnostics);
           },
           (diagnostic) => inspectionDiagnostic(diagnostics, diagnostic),
           gestures,
@@ -91,7 +88,7 @@ async function inspectViews(browser: Browser, task: IterationTask, payload: Iter
       const message = error instanceof Error ? error.message : "INSPECTION_VIEW_FAILED";
       view.errors.push(/^(?:FUNCTION|INSPECTION)_[A-Z_]{1,60}$/.test(message) ? message : "INSPECTION_VIEW_FAILED");
     } finally {
-      await context.close();
+      await close();
     }
   }
 }
@@ -119,6 +116,15 @@ export async function executeIteration(task: IterationTask, payload: IterationPa
         timeout = setTimeout(() => reject(new Error("INSPECTION_TASK_TIMEOUT")), duration);
       }),
     ]);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "INSPECTION_EXECUTION_FAILED";
+    proof.error = /^INSPECTION_[A-Z_]{1,60}$/.test(message) ? message : "INSPECTION_EXECUTION_FAILED";
+  } finally {
+    clearTimeout(timeout);
+    await browser?.close();
+    proof.checked_at = new Date().toISOString();
+  }
+  if (!proof.error) {
     const passed =
       proof.views.length === 2 &&
       proof.views.every(
@@ -138,13 +144,6 @@ export async function executeIteration(task: IterationTask, payload: IterationPa
       );
     proof.status = passed ? "PASSED" : "FAILED";
     proof.error = passed ? null : "INSPECTION_VERIFICATION_FAILED";
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "INSPECTION_EXECUTION_FAILED";
-    proof.error = /^INSPECTION_[A-Z_]{1,60}$/.test(message) ? message : "INSPECTION_EXECUTION_FAILED";
-  } finally {
-    clearTimeout(timeout);
-    await browser?.close();
-    proof.checked_at = new Date().toISOString();
   }
-  return proof;
+  return structuredClone(proof);
 }
