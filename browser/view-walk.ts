@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import { setTimeout as pause } from "node:timers/promises";
 import type { IterationArtifacts } from "./iteration-artifacts.js";
+import { viewReadiness } from "./view-readiness.js";
 
 type ImageFile = Awaited<ReturnType<IterationArtifacts["write"]>>;
 export interface WalkEvent {
@@ -43,19 +44,19 @@ async function sampleControl(page: Page, tried: Set<number>) {
 }
 
 export async function walkPage(page: Page, events: WalkEvent[], artifacts: IterationArtifacts, width: number, url: string) {
+  const ready = viewReadiness(page, new URL(url).origin);
   const response = await page.goto(url, { waitUntil: "domcontentloaded" });
   if (!response || [401, 403].includes(response.status())) throw new Error("Vorschauzugriff fehlgeschlagen");
-  await page
-    .waitForFunction(() => !!(document.body.innerText.trim() || document.querySelector("img, canvas, svg, video, iframe")), null, { timeout: 3500 })
-    .catch(() => undefined);
   let location = await position(page);
   events.push({ message: `Seite geöffnet · HTTP ${response.status()}`, ...location });
   const tried = new Set<number>();
-  async function capture(message: string) {
-    await pause(120);
+  async function capture(label?: string) {
+    await ready();
     location = await position(page);
     const jpeg = await page.screenshot({ type: "jpeg", quality: 72, timeout: 5000 });
     const image = await artifacts.write(width, jpeg);
+    const path = new URL(page.url());
+    const message = label ? `„${label}“ angeklickt · ${path.pathname}${path.hash}` : "Seitenansicht";
     events.push({ message, top: location.top, height: location.height, image });
   }
   let nextImage = 0;
@@ -63,7 +64,7 @@ export async function walkPage(page: Page, events: WalkEvent[], artifacts: Itera
     location = await position(page);
     const bottom = location.top + location.viewport >= location.height - 2;
     if (location.top >= nextImage || bottom) {
-      await capture("Seitenansicht");
+      await capture();
       nextImage = location.top + Math.max(location.viewport * 0.7, location.height / 20);
     }
     const original = location.top;
@@ -71,9 +72,11 @@ export async function walkPage(page: Page, events: WalkEvent[], artifacts: Itera
     if (candidate) {
       try {
         await candidate.element.click({ timeout: 2000 });
-        await capture(`„${candidate.label}“ angeklickt · ${new URL(page.url()).pathname}${new URL(page.url()).hash}`);
-        if (page.url().split("#")[0] !== url.split("#")[0]) await page.goto(url, { waitUntil: "domcontentloaded" });
-        else if (candidate.reversible && (await candidate.element.isVisible())) await candidate.element.click({ timeout: 1500 });
+        await capture(candidate.label);
+        if (page.url().split("#")[0] !== url.split("#")[0]) {
+          await page.goto(url, { waitUntil: "domcontentloaded" });
+          await ready();
+        } else if (candidate.reversible && (await candidate.element.isVisible())) await candidate.element.click({ timeout: 1500 });
       } catch (error) {
         events.push({
           message: `Bedienversuch „${candidate.label}“: ${String(error).split("\n")[0].slice(0, 240)}`,
