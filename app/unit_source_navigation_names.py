@@ -1,4 +1,5 @@
 source_navigation_test_names = {
+    "legacy_frames_discover_their_documents_and_menu_links": "Alte HTML-Frames und deren Menü-Unterseiten erfassen",
     "native_panorama_information_is_required_visually_without_widening_original_content_scope": (
         "Panorama-Informationsseiten vollständig visuell prüfen"
     ),
