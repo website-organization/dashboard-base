@@ -1,6 +1,7 @@
 import hashlib
 from copy import deepcopy
 from io import BytesIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
@@ -8,8 +9,11 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from app.assessment_document_bundle import AssessmentDocumentBundle
+from app.assessment_image_catalogue import bind_image_catalogue
 from app.media_formats import verified_image
 from app.source_function_inventory import inventory_digest
+from app.source_image_server import SourceImageReader
 from app.source_resource_inventory import original_resource_index
 from app.source_resource_preparation import prepare_source_resources
 from app.test_cases.source_fixtures import source_page
@@ -56,8 +60,14 @@ class GenerationPhaseRecoveryCases(TestCase):
             patch("app.website_design_images.stored_model_frame_visuals", return_value={}),
         ):
             context, images = design_visual_inputs(progress)
-        self.assertEqual(images, [original])
-        self.assertEqual(len(context["design_images"][0]["origins"]), 2)
+            with TemporaryDirectory() as directory:
+                bundle = AssessmentDocumentBundle(Path(directory), context)
+                bind_image_catalogue(bundle, images)
+                reader = SourceImageReader(bundle.manifest_path)
+                listing = reader.catalogue.listing({})
+                self.assertEqual(listing["total"], 1)
+                self.assertEqual(len(listing["images"][0]["origins"]), 2)
+                self.assertEqual(reader.catalogue.content(listing["images"][0]), original)
 
     def test_repeated_unavailable_resource_does_not_leave_coverage_false_after_temporary_save(self):
         source = {"source_url": "https://own.example.invalid/", "pages": [source_page("<p>Own source</p>")]}

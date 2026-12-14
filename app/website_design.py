@@ -34,7 +34,7 @@ def prepare_website_design(progress, workspace, components):
         design_schema(),
         {**context, **visual_context, "approved_value_assessment": assessment},
         stage_name="DESIGN",
-        image_documents=images,
+        image_catalogue=images,
     )
     stage = progress.state["website_planning"]["DESIGN"]
     result = validate_design(result)

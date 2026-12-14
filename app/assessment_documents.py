@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from app.assessment_document_bundle import AssessmentDocumentBundle, document_json
+from app.assessment_image_catalogue import bind_image_catalogue
 from app.assessment_images import assessment_image_entries, bind_assessment_images
 from app.source_document_server import maximum_read_characters, planning_read_characters
 
@@ -55,7 +56,11 @@ def inline_assessment(prompt, optional_documents, images):
     return encoded if len(encoded) <= 1048576 else None
 
 
-def prepare_assessment_documents(root, prompt, command, images=(), *, optional_documents=None, allow_inline=False, image_collection=False):
+def prepare_assessment_documents(
+    root, prompt, command, images=(), *, optional_documents=None, allow_inline=False, image_collection=False, image_catalogue=None
+):
+    if image_catalogue and images:
+        raise ValueError("Bildkatalog und direkte Bildanhänge benötigen getrennte Aufträge")
     entries = assessment_image_entries(root, images, image_collection)
     can_inline = allow_inline and (entries or not prompt.get("required_image_inspection"))
     direct = inline_assessment(prompt, optional_documents, entries) if can_inline else None
@@ -72,8 +77,10 @@ def prepare_assessment_documents(root, prompt, command, images=(), *, optional_d
     if optional_documents:
         bundle.bind_optional(optional_documents)
     bind_assessment_images(bundle, entries)
+    if image_catalogue:
+        bind_image_catalogue(bundle, image_catalogue)
     read_limit = planning_read_characters if planning_pages else maximum_read_characters
-    instructions = document_instructions.format(read_limit=read_limit) + (image_instructions if images else "")
+    instructions = document_instructions.format(read_limit=read_limit) + (image_instructions if images or image_catalogue else "")
     if optional_documents:
         instructions += (
             "Ausnahme für die Kennungen unter optional_documents: Diese exakten Originaldateien wurden bereits vollständig separat "
@@ -87,7 +94,11 @@ def prepare_assessment_documents(root, prompt, command, images=(), *, optional_d
         "tool_output_token_limit": 524288,
         "mcp_servers.original_documents.command": str(Path(sys.executable).absolute()),
         "mcp_servers.original_documents.args": [str(server), str(bundle.manifest_path)],
-        "mcp_servers.original_documents.enabled_tools": ["read_source_documents", *(["inspect_source_image"] if images else [])],
+        "mcp_servers.original_documents.enabled_tools": [
+            "read_source_documents",
+            *(["inspect_source_image"] if images or image_catalogue else []),
+            *(["list_source_images", "inspect_source_images"] if image_catalogue else []),
+        ],
         "mcp_servers.original_documents.required": True,
         "mcp_servers.original_documents.startup_timeout_sec": 10,
     }

@@ -13,10 +13,10 @@ def source_image_limits(collection=False):
     return (1024, 128 * 1024 * 1024, 4096) if collection else (8, 8 * 1024 * 1024, 64)
 
 
-def source_image_entry(index, path, root):
+def source_image_entry(index, path, root, maximum_bytes=8 * 1024 * 1024):
     if path.parent != root or not re.fullmatch(r"original-" + str(index) + r"\.(png|jpg|webp|gif|ico|avif)", path.name):
         raise ValueError("Bildreferenz gehört nicht zum eigenen manifestierten Auftrag")
-    content = private_image_bytes(path, 8 * 1024 * 1024)
+    content = private_image_bytes(path, maximum_bytes)
     with Image.open(BytesIO(content)) as image:
         width, height, frames = image.width, image.height, getattr(image, "n_frames", 1)
         if width * height > 40000000 or frames > 256 or width * height * frames > 64000000:

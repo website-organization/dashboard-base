@@ -96,4 +96,4 @@ class WebsiteDesignContextCases(TestCase):
         self.assertEqual(response.call_args.args[3], {**context, "approved_value_assessment": {"assessment": "value"}})
         self.assertEqual(assessment.call_count, 1)
         self.assertEqual(response.call_count, 1)
-        self.assertEqual(response.call_args.kwargs["image_documents"], [b"pixels"])
+        self.assertEqual(response.call_args.kwargs["image_catalogue"], [b"pixels"])

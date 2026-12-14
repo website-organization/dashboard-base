@@ -35,6 +35,9 @@ class ImageInspectionProcessCases(TestCase):
             "  while offset<entry['characters']:\n"
             "   content=call('read_source_documents',{'requests':[{'id':entry['id'],'offset':offset}]})\n"
             "   offset=json.loads(content[0]['text'])[0]['end']\n"
+            " if 'image_catalogue' in prompt.get('manifest',{}):\n"
+            "  listing=call('list_source_images',{});assert json.loads(listing[0]['text'])['total']==1\n"
+            "  preview=call('inspect_source_images',{});assert [x['type'] for x in preview]==['text','image']\n"
             " if (root/'mode').read_text()=='inspect':\n"
             "  content=call('inspect_source_image',{'image':0,'box':[0,0,2,2],'rotation':90,'scale':2})\n"
             "  (root/'received-types.json').write_text(json.dumps([entry['type'] for entry in content]))\n"
@@ -62,5 +65,15 @@ class ImageInspectionProcessCases(TestCase):
         for document_input in (False, True):
             with self.subTest(document_input=document_input), self.application.app_context():
                 self.assertEqual(assess_source_functions(self.prompt, {"type": "object"}, [self.image], document_input), {"approved": True})
+        self.assertEqual(json.loads((self.root / "received-types.json").read_text()), ["text", "image"])
+        self.assertFalse(list(self.root.glob("source-functions-*")))
+
+    def test_native_catalogue_inspection_is_served_without_attaching_original_images(self):
+        (self.root / "mode").write_text("inspect")
+        with self.application.app_context():
+            answer = assess_source_functions(
+                self.prompt, {"type": "object"}, image_catalogue=lambda: iter([(self.image, {"url": "https://own.invalid/image.png"})])
+            )
+        self.assertEqual(answer, {"approved": True})
         self.assertEqual(json.loads((self.root / "received-types.json").read_text()), ["text", "image"])
         self.assertFalse(list(self.root.glob("source-functions-*")))

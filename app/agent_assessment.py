@@ -15,11 +15,9 @@ from app.agent_cli import codex_command, codex_environment
 from app.agent_errors import CodexExecutionError, CodexTimeout, CodexUnavailable, cli_failure
 from app.assessment_context import contextual_assessment
 from app.assessment_documents import prepare_assessment_documents, timeout_delivery_summary
-from app.assessment_images import verify_assessment_images
+from app.assessment_images import validate_image_attachments, verify_assessment_images, write_assessment_images
 from app.goal_capacity import limited_goal
 from app.job_process import wait_job_process
-from app.media_formats import verified_image
-from app.source_image_data import source_image_limits
 
 maximum_assessment_bytes = 64 * 1024 * 1024
 
@@ -33,6 +31,7 @@ def assess_source_functions(
     *,
     optional_documents=None,
     image_documents=(),
+    image_catalogue=None,
     model="gpt-6.1-sol",
     reasoning_effort="medium",
     maximum_result_bytes=262144,
@@ -45,11 +44,7 @@ def assess_source_functions(
     encoded = json.dumps(prompt, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > maximum_assessment_bytes:
         raise CodexExecutionError("Originalfunktionsprüfung benötigt getrennte vollständige Planungsbereiche")
-    if not attach_image_collection and (len(images) > 8 or sum(map(len, images)) > 8 * 1024 * 1024):
-        raise CodexExecutionError("Originalfunktionsprüfung überschreitet acht Bildreferenzen oder 8 MiB")
-    count, maximum_bytes, _ = source_image_limits(bool(image_documents) or attach_image_collection)
-    if len(images) + len(image_documents) > count or sum(map(len, [*images, *image_documents])) > maximum_bytes:
-        raise CodexExecutionError("Originalbildsammlung überschreitet ihren vollständig gebundenen Umfang")
+    validate_image_attachments(images, image_documents, attach_image_collection)
     configuration = current_app.config
     binary = shutil.which(configuration["CODEX_BINARY"])
     if not binary:
@@ -59,18 +54,19 @@ def assess_source_functions(
         schema_file, output = root / "schema.json", root / "result.json"
         schema_file.write_text(json.dumps(schema))
         schema_file.chmod(0o600)
-        references = []
-        for index, content in enumerate([*images, *image_documents]):
-            extension, _, _ = verified_image(content)
-            path = root / f"original-{index}{extension}"
-            path.write_bytes(content)
-            path.chmod(0o600)
-            references.append(path)
+        references = write_assessment_images(root, [*images, *image_documents])
         command = codex_command(
             binary, SimpleNamespace(root=root), schema_file, output, references[: len(images)], model=model, reasoning_effort=reasoning_effort
         )
         bundle = None
-        if document_input or optional_documents or image_documents or prompt.get("required_image_inspection") is True or len(encoded) > 1048576:
+        if (
+            document_input
+            or optional_documents
+            or image_documents
+            or image_catalogue
+            or prompt.get("required_image_inspection") is True
+            or len(encoded) > 1048576
+        ):
             encoded, command, bundle = prepare_assessment_documents(
                 root,
                 prompt,
@@ -79,6 +75,7 @@ def assess_source_functions(
                 optional_documents=optional_documents,
                 allow_inline=not document_input and len(encoded) <= 1048576,
                 image_collection=bool(image_documents),
+                image_catalogue=image_catalogue,
             )
         if request_observer:
             request_observer(encoded.decode())

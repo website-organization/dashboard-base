@@ -101,8 +101,8 @@ class SourceDocumentReader:
 
 
 def serve_source_documents(manifest_path):
-    reader = SourceDocumentReader(manifest_path)
-    images = SourceImageReader(manifest_path)
+    reader, images = SourceDocumentReader(manifest_path), SourceImageReader(manifest_path)
+    image_tools = {tool["name"] for tool in images.tools()}
     request_schema = {"type": "object", "properties": {"id": {"type": "string"}, "offset": {"type": "integer"}, "limit": {"type": "integer"}}}
     request_schema["properties"]["offset"]["minimum"] = 0
     request_schema["properties"]["limit"].update(minimum=1, maximum=reader.page_size, default=reader.page_size)
@@ -136,8 +136,8 @@ def serve_source_documents(manifest_path):
             elif method == "tools/call" and request.get("params", {}).get("name") == "read_source_documents":
                 content = json.dumps(reader.read(request["params"].get("arguments")), ensure_ascii=True)
                 result = {"content": [{"type": "text", "text": content}]}
-            elif method == "tools/call" and request.get("params", {}).get("name") == "inspect_source_image":
-                result = {"content": images.inspect(request["params"].get("arguments"))}
+            elif method == "tools/call" and request.get("params", {}).get("name") in image_tools:
+                result = {"content": images.call(request["params"]["name"], request["params"].get("arguments"))}
             else:
                 raise ValueError("Unbekannte Originaldokument-Anfrage")
             response = {"jsonrpc": "2.0", "id": request["id"], "result": result}

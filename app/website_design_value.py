@@ -46,7 +46,7 @@ def prepare_design_value(progress, instructions, context, images):
         + "\nErster Arbeitsschritt: Bewerte das Original und lege konkrete Verbesserungen und Bildpositionen fest. Noch kein Designplan.",
         design_value_schema(),
         context,
-        image_documents=images,
+        image_catalogue=images,
     )
     record_round_action(progress, 5, "design_value", "COMPLETED")
     stage = progress.state["website_planning"]["DESIGN"]
