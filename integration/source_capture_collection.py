@@ -73,6 +73,28 @@ class SourceCaptureCollectionCases(TestCase):
         self.assertEqual(state["source"]["unavailable_pages"][0]["reason"], "Own DNS failure")
         self.assertEqual(state["original_resources"]["responses"]["https://own.example.invalid/file.jpg"]["status"], "UNAVAILABLE")
 
+    def test_known_script_fetch_limits_are_documented_and_real_capture_failures_remain_open(self):
+        messages = [
+            "scripts: Website-Verbindung nicht verfügbar",
+            "scripts: Website konnte nicht vollständig eingelesen werden",
+            "panoramas: Originalskripte noch nicht vollständig erfasst",
+            "catalogs: Originalskripte noch nicht vollständig erfasst",
+            "maps: Originalskripte noch nicht vollständig erfasst",
+        ]
+        source = {"capture_findings": ["https://own.example.invalid/: " + message for message in messages]}
+        state = {"source_intent_policy": 1, "source": source}
+        original = deepcopy(source)
+        findings = capture_findings(state)
+        self.assertEqual({finding["status"] for finding in findings}, {"DOCUMENTED"})
+        self.assertEqual({finding["classification"] for finding in findings}, {"CAPTURE_LIMITATION"})
+        self.assertEqual([finding["evidence"] for finding in findings], source["capture_findings"])
+        self.assertEqual(source, original)
+        self.assertEqual({finding["status"] for finding in capture_findings({"source": source})}, {"OPEN"})
+        source["capture_findings"].append("https://own.example.invalid/: scripts: Own parser failed")
+        source["capture_pending"] = ["https://own.example.invalid/pending"]
+        state["original_audit"] = {"failures": {"0": {"reason": "Own browser crashed"}}}
+        self.assertEqual(sum(finding["status"] == "OPEN" for finding in capture_findings(state)), 3)
+
     def test_capture_phase_skips_comparison_and_its_model_classification(self):
         _, _, state = self.fixture()
         state.update(pipeline={"round": 1, "policy": 6, "rounds": [{"number": 1, "phases": {"0": {}}}]}, phase_results={})

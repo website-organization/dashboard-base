@@ -40,6 +40,20 @@ def capture_findings(state):
         classification = "ORIGINAL_STYLESHEET_UNAVAILABLE" if value in unavailable_styles else None
         if collection_only and isinstance(value, str) and ": styles: " in value:
             classification = classification or "ORIGINAL_RESOURCE_UNAVAILABLE"
+        if (
+            collection_only
+            and isinstance(value, str)
+            and value.endswith(
+                (
+                    ": scripts: Website-Verbindung nicht verfügbar",
+                    ": scripts: Website konnte nicht vollständig eingelesen werden",
+                    ": panoramas: Originalskripte noch nicht vollständig erfasst",
+                    ": catalogs: Originalskripte noch nicht vollständig erfasst",
+                    ": maps: Originalskripte noch nicht vollständig erfasst",
+                )
+            )
+        ):
+            classification = "CAPTURE_LIMITATION"
         remember("source/capture_findings/" + str(index), value, classification)
     for url in source.get("capture_pending", []):
         remember("source/capture_pending", "Erfassung steht noch aus: " + url)
