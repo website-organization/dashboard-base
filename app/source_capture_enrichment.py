@@ -9,6 +9,8 @@ from app.source_umap_capture import collect_umap
 def enrich_captured_page(page, reader, deadline, caches, checkpoint):
     completed = page.setdefault("capture_steps", [])
     failures = []
+    issues = []
+    page.update(capture_errors=failures, capture_issues=issues)
     styles, scripts, panoramas, catalogs, maps = caches
     actions = {
         "styles": lambda: collect_styles(page, deadline, styles),
@@ -21,13 +23,16 @@ def enrich_captured_page(page, reader, deadline, caches, checkpoint):
         if name in completed:
             continue
         if name in {"panoramas", "catalogs", "maps"} and "scripts" not in completed:
-            failures.append(name + ": Originalskripte noch nicht vollständig erfasst")
+            reason = "Originalskripte noch nicht vollständig erfasst"
+            failures.append(name + ": " + reason)
+            issues.append({"stage": name, "kind": "DEPENDENCY_UNAVAILABLE", "reason": reason})
             continue
         try:
             action()
             completed.append(name)
         except (SourceUnavailable, ValueError) as error:
             failures.append(name + ": " + str(error))
+            kind = "RESOURCE_UNAVAILABLE" if isinstance(error, SourceUnavailable) else "EXECUTION_ERROR"
+            issues.append({"stage": name, "kind": kind, "reason": str(error)})
         checkpoint()
-    page["capture_errors"] = failures
     return failures

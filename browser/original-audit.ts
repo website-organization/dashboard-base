@@ -3,7 +3,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { browserLaunchOptions } from "./launch.js";
 import { originalFile, originalResources } from "./original-task.js";
-import { fullPageReference } from "./full-page-reference.js";
+import { originalReference } from "./original-reference.js";
 import { originalInteractions } from "./original-interactions.js";
 import { originalFunctionIntents } from "./original-function-intents.js";
 import { originalDom } from "./original-dom.js";
@@ -77,7 +77,6 @@ export async function executeOriginalAudit(
         await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => errors.push("ORIGINAL_REQUESTS_NOT_SETTLED"));
         await page.evaluate(async () => {
           await document.fonts.ready;
-          if (document.documentElement.scrollHeight > 24000) throw new Error("ORIGINAL_SCROLL_LIMIT");
           for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight) {
             scrollTo(0, top);
             await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -88,7 +87,7 @@ export async function executeOriginalAudit(
         let fullHeight = 1000;
         let fullWidth = width;
         const screenshot = async () => {
-          const reference = await fullPageReference(page, 4_194_304);
+          const reference = await originalReference(page, errors, payload.capture_scope === "FUNCTION_INTENT");
           fullHeight = reference.height;
           fullWidth = reference.width;
           return artifacts.write(width, reference.content, 4_194_304);

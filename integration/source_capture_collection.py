@@ -95,6 +95,16 @@ class SourceCaptureCollectionCases(TestCase):
         state["original_audit"] = {"failures": {"0": {"reason": "Own browser crashed"}}}
         self.assertEqual(sum(finding["status"] == "OPEN" for finding in capture_findings(state)), 3)
 
+    def test_partial_original_screenshot_is_documented_without_losing_rendered_content(self):
+        page, view, state = self.fixture()
+        view["errors"] = ["ORIGINAL_FULL_PAGE_SCREENSHOT_UNAVAILABLE: Nur sichtbarer Seitenausschnitt aufgenommen."]
+        state["original_audit"]["pages"]["0"]["findings"] = collect_original_view(page, view)
+        findings = capture_findings(state)
+        self.assertEqual({finding["status"] for finding in findings}, {"DOCUMENTED"})
+        self.assertTrue(any("ORIGINAL_FULL_PAGE_SCREENSHOT_UNAVAILABLE" in finding["evidence"] for finding in findings))
+        self.assertEqual(view["document"]["texts"], ["Additional observed content"])
+        self.assertEqual(len(view["document"]["controls"]), 1)
+
     def test_capture_phase_skips_comparison_and_its_model_classification(self):
         _, _, state = self.fixture()
         state.update(pipeline={"round": 1, "policy": 6, "rounds": [{"number": 1, "phases": {"0": {}}}]}, phase_results={})

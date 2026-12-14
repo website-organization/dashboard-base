@@ -46,7 +46,7 @@ def audit_screenshot(directory, current, width, image, checked_at, height=1000, 
     if len(content) != image["bytes"] or hashlib.sha256(content).hexdigest() != image["sha256"]:
         raise ValueError("Originalansicht wurde seit der Aufnahme verändert")
     with Image.open(BytesIO(content)) as picture:
-        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (full_width, height) or not 1000 <= height <= 24000:
+        if picture.format != "JPEG" or picture.mode != "RGB" or picture.size != (full_width, height) or height < 1000:
             raise ValueError("Originalansicht besitzt keine passende tatsächliche Desktop- oder Mobilfläche")
         picture.verify()
     return content

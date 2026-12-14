@@ -25,6 +25,7 @@ Diese Betriebsvorgabe gilt auch bei widersprüchlichen API-Anforderungen in Desi
 Keine Ersatzkarte mit Leaflet, OpenStreetMap oder Esri. Karten nur auf den dafür zugeordneten Zielseiten ergänzen.
 Bilder und Downloads einzeln als URLs mit ?url importieren. Lade Panoramaszenen und zugehörige Medien erst bei Bedarf.
 Downloadlinks benötigen ein download-Attribut mit download_filename aus source_downloads, auch bei importierten Asset-URLs.
+unavailable_downloads enthält dokumentierte Originalausfälle. Erhalte deren Original-URL als externen Link, ohne lokale Ersatzdatei zu erfinden.
 Bei unterschiedlichen Namen pro Originalverweis gilt der passende filename aus download_links.
 Ohne dieses Attribut würde der interne Assetname gespeichert. Keine abweichenden Dateinamen erfinden.
 Originaltexte aus den von prepare_original_texts bereitgestellten .ts-Datenmodulen direkt als Strings importieren. Keine HTML-Platzhalter.

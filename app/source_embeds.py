@@ -4,7 +4,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 def embedded_document_addresses(page):
     addresses = []
     for entry in page.get("interactive_elements", []):
-        if entry.get("tag") not in {"iframe", "object", "embed"}:
+        if entry.get("tag") not in {"frame", "iframe", "object", "embed"}:
             continue
         attributes = entry.get("attributes", {})
         value = attributes.get("data" if entry["tag"] == "object" else "src")

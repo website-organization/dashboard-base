@@ -1,7 +1,9 @@
 import json
 
+from app.original_download_archive import unavailable_original_downloads
 from app.source_capture_classification import recorded_original_problem
 from app.source_capture_policy import capture_observation_kind, collects_function_intent, comparison_finding_kinds
+from app.source_enrichment_findings import enrichment_failure_classifications, enrichment_finding_classification
 from app.source_function_inventory import inventory_digest
 from app.source_style_findings import unavailable_original_styles
 
@@ -35,25 +37,12 @@ def capture_findings(state):
         )
 
     source = state.get("source", {})
+    enrichment = enrichment_failure_classifications(source)
     unavailable_styles = unavailable_original_styles(state)
     for index, value in enumerate(source.get("capture_findings", [])):
         classification = "ORIGINAL_STYLESHEET_UNAVAILABLE" if value in unavailable_styles else None
-        if collection_only and isinstance(value, str) and ": styles: " in value:
-            classification = classification or "ORIGINAL_RESOURCE_UNAVAILABLE"
-        if (
-            collection_only
-            and isinstance(value, str)
-            and value.endswith(
-                (
-                    ": scripts: Website-Verbindung nicht verfügbar",
-                    ": scripts: Website konnte nicht vollständig eingelesen werden",
-                    ": panoramas: Originalskripte noch nicht vollständig erfasst",
-                    ": catalogs: Originalskripte noch nicht vollständig erfasst",
-                    ": maps: Originalskripte noch nicht vollständig erfasst",
-                )
-            )
-        ):
-            classification = "CAPTURE_LIMITATION"
+        if collection_only:
+            classification = classification or enrichment_finding_classification(value, enrichment)
         remember("source/capture_findings/" + str(index), value, classification)
     for url in source.get("capture_pending", []):
         remember("source/capture_pending", "Erfassung steht noch aus: " + url)
@@ -84,4 +73,6 @@ def capture_findings(state):
         if response.get("status") == "UNAVAILABLE":
             classification = "ORIGINAL_RESOURCE_UNAVAILABLE" if collection_only or response.get("http_status") in {404, 410} else None
             remember("original_resources/" + url, response, classification)
+    for url, failure in unavailable_original_downloads(state).items():
+        remember("original_download_information/unavailable/" + url, failure, "ORIGINAL_RESOURCE_UNAVAILABLE")
     return result

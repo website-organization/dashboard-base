@@ -2,6 +2,7 @@ from app.assessment_context import phase_assessments
 from app.pipeline_failure_types import round_failures
 from app.website_mapping_findings import mapping_finding_instructions, normalize_mapping_findings
 from app.website_mapping_media import image_source_urls, validate_media_assignment
+from app.website_mapping_placements import normalize_mapping_placements
 from app.website_mapping_policy import mapping_batch_size, mapping_model_options
 from app.website_mapping_response import mapping_batch_schema, mapping_response_diagnostic
 from app.website_planning_state import planning_response
@@ -50,6 +51,7 @@ def map_original_batch(progress, context, items):
                 **mapping_model_options,
             )
         result = {**result, "elements": [{"id": key, **entry} for key, entry in result["elements"].items()]}
+        normalize_mapping_placements(progress, context, result, items)
         validate_mapping(result, items)
         originals = {item["id"]: item for item in items}
         for element in result["elements"]:

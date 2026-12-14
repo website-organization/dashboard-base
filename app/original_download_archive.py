@@ -36,4 +36,11 @@ def original_download_materials(progress):
         {"url": url, "metadata": result[0], "bytes": len(result[1]), "resource_key": values[url]["resource_key"]}
         for url in sorted(values)
         if (result := captured_download(progress, url)) is not None
-    ]
+    ] + list(unavailable_original_downloads(progress.state).values())
+
+
+def unavailable_original_downloads(state):
+    archive = state.get("original_download_information", {})
+    if archive.get("policy") != 1 or archive.get("source_sha256") != inventory_digest(state.get("source", {})):
+        return {}
+    return archive.get("unavailable", {})

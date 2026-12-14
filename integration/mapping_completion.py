@@ -3,11 +3,37 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from app.website_inspection_materials import mapping_sample_materials
+from app.website_mapping_placements import normalize_mapping_placements
 from app.website_media_orders import mapping_media_orders
 from app.website_planning_validation import validate_mapping
 
 
 class MappingCompletionCases(TestCase):
+    def test_identical_placements_are_collapsed_without_model_calls(self):
+        placement = {"page_id": "home", "location": "Navigation", "display_size": "18 px", "crop": None, "improvement": None}
+        result = {"elements": [{"id": "link", "reason": "Originalkontakt", "placements": [placement, deepcopy(placement)]}], "findings": []}
+        bound_placements = result["elements"][0]["placements"]
+        with patch("app.website_mapping_placements.planning_response") as model:
+            normalize_mapping_placements(None, {}, result, [])
+        model.assert_not_called()
+        self.assertEqual(result["elements"][0]["placements"], [placement])
+        self.assertIs(result["elements"][0]["placements"], bound_placements)
+        self.assertEqual(result["findings"], [])
+
+    def test_conflicting_placements_use_a_design_based_choice_and_document_the_reason(self):
+        first = {"page_id": "home", "location": "Navigation", "display_size": "10 px", "crop": None, "improvement": None}
+        second = {**first, "display_size": "18 px"}
+        result = {"elements": [{"id": "link", "reason": "Originalkontakt", "placements": [first, second]}], "findings": []}
+        context = {"phase_rules": "Regeln", "design": {"navigation": "18 px"}}
+        items = [{"id": "link", "kind": "LINK", "source": {"url": "mailto:own@example.invalid"}}]
+        with patch("app.website_mapping_placements.planning_response", return_value={"0": {"choice": 1, "reason": "Design verlangt 18 px"}}) as model:
+            normalize_mapping_placements(None, context, result, items)
+        self.assertEqual(model.call_args.args[3]["design"], context["design"])
+        self.assertEqual(result["elements"][0]["placements"], [second])
+        self.assertIn("Design verlangt 18 px", result["elements"][0]["reason"])
+        self.assertEqual(result["findings"][0]["status"], "DOCUMENTED")
+        self.assertEqual(result["findings"][0]["kind"], "CONFLICTING_REQUIREMENTS")
+
     def test_explicit_design_preservation_restores_a_discarded_award_without_creating_an_ai_order(self):
         url = "https://own.invalid/award.jpg"
         catalogue = {

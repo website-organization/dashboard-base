@@ -24,6 +24,8 @@ Nur ein konkret fehlender Inhalt oder ein nicht bestimmbares erforderliches Verh
 warum daraus anhand der übrigen Erfassung keine passende Umsetzung ableitbar ist. Allgemeine Archivgrenzen begründen diese Einstufung nicht.
 Schreibe Abkürzungen nur mit einer belegten Langform aus. Fehlt diese, erhalte die Originalbezeichnung und dokumentiere die Grenze als Hinweis.
 Eine redaktionelle Designvorgabe zum Ausschreiben erlaubt keine erfundene Langform und begründet keine Nachforderung an den Admin.
+Ein als UNAVAILABLE dokumentierter Original-PDF-Download bleibt mit seinem Originalziel erhalten. Erfinde keine lokale Ersatzdatei.
+Übernimm den ursprünglichen externen Link und dokumentiere seine fehlende oder unlesbare Quelle. Fordere dafür keine Reparatur vom Admin.
 
 Trenne fehlende Originalinformationen von ausführbaren Aufgaben für die neue Website. Eine durch Design oder Adminvorgabe festgelegte Änderung
 kann Anpassungen an Texten, Links, Anbieterhinweisen, Einwilligungen, Konfiguration oder Bedienung erfordern. Plane diese zusammenhängend für

@@ -10,7 +10,7 @@ from app.source_routes import page_routes
 from app.source_umap_contract import missing_umap_maps
 
 interactive_roles = {"button", "tab", "checkbox", "radio", "switch", "slider", "combobox", "menuitem", "treeitem", "searchbox"}
-interactive_tags = {"button", "input", "select", "textarea", "details", "iframe", "object", "embed", "audio", "video", "canvas"}
+interactive_tags = {"button", "input", "select", "textarea", "details", "frame", "iframe", "object", "embed", "audio", "video", "canvas"}
 interactive_data = {"data-action", "data-toggle", "data-filter", "data-target", "data-tab", "data-slide", "data-controller"}
 
 
@@ -66,7 +66,7 @@ def source_function_inventory(source):
                 description = element
                 if index in catalog_states:
                     description = {**element, "catalog_state": catalog_states[index]}
-                if element["tag"] in {"iframe", "object", "embed"}:
+                if element["tag"] in {"frame", "iframe", "object", "embed"}:
                     address = element.get("attributes", {}).get("src") or element.get("attributes", {}).get("data", "")
                     description = {**element, "embedded_path": routes.get(urldefrag(address)[0])}
                     embedded = next((entry for entry in page.get("embedded_maps", []) if entry["control"] == index), None)

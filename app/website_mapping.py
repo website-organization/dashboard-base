@@ -8,6 +8,7 @@ from app.website_mapping_functions import original_mapping_functions
 from app.website_mapping_image_groups import expand_image_decisions, group_identical_images
 from app.website_mapping_media import archived_image_aliases
 from app.website_mapping_parallel import assign_mapping_batches
+from app.website_mapping_placements import normalize_mapping_placements
 from app.website_mapping_policy import mapping_batch_size
 from app.website_mapping_routes import mapping_page_sources, mapping_routes
 from app.website_media_orders import mapping_media_orders
@@ -16,6 +17,7 @@ from app.website_planning_state import (
     begin_stage,
     finish_stage,
     planning_corrections,
+    record_planning_findings,
     require_stage,
     save_stage,
 )
@@ -86,6 +88,8 @@ def prepare_website_mapping(progress):
     known = expand_image_decisions(known, members)
     elements = list(known.values())
     media_orders = mapping_media_orders(context["source"], catalogue, elements, design)
+    normalized = normalize_mapping_placements(progress, context, {"elements": elements, "findings": []}, catalogue["items"])
+    record_planning_findings(progress, "MAPPING", normalized["findings"])
     validate_mapping({"elements": elements}, catalogue["items"])
     routes = mapping_routes(context["source"]["pages"], design["pages"], known, catalogue)
     page_functions, dispositions = mapping_functions(functions, known, [page["id"] for page in design["pages"]])

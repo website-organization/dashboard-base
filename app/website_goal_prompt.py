@@ -1,6 +1,7 @@
 import json
 from copy import deepcopy
 
+from app.original_download_archive import unavailable_original_downloads
 from app.rebuild_form_materials import planning_form_materials
 from app.website_goal_downloads import implementation_download_materials
 from app.website_phase_model_data import phase_model_data
@@ -25,6 +26,7 @@ def implementation_inputs(progress, source, page, customer_form):
             "prepared_media_bindings": progress.state.get("prepared_media_bindings", []),
             "media_library": [entry for entry in progress.state.get("media_library", []) if entry["path"] not in replaced],
             "source_downloads": implementation_download_materials(source, progress.state.get("source_downloads", [])),
+            "unavailable_downloads": list(unavailable_original_downloads(progress.state).values()),
             "form_materials": {**planning_form_materials(progress.state), "customer_form": customer_form},
             "context": {key: progress.context[key] for key in ("round", "phase", "instructions")},
         }

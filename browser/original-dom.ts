@@ -130,7 +130,9 @@ export async function originalDom(page: Page, observeState = false, intentOnly =
           return { control: controlElements.indexOf(form), controls, markup, private_values_removed: true as const, base_url: document.baseURI };
         });
       }
-      const frames = [...document.querySelectorAll<HTMLIFrameElement>("iframe[src]")].map((frame) => bounded(frame.src, 4096));
+      const frames = [...document.querySelectorAll<HTMLIFrameElement | HTMLFrameElement>("iframe[src],frame[src]")].map((frame) =>
+        bounded(frame.src, 4096),
+      );
       if (links.length > 2048 || media.length > 2048 || controls.length > 2048 || frames.length > 32) throw new Error("ORIGINAL_DOM_ELEMENT_LIMIT");
       return {
         title: bounded(document.title),

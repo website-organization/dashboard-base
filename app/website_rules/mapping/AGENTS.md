@@ -41,6 +41,9 @@ Verlangt das Design eine nicht belegte Langform, erhalte das Kürzel und dokumen
 Die nicht belegbare redaktionelle Erweiterung ist dabei keine offene Mappingaufgabe und erfordert keine Angaben des Admins.
 
 Abschnitt: BEFUNDE
+Führe identische Einsatzvorgaben derselben Position für dieselbe Zielseite und Stelle zu einer Zuordnung zusammen.
+Bei widersprüchlichen Einsatzvorgaben entscheide anhand des Designs. Ist es nicht eindeutig, wähle die passendste ausführbare Variante.
+Begründe die Entscheidung und dokumentiere den Konflikt mit status DOCUMENTED. Liefere die konkrete Zuordnung und arbeite weiter.
 Ordne Bedienelemente anhand von control_context ihrer belegten Funktion und deren Designziel zu. Prüfe Originalseite, Nachbarn und Skriptbelege.
 Ein Kartenmarker und das Schließen seines Infofensters gehören zur Karte. Ein gleichlautendes Label allein belegt keine andere Funktion.
 Ein iframe mit aria-hidden=true ist kein Beleg für eine sichtbare Kartenfläche. Unterscheide technische Hilfsframes von der eigentlichen Karte.

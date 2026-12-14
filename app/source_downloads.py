@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.database import database
 from app.media_process import MediaHttpUnavailable, MediaUnavailable, collect_public_media
 from app.models import WebsiteAsset
+from app.original_download_archive import unavailable_original_downloads
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.rebuild_source_projection import planned_original_source
 from app.source_document_downloads import prepare_document_downloads
@@ -57,7 +58,8 @@ def prepare_source_downloads(progress, workspace):
     if not requested:
         return []
     routes = page_routes(planned_original_source(progress.state))
-    urls = [url for url in requested if url not in routes]
+    unavailable = unavailable_original_downloads(progress.state)
+    urls = [url for url in requested if url not in routes and url not in unavailable]
     source_sha256 = inventory_digest(source)
     compatible = progress.state.get("source_downloads_policy") == 2 and progress.state.get("source_downloads_source_sha256") == source_sha256
     records = {entry["url"]: entry for entry in progress.state.get("source_downloads", [])} if compatible else {}
