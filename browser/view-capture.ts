@@ -1,7 +1,7 @@
 import { setTimeout as pause } from "node:timers/promises";
 import type { Frame, Page } from "playwright";
 import type { IterationArtifacts } from "./iteration-artifacts.js";
-import { viewReadiness } from "./view-readiness.js";
+import { loadLimitMs, viewReadiness } from "./view-readiness.js";
 
 export interface WalkEvent {
   message: string;
@@ -56,7 +56,7 @@ export async function viewCapture(page: Page, events: WalkEvent[], artifacts: It
   async function capture(action?: string) {
     await screenshot("Sofortaufnahme", action);
     const { loadedAfter, waited } = await ready();
-    const state = loadedAfter === null ? "Nach 3 s noch nicht geladen" : `Geladen nach ${loadedAfter} ms`;
+    const state = loadedAfter === null ? `Nach ${loadLimitMs / 1000} s noch nicht geladen` : `Geladen nach ${loadedAfter} ms`;
     await screenshot(`Zweite Aufnahme · ${state} · Wartezeit ${waited} ms`, action);
   }
   return { ready, capture };

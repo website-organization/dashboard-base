@@ -5,6 +5,7 @@ from app.planning_progress_files import read_planning_progress
 from app.source_function_inventory import inventory_digest
 from app.technical_cleanup_records import cleanup_is_live
 from app.website_inspection_status import public_inspection_phase
+from app.website_pipeline_phases import phase_order
 
 
 def job_acceptance_summary(build, review, job=None):
@@ -38,7 +39,7 @@ def job_acceptance_summary(build, review, job=None):
         phases = [
             public_inspection_phase(value, review, entry["number"]) if key == "4" else value
             for key, value in entry.get("phases", {}).items()
-            if not single_run or key != "8"
+            if int(key) in phase_order(pipeline) and (not single_run or key != "8")
         ]
         states = {phase["status"] for phase in phases}
         status = (

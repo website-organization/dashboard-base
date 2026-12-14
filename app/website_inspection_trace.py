@@ -32,6 +32,8 @@ def inspection_update(**values):
 
 
 def assess_inspection(prompt, schema, images=(), **options):
+    options.setdefault("model", "gpt-6-luna")
+    options.setdefault("reasoning_effort", "high")
     prompt = {**prompt, "phase_rules": getattr(g, "website_inspection_rules", None) or phase_agent_instructions(4)}
     sink, identifier = inspection_trace.get(), uuid4().hex
 
@@ -66,8 +68,8 @@ def assess_inspection(prompt, schema, images=(), **options):
         page=prompt.get("target", {}).get("page", {}).get("path"),
         sample=prompt.get("context", {}).get("sample") or prompt.get("target", {}).get("sample"),
         started_at=datetime.now(UTC).isoformat(),
-        model=options.get("model", "gpt-6.1-sol"),
-        reasoning_effort=options.get("reasoning_effort", "medium"),
+        model=options["model"],
+        reasoning_effort=options["reasoning_effort"],
         prompt=json.dumps(prompt, ensure_ascii=False, indent=2),
         schema=json.dumps(schema, ensure_ascii=False, indent=2),
         images=[

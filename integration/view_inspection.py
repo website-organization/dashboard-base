@@ -106,7 +106,7 @@ class ViewInspectionCases(TestCase):
     def test_ten_independent_views_and_one_verdict(self):
         result, calls = self.run_inspection()
         self.assertEqual([model for _, model, _ in calls], ["gpt-6-luna"] * 12)
-        self.assertEqual([effort for _, _, effort in calls], ["high", *(["medium"] * 10), "high"])
+        self.assertEqual([effort for _, _, effort in calls], ["high"] * 12)
         self.assertEqual(result["view_inspection"]["verdict"], "Fehler gefunden")
         report = result["view_inspection"]
         selection = report["selection"]

@@ -1,28 +1,25 @@
 from app.build_artifact_layout import build_artifact_directory
 from app.job_completed import JobCompletedWithFindings
-from app.pipeline_round_actions import finish_pipeline_phase
 from app.runner_commands import command_environment
-from app.website_correction_schema import inspection_areas
 from app.website_iteration_context import iteration_instructions, iteration_phase_results, record_iteration_result
-from app.website_iteration_inspection import inspect_iteration
 from app.website_phase_git import after_phase_commit, before_phase_commit, initialize_phase_git
 from app.website_phase_retry_files import clean_phase_retry_files
 from app.website_pipeline_state import initial_pipeline, pipeline_phase
 from app.website_project_agents import initialize_project_agents
-from app.website_project_browser import inspect_project_browser
 from app.website_project_cleanup import clean_website_project
 from app.website_project_phase_execution import execute_project_phase
 from app.website_project_preview import ensure_project_preview
 from app.website_project_repository import WebsiteProjectRepository
 from app.website_project_template import initialize_website_project
 from app.website_project_workspace import WebsiteProjectWorkspace
-from app.website_single_run import WebsiteInspectionFailed, finish_project_run, single_run_pipeline
+from app.website_single_run import WebsiteInspectionFailed, finish_project_run, remove_final_inspection, single_run_pipeline
 
 
 def begin_project_workflow(progress):
     if not progress.state.get("independent_website"):
         progress.save("PENDING", independent_website=True, pipeline=initial_pipeline(6), phase_results={}, active_phase_data=None)
     single_run_pipeline(progress)
+    remove_final_inspection(progress)
     initialize_project_agents(progress.build_id, refresh=True)
     initialize_phase_git(progress)
     pipeline = progress.state["pipeline"]
@@ -73,14 +70,6 @@ def run_project_workflow(progress):
         cleanup = clean_website_project(progress, repository, workspace)
         record_iteration_result(progress, 7, {"data": cleanup, "findings": [], "instructions": iteration_instructions(progress.state, 7)})
     after_phase_commit(progress, 7)
-    workspace.select_phase(number, 4)
-    areas = iteration_phase_results(progress.state).get("4", {}).get("areas", {})
-    if set(areas) != set(inspection_areas):
-        before_phase_commit(progress, 4)
-        inspect_iteration(progress, workspace, inspect_project_browser)
-    elif not progress.state["pipeline"]["rounds"][-1]["phases"]["4"].get("finished_at"):
-        finish_pipeline_phase(progress, 4)
-    after_phase_commit(progress, 4)
     try:
         from app.website_generation_recovery import reconcile_generation_errors
 

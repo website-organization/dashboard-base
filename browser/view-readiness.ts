@@ -18,7 +18,7 @@ function routeRendered() {
   });
 }
 
-export const loadLimitMs = 3000;
+export const loadLimitMs = 30_000;
 
 export function viewReadiness(page: Page, origin: string) {
   const pending = new Set<Request>();

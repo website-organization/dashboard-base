@@ -56,7 +56,7 @@ def evaluate_view(browser, images):
         {**observations, "events": events},
         "text",
         {"type": "string"},
-        effort="medium",
+        effort="high",
         images=images,
     ).strip()
 

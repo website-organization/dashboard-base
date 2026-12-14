@@ -39,7 +39,8 @@ export function jobPipelinePhases(
           ? [0, 5, 6, 1, 2, 3, 4]
           : [0, 1, 2, 3, 4];
   if (!independent && records["7"]) order.splice(order.indexOf(3), 0, 7);
-  for (const [position, index] of order.entries()) {
+  const activeOrder = independent && !adminChange ? order.filter((index) => index !== 4 && index !== 8) : order;
+  for (const [position, index] of activeOrder.entries()) {
     const name = records[String(index)]?.label ?? (index === 7 ? "Technische Bereinigung" : names[index]) ?? "Planung";
     const phase: JobPipelinePhase = records[String(index)] ?? {
       label: name,

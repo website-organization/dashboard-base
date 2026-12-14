@@ -17,6 +17,7 @@ from app.job_view_selection_history import historical_selection
 from app.job_website_planning import job_website_planning
 from app.technical_cleanup_records import public_cleanup_phase
 from app.website_inspection_status import public_inspection_phase
+from app.website_pipeline_phases import phase_order
 
 
 def public_checks(records):
@@ -117,7 +118,11 @@ def job_acceptance_report(
                         ),
                     }
                     for key, value in public_phases(
-                        {key: value for key, value in entry["phases"].items() if phase_index is None or key == str(phase_index)},
+                        {
+                            key: value
+                            for key, value in entry["phases"].items()
+                            if int(key) in phase_order(pipeline) and (phase_index is None or key == str(phase_index))
+                        },
                         review.get("round_findings", []) if entry["number"] == pipeline.get("round") else [],
                         original_review.get("technical_cleanup")
                         if entry["number"] == pipeline.get("round") == original_review.get("technical_cleanup", {}).get("outer_round")

@@ -20,6 +20,8 @@ def iteration_check_records(review, number):
                 "findings": [],
             }
         }
+    if review.get("pipeline", {}).get("policy", 1) >= 5:
+        return {}
     result = review.get("phase_results", {}).get(str(number), {}).get("4", {}).get("areas", {})
     iteration = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
     actions = {entry["name"]: entry for entry in iteration.get("phases", {}).get("4", {}).get("actions", [])}
@@ -54,6 +56,8 @@ def iteration_check_records(review, number):
 
 def iteration_report(review, number):
     records = iteration_check_records(review, number)
+    if not records:
+        return {"status": review.get("pipeline", {}).get("status", "PENDING"), "round": number, "checks": {}}
     statuses = {entry["status"] for entry in records.values()}
     status = "FAILED" if statuses.intersection({"FAILED", "BLOCKED"}) else "PASSED" if statuses == {"PASSED"} else "PENDING"
     return {"status": status, "round": number, "checks": records}

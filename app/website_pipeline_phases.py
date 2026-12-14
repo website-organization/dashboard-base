@@ -8,9 +8,9 @@ def phase_order(pipeline):
     if pipeline.get("policy") == 7:
         return (0, 2, 7, 4)
     if pipeline.get("policy", 1) >= 6:
-        return (0, 5, 6, 9, 2, 7, 4)
+        return (0, 5, 6, 9, 2, 7)
     if pipeline.get("policy", 1) >= 5:
-        return (0, 5, 6, 2, 7, 4)
+        return (0, 5, 6, 2, 7)
     if pipeline.get("policy", 1) >= 4:
         return (0, 5, 6, 2, 7, 4, 8)
     if pipeline.get("policy", 1) >= 3:

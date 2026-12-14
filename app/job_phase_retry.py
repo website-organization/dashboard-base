@@ -10,7 +10,7 @@ from app.job_history import cancel_job, requeue_job
 from app.job_phase_retry_allowed import phase_retry_allowed
 from app.models import AuditLog, Job, JobLog, JobReport, UpdateRequest, WebsiteBuild
 from app.website_phase_retry_state import reset_phase_results
-from app.website_project_results import project_phases
+from app.website_pipeline_phases import phase_order
 
 
 def retry_job_phase(build_id, number, phase, generation):
@@ -39,7 +39,7 @@ def retry_job_phase(build_id, number, phase, generation):
         abort(409, "Ein erneuter Versuch ist bereits eingeplant")
     iteration = next((entry for entry in review.get("pipeline", {}).get("rounds", []) if entry["number"] == number), {})
     record = iteration.get("phases", {}).get(str(phase), {})
-    if phase not in project_phases or not record.get("started_at"):
+    if phase not in phase_order(review.get("pipeline", {})) or not record.get("started_at"):
         abort(409, "Diese Phase wurde noch nicht begonnen")
     if record.get("retry_generation", 0) != generation:
         abort(409, "Die Phase wurde inzwischen erneut gestartet. Bitte die Ansicht aktualisieren")

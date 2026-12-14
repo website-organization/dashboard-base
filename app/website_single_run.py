@@ -2,13 +2,32 @@ from copy import deepcopy
 from datetime import UTC, datetime
 
 from app.job_action_required import JobActionRequired
-from app.job_completed import JobCompletedWithFindings
-from app.website_correction_schema import inspection_areas
-from app.website_inspection_status import inspection_execution_status
+from app.mock_browser_files import browser_directories
+from app.source_function_cleanup import remove_function_request
 
 
 class WebsiteInspectionFailed(JobActionRequired):
     pass
+
+
+def remove_final_inspection(progress):
+    pipeline = deepcopy(progress.state["pipeline"])
+    if pipeline.get("phase") != 4:
+        return
+    pipeline.update(phase=7, status="RUNNING", blocked_reason=None)
+    current = pipeline["rounds"][-1]
+    current["phases"].pop("4", None)
+    current.pop("finished_at", None)
+    browser = deepcopy(progress.state.get("iteration_browser", {}))
+    identifiers = [*browser.get("active", {})]
+    if browser.get("current"):
+        identifiers.append(browser["current"]["id"])
+    if identifiers:
+        for directory in browser_directories():
+            for identifier in identifiers:
+                remove_function_request(directory, identifier)
+    browser.update(active={}, current=None)
+    progress.save("PIPELINE_PHASE", pipeline=pipeline, run_finished=False, workflow_complete=False, iteration_browser=browser)
 
 
 def single_run_pipeline(progress):
@@ -31,23 +50,11 @@ def single_run_pipeline(progress):
 def finish_project_run(progress):
     pipeline = deepcopy(progress.state["pipeline"])
     current = pipeline["rounds"][-1]
-    results = progress.state.get("phase_results", {}).get(str(pipeline["round"]), {})
-    areas = results.get("4", {}).get("areas", {})
     phases = current.get("phases", {})
-    completed = inspection_execution_status(areas) == "COMPLETED"
-    completed = completed and all(phases.get(str(phase), {}).get("status") == "PASSED" for phase in (0, 5, 6, 9, 2, 7))
-    completed = completed and phases.get("4", {}).get("status") in {"PASSED", "COMPLETED"}
-    passed = completed and set(areas) == set(inspection_areas) and all(area.get("status") == "PASSED" for area in areas.values())
-    passed = passed and all(phases.get(str(phase), {}).get("status") == "PASSED" for phase in (0, 5, 6, 9, 2, 7))
-    passed = passed and phases.get("4", {}).get("status") in {"PASSED", "COMPLETED"}
-    passed = passed and not any(finding.get("status", "OPEN") == "OPEN" for area in areas.values() for finding in area.get("findings", []))
+    passed = all(phases.get(str(phase), {}).get("status") == "PASSED" for phase in (0, 5, 6, 9, 2, 7))
     current["finished_at"] = datetime.now(UTC).isoformat()
-    pipeline.update(status="PASSED" if passed else "COMPLETED" if completed else "FAILED", phase=4, blocked_reason=None)
-    checks = {**progress.state.get("checks", {}), "iteration_inspection": "PASSED" if passed else "FAILED"}
+    pipeline.update(status="PASSED" if passed else "FAILED", phase=7, blocked_reason=None)
+    checks = {key: value for key, value in progress.state.get("checks", {}).items() if key != "iteration_inspection"}
     progress.save("WEBSITE_READY" if passed else "VALIDATION_FAILED", pipeline=pipeline, workflow_complete=passed, run_finished=True, checks=checks)
-    if completed and not passed:
-        raise JobCompletedWithFindings("Die Erstellung ist abgeschlossen. Gefundene Websitefehler stehen separat im Prüfbericht.")
     if not passed:
-        raise WebsiteInspectionFailed(
-            "Der Durchlauf ist beendet. Offene Fehler stehen in den Phasenergebnissen; einzelne Phasen können erneut versucht werden."
-        )
+        raise WebsiteInspectionFailed("Der Durchlauf ist beendet. Offene Fehler stehen in den Phasenergebnissen.")
