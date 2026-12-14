@@ -17,7 +17,7 @@ def resource_bitmap_frames(content, identity):
         if image.format == "ICO" and len(image.ico.sizes()) > 1:
             raise ValueError("Mehrere Original-Iconvarianten benötigen ihre vollständigen eigenen Zustandsbelege")
         count = getattr(image, "n_frames", 1)
-        if not 1 <= count <= 256 or min(image.size) < 1 or max(image.size) > 4064:
+        if not 1 <= count <= 256 or min(image.size) < 1:
             raise ValueError("Originalressourcen-Bild benötigt getrennte vollständige Zustands- oder Größenbelege")
         if image.width * image.height * count > 64 * 1024 * 1024:
             raise ValueError("Originalressourcen-Bild überschreitet seinen vollständig decodierbaren Bildumfang")
@@ -36,6 +36,9 @@ def resource_bitmap_frames(content, identity):
                 "height": image.height,
                 "rgba_sha256": hashlib.sha256(pixels).hexdigest(),
             }
+            scale = min(1, 4064 / image.width, 4052 / image.height)
+            if scale < 1:
+                metadata.update(preview_width=max(1, int(image.width * scale)), preview_height=max(1, int(image.height * scale)))
             frames.append((metadata, pixels))
     return frames
 
@@ -46,7 +49,8 @@ def resource_bitmap_layout(members):
     left, top, row_height, width = 8, 8, 0, 64
     positions = []
     for member in members:
-        tile_width, tile_height = max(200, member["width"]), member["height"] + 28
+        tile_width = max(200, member.get("preview_width", member["width"]))
+        tile_height = member.get("preview_height", member["height"]) + 28
         if tile_width > 4080 or tile_height > 4080:
             raise ValueError("Unverkleinerte Originalressource passt nicht in ihren vollständigen Bildnachweis")
         if left + tile_width > 4088:
@@ -82,9 +86,13 @@ def resource_bitmap_sheet(frames, page_index):
         if hashlib.sha256(pixels).hexdigest() != member["rgba_sha256"]:
             raise ValueError("Originalressourcen-Übersicht besitzt veränderte tatsächliche Bildpixel")
         original = Image.frombytes("RGBA", (member["width"], member["height"]), pixels)
+        if "preview_width" in member:
+            original = original.resize((member["preview_width"], member["preview_height"]), Image.Resampling.LANCZOS)
         image.paste(original, (left, top + 24), original)
         name = PurePosixPath(urlsplit(member["url"]).path).name[:22]
         label = f"{index + 1}: {name} {member['frame'] + 1}/{member['frame_count']}"
+        if "preview_width" in member:
+            label += " Vorschau"
         drawing.text((left, top + 4), label, fill="black")
     output = BytesIO()
     image.save(output, format="PNG")

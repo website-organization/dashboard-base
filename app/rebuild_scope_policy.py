@@ -32,7 +32,9 @@ def rebuild_scope_instructions(context):
     if any(entry.get("kind") == "ORIGINAL_RESOURCE_BITMAP_OVERVIEW" for entry in context.get("prepared_visual_evidence", [])):
         instructions += (
             " ORIGINAL_RESOURCE_BITMAP_OVERVIEW zeigt zusätzlich sämtliche eigenen gesicherten technischen Rasterbilder, "
-            "die noch nicht durch die vorbereitete Medienbibliothek abgedeckt sind. Alle Bildzustände bleiben unverkleinert und unbeschnitten. "
+            "die noch nicht durch die vorbereitete Medienbibliothek abgedeckt sind. Alle Bildzustände werden vollständig und unbeschnitten gezeigt. "
+            "preview_width und preview_height kennzeichnen verkleinerte Vorschauen; width und height nennen die unveränderten Originalmaße. "
+            "Nutze für Details die separat bereitgestellten Originalbilder. Die Vorschau verändert keine Originaldatei. "
             "members bindet jede nummerierte Kachel an Originaladresse, Antwortprüfsumme und Ressourcenkennung. frame ist nullbasiert; "
             "frame_count und duration_ms beschreiben sämtliche vollständig decodierten Animationszustände. Grauer Grund zeigt Transparenz. "
             "Prüfe alle diese Originalbilder gemeinsam mit den eigenen MEDIA-/RESOURCE-Positionen und Stylesheets, nicht nur ihre Dateinamen. "
