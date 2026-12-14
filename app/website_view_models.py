@@ -5,10 +5,10 @@ from app.website_planning_validation import validate_schema
 from app.website_project_agents import phase_rule_section
 
 
-def view_assessment(section, data, field, output, *, model="gpt-6.1-sol", images=(), observe=None):
+def view_assessment(section, data, field, output, *, effort, images=(), observe=None):
     prompt = {"instructions": phase_rule_section(4, section), **data}
     schema = strict_object({field: output})
-    effort = "medium"
+    model = "gpt-6-luna"
     observers = (
         {
             "request_observer": lambda raw: observe(request=raw, schema=schema, model=model, reasoning_effort=effort),
@@ -35,6 +35,7 @@ def select_view_pages(context, observe=None):
         {"pages": titles},
         "numbers",
         {"type": "array", "minItems": count, "maxItems": count, "items": {"type": "integer", "minimum": 1, "maximum": len(pages)}},
+        effort="high",
         observe=observe,
     )
     if len(set(numbers)) != count:
@@ -55,11 +56,13 @@ def evaluate_view(browser, images):
         {**observations, "events": events},
         "text",
         {"type": "string"},
-        model="gpt-6-luna",
+        effort="medium",
         images=images,
     ).strip()
 
 
 def summarize_views(pages):
     texts = [{"page": page["title"], "width": view["width"], "text": view["luna"]["text"]} for page in pages for view in page["views"]]
-    return view_assessment("ANSICHT_ERGEBNIS", {"views": texts}, "verdict", {"type": "string", "enum": ["Alles passt", "Fehler gefunden"]})
+    return view_assessment(
+        "ANSICHT_ERGEBNIS", {"views": texts}, "verdict", {"type": "string", "enum": ["Alles passt", "Fehler gefunden"]}, effort="high"
+    )

@@ -28,7 +28,7 @@ class ViewInspectionCases(TestCase):
 
         def assess(prompt, schema, images, **options):
             fields = schema["properties"]
-            calls.append((prompt, options["model"]))
+            calls.append((prompt, options["model"], options["reasoning_effort"]))
             if "numbers" in fields:
                 self.assertEqual(set(prompt), {"pages", "instructions"})
                 self.assertTrue(all(set(page) == {"number", "title"} for page in prompt["pages"]))
@@ -105,13 +105,15 @@ class ViewInspectionCases(TestCase):
 
     def test_ten_independent_views_and_one_verdict(self):
         result, calls = self.run_inspection()
-        self.assertEqual([model for _, model in calls], ["gpt-6.1-sol", *(["gpt-6-luna"] * 10), "gpt-6.1-sol"])
+        self.assertEqual([model for _, model, _ in calls], ["gpt-6-luna"] * 12)
+        self.assertEqual([effort for _, _, effort in calls], ["high", *(["medium"] * 10), "high"])
         self.assertEqual(result["view_inspection"]["verdict"], "Fehler gefunden")
         report = result["view_inspection"]
         selection = report["selection"]
         self.assertEqual(json.loads(selection["request"]), calls[0][0])
         self.assertEqual(json.loads(selection["output"]), {"numbers": [1, 3, 5, 6, 7]})
         self.assertEqual(selection["model"], calls[0][1])
+        self.assertEqual(selection["reasoning_effort"], calls[0][2])
         for start, end in zip(
             (report["started_at"], selection["started_at"], selection["finished_at"], report["checking_started_at"]),
             (selection["started_at"], selection["finished_at"], report["checking_started_at"], report["finished_at"]),
