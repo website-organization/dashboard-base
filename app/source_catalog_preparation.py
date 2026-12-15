@@ -7,7 +7,7 @@ from app.rebuild_source_projection import planned_original_source
 from app.source_catalog_bindings import catalog_binding_files
 from app.source_catalog_display import load_catalog_display_positions
 from app.source_function_inventory import inventory_digest
-from app.website_limits import maximum_website_bytes, maximum_website_files
+from app.website_limits import maximum_website_bytes, maximum_website_files, website_inventory_bytes
 
 
 def catalog_original_responses(progress):
@@ -54,7 +54,7 @@ def write_catalog_modules(workspace, files, bindings):
                 raise AgentFileError("Funktionsmodul benötigt sein unverändertes vorbereitetes Originalbild")
     replacements = {website_path(name): website_text(content) for name, content in files.items()}
     prospective = {**current, **{name: len(content) for name, content in replacements.items()}}
-    if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:
+    if len(prospective) > maximum_website_files or website_inventory_bytes(prospective) > maximum_website_bytes:
         raise AgentFileError("Vorbereitete Funktionsmodule überschreiten die Website-Grenzen")
     if any(parent.as_posix() in prospective for name in replacements for parent in (workspace.site / name).relative_to(workspace.site).parents):
         raise AgentFileError("Vorbereitete Funktionsmodule widersprechen vorhandenen Dateipfaden")

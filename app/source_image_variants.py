@@ -1,4 +1,4 @@
-from app.image_quality_cache import image_dimensions
+from app.source_asset_content import original_asset_dimensions
 from app.source_image_locations import image_variant_key
 
 
@@ -22,7 +22,7 @@ def preferred_source_images(assets, measured_originals=()):
         if any(asset.source_url in measured_originals for asset in group):
             retained.extend(group)
             continue
-        dimensions = {asset.source_url: image_dimensions(asset.content) for asset in group}
+        dimensions = {asset.source_url: original_asset_dimensions(asset) for asset in group}
         first = dimensions[group[0].source_url]
         compatible = [
             asset

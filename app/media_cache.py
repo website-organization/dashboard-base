@@ -13,6 +13,7 @@ from app.panorama_projection import panorama_original_faces, project_original_fa
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.rebuild_source_projection import planned_original_source
 from app.source_archived_media import archived_image_collector, archived_source_images
+from app.source_asset_content import asset_content
 from app.source_image_recovery import declared_image_recoveries
 
 
@@ -83,13 +84,13 @@ def restore_cached_media(progress, workspace):
     plan = source_media_plan(progress.state.get("media_plan", []), source, response)
     selected = {entry["path"]: entry["url"] for entry in plan}
     progress.verify()
-    cached = database.session.scalars(select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id)).all()
-    incoming = {
-        asset.path: asset.content
-        for asset in cached
-        if selected.get(asset.path) == asset.source_url and asset.content is not None and hashlib.sha256(asset.content).hexdigest() == asset.sha256
-    }
-    workspace.receive_media(incoming)
+    query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id).options(defer(WebsiteAsset.content))
+    for asset in database.session.scalars(query):
+        if selected.get(asset.path) != asset.source_url:
+            continue
+        with asset_content(asset) as content:
+            if content is not None and hashlib.sha256(content).hexdigest() == asset.sha256:
+                workspace.receive_media({asset.path: content})
 
 
 def cached_resource_bindings(progress):

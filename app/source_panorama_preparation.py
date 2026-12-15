@@ -9,7 +9,7 @@ from app.rebuild_source_projection import planned_original_source
 from app.source_panorama_bindings import panorama_binding_files
 from app.source_panorama_static import panorama_copyrights
 from app.source_preservation import SourceFunctionUnavailable
-from app.website_limits import maximum_website_bytes, maximum_website_files
+from app.website_limits import maximum_website_bytes, maximum_website_files, website_inventory_bytes
 
 
 def prepare_panorama_bindings(progress, workspace, repository=None):
@@ -60,7 +60,7 @@ def prepare_panorama_bindings(progress, workspace, repository=None):
         **{name: size for name, size in current.items() if name not in obsolete},
         **{name: len(content) for name, content in replacements.items()},
     }
-    if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:
+    if len(prospective) > maximum_website_files or website_inventory_bytes(prospective) > maximum_website_bytes:
         raise AgentFileError("Vorbereitete Rundgangsmodule überschreiten die Website-Grenzen")
     if any(
         parent.as_posix() in prospective

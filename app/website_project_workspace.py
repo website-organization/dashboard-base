@@ -6,7 +6,7 @@ from app.agent_files import AgentFileError, change_set, media_extensions
 from app.agent_workspace import AgentWorkspace
 from app.build_artifact_files import write_artifact_file
 from app.source_text_constants import rendered_source_files
-from app.website_limits import maximum_website_bytes, maximum_website_file_bytes, maximum_website_files
+from app.website_limits import maximum_website_bytes, maximum_website_file_bytes, maximum_website_files, website_budget_bytes, website_inventory_bytes
 from app.website_project_files import project_configuration, project_content_files, validate_project_imports
 from app.website_project_results import project_phase_directory
 
@@ -31,7 +31,7 @@ class WebsiteProjectWorkspace(AgentWorkspace):
         result, total = {}, 0
         for path in project_content_files(self.site):
             size = path.stat().st_size
-            total += size
+            total += website_budget_bytes(path.relative_to(self.site).as_posix(), size)
             if size > maximum_website_file_bytes or total > maximum_website_bytes or len(result) >= maximum_website_files:
                 raise AgentFileError("Website-Code überschreitet seine Dateigrenzen")
             result[path.relative_to(self.site).as_posix()] = size
@@ -53,7 +53,7 @@ class WebsiteProjectWorkspace(AgentWorkspace):
             raise AgentFileError("Originaltextkonstanten werden ausschließlich aus den aktuellen Erfassungsdaten bereitgestellt", protected)
         prospective = {name: size for name, size in existing.items() if name not in deleted}
         prospective.update({name: len(content) for name, content in replacements.items()})
-        if len(prospective) > maximum_website_files or sum(prospective.values()) > maximum_website_bytes:
+        if len(prospective) > maximum_website_files or website_inventory_bytes(prospective) > maximum_website_bytes:
             raise AgentFileError("Website-Code überschreitet seine Dateigrenzen")
         names = set(prospective)
         if any(parent.as_posix() in names for name in names for parent in Path(name).parents if parent != Path(".")):

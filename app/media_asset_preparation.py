@@ -1,13 +1,13 @@
 import hashlib
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.database import database
 from app.media_process import MediaUnavailable
 from app.models import WebsiteAsset
 from app.panorama_projection import panorama_original_faces
-from app.website_limits import maximum_website_bytes
+from app.website_media_budget import require_asset_budget
 from app.website_validation import SiteValidationError
 
 
@@ -27,11 +27,7 @@ def receive_media_asset(progress, workspace, entry, received, collect):
                 }
             )
         progress.verify(lock=True)
-        total = database.session.scalar(
-            select(func.coalesce(func.sum(func.octet_length(WebsiteAsset.content)), 0)).where(WebsiteAsset.build_id == progress.build_id)
-        )
-        if total + len(content) > maximum_website_bytes:
-            raise MediaUnavailable("Medien-Zwischenspeicher überschreitet die Website-Grenze")
+        require_asset_budget(progress.build_id, entry["path"], content)
         asset = WebsiteAsset(
             build_id=progress.build_id,
             path=entry["path"],

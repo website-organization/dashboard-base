@@ -5,12 +5,18 @@ from app.build_artifact_records import artifact_records
 from app.media_formats import verified_media
 from app.media_missing_image import missing_image_response
 from app.source_archive_image_inputs import archived_image_input
+from app.source_archived_image_map import ArchivedImageMap
 from app.source_function_inventory import inventory_digest
 
 
-def archived_source_images(progress, urls, tolerant=False, images_only=True):
+def archived_source_images(progress, urls, tolerant=False, images_only=True, lazy=False):
     identity = inventory_digest(progress.state["source"])
     rows = artifact_records("resources", progress.build_id, source_sha256=identity, url=list(urls))
+    decode = partial(decode_archived_images, tolerant=tolerant, images_only=images_only)
+    return ArchivedImageMap(rows, decode) if lazy else decode(rows)
+
+
+def decode_archived_images(rows, tolerant, images_only):
     archived, identities = {}, {}
     for row in rows:
         try:

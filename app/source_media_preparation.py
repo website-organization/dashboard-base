@@ -3,9 +3,9 @@ from io import BytesIO
 from PIL import Image
 
 from app.media_cache import restore_cached_media
-from app.media_process import MediaUnavailable
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.rebuild_source_projection import planned_original_source
+from app.source_asset_content import asset_content
 from app.source_function_inventory import inventory_digest
 from app.source_image_collection import cached_source_images
 from app.source_image_information import source_information_policy
@@ -48,33 +48,31 @@ def prepare_original_media(progress, workspace):
     information = progress.state.get("original_image_information", {}).get("images", {})
     original_paths = {entry["path"] for entry in progress.state.get("media_library", [])}
     plan = [entry for entry in progress.state.get("media_plan", []) if entry["path"] not in original_paths]
-    library, incoming = [], {}
+    library = []
 
     def prepare(asset):
         progress.verify()
-        content, path = asset.content, asset.path
-        width = height = None
-        if asset.content_type != "image/svg+xml":
-            with Image.open(BytesIO(content)) as image:
-                width, height = image.size
-        if sum(map(len, incoming.values())) + len(content) > 50 * 1024 * 1024:
-            raise MediaUnavailable("Vorbereitete Bilder überschreiten die Website-Grenze")
-        receipt = receipts.get(asset.source_url)
-        decision = "ORIGINAL_SIZE" if receipt else "NATIVE_SIZE"
-        entry = prepared_image_entry(asset, path, content, (width, height), decision, aliases, receipt)
-        entry["source_sha256"] = asset.source_sha256
-        related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
-        facts = information.get(asset.source_url)
-        if facts and facts.get("source_sha256") == asset.source_sha256:
-            entry.update(source_content=True, source_information=facts)
-        if related and all(visibility[url] for url in related):
-            entry["initially_hidden"] = True
-        if recovery := progress.state.get("source_image_recoveries", {}).get(asset.source_url):
-            entry["source_recovery"] = recovery
-        workspace.receive_media({path: content})
-        incoming[path] = content
-        plan.append({"path": path, "url": asset.source_url})
-        library.append(entry)
+        with asset_content(asset) as content:
+            path = asset.path
+            width = height = None
+            if asset.content_type != "image/svg+xml":
+                with Image.open(BytesIO(content)) as image:
+                    width, height = image.size
+            receipt = receipts.get(asset.source_url)
+            decision = "ORIGINAL_SIZE" if receipt else "NATIVE_SIZE"
+            entry = prepared_image_entry(asset, path, content, (width, height), decision, aliases, receipt)
+            entry["source_sha256"] = asset.source_sha256
+            related = [url for url in [asset.source_url, *aliases.get(asset.source_url, [])] if url in visibility]
+            facts = information.get(asset.source_url)
+            if facts and facts.get("source_sha256") == asset.source_sha256:
+                entry.update(source_content=True, source_information=facts)
+            if related and all(visibility[url] for url in related):
+                entry["initially_hidden"] = True
+            if recovery := progress.state.get("source_image_recoveries", {}).get(asset.source_url):
+                entry["source_recovery"] = recovery
+            workspace.receive_media({path: content})
+            plan.append({"path": path, "url": asset.source_url})
+            library.append(entry)
 
     for asset in assets:
         collect_check("prepare_original_image", asset.path, lambda asset=asset: prepare(asset), issues)

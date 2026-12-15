@@ -5,6 +5,7 @@ from PIL import Image
 
 from app.media_process import MediaUnavailable
 from app.original_catalogue_storage import load_original_catalogue
+from app.source_asset_content import asset_content
 from app.source_function_inventory import inventory_digest
 
 original_display_policy = 1
@@ -56,12 +57,13 @@ def source_display_receipts(review, catalogue, assets):
             continue
         if (asset.source_url, asset.source_sha256) not in archived:
             raise MediaUnavailable("Original-Bildgrößen benötigen exakt die ursprünglich archivierten Antwortbytes")
-        if not asset.content or hashlib.sha256(asset.content).hexdigest() != asset.sha256:
-            raise MediaUnavailable("Original-Bildgrößen gehören nicht zu den tatsächlichen eigenen Bildbytes")
-        with Image.open(BytesIO(asset.content)) as image:
-            if getattr(image, "n_frames", 1) != 1:
-                continue
-            size = list(image.size)
+        with asset_content(asset) as content:
+            if not content or hashlib.sha256(content).hexdigest() != asset.sha256:
+                raise MediaUnavailable("Original-Bildgrößen gehören nicht zu den tatsächlichen eigenen Bildbytes")
+            with Image.open(BytesIO(content)) as image:
+                if getattr(image, "n_frames", 1) != 1:
+                    continue
+                size = list(image.size)
         placements = sorted(observations[asset.source_url], key=lambda value: (value["page"], value["viewport"], value["position"]))
         result[asset.source_url] = {
             "policy": original_display_policy,

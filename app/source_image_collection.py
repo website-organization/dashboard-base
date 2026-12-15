@@ -1,6 +1,7 @@
 import hashlib
 
 from sqlalchemy import select
+from sqlalchemy.orm import defer
 
 from app.database import database
 from app.media_downloads import media_result, settled_media
@@ -10,6 +11,7 @@ from app.models import WebsiteAsset
 from app.pipeline_check_collection import collect_check, require_no_findings
 from app.rebuild_source_projection import planned_original_source
 from app.source_archived_media import archived_image_collector, archived_source_images
+from app.source_asset_content import asset_content, cached_original_matches, release_asset_content
 from app.source_image_recovery import declared_image_recoveries
 from app.source_image_urls import source_image_urls
 from app.source_missing_images import save_missing_image, source_image_requests
@@ -20,31 +22,21 @@ def cached_source_images(progress, findings=None):
     source = planned_original_source(progress.state)
     urls, required = source_image_urls(source), set(source_image_urls(source, variants=False))
     query = select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path.like("assets/original-%"))
-    cached = database.session.scalars(query).all()
+    cached = database.session.scalars(query.options(defer(WebsiteAsset.content))).all()
     original = {asset.source_url: asset for asset in cached if asset.path.startswith("assets/original-") and "-sharp." not in asset.path}
-    total = sum(len(asset.content or b"") for asset in original.values())
     progress.verify()
     recoveries = declared_image_recoveries(source)
-    archived = archived_source_images(progress, [*urls, *(entry["url"] for entry in recoveries.values())], tolerant=True)
+    archived = archived_source_images(progress, [*urls, *(entry["url"] for entry in recoveries.values())], tolerant=True, lazy=True)
     for url, value in archived.items():
         if (
             isinstance(value, Exception)
             or url in original
-            and (
-                value[0].get("source_unavailable")
-                or original[url].source_sha256 != value[0]["source_sha256"]
-                or original[url].sha256 != value[0]["sha256"]
-                or original[url].content is None
-                or hashlib.sha256(original[url].content).hexdigest() != original[url].sha256
-            )
+            and (value[0].get("source_unavailable") or not cached_original_matches(original[url], value[0]))
         ):
-            previous = original.pop(url, None)
-            if previous is not None:
-                total -= len(previous.content or b"")
+            original.pop(url, None)
     pending = source_image_requests(progress.state, urls, required, original, recoveries)
 
     def receive(url, result):
-        nonlocal total
         progress.verify(lock=True)
         if result is None:
             return
@@ -54,8 +46,6 @@ def cached_source_images(progress, findings=None):
             return
         if not metadata["content_type"].startswith("image/"):
             return
-        if total + len(content) > 50 * 1024 * 1024:
-            raise MediaUnavailable("Originalbilder überschreiten die Website-Grenze")
         path = "assets/original-" + hashlib.sha256(url.encode()).hexdigest()[:20] + metadata["extension"]
         asset = database.session.scalar(
             select(WebsiteAsset).where(WebsiteAsset.build_id == progress.build_id, WebsiteAsset.path == path)
@@ -78,7 +68,7 @@ def cached_source_images(progress, findings=None):
         else:
             database.session.commit()
         original[url] = asset
-        total += len(content)
+        release_asset_content(asset)
 
     with settled_media(pending, archived_image_collector(progress, urls, archived)) as downloads:
         for request, result, error in downloads:
@@ -90,9 +80,10 @@ def cached_source_images(progress, findings=None):
                 collect_check("original_image_cache", url, lambda url=url, received=received: receive(url, received), issues)
 
     def verify(asset):
-        if asset.content is None or hashlib.sha256(asset.content).hexdigest() != asset.sha256:
-            raise MediaUnavailable("Zwischengespeichertes Originalbild fehlt oder wurde verändert")
-        verified_media(asset.content_type, asset.content)
+        with asset_content(asset) as content:
+            if content is None or hashlib.sha256(content).hexdigest() != asset.sha256:
+                raise MediaUnavailable("Zwischengespeichertes Originalbild fehlt oder wurde verändert")
+            verified_media(asset.content_type, content)
         return asset
 
     assets = []
