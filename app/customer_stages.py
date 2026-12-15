@@ -26,7 +26,7 @@ def customer_stage(paid):
             WebsiteBuild.review["checks"]["selective_build"].astext == "PASSED",
             or_(
                 WebsiteBuild.review["checks"]["iteration_inspection"].astext == "PASSED",
-                WebsiteBuild.review["job_view"]["pipeline"]["status"].astext == "COMPLETED",
+                WebsiteBuild.review["job_view"]["pipeline"]["status"].astext.in_(["PASSED", "COMPLETED"]),
             ),
         ),
         and_(WebsiteBuild.update_request_id.is_(None), *(WebsiteBuild.review["checks"][name].astext == "PASSED" for name in build_checks)),

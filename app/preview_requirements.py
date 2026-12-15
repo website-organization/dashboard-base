@@ -32,7 +32,7 @@ manual_checks = (
 
 def required_build_checks(build):
     if build_review_metadata(build).get("independent_website"):
-        completed = build_review_metadata(build).get("pipeline", {}).get("status") == "COMPLETED"
+        completed = build_review_metadata(build).get("pipeline", {}).get("status") in {"PASSED", "COMPLETED"}
         return {"selective_build"} if completed else {"iteration_inspection", "selective_build"}
     required = build_checks
     if build_review_metadata(build).get("pipeline", {}).get("technical_cleanup_policy"):
