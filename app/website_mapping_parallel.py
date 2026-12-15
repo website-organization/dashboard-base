@@ -8,22 +8,13 @@ from app.goal_executor import MappingExecutor
 from app.pipeline_failure_types import external_failure
 from app.website_mapping_policy import mapping_batch_size
 from app.website_mapping_response import mapping_response_diagnostic
+from app.website_mapping_resume import resume_mapping_batches
 from app.website_planning_state import record_planning_findings, save_stage
 
 
 def assign_mapping_batches(progress, stage, context, catalogue, assign):
-    known = deepcopy(stage["data"].get("elements", {}))
-    completed = set(stage.get("completed_batches", []))
-    corrections = list(stage["data"].get("corrections", []))
     items = catalogue["items"]
-    pending = []
-    for index, start in enumerate(range(0, len(items), mapping_batch_size)):
-        batch, key = items[start : start + mapping_batch_size], f"elements:{index}"
-        if key in completed:
-            if not all(item["id"] in known for item in batch):
-                raise ValueError("Abgeschlossenes Mappingpaket enthält nicht alle Originalpositionen")
-        else:
-            pending.append((index, batch))
+    checkpoints, stage, known, corrections, findings, completed, references, pending = resume_mapping_batches(progress, stage, items)
     application = current_app._get_current_object()
     envelope = deepcopy(g.get("job_envelope"))
 
@@ -55,23 +46,27 @@ def assign_mapping_batches(progress, stage, context, catalogue, assign):
                 stage = save_stage(progress, "MAPPING", stage, batch_failures=failures)
                 failure = error if external_failure(error) else failure or error
                 continue
+            key = f"elements:{index}"
+            references[key] = checkpoints.store(key, result)
             known.update({entry["id"]: entry for entry in result["elements"]})
             corrections.extend(result["corrections"])
-            record_planning_findings(progress, "MAPPING", result["findings"])
-            completed.add(f"elements:{index}")
+            findings.extend(result["findings"])
+            completed.add(key)
             stage = save_stage(
                 progress,
                 "MAPPING",
                 stage,
                 current_page=None,
                 current_batch=index + 1,
-                data={**stage["data"], "elements": known, "functions": context["functions"], "corrections": corrections},
+                batch_results=dict(references),
                 completed_batches=sorted(completed),
                 batch_failures={key: entry for key, entry in stage.get("batch_failures", {}).items() if key != f"elements:{index}"},
             )
+    if findings:
+        record_planning_findings(progress, "MAPPING", findings)
     if failure:
         failure.validation_errors = [
             f"Paket {entry['batch']}: {error}" for entry in stage.get("batch_failures", {}).values() for error in entry["errors"]
         ]
         raise failure
-    return stage, known
+    return {**stage, "data": {**stage["data"], "elements": known, "functions": context["functions"], "corrections": corrections}}, known

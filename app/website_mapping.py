@@ -69,6 +69,7 @@ def prepare_website_mapping(progress):
             finding_policy=1,
             batch_size=mapping_batch_size,
             completed_batches=[],
+            batch_results={},
             batch_failures={},
             function_batches=[],
             current_page=None,

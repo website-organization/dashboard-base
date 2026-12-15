@@ -1,5 +1,6 @@
+from app.job_capture_step import pipeline_step_description
 from app.job_status_labels import status_labels as status_labels
-from app.website_pipeline_phases import phase_label, phase_order
+from app.website_pipeline_phases import phase_order
 
 kind_labels = {
     "E2E_SEQUENCE": "E2E-Auswahl nacheinander ausführen",
@@ -138,9 +139,7 @@ def job_step(job, build, review=None):
                 return "Pipeline wartet auf Klärung: " + str(pipeline.get("blocked_reason") or "Voraussetzung fehlt")
             index = pipeline.get("phase")
             if type(index) is int and index in phase_order(pipeline):
-                return (
-                    phase_label(pipeline, index) if pipeline.get("policy", 1) >= 5 else f"Runde {pipeline['round']} · {phase_label(pipeline, index)}"
-                )
+                return pipeline_step_description(review, index)
         stage = review.get("stage", build.status)
         if stage in stage_labels:
             return stage_labels[stage]

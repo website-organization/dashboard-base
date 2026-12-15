@@ -6,6 +6,7 @@ from app.website_inspection_materials import mapping_sample_materials
 from app.website_mapping_placements import normalize_mapping_placements
 from app.website_media_orders import mapping_media_orders
 from app.website_planning_validation import validate_mapping
+from integration.mapping_batch_storage import MappingBatchStorageCases as MappingBatchStorageCases
 
 
 class MappingCompletionCases(TestCase):

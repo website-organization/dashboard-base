@@ -4,6 +4,7 @@ from app.build_artifact_layout import build_artifact_directory
 from app.build_artifact_records import artifact_records
 from app.function_reuse_history import snapshot_field
 from app.job_website_planning_pages import public_mapping_element, public_planning_page
+from app.website_mapping_checkpoints import mapping_checkpoint_data
 
 design_labels = {
     "usp": "Konkreter Mehrwert gegenüber dem Original",
@@ -46,6 +47,9 @@ def job_website_planning(build, review, number, phase_index=None):
     if not {"5", "6"}.intersection(record.get("phases", {})):
         return {}
     stages = {name: planning_stage_snapshot(build, review, number, name, phase) for name, phase in (("DESIGN", 6), ("MAPPING", 7), ("PAGE_PLANS", 2))}
+    if phase_index in {None, 6} and stages["MAPPING"].get("batch_results"):
+        stage = stages["MAPPING"]
+        stages["MAPPING"] = {**stage, "data": mapping_checkpoint_data(build.id, stage, review["pipeline"].get("policy", 1))}
     design, mapping, plans = [stages[name].get("data", {}) for name in stages]
     fields = ("current_page", "completed_batches", "status", "assignment_policy")
     mapping = {**mapping, **{key: stages["MAPPING"].get(key) for key in fields}}
