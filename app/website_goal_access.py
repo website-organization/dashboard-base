@@ -8,10 +8,13 @@ from app.source_text_constants import constant_files
 from app.source_text_modules import original_text_module
 from app.technical_cleanup_access import TechnicalWebsiteAccess
 from app.website_goal_formatting import formatted_goal_files
+from app.website_goal_images import inspect_website_image
 from app.website_goal_validation import validate_goal
 
 
 class WebsiteGoalAccess(TechnicalWebsiteAccess):
+    supports_image_inspection = True
+
     def __init__(self, workspace, source, page, claims, owner, mutation_lock, stopped):
         self.workspace, self.source, self.page = workspace, source, page
         self.claims, self.owner, self.mutation_lock, self.stopped = claims, owner, mutation_lock, stopped
@@ -53,6 +56,8 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
                     break
                 self.stopped.wait(0.2)
             return {"ready": [path for path in paths if (self.workspace.site / path).is_file()]}
+        if name == "inspect_website_image":
+            return inspect_website_image(self, arguments)
         if name == "read_website_file":
             return self.read(arguments["path"], arguments.get("offset", 0), arguments.get("limit", 32768))
         if name == "list_website_files":

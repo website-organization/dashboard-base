@@ -1,4 +1,3 @@
-import json
 import time
 from contextlib import suppress
 from datetime import UTC, datetime
@@ -9,7 +8,8 @@ from app.agent_cli import codex_command
 from app.agent_errors import CodexExecutionError, CodexUsageLimit
 from app.goal_capacity import limited_goal
 from app.goal_tool_dispatcher import GoalToolDispatcher
-from app.website_goal_recovery import missing_page_tool_response, recheck_page, recover_page_tools
+from app.website_goal_recovery import missing_page_tool_response, page_blocker_kind, recheck_page, recover_page_blocker, recover_page_tools
+from app.website_goal_reply import tool_reply
 from app.website_goal_tools import goal_tools
 
 
@@ -46,6 +46,7 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
         scope_reminded = False
         page_rechecked = False
         tool_recoveries = 0
+        blocker_reminders = set()
         finished, answer = False, None
         observe({"turn_prompt": objective, "turn_started_at": datetime.now(UTC).isoformat()})
         while True:
@@ -76,7 +77,12 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
             page_goal = hasattr(access, "page")
             instruction = None
             blocked = goal and goal["status"] == "blocked"
-            if blocked and page_goal and tool_recoveries < 2:
+            blocker = page_blocker_kind(access, answer) if blocked and page_goal else None
+            if blocker and blocker not in blocker_reminders:
+                instruction = recover_page_blocker(access, blocker, observe)
+                blocker_reminders.add(blocker)
+                page_rechecked = True
+            if not instruction and blocked and page_goal and not blocker and tool_recoveries < 2:
                 instruction = recover_page_tools(access, tools.outcomes(), observe)
                 if instruction:
                     tool_recoveries += 1
@@ -127,22 +133,3 @@ def run_implementation_goal(configuration, workspace, access, objective, prompt,
             with suppress(Exception):
                 server.request("thread/goal/clear", {"threadId": thread_id}, time.monotonic() + 5, check=False)
             server.release(thread_id, turn_id)
-
-
-def tool_reply(server, message, access, observe=None):
-    params = message["params"]
-    try:
-        value = access.call(params["tool"], params["arguments"])
-        success = True
-    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as error:
-        value = {"error": str(error), "path": getattr(error, "path", None), "action": "Korrigiere den Fehler und versuche erneut zu schreiben."}
-        success = False
-    if observe and params["tool"] in {"write_website_files", "sharpen_website_image", "validate_implementation"}:
-        observe({"files": sorted(access.written), "validation": {"status": "PASSED", **access.validation} if access.validation else None})
-    server.send(
-        {"id": message["id"], "result": {"success": success, "contentItems": [{"type": "inputText", "text": json.dumps(value, ensure_ascii=False)}]}}
-    )
-    outcome = {"success": success}
-    if isinstance(value, dict):
-        outcome.update({key: value[key] for key in ("error", "busy", "claimed", "written", "status") if key in value})
-    return outcome

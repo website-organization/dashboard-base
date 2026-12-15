@@ -14,6 +14,15 @@ def goal_tools():
             "Read complete phase inputs by name and character range, without duplicated model requests.",
             {"name": string, "offset": {"type": "integer"}, "limit": {"type": "integer"}},
         ),
+        (
+            "inspect_website_image",
+            "Read a raster image through the runner, without filesystem sandbox helpers. box=null previews; box=[x,y,w,h] shows original pixels.",
+            {
+                "path": string,
+                "box": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 4, "maxItems": 4},
+                "frame": {"type": "integer", "minimum": 0},
+            },
+        ),
         ("claim_files", "Atomically reserve files before editing; busy files remain owned by another goal.", {"paths": paths}),
         ("release_files", "Release your reservations so other goals may edit these files.", {"paths": paths}),
         (

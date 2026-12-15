@@ -40,6 +40,8 @@ def implementation_goal_prompt(progress, workspace, page, inputs):
         "Medien mit Status ORIGINAL unverändert verwenden, UNAVAILABLE dokumentiert auslassen. Keine Medienfreigabe nachfordern. "
         "Behebe dabei alle vom Schreibzugriff und validate_implementation gemeldeten Fehler, "
         "bis die aktuelle Seite erfolgreich gespeichert und validiert ist. "
+        "Bildinhalte mit inspect_website_image über den Runner lesen, nicht mit view_image. "
+        "Fehlende lokale Wunschschriften bei erlaubtem Systemschrift-Fallback dokumentieren und den Fallback verwenden; kein blocked allein deshalb. "
         "Dokumentierte IMPLEMENTATION_NOTE-Aufgaben aus dem Mapping einschließlich ihrer Folgeanpassungen umsetzen. "
         "DOCUMENTED beschreibt ihre Übergabe und bedeutet nicht, dass die Aufgabe schon erledigt ist. "
         "Eine fehlende Formular-Backendanbindung als Befund dokumentieren. Vorhandene form_materials integrieren. "

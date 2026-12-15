@@ -73,3 +73,9 @@ Keine erfolgreiche Zustellung behaupten. Diese Grenzen allein blockieren das Sei
 Nach erfolgreichem Speichern und validate_implementation das Goal mit complete abschließen, auch bei diesen Formularbefunden.
 
 Fehlt eine Werkzeugantwort und blockiert dies das Seiten-Goal, beginne die Abschlussmeldung mit TOOL_RESPONSE_MISSING und nenne das Werkzeug.
+
+Bildinhalte ausschließlich mit inspect_website_image über den Runner lesen; view_image benötigt einen hier nicht verfügbaren Sandboxhelfer.
+path bezeichnet eine Datei aus diesem Website-Projekt, frame ist normalerweise 0; box=null zeigt eine Übersicht.
+Für Plakattexte und Bilddetails box=[links,oben,Breite,Höhe] in Originalpixeln verwenden; große Bilder in mehreren Ausschnitten lesen.
+Fehlende lokale Wunschschriften bei erlaubter Systemschrift als Rückfall dokumentieren und die Systemschrift verwenden.
+Dieser Schriftrückfall allein blockiert das Goal nicht. Fehlende Bildtexte nicht erfinden oder durch technische Validierung als erfüllt ausgeben.

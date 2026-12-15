@@ -40,3 +40,31 @@ def recover_page_tools(access, outcomes, observe):
         + ". Fehlende Dateien erneut reservieren und speichern. Bei busy nur die konkret belegten Fremdreservierungen beachten. "
         "Ein abgebrochener Aufruf ist kein endgültiger Blocker; prüfe zuerst vorhandene Dateien und wiederhole nötige Operationen."
     )
+
+
+def page_blocker_kind(access, answer):
+    if not getattr(access, "supports_image_inspection", False):
+        return None
+    image = re.search(r"bwrap|view_image|Bild(?:zugriff|lese|werkzeug)|Sandbox.*(?:Bild|Plakat)", answer or "", re.IGNORECASE)
+    fonts = re.search(r"Schrift(?:datei|en)|fonts|Manrope|Inter-Schrift", answer or "", re.IGNORECASE)
+    return "image_and_fonts" if image and fonts else "image" if image else "fonts" if fonts else None
+
+
+def recover_page_blocker(access, kind, observe):
+    instruction = recheck_page(access, observe)
+    if kind in {"image", "image_and_fonts"}:
+        instruction += (
+            " Der Bildzugriff erfolgt mit inspect_website_image direkt durch den Runner, ohne view_image oder Sandboxhelfer. "
+            "Verwende einen vorhandenen Bildpfad aus media_library oder list_website_files, frame=0 und zunächst box=null. "
+            "Lies benötigte Plakattexte anschließend mit box=[links,oben,Breite,Höhe] in Originalpixeln. "
+            "Ein Fehler von view_image sagt nichts über dieses Werkzeug aus. Bildinhalte vollständig lesen und umsetzen; nichts erfinden."
+        )
+    if kind in {"fonts", "image_and_fonts"}:
+        instruction += (
+            " Wenn das Design einen Systemschrift-Fallback erlaubt und lokale Wunschschriftdateien fehlen, "
+            "verwende den erlaubten Fallback und dokumentiere die Abweichung. Keine Schriftdateien nachfordern. "
+            "Dieser erlaubte Rückfall allein begründet kein blocked."
+        )
+    instruction += " Technische Validierung ersetzt keine inhaltliche Vollständigkeit; erfülle noch offene Seitenanforderungen vor complete."
+    observe({"runner_blocker_recovery": {"kind": kind, "instruction": instruction}})
+    return instruction
