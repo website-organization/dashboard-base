@@ -3,6 +3,7 @@ from contextlib import suppress
 from flask import abort, request
 from sqlalchemy import and_, func, or_, select
 
+from app.build_review_metadata import reuse_review_metadata
 from app.customer_documents import customer_documents
 from app.customer_stages import customer_categories, customer_stage
 from app.database import database
@@ -50,19 +51,21 @@ def customer_query():
     return query, category
 
 
-def customer_record(row):
+def customer_record(row, prepared_review=None):
     customer, target, order, invoice, domain, category = row
-    approval, publication = None, None
+    approval, publication, checked = None, None, None
     if category in {"DEMO_PREPARING", "DEMO_UPDATING", "DEMO_REVIEW"}:
         with suppress(PublicationUnavailable):
-            approval, _, _, publication, _ = review_context(customer.slug)
+            approval, _, _, publication, checked = prepared_review if prepared_review is not None else review_context(customer.slug)
     else:
         with suppress(PublicationUnavailable):
             publication = published_website(customer.slug)
-    health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == customer.slug, WebsiteHealth.mode == "preview"))
+    if checked is None:
+        health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == customer.slug, WebsiteHealth.mode == "preview"))
+        checked = health_record(health, publication, preview_url(customer.slug))
     return {
         "work": [job.id for job in active_demo_jobs(customer)] if category in {"DEMO_PREPARING", "DEMO_UPDATING"} else [],
-        "preview_health": health_record(health, publication, preview_url(customer.slug)),
+        "preview_health": checked,
         "preview_delivery_id": database.session.scalar(
             select(MailDelivery.id)
             .where(MailDelivery.customer_id == customer.id, MailDelivery.template == "PREVIEW", MailDelivery.status == "SENT")
@@ -92,6 +95,7 @@ def customer_record(row):
     }
 
 
+@reuse_review_metadata
 def list_customer_inventory():
     page, size = requested_page()
     category = request.args.get("category")
@@ -102,14 +106,21 @@ def list_customer_inventory():
     if search:
         columns = [Customer.access_code, Customer.slug, Target.contact_person, Target.email, Target.phone_number, Domain.hostname]
         query = query.where(or_(*(column.icontains(search, autoescape=True) for column in columns)))
-    ready = []
-    for row in database.session.execute(query.where(workflow == "DEMO_REVIEW")):
+    ready, reviews = [], {}
+    candidates = database.session.execute(query.where(workflow == "DEMO_REVIEW").add_columns(WebsiteBuild)).all()
+    slugs = [row[0].slug for row in candidates]
+    health = database.session.scalars(select(WebsiteHealth).where(WebsiteHealth.mode == "preview", WebsiteHealth.slug.in_(slugs)))
+    health = {record.slug: record for record in health}
+    for row in candidates:
         try:
-            approval, _, _, _, _ = review_context(row[0].slug)
+            loaded = {"customer": row[0], "build": row[-1], "health": health.get(row[0].slug), "jobs": []}
+            prepared = review_context(row[0].slug, loaded=loaded)
+            approval = prepared[0]
         except PublicationUnavailable:
             continue
         if approval["can_approve"] or approval["status"] == "APPROVED":
             ready.append(row[0].id)
+            reviews[row[0].slug] = prepared
     query = query.where(
         workflow.not_in(["DEMO_PREPARING", "DEMO_REVIEW"])
         | and_(workflow == "DEMO_PREPARING", demo_jobs(Customer.id, False).correlate(Customer).exists())
@@ -122,4 +133,4 @@ def list_customer_inventory():
         query = query.where(workflow == category)
     total = database.session.scalar(select(func.count()).select_from(query.subquery()))
     rows = database.session.execute(query.order_by(Customer.id.desc()).offset((page - 1) * size).limit(size))
-    return {"items": [customer_record(row) for row in rows], "total": total, "counts": counts}
+    return {"items": [customer_record(row, reviews.get(row[0].slug)) for row in rows], "total": total, "counts": counts}

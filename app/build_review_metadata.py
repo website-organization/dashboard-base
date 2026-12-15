@@ -1,8 +1,34 @@
 import json
+from contextvars import ContextVar
 from copy import deepcopy
+from functools import wraps
 
 from app.build_artifact_files import ArtifactOwnerMismatch, artifact_manifest
 from app.phase_state_values import PhaseStateValues, reference_key
+
+review_metadata_cache = ContextVar("review_metadata_cache", default=None)
+
+
+def reuse_review_metadata(function):
+    @wraps(function)
+    def read(*arguments, **keywords):
+        token = review_metadata_cache.set({})
+        try:
+            return function(*arguments, **keywords)
+        finally:
+            review_metadata_cache.reset(token)
+
+    return read
+
+
+def build_review_metadata(build):
+    cache = review_metadata_cache.get()
+    if cache is None:
+        return load_build_review_metadata(build)
+    key = (getattr(build, "id", id(build)), id(getattr(build, "review_summary", None)))
+    if key not in cache:
+        cache[key] = load_build_review_metadata(build)
+    return cache[key]
 
 
 def metadata_path(values, value, path):
@@ -30,7 +56,7 @@ def restore_retry_generations(values, fields, result):
                 phase["retry_generation"] = generation if type(generation) is int and generation >= 0 else 0
 
 
-def build_review_metadata(build):
+def load_build_review_metadata(build):
     summary = getattr(build, "review_summary", None) or {}
     view = summary.get("job_view")
     if not summary.get("independent_website") or not isinstance(view, dict):

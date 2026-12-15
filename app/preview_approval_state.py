@@ -50,20 +50,25 @@ def preview_ready(customer, publication=None, build=None):
     return demo_accessible(customer, publication) and matches_approval(build or latest_build(customer), publication)
 
 
-def review_context(slug):
+def review_context(slug, *, loaded=None):
     from app.demo_preparation import active_demo_jobs
 
     publication = published_website(slug)
-    customer = database.session.scalar(select(Customer).where(Customer.slug == slug))
-    build = latest_build(customer) if customer else None
+    customer = loaded["customer"] if loaded is not None else database.session.scalar(select(Customer).where(Customer.slug == slug))
+    build = loaded["build"] if loaded is not None else latest_build(customer) if customer else None
     reason = "Für diese Website ist noch kein Kunde zugeordnet." if not customer else build_review_error(build, publication)
     if customer and publication and not demo_accessible(customer, publication):
         reason = "Der Demo-Zugang ist abgelaufen oder nicht verfügbar."
-    health = database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == "preview"))
+    health = (
+        loaded["health"]
+        if loaded is not None
+        else database.session.scalar(select(WebsiteHealth).where(WebsiteHealth.slug == slug, WebsiteHealth.mode == "preview"))
+    )
     checked = health_record(health, publication, preview_url(slug))
     if not reason and (checked["status"] != "PASSED" or checked["stale"]):
         reason = "Ein erfolgreicher Healthcheck für diese veröffentlichte Vorschau fehlt."
-    if customer and active_demo_jobs(customer):
+    jobs = loaded["jobs"] if loaded is not None else active_demo_jobs(customer) if customer else []
+    if jobs:
         reason = "Ein Website-Auftrag wird noch bearbeitet. Bitte den Abschluss abwarten."
     approved = preview_ready(customer, publication, build)
     saved = build_review_metadata(build).get("manual_approval", {}) if build else {}
