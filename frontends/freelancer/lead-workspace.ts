@@ -38,8 +38,11 @@ export async function startLeadWorkspace(api: LeadsApi, progress: ProgressApi): 
 
   function draftChanged(decision: LeadDecisionChange): void {
     if (!drafts.size) draftRevision = workflow.revision;
-    drafts.set(decision.target_id, decision);
-    element(`#desktop-lead-${decision.target_id}`).classList.add("lead-draft");
+    const original = records.find((record) => record.id === decision.target_id);
+    if (decision.status === "NOT_CALLED" && original?.telephone_status === "NOT_CALLED") drafts.delete(decision.target_id);
+    else drafts.set(decision.target_id, decision);
+    if (!drafts.size) draftRevision = null;
+    element(`#desktop-lead-${decision.target_id}`).classList.toggle("lead-draft", drafts.has(decision.target_id));
     updateDraftCount();
   }
 

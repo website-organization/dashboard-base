@@ -6,6 +6,6 @@ properties:
     type: integer
   status:
     type: string
-    enum: [EMAIL_APPROVED, REJECTED, NOT_SUITABLE, DEFERRED]
+    enum: [EMAIL_APPROVED, REJECTED, NOT_SUITABLE, DEFERRED, NOT_CALLED]
   consent:
     type: boolean

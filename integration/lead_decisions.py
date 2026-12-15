@@ -96,3 +96,16 @@ class ActualLeadDecisionCases(LeadWorkflowCase):
                 self.assertEqual((self.first.telephone_status, self.first.email_approved), ("NOT_CALLED", False))
                 for model in [Customer, WebsiteBuild, Job, LeadDecision]:
                     self.assertEqual(database.session.query(model).count(), 0)
+
+    def test_desktop_can_clear_a_saved_deferred_choice_without_creating_customer_work(self):
+        self.assertEqual(self.decide(self.first, "DEFERRED").status_code, 200)
+        response = self.batch([{"target_id": self.first.id, "status": "NOT_CALLED", "consent": False}])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["changed"], 1)
+        database.session.refresh(self.first)
+        self.assertEqual(self.first.telephone_status, "NOT_CALLED")
+        self.assertFalse(self.first.email_approved)
+        self.assertIsNone(self.first.consent_at)
+        for model in (Customer, WebsiteBuild, Job):
+            self.assertEqual(database.session.query(model).count(), 0)
+        self.assertEqual(self.batch([{"target_id": self.first.id, "status": "NOT_CALLED"}]).json["changed"], 0)

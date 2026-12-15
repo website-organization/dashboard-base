@@ -25,7 +25,7 @@ export function leadEditor(
   const legend = document.createElement("legend");
   legend.textContent = "Entscheidung";
   fieldset.append(legend);
-  const selected = draft?.status ?? (prefix === "mobile" && lead.telephone_status === "DEFERRED" ? null : currentDecision(lead));
+  let selected = draft?.status ?? (prefix === "mobile" && lead.telephone_status === "DEFERRED" ? null : currentDecision(lead));
   for (const [status, label] of options) {
     const item = document.createElement("label");
     const radio = document.createElement("input");
@@ -33,8 +33,18 @@ export function leadEditor(
     radio.name = `${prefix}-decision-${lead.id}`;
     radio.value = status;
     radio.checked = selected === status;
+    radio.addEventListener("click", () => {
+      if (prefix === "desktop" && selected === status) {
+        radio.checked = false;
+        selected = null;
+        changed({ target_id: lead.id, status: "NOT_CALLED", consent: false });
+      }
+    });
     radio.addEventListener("change", () => {
-      if (radio.checked) changed({ target_id: lead.id, status, consent: status === "EMAIL_APPROVED" });
+      if (radio.checked) {
+        selected = status;
+        changed({ target_id: lead.id, status, consent: status === "EMAIL_APPROVED" });
+      }
     });
     item.append(radio, label);
     fieldset.append(item);
