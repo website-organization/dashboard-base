@@ -4,6 +4,7 @@ from copy import deepcopy
 from app.original_download_archive import unavailable_original_downloads
 from app.rebuild_form_materials import planning_form_materials
 from app.website_goal_downloads import implementation_download_materials
+from app.website_goal_tools import maximum_implementation_input_characters
 from app.website_phase_model_data import phase_model_data
 from app.website_planning_state import require_stage
 from app.website_project_agents import project_agent_instructions
@@ -52,7 +53,9 @@ def implementation_goal_prompt(progress, workspace, page, inputs):
         project_agent_instructions(workspace)
         + "\n"
         + objective
-        + "\n"
+        + "\nread_implementation_input liefert eine JSON-Hülle mit content, characters, next_offset und has_more. "
+        + f"Lies pro Aufruf höchstens {maximum_implementation_input_characters} Zeichen. Sammle content mit offset=next_offset bis has_more=false. "
+        + "Parse erst den vollständig zusammengesetzten Inhalt als JSON; eine Fehlerantwort ist kein Eingabedokument.\n"
         + json.dumps({"target_page": page, "entry": entry, "inputs": list(inputs)}, ensure_ascii=False)
     )
     return objective, instructions

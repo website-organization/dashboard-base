@@ -9,6 +9,7 @@ from app.source_text_modules import original_text_module
 from app.technical_cleanup_access import TechnicalWebsiteAccess
 from app.website_goal_formatting import formatted_goal_files
 from app.website_goal_images import inspect_website_image
+from app.website_goal_tools import maximum_implementation_input_characters
 from app.website_goal_validation import validate_goal
 
 
@@ -40,13 +41,15 @@ class WebsiteGoalAccess(TechnicalWebsiteAccess):
         self.claims.renew(self.owner)
         if name == "read_implementation_input":
             key = arguments["name"]
+            offset, limit = arguments["offset"], arguments["limit"]
+            if type(offset) is not int or type(limit) is not int or offset < 0 or not 1 <= limit <= maximum_implementation_input_characters:
+                raise ValueError(f"read_implementation_input benötigt offset >= 0 und limit zwischen 1 und {maximum_implementation_input_characters}")
             if key not in self.encoded_inputs:
                 self.encoded_inputs[key] = json.dumps(self.inputs[key], ensure_ascii=False)
             value = self.encoded_inputs[key]
-            offset, limit = arguments["offset"], arguments["limit"]
-            if type(offset) is not int or type(limit) is not int or offset < 0 or not 1 <= limit <= 32768:
-                raise ValueError("Eingabedaten benötigen einen gültigen Lesebereich")
-            return {"characters": len(value), "offset": offset, "content": value[offset : offset + limit]}
+            content = value[offset : offset + limit]
+            next_offset = min(len(value), offset + len(content))
+            return {"characters": len(value), "offset": offset, "content": content, "next_offset": next_offset, "has_more": next_offset < len(value)}
         if name == "wait_for_files":
             paths = [website_path(path, media=getattr(self.claims, "media", False)) for path in arguments["paths"]]
             deadline = time.monotonic() + 30

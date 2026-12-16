@@ -1,3 +1,6 @@
+maximum_implementation_input_characters = 1_048_576
+
+
 def goal_tools():
     string = {"type": "string"}
     paths = {"type": "array", "items": string, "minItems": 1}
@@ -7,12 +10,16 @@ def goal_tools():
         (
             "read_website_file",
             "Read a website file, including shared components; use ranges for long files.",
-            {"path": string, "offset": {"type": "integer"}, "limit": {"type": "integer"}},
+            {"path": string, "offset": {"type": "integer", "minimum": 0}, "limit": {"type": "integer", "minimum": 1, "maximum": 32768}},
         ),
         (
             "read_implementation_input",
-            "Read complete phase inputs by name and character range, without duplicated model requests.",
-            {"name": string, "offset": {"type": "integer"}, "limit": {"type": "integer"}},
+            f"Read up to {maximum_implementation_input_characters} characters. Concatenate content until has_more=false before parsing JSON.",
+            {
+                "name": string,
+                "offset": {"type": "integer", "minimum": 0},
+                "limit": {"type": "integer", "minimum": 1, "maximum": maximum_implementation_input_characters},
+            },
         ),
         (
             "inspect_website_image",

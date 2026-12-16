@@ -39,9 +39,24 @@ def project_implementation_pages(state, phase):
                     {"label": "Zugeordnete Originalseiten", "value": str(len(sources))},
                     {"label": "Zugeordnete Funktionen", "value": str(len(target.get("functions", [])))},
                     {"label": "Prüfung", "value": "Technische Bereinigung und Prüfung folgen auf die Umsetzung"},
+                    *goal_tool_details(goal),
                 ],
                 "files": sorted({name for name in [page["path"], *goal.get("files", [])] if name in available}),
                 "findings": [str(entry.get("message") or entry.get("code") or "Offener Umsetzungsbefund") for entry in own],
             }
         )
+    return result
+
+
+def goal_tool_details(goal):
+    result = []
+    if call := goal.get("tool_call"):
+        result.append({"label": "Letzter Werkzeugaufruf", "value": f"{call['tool']} · {call['status']}"})
+        arguments = ", ".join(f"{key}={value}" for key, value in call.get("arguments", {}).items())
+        if arguments:
+            result.append({"label": "Werkzeugparameter", "value": arguments})
+        if "seconds" in call:
+            result.append({"label": "Werkzeugdauer", "value": str(call["seconds"]) + " s"})
+    if error := goal.get("tool_error"):
+        result.append({"label": "Letzter Werkzeugfehler", "value": error["tool"] + ": " + error["error"]})
     return result
