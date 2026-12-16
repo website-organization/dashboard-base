@@ -6,9 +6,10 @@ from time import sleep
 from flask import current_app, g
 
 from app.database import database
+from app.validation_capacity import validation_capacity
 
 tool_executor = ThreadPoolExecutor(max_workers=16, thread_name_prefix="goal-tool")
-validation_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="goal-validation")
+validation_executor = ThreadPoolExecutor(max_workers=validation_capacity(), thread_name_prefix="goal-validation")
 reservation_executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal-claim")
 mutation_executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal-write")
 
