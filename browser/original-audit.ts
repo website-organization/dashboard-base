@@ -8,6 +8,7 @@ import { originalInteractions } from "./original-interactions.js";
 import { originalFunctionIntents } from "./original-function-intents.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
+import { originalNavigation, originalRenderError } from "./original-navigation.js";
 import { originalPanorama } from "./original-panorama.js";
 import { originalBooklet } from "./original-booklet.js";
 import { originalModel } from "./original-model.js";
@@ -67,13 +68,13 @@ export async function executeOriginalAudit(
         acceptDownloads: false,
         proxy: { server: "http://127.0.0.1:9" },
       });
+      const requests: OriginalAuditView["requests"] = [];
+      const page = await context.newPage();
       try {
-        const requests: OriginalAuditView["requests"] = [];
         const errors: string[] = [];
         await originalNetwork(context, payload, resources, directory, owner, requests);
-        const page = await context.newPage();
         page.on("pageerror", (error) => errors.push("ORIGINAL_SCRIPT_ERROR: " + error.message.slice(0, 400)));
-        await page.goto(payload.map_frame_url ?? payload.url, { waitUntil: "load", timeout: 30_000 });
+        await originalNavigation(page, payload.map_frame_url ?? payload.url, errors);
         await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => errors.push("ORIGINAL_REQUESTS_NOT_SETTLED"));
         await page.evaluate(async () => {
           await document.fonts.ready;
@@ -126,6 +127,8 @@ export async function executeOriginalAudit(
           ...(booklet ? { booklet } : {}),
           ...(model ? { model } : {}),
         });
+      } catch (error) {
+        throw await originalRenderError(page, error, width, requests);
       } finally {
         await context.close();
       }
