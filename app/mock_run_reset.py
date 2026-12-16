@@ -10,7 +10,6 @@ from app.mock_catalog import mock_definitions
 from app.mock_freelancer import remove_mock_freelancer
 from app.mock_preview_retirement import verify_preview_retirement
 from app.mock_reset_artifacts import remove_mock_archives
-from app.mock_reset_ci import wait_mock_publication_ci
 from app.mock_reset_database import reset_case_database
 from app.mock_reset_source import purge_mock_preview, remove_mock_source
 from app.mock_reset_state import prepare_case_reset, reset_domain, reset_guard
@@ -73,14 +72,9 @@ def reset_case(case):
             result["commit"] = retirement["source_commit"]
         with reset_guard(case.id) as (current, _, _):
             current.report = {**current.report, "reset_source": result}
-            current.stage = "RESET_CI"
+            current.stage = "RESET_PREVIEW"
     elif case.stage == "RESET_CI":
-        failures = wait_mock_publication_ci(case.id)
         with reset_guard(case.id) as (current, _, _):
-            current.report = {**current.report, "reset_ci": {"failed_commits": failures, "checked_at": datetime.now(UTC).isoformat()}}
-            if failures:
-                run = database.session.get(MockRun, current.run_id)
-                run.error = run.error or "MOCK_WEBSITE_CI_FAILED"
             current.stage = "RESET_PREVIEW"
     elif case.stage == "RESET_PREVIEW":
         purge_mock_preview(case.id)
