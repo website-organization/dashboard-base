@@ -2,11 +2,14 @@ import hashlib
 import json
 import shutil
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from app.agent_files import AgentFileError
 from app.runner_commands import RunnerCommandError, command_environment, run_command
+from app.validation_capacity import validation_slot
 from app.website_project_files import project_configuration
 from app.website_project_imports import project_import_references
 
@@ -54,6 +57,27 @@ def validation_snapshot(access):
 
 
 def validate_goal(access):
+    observe = getattr(access, "validation_observer", lambda values: None)
+    started = monotonic()
+    record = {"status": "WAITING", "started_at": datetime.now(UTC).isoformat()}
+    observe({"validation_check": dict(record)})
+    with validation_slot():
+        record.update(status="RUNNING", admitted_at=datetime.now(UTC).isoformat(), wait_seconds=round(monotonic() - started, 3))
+        observe({"validation_check": dict(record)})
+        try:
+            result = validate_reserved_goal(access)
+        except BaseException as error:
+            record.update(status="FAILED", error=str(error))
+            raise
+        else:
+            record.update(status="PASSED")
+            return result
+        finally:
+            record.update(finished_at=datetime.now(UTC).isoformat(), seconds=round(monotonic() - started, 3))
+            observe({"validation_check": dict(record)})
+
+
+def validate_reserved_goal(access):
     access.validation = None
     with validation_snapshot(access) as (site, identity):
         try:

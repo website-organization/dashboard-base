@@ -74,6 +74,7 @@ def implement_pages_in_parallel(progress, workspace, source, pages):
             def observe(values):
                 updates.put((page["id"], values))
 
+            access.validation_observer = observe
             observe({"status": "RUNNING", "objective": objective, "prompt": prompt})
             try:
                 return run_implementation_goal(configuration, workspace, access, objective, prompt, observe)

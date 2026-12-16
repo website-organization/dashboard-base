@@ -1,4 +1,8 @@
+from contextlib import contextmanager
 from pathlib import Path
+from threading import BoundedSemaphore
+
+from app.job_process import check_process_job
 
 
 def validation_capacity():
@@ -14,3 +18,17 @@ def validation_capacity():
         return 4
     gibibyte = 1024**3
     return max(1, min(4, (min(limits) - 2 * gibibyte) // gibibyte))
+
+
+validation_slots = BoundedSemaphore(validation_capacity())
+
+
+@contextmanager
+def validation_slot():
+    while not validation_slots.acquire(timeout=0.25):
+        check_process_job(cached=True)
+    try:
+        check_process_job()
+        yield
+    finally:
+        validation_slots.release()

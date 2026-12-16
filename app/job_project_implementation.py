@@ -50,6 +50,14 @@ def project_implementation_pages(state, phase):
 
 def goal_tool_details(goal):
     result = []
+    if validation := goal.get("validation_check"):
+        result.append({"label": "Seitenvalidierung", "value": validation["status"]})
+        if "wait_seconds" in validation:
+            result.append({"label": "Prüfwarteschlange", "value": str(validation["wait_seconds"]) + " s"})
+        if "seconds" in validation:
+            result.append({"label": "Validierungsdauer inklusive Wartezeit", "value": str(validation["seconds"]) + " s"})
+        if validation.get("error"):
+            result.append({"label": "Validierungsfehler", "value": validation["error"]})
     if call := goal.get("tool_call"):
         result.append({"label": "Letzter Werkzeugaufruf", "value": f"{call['tool']} · {call['status']}"})
         arguments = ", ".join(f"{key}={value}" for key, value in call.get("arguments", {}).items())
