@@ -48,10 +48,12 @@ export function jobTable(clients: JobClients): () => Promise<void> {
       body.replaceChildren();
       for (const job of response.items) {
         const row = body.insertRow();
+        row.id = `job-row-${job.id}`;
+        const website = job.kind === "BUILD" || job.kind === "UPDATE";
         const title = cell(row, `${job.label} · #${job.id}`);
         title.append(jobBadge(job));
         const identity = row.insertCell();
-        identity.append(jobLinks(clients, job));
+        identity.append(website ? jobLinks(clients, job) : document.createTextNode("n.a."));
         const step = cell(row, job.step);
         if (job.reason) {
           const reason = document.createElement("p");
@@ -65,27 +67,28 @@ export function jobTable(clients: JobClients): () => Promise<void> {
           next.textContent = job.paused ? "Automatische Verarbeitung pausiert" : `Nächste Ausführung: ${jobDate(job.available_at)}`;
           timing.append(next);
         }
-        const details = actionLink("Details", () => dialogs.open(job.id));
-        details.id = `job-details-${job.id}`;
+        const details = website ? actionLink("Details", () => dialogs.open(job.id)) : document.createTextNode("n.a.");
+        if (details instanceof HTMLElement) details.id = `job-details-${job.id}`;
         const labels = ["Auftrag", "Kunde / Website", "Aktueller Schritt", "Zeitpunkt"];
         if (view === "WAITING") {
           cell(row, job.paused ? "Ja" : "Nein");
           labels.push("Pausiert?");
         }
         if (view === "HISTORY") {
-          row.insertCell().append(jobCleanupStatus(job));
-          row.insertCell().append(reportStorage(job));
+          row.insertCell().append(website ? jobCleanupStatus(job) : document.createTextNode("n.a."));
+          row.insertCell().append(website ? reportStorage(job) : document.createTextNode("n.a."));
           labels.push("Daten bereinigt?", "Berichtsspeicher");
         }
         const actions = row.insertCell();
         actions.append(details, jobControls(clients.controls, job, refresh));
-        if (view === "HISTORY") actions.append(deleteReports(clients.planning, job, refresh), deleteGenerationJob(clients.controls, job, refresh));
+        if (view === "HISTORY" && website)
+          actions.append(deleteReports(clients.planning, job, refresh), deleteGenerationJob(clients.controls, job, refresh));
         labels.push("Aktionen");
         Array.from(row.cells).forEach((column, index) => (column.dataset.label = labels[index]));
       }
     } else {
       for (const job of response.items) {
-        const timing = document.getElementById(`job-details-${job.id}`)?.closest("tr")?.cells[3];
+        const timing = document.querySelector<HTMLTableRowElement>(`#job-row-${job.id}`)?.cells[3];
         if (timing) jobRowTiming(clients.jobs, job, timing);
       }
     }

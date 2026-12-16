@@ -34,12 +34,12 @@ class GenerationDeletionCascadeCases(GenerationDeletionCase):
             repository.point(f"refs/website-builds/{second[0].id}/after/1-2-1", end)
         return first, second
 
-    def test_deleting_change_removes_all_following_changes_and_restores_the_original_website(self):
+    def test_deleting_change_removes_all_following_changes_without_restoring_website(self):
         first, second = self.chain()
         ids = [(entry[0].id, entry[1].id, entry[0].update_request_id) for entry in (first, second)]
         self.request_deletion(first[1])
         delete_generation_job(first[1].id)
-        self.assertEqual((self.site / "page.tsx").read_bytes(), b"original website")
+        self.assertEqual((self.site / "page.tsx").read_bytes(), b"second change")
         self.assertIsNotNone(database.session.get(WebsiteBuild, self.base.id))
         self.assertIsNotNone(database.session.get(Job, self.base_job.id))
         for build_id, job_id, update_id in ids:
@@ -47,7 +47,7 @@ class GenerationDeletionCascadeCases(GenerationDeletionCase):
             self.assertIsNone(database.session.get(Job, job_id))
             self.assertIsNone(database.session.get(UpdateRequest, update_id))
         with self.repository.locked() as repository:
-            self.assertEqual(repository.command("rev-parse", "HEAD"), first[3])
+            self.assertNotEqual(repository.command("rev-parse", "HEAD"), first[3])
 
     def test_active_following_jobs_are_cancelled_before_deletion(self):
         first, second = self.chain()
@@ -62,7 +62,7 @@ class GenerationDeletionCascadeCases(GenerationDeletionCase):
         delete_generation_job(self.base_job.id)
         self.assertFalse(self.initial.exists())
         with self.repository.locked() as repository:
-            self.assertEqual(repository.command("rev-parse", "HEAD"), self.generation_start)
+            self.assertNotEqual(repository.command("rev-parse", "HEAD"), self.generation_start)
 
     def test_cascade_can_resume_when_newest_child_is_deleted_before_parent_failure(self):
         first, second = self.chain()

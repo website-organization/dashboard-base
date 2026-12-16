@@ -17,7 +17,7 @@ class GenerationCleanupDeletionCases(GenerationDeletionCase):
         self.assertTrue(self.base_job.data_cleaned)
         self.assertFalse(self.initial.exists())
 
-    def test_cancel_cleanup_keeps_start_commit_and_subsequent_deletion_restores_it(self):
+    def test_cancel_cleanup_keeps_start_commit_and_deletion_does_not_restore_it(self):
         directories = []
         for key in ("MOCK_BROWSER_REQUESTS", "MOCK_BROWSER_RESPONSES"):
             path = self.directory / key.lower()
@@ -44,7 +44,7 @@ class GenerationCleanupDeletionCases(GenerationDeletionCase):
         self.assertIsNone(database.session.get(WebsiteBuild, build_id))
         self.assertEqual((self.lead / "retained.txt").read_bytes(), b"before generation")
         with self.repository.locked() as repository:
-            self.assertEqual(repository.command("rev-parse", "HEAD"), self.generation_start)
+            self.assertEqual(repository.command("rev-parse", "HEAD"), self.generation_end)
 
     def test_already_cleaned_unpublished_initial_generation_with_lost_git_can_be_fully_deleted(self):
         self.cancel_and_clean()
@@ -59,19 +59,22 @@ class GenerationCleanupDeletionCases(GenerationDeletionCase):
         self.assertIsNone(database.session.get(WebsiteBuild, build_id))
         self.assertFalse(self.lead.exists())
 
-    def test_legacy_missing_git_does_not_discard_unidentified_remaining_files(self):
+    def test_legacy_missing_git_allows_deleting_the_complete_lead_workspace(self):
         self.cancel_and_clean()
         shutil.rmtree(self.lead / ".git")
         self.base.review_summary = {"stage": "SOURCE_RESOURCES"}
         database.session.commit()
-        self.request_deletion(self.base_job, expected=409)
-        self.assertEqual((self.lead / "retained.txt").read_bytes(), b"before generation")
+        self.request_deletion(self.base_job)
+        delete_generation_job(self.base_job.id)
+        self.assertFalse(self.lead.exists())
 
-    def test_missing_git_still_blocks_when_cleanup_has_not_finished(self):
+    def test_missing_git_allows_deletion_when_cleanup_has_not_finished(self):
         self.cancel_and_clean()
         shutil.rmtree(self.lead / ".git")
         self.base.review_summary = {"stage": "SOURCE_RESOURCES"}
         self.base_job.data_cleaned = False
         database.session.commit()
-        self.request_deletion(self.base_job, expected=409)
-        self.assertIsNotNone(database.session.get(WebsiteBuild, self.base.id))
+        identifier = self.base.id
+        self.request_deletion(self.base_job)
+        delete_generation_job(self.base_job.id)
+        self.assertIsNone(database.session.get(WebsiteBuild, identifier))

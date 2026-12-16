@@ -11,7 +11,9 @@ from integration.generation_deletion_fixtures import GenerationDeletionCase
 
 class GenerationDeletionPortalCases(GenerationDeletionCase):
     def test_portal_uploads_are_deleted_and_other_requests_and_mail_receipts_survive_retry(self):
-        build, job, directory, commit = self.change()
+        build, job, directory, _ = self.change()
+        with self.repository.locked() as repository:
+            commit = repository.command("rev-parse", "HEAD")
         build_id, job_id, update_id = build.id, job.id, build.update_request_id
         portal = PortalRequest(
             customer_id=self.owner.id, update_request_id=update_id, request_key="deleted", prompt="Own change", content_sha256="a" * 64
@@ -39,7 +41,7 @@ class GenerationDeletionPortalCases(GenerationDeletionCase):
         database.session.commit()
         reply_id, receipt_id = reply.id, receipt.id
         self.request_deletion(job)
-        with patch("app.job_deletion.delete_generation_records", side_effect=OSError("Interrupted after Git restore")):
+        with patch("app.job_deletion.delete_generation_records", side_effect=OSError("Interrupted after file cleanup")):
             delete_requested_jobs()
         database.session.refresh(job)
         self.assertEqual(job.wait_reason, "DELETE_FAILED")

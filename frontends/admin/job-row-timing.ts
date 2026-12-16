@@ -6,6 +6,16 @@ import { jobTimingDisplay } from "./job-timing-display";
 const displays = new WeakMap<HTMLElement, { display: ReturnType<typeof jobTimingDisplay>; field: HTMLElement }>();
 
 export function jobRowTiming(api: JobsApi, job: JobRecord, container: HTMLElement): void {
+  if (job.kind !== "BUILD" && job.kind !== "UPDATE") {
+    let field = container.querySelector<HTMLElement>(".job-row-timing");
+    if (!field) {
+      field = document.createElement("span");
+      field.className = "job-row-timing";
+      container.prepend(field);
+    }
+    field.textContent = jobDate(job.at);
+    return;
+  }
   let record = displays.get(container);
   if (!record) {
     const field = document.createElement("span");

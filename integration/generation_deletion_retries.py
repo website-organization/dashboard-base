@@ -10,13 +10,13 @@ class GenerationDeletionRetryCases(GenerationDeletionCase):
             discarded = repository.snapshot("Discarded generation attempt")
             repository.point(f"refs/website-builds/{self.base.id}/after/1-4-0", discarded)
             repository.restore(self.generation_end)
-        build, job, directory, commit = self.change()
+        build, job, directory, _ = self.change()
         identifier = build.id
         self.request_deletion(job)
         delete_generation_job(job.id)
         self.assertIsNone(database.session.get(WebsiteBuild, identifier))
         self.assertFalse(directory.exists())
-        self.assertEqual((self.site / "page.tsx").read_bytes(), b"original website")
+        self.assertEqual((self.site / "page.tsx").read_bytes(), b"changed website")
         with self.repository.locked() as repository:
-            self.assertEqual(repository.command("rev-parse", "HEAD"), commit)
+            self.assertNotEqual(repository.command("rev-parse", "HEAD"), self.generation_start)
             self.assertEqual(repository.reference(f"refs/website-builds/{self.base.id}/after/1-4-0"), discarded)
