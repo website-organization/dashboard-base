@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 5173 --strictPort",
-    "dev:freelancer": "vite --mode freelancer --host 127.0.0.1 --port 5174 --strictPort",
+    "dev:admin": "vite --config vite.dev.config.ts --mode admin --host 127.0.0.1 --port 5173 --strictPort",
+    "dev:freelancer": "vite --config vite.dev.config.ts --mode freelancer --host 127.0.0.1 --port 5174 --strictPort",
     "build:admin": "vite build --mode admin",
     "build:freelancer": "vite build --mode freelancer",
     "build:order": "vite build --config vite.order.config.ts",
