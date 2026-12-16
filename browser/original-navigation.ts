@@ -50,3 +50,10 @@ export async function originalRenderError(page: Page, error: unknown, width: num
   };
   return new Error(`${message.slice(0, 650)}; Browserdiagnose: ${JSON.stringify(diagnostic).slice(0, 1300)}`);
 }
+
+export async function originalClose(target: { close(): Promise<void> }): Promise<void> {
+  await target.close().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`Originalbrowser-Bereinigung: ${message.slice(0, 400)}\n`);
+  });
+}

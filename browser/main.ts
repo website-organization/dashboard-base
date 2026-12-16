@@ -17,6 +17,7 @@ import { executeUpdateReference, updateReferenceTask } from "./update-reference.
 import { iterationTask, readIterationPayload } from "./iteration-protocol.js";
 import { executeIteration } from "./iteration-inspection.js";
 import { inspectView } from "./view-inspection.js";
+import { browserConcurrency } from "./browser-concurrency.js";
 
 const requests = process.env.MOCK_BROWSER_REQUESTS ?? "/run/mock-browser/requests";
 const responses = process.env.MOCK_BROWSER_RESPONSES ?? "/run/mock-browser/responses";
@@ -107,13 +108,15 @@ async function processRequest(name: string): Promise<void> {
 }
 
 const activeRequests = new Set<string>();
+const maximumActiveRequests = await browserConcurrency();
+process.stdout.write(`Mock-Browser: bis zu ${maximumActiveRequests} gleichzeitige Aufträge innerhalb der Ressourcenlimits.\n`);
 
 while (true) {
   try {
     const files = (await readdir(requests)).filter((name) => /^[a-f0-9]{32}\.json$/.test(name)).sort();
     const completed = new Set(await readdir(responses));
     for (const name of files) {
-      if (activeRequests.size >= 64) break;
+      if (activeRequests.size >= maximumActiveRequests) break;
       if (activeRequests.has(name) || completed.has(name)) continue;
       activeRequests.add(name);
       void processRequest(name)

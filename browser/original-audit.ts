@@ -8,7 +8,7 @@ import { originalInteractions } from "./original-interactions.js";
 import { originalFunctionIntents } from "./original-function-intents.js";
 import { originalDom } from "./original-dom.js";
 import { originalNetwork } from "./original-network.js";
-import { originalNavigation, originalRenderError } from "./original-navigation.js";
+import { originalClose, originalNavigation, originalRenderError } from "./original-navigation.js";
 import { originalPanorama } from "./original-panorama.js";
 import { originalBooklet } from "./original-booklet.js";
 import { originalModel } from "./original-model.js";
@@ -40,9 +40,11 @@ export async function executeOriginalAudit(
     diagnostic: null,
   };
   let browser: Browser | undefined;
+  let expired = false;
   const timeout = setTimeout(
     () => {
-      void browser?.close();
+      expired = true;
+      if (browser) void originalClose(browser);
     },
     payload.booklet_pages ? 600_000 : payload.models ? 210_000 : 120_000,
   );
@@ -130,17 +132,17 @@ export async function executeOriginalAudit(
       } catch (error) {
         throw await originalRenderError(page, error, width, requests);
       } finally {
-        await context.close();
+        await originalClose(context);
       }
     }
     proof.status = "CAPTURED";
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    proof.error = message.match(/\bORIGINAL_[A-Z_]{1,60}\b/u)?.[0] ?? "ORIGINAL_RENDER_FAILED";
+    proof.error = expired ? "ORIGINAL_AUDIT_TIMEOUT" : (message.match(/\bORIGINAL_[A-Z_]{1,60}\b/u)?.[0] ?? "ORIGINAL_RENDER_FAILED");
     proof.diagnostic = message.slice(0, 2000);
   } finally {
     clearTimeout(timeout);
-    await browser?.close();
+    if (browser) await originalClose(browser);
     proof.checked_at = new Date().toISOString();
   }
   return proof;
